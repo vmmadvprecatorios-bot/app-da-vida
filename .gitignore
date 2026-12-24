@@ -1,0 +1,8 @@
+node_modules
+dist
+.env*
+!.env.exemplo
+*.local
+seed*.sql
+dados*.json
+.vercel
