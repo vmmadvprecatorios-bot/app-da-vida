@@ -2,6 +2,7 @@ node_modules
 dist
 .env*
 !.env.exemplo
+!.env.production
 *.local
 seed*.sql
 dados*.json
