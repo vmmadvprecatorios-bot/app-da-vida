@@ -29,7 +29,7 @@ export function App() {
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>
 function Entrar() {
-  const [erro, setErro] = useState(() => { const m = new URLSearchParams(location.hash.slice(1)).get('error_description') || new URLSearchParams(location.search).get('error_description'); return m ? (/signups? not allowed/i.test(m) ? 'Este e-mail não tem acesso ao app.' : m) : '' })
+  const [erro, setErro] = useState(() => { const m = new URLSearchParams(location.hash.slice(1)).get('error_description') || new URLSearchParams(location.search).get('error_description'); return m ? (/signups? not allowed|saving new user/i.test(m) ? 'Este e-mail não tem acesso ao app.' : m) : '' })
   const entrar = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }); if (error) setErro(error.message) }
   return <main className="centro"><img src="./icone.svg" alt="" width="84" height="84" /><h1>App da Vida</h1><button className="pri" onClick={() => void entrar()}>Entrar com o Google</button>{erro && <div className="warn" role="alert">{erro}</div>}</main>
 }
