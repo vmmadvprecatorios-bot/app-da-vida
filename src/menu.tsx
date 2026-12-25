@@ -1,3 +1,4 @@
+import { limparTela } from './volta'
 import { Calendario } from './Calendario'
 // Barra de cima e menu lateral, no desenho do SAGA: no computador o menu fica aberto ou recolhido (só ícones);
 // no celular ele entra pela esquerda. Ao trocar de tela, os dois ficam parados: só o conteúdo muda.
@@ -30,7 +31,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
     <div className="veu" onClick={() => setAberto(false)} />
     <nav id="menu" aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>
-        <div className="itens"><div>{as.map(a => <a key={a.id} href={'#' + a.id} title={a.nome} aria-current={a.id === aba ? 'page' : undefined} onClick={() => setAberto(false)}><Icone d={a.icone} /><span>{a.nome}</span></a>)}</div></div></section> })}</nav></>
+        <div className="itens"><div>{as.map(a => <a key={a.id} href={'#' + a.id} title={a.nome} aria-current={a.id === aba ? 'page' : undefined} onClick={e => { setAberto(false); if (a.id === aba) { e.preventDefault(); limparTela(a.id) } }}><Icone d={a.icone} /><span>{a.nome}</span></a>)}</div></div></section> })}</nav></>
 }
 /** Mostra se o que foi marcado já chegou ao banco. */
 function Situacao() {

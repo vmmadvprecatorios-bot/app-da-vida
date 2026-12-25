@@ -1,3 +1,4 @@
+import { useLembrado } from '../../volta'
 import { useState, type FormEvent } from 'react'
 import { apagar, gravar, novoId, useDados } from '../../dados'
 import { Apagar, Campo, Escolha, EscolheDia, Janela, Vazio } from '../../ui'
@@ -8,7 +9,7 @@ const COR = { planejado: 'cinza', concluido: 'verde', parcial: 'ambar', deslocad
 type Aberta = { tipo: 'situacao'; bloco: Bloco; dia: string } | { tipo: 'editar'; bloco: Bloco } | { tipo: 'novo'; dias: number[] } | { tipo: 'copiar'; de: number } | { tipo: 'regra'; regra: Regra }
 
 export function Rotina() {
-  const { banco: b } = useDados(), agora = useAgora(), [dia, setDia] = useState(agora.dia), [ver, setVer] = useState<'dia' | 'semana'>('dia'), [j, setJ] = useState<Aberta | null>(null), [regra, setRegra] = useState('')
+  const { banco: b } = useDados(), agora = useAgora(), [dia, setDia] = useState(agora.dia), [ver, setVer] = useLembrado('agenda:rotina', 'dia', ['dia', 'semana'] as const), [j, setJ] = useState<Aberta | null>(null), [regra, setRegra] = useState('')
   const s = semanaDe(dia), lista = blocosDoDia(b.ag_blocos, s), hoje = dia === agora.dia, na = blocoDeAgora(b.ag_blocos, agora.dia, agora.hora), fechar = () => setJ(null)
   const sit = (x: Bloco, d = dia) => b.ag_bloco_dias.find(y => y.dia === d && y.bloco_id === x.id)
   const criarRegra = (e: FormEvent) => { e.preventDefault(); if (!regra.trim()) return; gravar('ag_regras', { id: novoId(), texto: regra.trim(), ordem: Math.max(-1, ...b.ag_regras.map(r => r.ordem)) + 1 }); setRegra('') }

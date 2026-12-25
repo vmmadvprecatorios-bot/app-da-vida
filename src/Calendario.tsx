@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { iso } from './regras'
+import { zoom } from './tema'
 // Calendário do app em todo campo de data (computador). No celular fica o do próprio aparelho, que é melhor no toque.
 const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d) }, MESES = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString('pt-BR', { month: 'long' }))
 /** Escreve no campo como se a pessoa tivesse digitado: a tela recebe a mudança de sempre. */
@@ -17,8 +18,8 @@ export function Calendario() {
 function Painel({ campo, fechar }: { campo: HTMLInputElement; fechar: () => void }) {
   const r = useRef<HTMLDivElement>(null), hoje = iso(new Date()), sel = campo.value, [foco, setFoco] = useState(sel || hoje), [ver, setVer] = useState<'dias' | 'meses' | 'anos'>('dias'), d = deIso(foco), ano = d.getFullYear(), mes = d.getMonth(), base = ano - ano % 20
   const pode = (s: string) => (!campo.min || s >= campo.min) && (!campo.max || s <= campo.max), por = (a: number, m: number, dia = d.getDate()) => setFoco(iso(new Date(a, m, Math.min(dia, new Date(a, m + 1, 0).getDate())))), escolher = (s: string) => { if (s && !pode(s)) return; escrever(campo, s); r.current?.hidePopover(); fechar(); campo.focus({ preventScroll: true }) }
-  useLayoutEffect(() => { const p = r.current!, c = (campo.closest('.dia label') || campo).getBoundingClientRect(); p.showPopover(); const w = p.offsetWidth, h = p.offsetHeight, meio = campo.closest('.dia') ? c.left + c.width / 2 - w / 2 : c.left
-    p.style.left = Math.max(8, Math.min(innerWidth - w - 8, meio)) + 'px'; p.style.top = (c.bottom + 6 + h < innerHeight - 8 || c.top < h + 14 ? Math.max(8, Math.min(c.bottom + 6, innerHeight - h - 8)) : c.top - h - 6) + 'px'
+  useLayoutEffect(() => { const p = r.current!, z = zoom(), k = (campo.closest('.dia label') || campo).getBoundingClientRect(), c = { left: k.left / z, top: k.top / z, bottom: k.bottom / z, width: k.width / z }, W = innerWidth / z, H = innerHeight / z; p.showPopover(); const w = p.offsetWidth, h = p.offsetHeight, meio = campo.closest('.dia') ? c.left + c.width / 2 - w / 2 : c.left
+    p.style.left = Math.max(8, Math.min(W - w - 8, meio)) + 'px'; p.style.top = (c.bottom + 6 + h < H - 8 || c.top < h + 14 ? Math.max(8, Math.min(c.bottom + 6, H - h - 8)) : c.top - h - 6) + 'px'
     const f = (e: Event) => { if ((e as ToggleEvent).newState === 'closed') fechar() }; p.addEventListener('toggle', f); return () => p.removeEventListener('toggle', f) }, [])
   useEffect(() => { r.current?.querySelector<HTMLElement>('[data-foco]')?.focus({ preventScroll: true }) }, [foco, ver])
   const tecla = (e: React.KeyboardEvent) => { if (ver !== 'dias') return; const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (n) { e.preventDefault(); const x = deIso(foco); x.setDate(x.getDate() + n); setFoco(iso(x)) } else if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); por(ano, mes + (e.key === 'PageUp' ? -1 : 1)) } }

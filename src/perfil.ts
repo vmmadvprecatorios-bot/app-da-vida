@@ -8,7 +8,7 @@ const lugar = () => sb.storage.from('arquivos'), caminho = () => `${uid}/perfil/
 const texto = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('Não consegui ler a foto.')); r.readAsDataURL(b) })
 export const useFoto = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => foto)
 sb.auth.onAuthStateChange((ev, s) => {
-  if (ev === 'SIGNED_OUT') { Object.keys(localStorage).filter(k => k.startsWith(K)).forEach(k => localStorage.removeItem(k)); uid = foto = ''; ouvintes.forEach(x => x()); return }
+  if (ev === 'SIGNED_OUT') { Object.keys(localStorage).filter(k => k.startsWith(K) || k === 'vida-fundo-img' || k === 'vida-marca-fundo').forEach(k => localStorage.removeItem(k)); document.documentElement.style.removeProperty('--foto'); uid = foto = ''; ouvintes.forEach(x => x()); return }
   if (!s || s.user.id === uid) return
   uid = s.user.id; foto = localStorage.getItem(K + uid) || ''; ouvintes.forEach(x => x()); setTimeout(() => void buscarFoto(), 0)
 })
@@ -35,3 +35,27 @@ export async function trocarFoto(f: File) {
   } finally { URL.revokeObjectURL(url) }
 }
 export async function tirarFoto() { const { error } = await lugar().remove([caminho()]); if (error) throw new Error(`A foto não foi tirada: ${error.message}`); por('') }
+
+// Foto de fundo do vidro: a mesma ideia da foto do perfil (lugar privado + cópia neste aparelho, posta antes do 1º desenho).
+const caminhoFundo = () => `${uid}/perfil/fundo.jpg`
+const porFundo = (f: string) => { const h = document.documentElement; if (f) h.style.setProperty('--foto', `url("${f}")`); else h.style.removeProperty('--foto'); try { if (f) localStorage.setItem('vida-fundo-img', f); else localStorage.removeItem('vida-fundo-img') } catch { /* foto grande demais para guardar aqui: vale até fechar */ } ouvintes.forEach(x => x()) }
+export const temFundo = () => !!document.documentElement.style.getPropertyValue('--foto')
+export async function buscarFundo() {
+  const dono = uid; if (!dono) return; const { data } = await lugar().list(`${dono}/perfil`, { limit: 5 }); if (dono !== uid || !Array.isArray(data)) return
+  const a = data.find(x => x.name === 'fundo.jpg'), marca = a?.updated_at || ''
+  if (!a) return; if (temFundo() && localStorage.getItem('vida-marca-fundo') === marca) return
+  const { data: b } = await lugar().download(caminhoFundo()); if (!b || dono !== uid) return
+  porFundo(await texto(b)); try { localStorage.setItem('vida-marca-fundo', marca) } catch { /* baixa de novo na próxima */ }
+}
+export async function trocarFundo(f: File) {
+  const url = URL.createObjectURL(f)
+  try {
+    const i = new Image(); i.src = url; await i.decode().catch(() => { throw new Error('Não consegui ler essa foto. Tente em JPG ou PNG.') })
+    const k = Math.min(1, 1920 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k)
+    c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height)
+    const b = await new Promise<Blob>((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('Não consegui preparar a foto.')), 'image/jpeg', .8))
+    const { error } = await lugar().upload(caminhoFundo(), b, { contentType: 'image/jpeg', upsert: true, cacheControl: '0' })
+    if (error) throw new Error(`A foto não foi guardada: ${error.message}`)
+    localStorage.removeItem('vida-marca-fundo'); porFundo(await texto(b))
+  } finally { URL.revokeObjectURL(url) }
+}

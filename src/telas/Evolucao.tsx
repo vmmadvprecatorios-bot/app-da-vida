@@ -1,3 +1,4 @@
+import { useLembrado } from '../volta'
 import { useState } from 'react'
 import { gravar, useDados } from '../dados'
 import { br, COLUNAS, cumprimento, doMes, iso, ITENS, mais, nome, porOrdem, primeiroDia, segunda, vezes } from '../regras'
@@ -7,8 +8,8 @@ import { Cargas } from './cargas'
 type Parte = 'dias' | 'cargas' | 'peso'
 let ultima: Parte = 'dias'
 export function Evolucao({ ir }: { ir: (id: string) => void }) {
-  const [parte, setParte] = useState(ultima)
-  return <><Titulo>Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={v => { ultima = v; setParte(v) }} />
+  const [parte, setParte] = useLembrado<Parte>('evolucao:parte', ultima, ['dias', 'cargas', 'peso'])
+  return <><Titulo>Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={setParte} />
     {parte === 'dias' ? <Dias ir={ir} /> : parte === 'cargas' ? <Cargas abrirDia={d => { irDia(d); ir('treino') }} /> : <Pesos />}</>
 }
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']

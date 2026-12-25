@@ -7,6 +7,7 @@ import { Bloquinho, Detalhe, corDe, DIAS, DIAS_LONGOS, extenso, FormEvento, Form
 import { Rotina } from './rotina'
 import { dasContas, dosTreinos } from './outros'
 import { buscarSaga, LINK_SAGA, pontaDe, useSaga, type LinkSaga } from './saga'
+import { useLembrado } from '../../volta'
 import './estilo.css'
 declare module '../../dados' { interface Banco { ag_tipos: AgTipo[]; ag_eventos: Evento[]; ag_datas: DataEvento[]; ag_lembretes: Lembrete[]; ag_blocos: Bloco[]; ag_bloco_dias: BlocoDia[]; ag_regras: Regra[]; ag_prioridades: Prioridade[]; ag_saga_link: LinkSaga[] } }
 
@@ -20,7 +21,7 @@ function useItens(de: string, ate: string, outros = false) {
   return { itens, saga, mostra }
 }
 function Tela() {
-  const [parte, setParte] = useState<'agenda' | 'rotina' | 'lembretes'>('agenda'), agora = useAgora(), [dia, setDia] = useState(agora.dia), [novo, setNovo] = useState(false)
+  const [parte, setParte] = useLembrado('agenda:parte', 'agenda', ['agenda', 'rotina', 'lembretes'] as const), agora = useAgora(), [dia, setDia] = useState(agora.dia), [novo, setNovo] = useState(false)
   return <><Titulo acao={parte === 'agenda' ? <button type="button" onClick={() => setNovo(true)}>+ Novo</button> : undefined}>Agenda</Titulo>
     <Escolha rotulo="Partes da agenda" valor={parte} aoMudar={setParte} opcoes={[['agenda', 'Agenda'], ['rotina', 'Rotina'], ['lembretes', 'Lembretes']]} />
     {parte === 'agenda' ? <Compromissos dia={dia} setDia={setDia} novo={novo} setNovo={setNovo} /> : parte === 'rotina' ? <Rotina /> : <Lembretes />}</>

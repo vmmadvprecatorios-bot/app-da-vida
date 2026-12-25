@@ -18,7 +18,7 @@ export function trocarTema(paraClaro: boolean, troca: () => void) {
   const h = document.documentElement, b = document.querySelector('.tema')?.getBoundingClientRect()
   if (!temMovimento() || !document.startViewTransition || trocando || !b) return troca()
   trocando = true
-  const x = b.left + b.width / 2, y = b.top + b.height / 2, raio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), cls = ['luz', paraClaro ? 'luz-sai' : 'luz-volta']
+  const z = parseFloat(getComputedStyle(h).zoom) || 1, x = (b.left + b.width / 2) / z, y = (b.top + b.height / 2) / z, W = innerWidth / z, H = innerHeight / z, raio = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)), cls = ['luz', paraClaro ? 'luz-sai' : 'luz-volta']
   h.style.setProperty('--luz-x', x + 'px'); h.style.setProperty('--luz-y', y + 'px'); h.style.setProperty('--luz-r', raio + 'px'); h.classList.add(...cls)
   let anda: Animation | undefined
   const fim = () => { trocando = false; anda?.cancel(); h.classList.remove(...cls) }, v = document.startViewTransition(troca)
@@ -34,7 +34,7 @@ export function queimar(el: Element | null | undefined, guardar: () => void) {
   if (indo.has(el)) return
   indo.add(el); let foi = false; const ja = () => { if (foi) return; foi = true; removeEventListener('pagehide', ja); document.removeEventListener('visibilitychange', ja); guardar() }
   addEventListener('pagehide', ja); document.addEventListener('visibilitychange', ja)
-  el.classList.add('feito', 'indo'); const brasa = document.createElement('i'); brasa.className = 'brasa'
+  el.classList.add('feito', 'indo'); el.querySelector('.ck')?.setAttribute('aria-pressed', 'true'); const brasa = document.createElement('i'); brasa.className = 'brasa'
   const passo = (a: Animation) => a.finished
   void (async () => { try {
     await new Promise(r => setTimeout(r, 300)); el.append(brasa); const w = el.offsetWidth, op = { duration: 440, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' as const }

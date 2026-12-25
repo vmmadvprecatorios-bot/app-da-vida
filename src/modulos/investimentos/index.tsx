@@ -6,6 +6,7 @@ import { carteira, classes, diasEntre, doAno, hojeIso, LIMITE_DIAS, MESES, nomeA
 import { Importar } from './Importar'
 import { Janelas, pct, type Jan } from './janelas'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, guardarTotal, Olho, useDin, useOculto } from './partes'
+import { useLembrado } from '../../volta'
 import './estilo.css'
 
 type Vista = 'carteira' | 'proventos' | 'evolucao' | 'imposto' | 'precos' | 'importar'
@@ -14,7 +15,7 @@ const quando = (dias: number) => dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : 
 const venceu = (r: Resumo) => { const d = diasEntre(hojeIso(), r.a.vencimento!); return `${d < 0 ? 'venceu' : 'vence'} ${quando(d)}` }
 
 function Tela() {
-  const { banco: b } = useDados(), [vista, setVista] = useState<Vista>('carteira'), [pilha, setPilha] = useState<Jan[]>([])
+  const { banco: b } = useDados(), [vista, setVista] = useLembrado<Vista>('investimentos:parte', 'carteira', ['carteira', 'proventos', 'evolucao', 'imposto']), [pilha, setPilha] = useState<Jan[]>([])
   const irPara = (v: Vista) => { setVista(v); scrollTo(0, 0) }, abrir = (j: Jan) => setPilha(p => [...p, j]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, abrir, irPara }, j = pilha.at(-1)
   return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>

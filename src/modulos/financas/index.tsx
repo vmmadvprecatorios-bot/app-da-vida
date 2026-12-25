@@ -1,3 +1,4 @@
+import { useLembrado } from '../../volta'
 import { useState } from 'react'
 import type { Modulo } from '../../abas'
 import { useDados } from '../../dados'
@@ -9,7 +10,7 @@ import { Ano, APagar, Faturas, Mes } from './Telas'
 import './estilo.css'
 type Parte = 'mes' | 'pagar' | 'faturas' | 'ano'
 function Financas() {
-  const [parte, setParte] = useState<Parte>('mes'), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
+  const [parte, setParte] = useLembrado<Parte>('financas:parte', 'mes', ['mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
   return <div className="financas-tela"><Titulo>Finanças</Titulo><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
     <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
     {parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}

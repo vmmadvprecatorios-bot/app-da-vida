@@ -1,3 +1,4 @@
+import { queimar } from '../../movimento'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados, type Banco } from '../../dados'
@@ -60,7 +61,7 @@ function Adicionar({ b, lista, aoAvisar }: { b: Banco; lista: Lista; aoAvisar: (
 
 function LinhaItem({ i, ultimo, aoAbrir }: { i: Item; ultimo?: CompraItem; aoAbrir: () => void }) {
   const pego = !!i.comprado_em, t = totalLinha(i), antes = ultimo ? peloUltimo(i, ultimo) : null, dif = t !== null && antes !== null ? t - antes : null
-  return <div className="compras-it"><button className="ck" aria-pressed={pego} onClick={() => gravar('cmp_itens', { ...i, comprado_em: pego ? null : new Date().toISOString() })}><i>{pego && '✓'}</i><span><b>{i.nome}</b>{i.qtd !== null && <> · {quantidade(i)}</>}
+  return <div className="compras-it"><button className="ck" aria-pressed={pego} onClick={e => { const g = () => gravar('cmp_itens', { ...i, comprado_em: pego ? null : new Date().toISOString() }); if (pego) g(); else queimar(e.currentTarget.closest('.compras-it'), g) }}><i>{pego && '✓'}</i><span><b>{i.nome}</b>{i.qtd !== null && <> · {quantidade(i)}</>}
     {dif === null ? antes !== null && <small>última vez {real(antes)}</small> : <small className={dif > 0 ? 'sobe' : dif < 0 ? 'bom' : ''}>{dif ? `${real(Math.abs(dif))} ${dif > 0 ? 'mais caro' : 'mais barato'}` : 'mesmo preço da última vez'}</small>}</span></button>
     <button className={'compras-pr' + (t === null ? ' vz' : '')} aria-label={`Preço e detalhes de ${i.nome}`} onClick={aoAbrir}>{t === null ? 'Preço' : real(t)}</button></div>
 }

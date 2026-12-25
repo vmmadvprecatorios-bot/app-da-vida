@@ -12,9 +12,19 @@ const aplicar = () => { document.documentElement.dataset.tema = escuro() ? 'escu
 mq.addEventListener('change', aplicar); aplicar()
 export const escolherTema = (t: Escolha) => { escolha = t; try { localStorage.setItem('vida-tema', t) } catch { /* sem espaço: vale só agora */ } aplicar() }
 export const useTema = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${escolha}|${escuro()}`).split('|') as [Escolha, string]
-/** Cor e acabamento: vale na hora neste aparelho; a tela Ajustes guarda também na conta. */
-export function escolherCor(cor: string, vidro: boolean) {
-  const c = CORES.some(x => x.id === cor) ? cor : 'azul'; raiz.dataset.cor = c; raiz.dataset.vidro = vidro ? 'sim' : 'nao'
-  try { localStorage.setItem('vida-cor', c); localStorage.setItem('vida-vidro', vidro ? 'sim' : 'nao') } catch { /* sem espaço: vale só agora */ } pintarTopo(); ouvintes.forEach(f => f())
+export type Aparencia = { cor: string; vidro: boolean; letra: 'normal' | 'grande' | 'maior'; metal: boolean; fundo: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco: boolean }
+const sn = (b: boolean) => b ? 'sim' : 'nao'
+export const aparencia = (): Aparencia => { const d = raiz.dataset; return { cor: d.cor || 'azul', vidro: d.vidro !== 'nao', letra: (d.letra as Aparencia['letra']) || 'normal', metal: d.metal === 'sim', fundo: (d.fundo as Aparencia['fundo']) || 'montanhas', fosco: d.fosco === 'sim' } }
+/** Aparência: vale na hora neste aparelho (e antes do 1º desenho na próxima vez); a tela Ajustes guarda também na conta. */
+export function escolherAparencia(m: Partial<Aparencia>) {
+  const a = { ...aparencia(), ...m }, d = raiz.dataset
+  a.cor = CORES.some(x => x.id === a.cor) ? a.cor : 'azul'
+  d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(a.metal); d.fundo = a.fundo; d.fosco = sn(a.fosco)
+  try { localStorage.setItem('vida-cor', a.cor); localStorage.setItem('vida-vidro', sn(a.vidro)); localStorage.setItem('vida-letra', a.letra); localStorage.setItem('vida-metal', sn(a.metal)); localStorage.setItem('vida-fundo', a.fundo); localStorage.setItem('vida-fosco', sn(a.fosco)) } catch { /* sem espaço: vale só agora */ }
+  pintarTopo(); ouvintes.forEach(f => f())
 }
+export const escolherCor = (cor: string, vidro: boolean) => escolherAparencia({ cor, vidro })
+export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify(aparencia())); return aparencia() }
+/** Quanto a letra aumenta: as contas de posição na tela (calendário, efeitos) dividem por isto. */
+export const zoom = () => parseFloat(getComputedStyle(raiz).zoom) || 1
 export const useCor = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${raiz.dataset.cor}|${raiz.dataset.vidro}`).split('|') as [string, string]
