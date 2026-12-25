@@ -5,6 +5,7 @@ import { Treino } from './telas/Treino'
 import { Dieta } from './telas/Dieta'
 import { Evolucao } from './telas/Evolucao'
 import { Mais } from './telas/Mais'
+import { SaudeSistema } from './telas/Saude'
 export type Aba = { id: string; nome: string; icone: string; resumo?: string; tela?: FC<{ ir: (id: string) => void }>; barra?: boolean; ordem: number }
 /** Módulo novo: pasta src/modulos/<nome>/index.tsx exportando `modulo`. Entra sozinho no menu, no banco e na tela Hoje. */
 export type Modulo = { aba: Aba; tabelas: Record<string, DefTabela>; hoje?: FC<{ ir: (id: string) => void }> }
@@ -17,6 +18,7 @@ const FIXAS: Aba[] = [
   { id: 'dieta', nome: 'Dieta', icone: 'M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10', tela: Dieta, ordem: 20, resumo: 'Refeições e tipos do dia' },
   { id: 'evolucao', nome: 'Evolução', icone: 'M4 19V5M4 19h16M7 15l4-4 3 2 5-6', tela: Evolucao, ordem: 30, resumo: 'Peso, cargas e semanas' },
   { id: 'assistente', nome: 'Assistente', icone: 'M5 5h14v10H11l-4 4v-4H5z', ordem: 900, resumo: 'Anotar, lembrar e perguntar conversando' },
+  { id: 'saude', nome: 'Saúde do sistema', icone: 'M3 12h4l2-5 4 10 2-5h6', tela: SaudeSistema, ordem: 950, resumo: 'Espaço usado, gravações e login' },
   { id: 'mais', nome: 'Ajustes', icone: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', tela: Mais, barra: true, ordem: 1000 },
 ]
 export const ABAS: Aba[] = [...FIXAS, ...modulos.map(m => m.aba)].sort((a, b) => a.ordem - b.ordem)

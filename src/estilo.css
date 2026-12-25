@@ -167,3 +167,6 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 @media(min-width:1280px){main{max-width:1200px}}
 [data-mov=sim] .painel-svg path{transform-box:fill-box;transform-origin:bottom;animation:sobe .45s var(--cv)}@keyframes sobe{from{transform:scaleY(0)}}
 .painel-svg svg *{stroke:none}.painel-svg svg .grade-l{stroke:var(--ln);stroke-width:1}.painel-svg svg text{font-weight:400}.painel-svg svg{height:220px}
+.saude-q .row{flex-wrap:wrap;gap:6px 10px}.saude-selo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}.saude-selo i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.saude-bom .saude-selo{color:var(--bom)}.saude-atencao .saude-selo{color:color-mix(in srgb,#b7791f 70%,var(--tx))}.saude-ruim .saude-selo{color:var(--perigo)}.saude-cinza .saude-selo{color:var(--mu)}
+.saude-atencao .saude-trilho i{background:#d69e2e}.saude-ruim .saude-trilho i{background:var(--perigo)}.saude-trilho{height:10px;margin:8px 0 4px}.saude-q .gde{font-size:24px}

@@ -68,6 +68,7 @@ function Eu({ nome, email }: { nome: string; email: string }) {
       {foto && <button type="button" disabled={vai} onClick={() => void faz(tirarFoto, 'Foto tirada.')}><Icone d="M6 6l12 12M18 6L6 18" />Tirar a foto</button>}
       {aviso && <p className="mu" role="status">{aviso}</p>}
       <a href="#mais" onClick={() => setAberto(false)}><Icone d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />Ajustes</a>
+      <a href="#saude" onClick={() => setAberto(false)}><Icone d="M3 12h4l2-5 4 10 2-5h6" />Saúde do sistema</a>
       <a href="https://vmmadvprecatorios-bot.github.io/saga-adv-web/login_padrao_metalico.html" target="_blank" rel="noopener noreferrer" onClick={() => setAberto(false)}><Icone d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />Abrir o SAGA</a>
       <button type="button" onClick={() => void sair()}><Icone d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />Sair do app</button></div>
     {ajusta && <AjustarFoto arquivo={ajusta} aoFechar={() => setAjusta(null)} aoGuardar={c => { const f = ajusta; setAjusta(null); setAberto(true); void faz(() => trocarFoto(f, c), 'Foto guardada.') }} />}</div>

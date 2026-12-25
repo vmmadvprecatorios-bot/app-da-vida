@@ -26,8 +26,8 @@ const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown a
 export type DefTabela = { chave?: string[]; ordem: string[] }
 
 type Pendente = { t: Tabela; linha: Record<string, unknown>; apagar?: boolean }
-type Estado = { banco: Banco; pronto: boolean; pendentes: number; erro: string }
-let estado: Estado = { banco: vazio(), pronto: false, pendentes: 0, erro: '' }
+type Estado = { banco: Banco; pronto: boolean; pendentes: number; erro: string; lido_em: number; enviado_em: number }
+let estado: Estado = { banco: vazio(), pronto: false, pendentes: 0, erro: '', lido_em: 0, enviado_em: 0 }
 let fila: Pendente[] = [], uid = '', enviando = false
 const ouvintes = new Set<() => void>()
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: fila.length }; ouvintes.forEach(f => f()) }
@@ -63,7 +63,7 @@ export async function carregar(s: Session) {
   const partes = await Promise.allSettled(tabelas().map(async t => [t, await baixar(t)] as const))
   if (uid !== s.user.id) return
   const ok = partes.flatMap(p => p.status === 'fulfilled' ? [p.value] : []), ruim = partes.find(p => p.status === 'rejected') as PromiseRejectedResult | undefined
-  mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '' }); guardar()
+  mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '', ...(ruim ? {} : { lido_em: Date.now() }) }); guardar()
 }
 /** Botão Atualizar: manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). */
 export async function atualizar() { const { data } = await sb.auth.getSession(); if (data.session) { await carregar(data.session); dispatchEvent(new Event('vida-atualizar')) } }
@@ -96,7 +96,7 @@ async function enviar() {
       if (error && /^2[23]/.test(error.code || '')) recusa = `Uma anotação não foi aceita e não ficou guardada: ${error.message} (código ${error.code}). Confira e escreva de novo.`
       else if (error && error.code && !/^(PGRST30|57|53|08)/.test(error.code)) { parou = error; presos.add(grupo(p.t)); continue }
       else if (error) throw error
-      fila = fila.filter(x => x !== p); mudar({ erro: recusa }); guardar()
+      fila = fila.filter(x => x !== p); mudar({ erro: recusa, enviado_em: Date.now() }); guardar()
     }
     if (parou) mudar({ erro: explicar(parou) })
   } catch (e) { mudar({ erro: explicar(e as { message: string; code?: string }) }) } finally { enviando = false }
