@@ -6,6 +6,7 @@ import { atualizar, sair, useDados } from './dados'
 import { temMovimento, trocarTema } from './movimento'
 import { tirarFoto, trocarFoto, useFoto } from './perfil'
 import { escolherTema, useTema } from './tema'
+import { versaoNova } from './versao'
 
 const GRUPOS: [string, string[]][] = [['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao']], ['Dinheiro', ['financas', 'investimentos', 'imposto']]]
 const postos = GRUPOS.flatMap(g => g[1])
@@ -42,8 +43,7 @@ function Atualizar() {
     if (vai) return
     setVai(true)
     const giro = temMovimento() ? r.current!.querySelector('svg')!.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 620, easing: 'cubic-bezier(.22,.78,.25,1)' }) : undefined
-    const nova = async () => { try { const t = await (await fetch('./?v=' + Date.now(), { cache: 'no-store' })).text(), de = /assets\/index-[\w-]+\.js/; const n = de.exec(t)?.[0]; return !!n && !document.querySelector(`script[src*="${n}"]`) } catch { return false } }
-    const [, tem] = await Promise.all([atualizar().catch(e => console.error('Atualizar', e)), nova(), giro?.finished.catch(() => {})])
+    const [, tem] = await Promise.all([atualizar().catch(e => console.error('Atualizar', e)), versaoNova(), giro?.finished.catch(() => {})])
     if (tem) location.reload(); else setVai(false)
   }
   return <button ref={r} type="button" className="girar" aria-label="Atualizar" title="Atualizar" aria-busy={vai} onClick={() => void clique()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" /></svg></button>
