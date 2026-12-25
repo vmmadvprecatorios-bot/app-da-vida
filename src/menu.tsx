@@ -14,7 +14,7 @@ import { versaoNova } from './versao'
 
 const GRUPOS: [string, string[]][] = [['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao']], ['Dinheiro', ['financas', 'investimentos', 'imposto']]]
 const postos = GRUPOS.flatMap(g => g[1])
-const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && a.id !== 'mais' && a.id !== 'acessos' && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
+const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && !['mais', 'acessos', 'saude'].includes(a.id) && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
 const Icone = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 const estreito = matchMedia('(max-width:760px)'), raiz = document.documentElement
 const lembrar = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
@@ -64,15 +64,17 @@ function Eu({ nome, email }: { nome: string; email: string }) {
   const faz = async (f: () => Promise<void>, ok: string) => { setVai(true); setAviso(''); try { await f(); setAviso(ok) } catch (e) { setAviso((e as Error).message) } setVai(false) }
   const p = nome.split(' ').filter(x => x.length > 2), iniciais = p.length > 1 ? p[0][0] + p.at(-1)![0] : 'V', cara = foto ? <img src={foto} alt="" /> : <span>{iniciais.toUpperCase()}</span>
   return <div className="eu" ref={r}><button type="button" className="avatar" aria-label="Minha conta" title="Minha conta" aria-expanded={aberto} aria-controls="eu-menu" onClick={() => { setAberto(!aberto); setAviso('') }}>{cara}<i className={n || erro ? 'espera' : undefined} /></button>
-    <div className={'eu-menu' + (aberto ? ' aberto' : '')} id="eu-menu"><div className="eu-quem"><div className="avatar">{cara}</div><div><b>{nome || 'Minha conta'}</b><small>{email}</small></div></div>
+    <div className={'eu-menu' + (aberto ? ' aberto' : '')} id="eu-menu"><div className="eu-quem"><div className="avatar">{cara}</div><div><b>{nome || 'Minha conta'}</b><small>{email}</small></div></div><div className="eu-titulo">Minha conta</div>
       <input ref={arq} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setAjusta(f); setAberto(false) } }} />
       <button type="button" disabled={vai} onClick={() => arq.current!.click()}><Icone d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />{vai ? 'Guardando a foto' : foto ? 'Trocar a foto' : 'Pôr a minha foto'}</button>
       {foto && <button type="button" disabled={vai} onClick={() => void faz(tirarFoto, 'Foto tirada.')}><Icone d="M6 6l12 12M18 6L6 18" />Tirar a foto</button>}
       {aviso && <p className="mu" role="status">{aviso}</p>}
       <a href="#mais" onClick={() => setAberto(false)}><Icone d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />Ajustes</a>
+      <div className="eu-titulo">App</div>
       {dono && <a href="#acessos" onClick={() => setAberto(false)}><Icone d="M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 10a3 3 0 100-6 3 3 0 000 6M19 8v6M16 11h6" />Convidar pessoas</a>}
       <a href="#saude" onClick={() => setAberto(false)}><Icone d="M3 12h4l2-5 4 10 2-5h6" />Saúde do sistema</a>
       <a href="https://vmmadvprecatorios-bot.github.io/saga-adv-web/login_padrao_metalico.html" target="_blank" rel="noopener noreferrer" onClick={() => setAberto(false)}><Icone d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />Abrir o SAGA</a>
-      <button type="button" onClick={() => void sair()}><Icone d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />Sair do app</button></div>
+      <div className="eu-divisor" />
+      <button type="button" className="eu-sair" onClick={() => void sair()}><Icone d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />Sair do app</button></div>
     {ajusta && <AjustarFoto arquivo={ajusta} aoFechar={() => setAjusta(null)} aoGuardar={c => { const f = ajusta; setAjusta(null); setAberto(true); void faz(() => trocarFoto(f, c), 'Foto guardada.') }} />}</div>
 }
