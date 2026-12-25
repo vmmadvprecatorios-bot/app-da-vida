@@ -6,7 +6,7 @@
 .investimentos-ck{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1px solid var(--ln)}.investimentos-ck:last-child{border-bottom:0}.investimentos-ck input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--ac2)}.investimentos-ck span{flex:1;min-width:0;overflow-wrap:anywhere}.investimentos-ck small{display:block;color:var(--mu)}
 .investimentos-tab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.investimentos-tab th{text-align:right;font-weight:400;color:var(--mu);font-size:14px;padding:6px 0 6px 8px}.investimentos-tab td{text-align:right;padding:8px 0 8px 8px;border-top:1px solid var(--ln)}.investimentos-tab th:first-child,.investimentos-tab td:first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}.investimentos-tab small{display:block;color:var(--mu)}
 .tag.investimentos-aviso{color:var(--warn);background:var(--wbg)}
-.investimentos-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.investimentos-botoes button{background:var(--card)}
+.investimentos-botoes{display:flex;flex-wrap:wrap;gap:4px 8px;margin:8px 0}.investimentos-botoes>:first-child{margin-left:-14px}
 .investimentos-abas .escolha button{padding:6px 8px}
 .investimentos-ano label b{line-height:36px}
-@media(min-width:960px){.investimentos-guardar{bottom:16px}.investimentos-botoes{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:960px){.investimentos-guardar{bottom:16px}}

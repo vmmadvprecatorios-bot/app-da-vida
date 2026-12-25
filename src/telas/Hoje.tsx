@@ -10,13 +10,13 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
   const treinos = daMeta(b, semana[0], semana[6])
   return <><Titulo>{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, Dr. Victor</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     {!ehHoje && <p className="mu" role="status">O que o senhor marcar agora vale para este dia, não para hoje.</p>}
-    {!ehHoje && !f && !a.descanso ? <section className="card"><h3>Nenhum treino anotado neste dia</h3><EscolheTreino dia={dia} rotulo="Se treinou, escolha a ficha" /></section>
+    <div className="hoje-col"><div>{!ehHoje && !f && !a.descanso ? <section className="card"><h3>Nenhum treino anotado neste dia</h3><EscolheTreino dia={dia} rotulo="Se treinou, escolha a ficha" /></section>
       : <section className="card hero"><p className="mu">{a.feito ? ehHoje ? 'Treino feito hoje' : 'Treino feito' : a.descanso ? 'Descanso' : ehHoje ? 'Próximo treino' : 'Treino não concluído'}</p><h2>{f ? nome(f) : a.descanso ? 'Dia de descanso' : 'Nenhuma ficha cadastrada'}</h2>
         {f && <p className="mu">{b.treino_exercicios.filter(e => e.ficha_id === f.id && e.ativo).length} exercícios{a.rodada > 0 && ` · rodada ${a.rodada} de 4`}</p>}
         <button className="pri" onClick={() => ir('treino')}>{!ehHoje ? 'Ver e corrigir o treino' : a.feito ? 'Ver o treino' : f ? 'Abrir o treino' : 'Escolher um treino'}</button></section>}
-    <h2>Marcar o dia</h2><div className="checks">{ITENS.map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div>
-    <h2>{semana.includes(hoje) ? 'Esta semana' : 'Semana deste dia'}</h2><div className="card row"><div><b>{treinos} de 5</b><p className="mu">treinos</p></div><div><b>{semana.filter(s => marcado(s, 'Cardio')).length} de 7</b><p className="mu">cardio</p></div><div><b>{ITENS.filter(i => marcado(dia, i)).length} de {ITENS.length}</b><p className="mu">{ehHoje ? 'itens de hoje' : 'itens do dia'}</p></div></div>
-    <h2>{ehHoje ? 'Dieta de hoje' : 'Dieta do dia'} · tipo {a.tipo}</h2><div className="card"><Numeros t={b.dieta_tipos.find(t => t.tipo === a.tipo)} /></div>
-    {ehHoje && NO_HOJE.map(({ id, Cartao }) => <Cartao key={id} ir={ir} />)}
+    <h2>Marcar o dia</h2><div className="checks">{ITENS.map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div></div>
+    <div><h2>{semana.includes(hoje) ? 'Esta semana' : 'Semana deste dia'}</h2><div className="card row"><div><b>{treinos} de 5</b><p className="mu">treinos</p></div><div><b>{semana.filter(s => marcado(s, 'Cardio')).length} de 7</b><p className="mu">cardio</p></div><div><b>{ITENS.filter(i => marcado(dia, i)).length} de {ITENS.length}</b><p className="mu">{ehHoje ? 'itens de hoje' : 'itens do dia'}</p></div></div>
+    <h2>{ehHoje ? 'Dieta de hoje' : 'Dieta do dia'} · tipo {a.tipo}</h2><div className="card"><Numeros t={b.dieta_tipos.find(t => t.tipo === a.tipo)} /></div></div></div>
+    {ehHoje && <div className="grade modulos-hoje">{NO_HOJE.map(({ id, Cartao }) => <section key={id}><Cartao ir={ir} /></section>)}</div>}
     <LimparDia dia={dia} /></>
 }

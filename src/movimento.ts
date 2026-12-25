@@ -27,3 +27,23 @@ export function trocarTema(paraClaro: boolean, troca: () => void) {
       : h.animate({ '--luz-r': [raio + 'px', '0px'] } as PropertyIndexedKeyframes, { duration: 560, easing: 'cubic-bezier(.55,0,.6,1)', fill: 'forwards', pseudoElement }) }).catch(() => { /* aba escondida: troca sem o efeito */ })
   v.finished.then(fim, fim)
 }
+/** Concluir, como no SAGA: risca, "queima" da esquerda para a direita e recolhe; só depois a lista se refaz. Se a pessoa sair no meio, guarda na hora. */
+const CURVA = 'cubic-bezier(.22,.78,.25,1)', indo = new WeakSet<Element>()
+export function queimar(el: Element | null | undefined, guardar: () => void) {
+  if (!(el instanceof HTMLElement) || !temMovimento()) return guardar()
+  if (indo.has(el)) return
+  indo.add(el); let foi = false; const ja = () => { if (foi) return; foi = true; removeEventListener('pagehide', ja); document.removeEventListener('visibilitychange', ja); guardar() }
+  addEventListener('pagehide', ja); document.addEventListener('visibilitychange', ja)
+  el.classList.add('feito', 'indo'); const brasa = document.createElement('i'); brasa.className = 'brasa'
+  const passo = (a: Animation) => a.finished
+  void (async () => { try {
+    await new Promise(r => setTimeout(r, 300)); el.append(brasa); const w = el.offsetWidth, op = { duration: 440, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' as const }
+    brasa.animate({ transform: ['translateX(-40px)', `translateX(${w}px)`] }, op); await passo(el.animate({ clipPath: ['inset(-4px 0 -4px 0)', 'inset(-4px 0 -4px 100%)'] }, op))
+    el.style.overflow = 'hidden'; await passo(el.animate({ height: [el.offsetHeight + 'px', '0px'], minHeight: ['0px', '0px'], paddingBlock: [getComputedStyle(el).paddingTop, '0px'] }, { duration: 260, easing: CURVA, fill: 'forwards' }))
+  } catch { /* a linha saiu da tela antes do fim */ } ja(); requestAnimationFrame(() => { indo.delete(el); if (el.isConnected) { el.getAnimations().forEach(a => a.cancel()); brasa.remove(); el.style.overflow = ''; el.classList.remove('indo') } }) })()
+}
+/** O que vem abaixo de uma escolha entra suave quando ela muda. */
+export function entrarDepois(el: HTMLElement) {
+  if (!temMovimento() || el.closest('.card,dialog')) return
+  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,.tm,dialog')) n.animate({ opacity: [0, 1], transform: ['translateY(10px)', 'none'] }, { duration: 320, easing: CURVA })
+}

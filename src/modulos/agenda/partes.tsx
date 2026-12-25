@@ -1,3 +1,4 @@
+import { queimar } from '../../movimento'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { apagar, gravar, novoId, useDados, type Banco } from '../../dados'
 import { Apagar, Campo, dataBr, deIso, Janela } from '../../ui'
@@ -29,7 +30,7 @@ export function LinhaItem({ i, abrir, agora, curto }: { i: Item; abrir: (i: Item
 const quandoLembrete = (l: Lembrete, hoje: string) => !l.dia ? '' : `${l.dia === hoje ? 'hoje' : l.dia < hoje ? `atrasado, era ${dataBr(l.dia)}` : dataBr(l.dia)}${l.hora ? ` às ${l.hora}` : ''}`
 export function LinhaLembrete({ l, hoje, abrir }: { l: Lembrete; hoje: string; abrir: (l: Lembrete) => void }) {
   return <div className={`item agenda-ev${l.feito_em ? ' feito' : ''}`} style={pinta('cinza')}><button type="button" onClick={() => abrir(l)}><b>{l.texto}</b><small>{l.feito_em ? `feito em ${dataBr(l.feito_em)}` : `lembrete${l.dia ? ' · ' + quandoLembrete(l, hoje) : ''}`}</small></button>
-    <button type="button" className="ok" aria-pressed={!!l.feito_em} aria-label={`${l.texto}: ${l.feito_em ? 'reabrir' : 'concluir'}`} onClick={() => marcarLembrete(l, hoje)}>✓</button></div>
+    <button type="button" className="ok" aria-pressed={!!l.feito_em} aria-label={`${l.texto}: ${l.feito_em ? 'reabrir' : 'concluir'}`} onClick={e => l.feito_em ? marcarLembrete(l, hoje) : queimar(e.currentTarget.parentElement, () => marcarLembrete(l, hoje))}>✓</button></div>
 }
 /** Tipos cadastrados; antes do primeiro uso, as sugestões viram linhas todas de uma vez. */
 function criarSugestoes() { return SUGESTOES.map(([nome, cor], ordem) => { const t: AgTipo = { id: novoId(), nome, cor, ordem }; gravar('ag_tipos', t); return t }) }
