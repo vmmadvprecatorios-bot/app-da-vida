@@ -1,0 +1,17 @@
+-- Lista de compras: listas, itens, o que o app aprendeu de cada produto, ordem das seções e histórico das compras.
+create table public.cmp_listas(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,nome text not null check(length(nome) between 1 and 40),ordem int not null default 0,unique(id,user_id));
+create table public.cmp_itens(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,lista_id uuid not null,nome text not null check(length(nome) between 1 and 120),qtd numeric(8,3) check(qtd>0),unidade text not null default 'un' check(length(unidade) between 1 and 12),preco numeric(14,2) check(preco>=0),preco_por text not null default 'cada' check(preco_por in('cada','total')),criado_em timestamptz not null default now(),comprado_em timestamptz,unique(id,user_id),foreign key(lista_id,user_id) references public.cmp_listas(id,user_id) on delete cascade);
+create table public.cmp_produtos(user_id uuid not null default auth.uid() references auth.users on delete cascade,chave text not null check(length(chave) between 1 and 120),nome text not null check(length(nome) between 1 and 120),secao text check(length(secao)<=30),fixo_lista_id uuid,qtd numeric(8,3) check(qtd>0),unidade text not null default 'un' check(length(unidade) between 1 and 12),primary key(user_id,chave),foreign key(fixo_lista_id,user_id) references public.cmp_listas(id,user_id) on delete set null(fixo_lista_id));
+create table public.cmp_secoes(user_id uuid not null default auth.uid() references auth.users on delete cascade,secao text not null check(length(secao)<=30),ordem int not null,primary key(user_id,secao));
+create table public.cmp_compras(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,data date not null,lista_nome text not null check(length(lista_nome) between 1 and 40),total numeric(14,2) not null check(total>=0),total_digitado boolean not null default false,criado_em timestamptz not null default now(),unique(id,user_id));
+create table public.cmp_compra_itens(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,compra_id uuid not null,nome text not null check(length(nome) between 1 and 120),qtd numeric(8,3) check(qtd>0),unidade text not null default 'un' check(length(unidade) between 1 and 12),preco numeric(14,2) check(preco>=0),preco_por text not null default 'cada' check(preco_por in('cada','total')),ordem int not null default 0,unique(id,user_id),foreign key(compra_id,user_id) references public.cmp_compras(id,user_id) on delete cascade);
+create index on public.cmp_itens(lista_id,user_id);
+create index on public.cmp_produtos(fixo_lista_id,user_id);
+create index on public.cmp_compra_itens(compra_id,user_id);
+do $$ declare t text; begin
+ foreach t in array array['cmp_listas','cmp_itens','cmp_produtos','cmp_secoes','cmp_compras','cmp_compra_itens'] loop
+  execute format('alter table public.%I enable row level security',t);
+  execute format('revoke all on public.%I from anon',t);
+  execute format('grant select,insert,update,delete on public.%I to authenticated',t);
+  execute format('create policy dono on public.%I for all to authenticated using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()))',t);
+ end loop; end $$;
