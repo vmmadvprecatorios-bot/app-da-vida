@@ -24,7 +24,7 @@ function useItens(de: string, ate: string, outros = false) {
 }
 function Tela() {
   const [parte, setParte] = useLembrado('agenda:parte', noComputador() ? 'painel' : 'agenda', ['painel', 'agenda', 'rotina', 'lembretes'] as const), agora = useAgora(), [dia, setDia] = useState(agora.dia), [novo, setNovo] = useState(false)
-  return <><Titulo acao={parte === 'agenda' ? <button type="button" onClick={() => setNovo(true)}>+ Novo</button> : undefined}>Agenda</Titulo>
+  return <><Titulo sub="Seus compromissos, a rotina e os lembretes, junto com a agenda do SAGA." acao={parte === 'agenda' ? <button type="button" onClick={() => setNovo(true)}>+ Novo</button> : undefined}>Agenda</Titulo>
     <Escolha rotulo="Partes da agenda" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['agenda', 'Agenda'], ['rotina', 'Rotina'], ['lembretes', 'Lembretes']]} />
     {parte === 'painel' ? <PainelAgenda /> : parte === 'agenda' ? <Compromissos dia={dia} setDia={setDia} novo={novo} setNovo={setNovo} /> : parte === 'rotina' ? <Rotina /> : <Lembretes />}</>
 }

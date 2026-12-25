@@ -21,7 +21,7 @@ const anoInicial = () => { const d = new Date(); return d.getFullYear() - (d.get
 function Tela() {
   const [lugar, setLugar] = useState(() => onde || { ano: anoInicial(), parte: 'painel' as Parte }), { ano, parte } = lugar
   const vai = (p: Partial<typeof lugar>) => { onde = { ...lugar, ...p }; setLugar(onde); if (p.parte) scrollTo(0, 0) }, ir = (parte: Parte) => vai({ parte })
-  return <><div className="imposto-tela"><Titulo acao={parte !== 'painel' && <button onClick={() => ir('painel')}>‹ Voltar</button>}>{NOMES[parte]}</Titulo>
+  return <><div className="imposto-tela"><Titulo sub={parte === 'painel' ? 'Documentos, despesas, bens e guias do ano, para a declaração.' : undefined} acao={parte !== 'painel' && <button onClick={() => ir('painel')}>‹ Voltar</button>}>{NOMES[parte]}</Titulo>
     <div className="imposto-ano"><button type="button" aria-label="Ano anterior" disabled={ano <= 2001} onClick={() => vai({ ano: ano - 1 })}>‹</button><p aria-live="polite"><b>Ano {ano}</b><small className="mu">declaração em {ano + 1}</small></p><button type="button" aria-label="Próximo ano" disabled={ano >= 2099} onClick={() => vai({ ano: ano + 1 })}>›</button></div></div>
     <div key={ano + parte}>{parte === 'painel' ? <Painel ano={ano} ir={ir} /> : parte === 'documentos' ? <Documentos ano={ano} /> : parte === 'lancamentos' ? <Lancamentos ano={ano} ir={ir} /> : parte === 'bens' ? <Bens ano={ano} /> : parte === 'guias' ? <Guias ano={ano} /> : parte === 'dependentes' ? <Dependentes ano={ano} /> : <Relatorio ano={ano} />}</div></>
 }

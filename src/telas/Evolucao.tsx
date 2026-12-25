@@ -11,7 +11,7 @@ type Parte = 'painel' | 'dias' | 'cargas' | 'peso'
 let ultima: Parte = noComputador() ? 'painel' : 'dias'
 export function Evolucao({ ir }: { ir: (id: string) => void }) {
   const [parte, setParte] = useLembrado<Parte>('evolucao:parte', ultima, ['painel', 'dias', 'cargas', 'peso'])
-  return <><Titulo>Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['painel', 'Painel'], ['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={setParte} />
+  return <><Titulo sub="Como foram os treinos, as cargas e o peso ao longo do tempo.">Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['painel', 'Painel'], ['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={setParte} />
     {parte === 'painel' ? <PainelSaude /> : parte === 'dias' ? <Dias ir={ir} /> : parte === 'cargas' ? <Cargas abrirDia={d => { irDia(d); ir('treino') }} /> : <Pesos />}</>
 }
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']

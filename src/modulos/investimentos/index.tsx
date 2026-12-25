@@ -19,7 +19,7 @@ const venceu = (r: Resumo) => { const d = diasEntre(hojeIso(), r.a.vencimento!);
 function Tela() {
   const { banco: b } = useDados(), [vista, setVista] = useLembrado<Vista>('investimentos:parte', noComputador() ? 'painel' : 'carteira', ['painel', 'carteira', 'proventos', 'evolucao', 'imposto']), [pilha, setPilha] = useState<Jan[]>([])
   const irPara = (v: Vista) => { setVista(v); scrollTo(0, 0) }, abrir = (j: Jan) => setPilha(p => [...p, j]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, abrir, irPara }, j = pilha.at(-1)
-  return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo acao={<Olho />}>Investimentos</Titulo>
+  return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['painel', 'Painel'], ['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>
     {vista === 'painel' ? <PainelInvest b={b} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'proventos' ? <Proventos {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : <Ano {...v} />}</>}
     {j && <Janelas key={pilha.length + j.t} j={j} abrir={abrir} voltar={voltar} fecharTudo={() => setPilha([])} />}</>

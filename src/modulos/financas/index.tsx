@@ -13,7 +13,7 @@ import './estilo.css'
 type Parte = 'painel' | 'mes' | 'pagar' | 'faturas' | 'ano'
 function Financas() {
   const [parte, setParte] = useLembrado<Parte>('financas:parte', noComputador() ? 'painel' : 'mes', ['painel', 'mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
-  return <div className="financas-tela"><Titulo>Finanças</Titulo><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
+  return <div className="financas-tela"><Titulo sub="O que entrou e saiu, as contas a pagar e as faturas dos cartões.">Finanças</Titulo><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
     <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
     {parte === 'painel' ? <Painel /> : parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
     <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></div>

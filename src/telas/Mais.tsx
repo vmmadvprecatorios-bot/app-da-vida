@@ -19,7 +19,7 @@ export function Mais() {
   useEffect(() => { const f = (e: Event) => setParte((e as CustomEvent<ParteAjustes>).detail); addEventListener('vida-ajustes', f); return () => removeEventListener('vida-ajustes', f) }, [setParte])
   const p = parte === 'acessos' && !dono ? 'perfil' : parte
   const opcoes: [ParteAjustes, string][] = [['perfil', 'Meu perfil'], ['preferencias', 'Preferências'], ['seguranca', 'Segurança'], ...(dono ? [['acessos', 'Pessoas com acesso'] as [ParteAjustes, string]] : []), ['saude', 'Saúde do sistema']]
-  return <><Titulo>Ajustes</Titulo><div className="ajustes-partes"><Escolha rotulo="Parte dos ajustes" valor={p} aoMudar={setParte} opcoes={opcoes} /></div>
+  return <><Titulo sub="Seu perfil, a aparência do app, a segurança e a saúde do sistema.">Ajustes</Titulo><div className="ajustes-partes"><Escolha rotulo="Parte dos ajustes" valor={p} aoMudar={setParte} opcoes={opcoes} /></div>
     <DentroDeParte.Provider value={true}><div key={p} className="ajustes-parte">{p === 'perfil' ? <Perfil /> : p === 'preferencias' ? <Preferencias /> : p === 'seguranca' ? <Seguranca /> : p === 'acessos' ? <Convites /> : <SaudeSistema />}</div></DentroDeParte.Provider></>
 }
 /** Meu perfil: a foto (trocar com ajuste, tirar), como o app chama você e o atalho para o SAGA. */

@@ -9,7 +9,7 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
   const semana = Array.from({ length: 7 }, (_, i) => iso(mais(segunda(d), i)))
   const marcado = (dd: string, item: string) => !!b.dia_marcas.find(m => m.dia === dd && m.item === item)?.feito
   const treinos = daMeta(b, semana[0], semana[6])
-  return <><Titulo>{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}{nomeDe(b.preferencias[0]?.nome) ? `, ${nomeDe(b.preferencias[0]?.nome)}` : ''}</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
+  return <><Titulo sub="O treino, a dieta, a agenda e as finanças do dia, num lugar só.">{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}{nomeDe(b.preferencias[0]?.nome) ? `, ${nomeDe(b.preferencias[0]?.nome)}` : ''}</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     {!ehHoje && <p className="mu" role="status">O que marcar agora vale para este dia, não para hoje.</p>}
     <div className="hoje-col"><div>{!ehHoje && !f && !a.descanso ? <section className="card"><h3>Nenhum treino anotado neste dia</h3><EscolheTreino dia={dia} rotulo="Se treinou, escolha a ficha" /></section>
       : <section className="card hero"><p className="mu">{a.feito ? ehHoje ? 'Treino feito hoje' : 'Treino feito' : a.descanso ? 'Descanso' : ehHoje ? 'Próximo treino' : 'Treino não concluído'}</p><h2>{f ? nome(f) : a.descanso ? 'Dia de descanso' : 'Nenhuma ficha cadastrada'}</h2>

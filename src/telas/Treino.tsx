@@ -14,7 +14,7 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
   const anotar = (s: Serie) => { if (!a.reg && f) gravar('treino_dias', { dia, ficha_id: f.id, situacao: 'escolhido' }); gravar('treino_series', s) }
   const exs = f ? porOrdem(b.treino_exercicios.filter(e => e.ficha_id === f.id && (e.ativo || noDia(e).some(s => s.kg !== null || s.reps !== null || s.feita)))) : [], notas = porOrdem(b.notas_saude.filter(n => n.tela !== 'dieta'))
   const outras = f ? b.treino_series.filter(s => s.dia === dia && s.kg !== null && b.treino_exercicios.find(e => e.id === s.exercicio_id)?.ficha_id !== f.id).length : 0, exVer = b.treino_exercicios.find(e => e.id === ver)
-  return <><Titulo acao={<div className="sb-acoes"><button onClick={() => setEditar('subir')}>Subir treino</button><button onClick={() => setEditar('fichas')}>Editar fichas</button></div>}>Treino</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
+  return <><Titulo sub="O treino do dia, as cargas e as repetições de cada série." acao={<div className="sb-acoes"><button onClick={() => setEditar('subir')}>Subir treino</button><button onClick={() => setEditar('fichas')}>Editar fichas</button></div>}>Treino</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     <EscolheTreino dia={dia} rotulo={ehHoje ? 'Treino de hoje' : 'Treino deste dia'} />
     {ehHoje && px && !a.feito && f?.id !== px.id && <p className="mu">A sequência sugere {nome(px)}.</p>}
     {a.rodada > 0 && <p className="mu"><b>Rodada {a.rodada} de 4.</b> {ORIENTACAO[a.rodada]}</p>}

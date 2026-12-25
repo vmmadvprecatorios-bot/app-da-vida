@@ -9,6 +9,7 @@ import { atualizar, sair, useDados } from './dados'
 import { temMovimento, trocarTema } from './movimento'
 import { useFoto } from './perfil'
 import { irAjustes } from './telas/Mais'
+import { Busca } from './Busca'
 import { escolherTema, useTema } from './tema'
 import { versaoNova } from './versao'
 
@@ -30,7 +31,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
   const rotulo = cel ? (aberto ? 'Fechar o menu' : 'Abrir o menu') : curto ? 'Abrir o menu' : 'Recolher o menu'
   return <><header className="topo"><button id="botao-menu" type="button" className="menu-bt" aria-label={rotulo} title={rotulo} aria-expanded={cel ? aberto : !curto} aria-controls="menu" onClick={botao}><i /><i /><i /></button>
-      <a className="marca" href="#hoje"><img src="./icone.svg" alt="" width="30" height="30" /><b>App da Vida</b></a><Situacao /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario />
+      <a className="marca" href="#hoje"><img src="./icone.svg" alt="" width="30" height="30" /><b>App da Vida</b></a><Busca /><Situacao /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario />
     <div className="veu" onClick={() => setAberto(false)} />
     <nav id="menu" aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>

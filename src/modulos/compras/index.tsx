@@ -20,8 +20,8 @@ function Compras() {
   const abrir = (id: string) => { setEscolhida(id); setAviso(''); try { localStorage.setItem(ULTIMA, id) } catch { /* só a lembrança da última lista */ } }
   const fechar = () => setAberta(null)
   const [parte, setParte] = useLembrado('compras:parte', 'lista', ['lista', 'gastos'] as const), partes = <Escolha rotulo="Parte das compras" valor={parte} aoMudar={setParte} opcoes={[['lista', 'Lista'], ['gastos', 'Gastos']]} />
-  if (parte === 'gastos') return <><Titulo>Compras</Titulo>{partes}<PainelCompras b={b} /></>
-  if (!lista) return <><Titulo>Compras</Titulo>{partes}<Vazio>Crie a primeira lista. Toque em uma sugestão ou escreva o nome.</Vazio><NovaLista b={b} aoCriar={abrir} />
+  if (parte === 'gastos') return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma.">Compras</Titulo>{partes}<PainelCompras b={b} /></>
+  if (!lista) return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma.">Compras</Titulo>{partes}<Vazio>Crie a primeira lista. Toque em uma sugestão ou escreva o nome.</Vazio><NovaLista b={b} aoCriar={abrir} />
     {b.cmp_compras.length > 0 && <div className="acoes"><button onClick={() => setAberta('historico')}>Compras feitas</button></div>}
     {aberta === 'historico' && <Historico b={b} aoFechar={fechar} aoRepetir={c => { const l = novaLista(b, c.lista_nome); abrir(l.id); setAviso(trazer(b, l.id, itensDa(b, c.id))); fechar() }} />}</>
   const falta = pendentes(b, lista.id), carrinho = noCarrinho(b, lista.id), precos = ultimosPrecos(b), total = soma(carrinho), semPreco = carrinho.filter(i => i.preco === null).length
@@ -33,7 +33,7 @@ function Compras() {
     if (navigator.share) { try { await navigator.share({ text: texto }); return } catch (e) { if ((e as Error).name === 'AbortError') return } }
     try { await navigator.clipboard.writeText(texto); setAviso('Lista copiada. Agora é só colar na conversa.') } catch { setAberta({ texto }) }
   }
-  return <><Titulo acao={<button onClick={() => setAberta('listas')}>Listas</button>}>Compras</Titulo>{partes}
+  return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma." acao={<button onClick={() => setAberta('listas')}>Listas</button>}>Compras</Titulo>{partes}
     {todas.length > 1 && <Escolha rotulo="Lista" valor={lista.id} aoMudar={abrir} opcoes={todas.map(l => { const n = pendentes(b, l.id).length; return [l.id, n ? `${l.nome} (${n})` : l.nome] as const })} />}
     <Adicionar key={lista.id} b={b} lista={lista} aoAvisar={setAviso} />
     {aviso && <div className="compras-aviso" role="status"><span>{aviso}</span><button className="x" aria-label="Fechar o aviso" onClick={() => setAviso('')}>×</button></div>}
