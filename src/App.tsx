@@ -39,14 +39,50 @@ export function App() {
   </main></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>
+/** Fundo da entrada, como no SAGA: rede de pontos de luz na cor do tema, no máximo 30 quadros/s; parada sem "Efeitos de movimento". */
+function Rede() {
+  const r = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = r.current!, x = c.getContext('2d'); if (!x) return
+    const parado = document.documentElement.dataset.mov !== 'sim', dpr = Math.min(1.5, devicePixelRatio || 1); let W = 0, H = 0, p: { x: number; y: number; vx: number; vy: number }[] = [], ult = 0, vivo = true
+    const medir = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); const n = Math.round(46 * Math.min(1.5, Math.max(.4, W * H / (1280 * 720)))); p = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3 })) }
+    const cor = () => { const v = getComputedStyle(c).color.match(/\d+/g); return v ? v.slice(0, 3).join(',') : '90,169,255' }
+    const quadro = (t: number) => {
+      if (!vivo) return; if (!parado && t - ult < 33) { requestAnimationFrame(quadro); return } ult = t
+      const k = cor(), cl = document.documentElement.dataset.tema !== 'escuro'; x.clearRect(0, 0, W, H)
+      for (let i = 0; i < p.length; i++) { const a = p[i]; if (!parado) { a.x += a.vx; a.y += a.vy; if (a.x < 0 || a.x > W) a.vx *= -1; if (a.y < 0 || a.y > H) a.vy *= -1 }
+        for (let j = i + 1; j < p.length; j++) { const b = p[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 150) { x.strokeStyle = `rgba(${k},${((1 - d / 150) * (cl ? .25 : .35)).toFixed(3)})`; x.lineWidth = 1; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke() } }
+        x.fillStyle = `rgba(${k},${cl ? .5 : .8})`; x.beginPath(); x.arc(a.x, a.y, 1.8, 0, 6.2832); x.fill() }
+      if (!parado && !document.hidden) requestAnimationFrame(quadro)
+    }
+    const volta = () => { if (!document.hidden && !parado) requestAnimationFrame(quadro) }, mede = () => { medir(); if (parado) quadro(0) }
+    addEventListener('resize', mede); document.addEventListener('visibilitychange', volta); medir(); requestAnimationFrame(t => { quadro(t); c.classList.add('ligado') })
+    return () => { vivo = false; removeEventListener('resize', mede); document.removeEventListener('visibilitychange', volta) }
+  }, [])
+  return <canvas ref={r} className="ent-rede" aria-hidden="true" />
+}
+const ESCUDO = <svg className="ent-escudo" viewBox="-60 -64 120 128" aria-hidden="true"><path d="M0 -58l46 23v35c0 28-20 46-46 58-26-12-46-30-46-58v-35l46-23z" fill="none" stroke="currentColor" strokeWidth="2.4" /><text y="-4" textAnchor="middle" fontFamily="Cormorant Garamond,Georgia,serif" fontSize="32" fontWeight="600" fill="currentColor" letterSpacing="2">VM</text><text y="18" textAnchor="middle" fontFamily="Montserrat Variable,Arial,sans-serif" fontSize="9" fontWeight="500" fill="currentColor" letterSpacing="3.2">VIDA</text><line x1="-26" y1="27" x2="26" y2="27" stroke="currentColor" strokeWidth=".8" opacity=".55" /></svg>
+const G = <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>
+/** Tela de entrada no desenho do SAGA: brasão e nome no meio, Google em cima, e-mail e senha numa parte que abre e fecha. */
 function Entrar() {
   const [erro, setErro] = useState(() => { const m = new URLSearchParams(location.hash.slice(1)).get('error_description') || new URLSearchParams(location.search).get('error_description'); return m ? (/signups? not allowed|saving new user/i.test(m) ? 'Este e-mail não tem acesso ao app.' : m) : '' })
-  const entrar = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }); if (error) setErro(error.message) }
-  const [email, setEmail] = useState(''), [senha, setSenha] = useState(''), [vai, setVai] = useState(false), [ve, setVe] = useState(false)
-  const comSenha = async (e: FormEvent) => { e.preventDefault(); setVai(true); setErro(''); const m = await entrarComSenha(email, senha); if (m) { setErro(m); setVai(false) } }
-  return <main className="centro"><img src="./icone.svg" alt="" width="84" height="84" /><h1>App da Vida</h1>
-    <form className="card entrar" onSubmit={e => void comSenha(e)}><label className="campo"><span>E-mail</span><input type="email" autoComplete="username" autoCapitalize="none" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <label className="campo"><span>Senha</span><input type={ve ? 'text' : 'password'} autoComplete="current-password" required value={senha} onChange={e => setSenha(e.target.value)} /></label>
-      <label className="ver-senha"><input type="checkbox" checked={ve} onChange={e => setVe(e.target.checked)} />Mostrar a senha</label>{erro && <div className="warn" role="alert">{erro}</div>}
-      <button className="pri" disabled={vai || !email || !senha}>{vai ? 'Entrando' : 'Entrar'}</button><p className="ou"><span>ou</span></p><button type="button" className="larga" onClick={() => void entrar()}>Entrar com o Google</button><p className="mu">Ainda não tem senha, ou esqueceu? Entre com o Google e crie uma em Ajustes.</p></form></main>
+  const [email, setEmail] = useState(''), [senha, setSenha] = useState(''), [vai, setVai] = useState(false), [ve, setVe] = useState(false), [aberta, setAberta] = useState(false), [esqueci, setEsqueci] = useState(false), em = useRef<HTMLInputElement>(null)
+  const entrar = async () => { setErro(''); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }); if (error) setErro(error.message) }
+  const comSenha = async (e: FormEvent) => { e.preventDefault(); if (!email || !senha) { setErro('Escreva o e-mail e a senha.'); return } setVai(true); setErro(''); const m = await entrarComSenha(email, senha); if (m) { setErro(m); setVai(false) } }
+  const abrir = (v = !aberta) => { setAberta(v); if (v) setTimeout(() => em.current?.focus({ preventScroll: true }), 60) }
+  return <div className="entrada"><Rede /><main className="ent-principal"><div className="ent-cartao">
+    <div className="ent-topo">{ESCUDO}<div className="ent-marca"><b>App da Vida</b><span>VMMADV</span></div></div>
+    <h1 className="so-leitor">Entrar no App da Vida</h1>
+    <div className="ent-selo"><i />Conexão segura · acesso só por convite</div>
+    <div className="ent-google"><button type="button" className="ent-g" onClick={() => void entrar()}>{G}Entrar com o Google</button><div className="ent-ou">ou</div></div>
+    <button type="button" className="ent-abrir" aria-expanded={aberta} aria-controls="parte-senha" onClick={() => abrir()}>Entrar com e-mail e senha <span className="seta" aria-hidden="true">⌄</span></button>
+    {erro && !aberta && <p className="ent-erro" role="alert">{erro}</p>}
+    <div id="parte-senha" className={'ent-parte' + (aberta ? ' aberta' : '')} inert={!aberta}><div><form onSubmit={e => void comSenha(e)} noValidate>
+      <input ref={em} type="email" aria-label="E-mail" placeholder="E-mail" autoComplete="username" autoCapitalize="none" value={email} onChange={e => { setEmail(e.target.value); setErro('') }} />
+      <div className="ent-senha"><input type={ve ? 'text' : 'password'} aria-label="Senha" placeholder="Senha" autoComplete="current-password" value={senha} onChange={e => { setSenha(e.target.value); setErro('') }} /><button type="button" aria-pressed={ve} onClick={() => setVe(!ve)}>{ve ? 'Ocultar' : 'Mostrar'}</button></div>
+      <div className="ent-opcoes"><button type="button" className="ent-link" onClick={() => setEsqueci(!esqueci)}>Esqueci a senha</button></div>
+      {esqueci && <p className="ent-nota">Entre com o Google, se o seu e-mail for do Google, e crie uma senha nova em Ajustes. Ou peça ao Dr. Victor uma senha provisória (menu da foto, Convidar pessoas).</p>}
+      {erro && aberta && <p className="ent-erro" role="alert">{erro}</p>}
+      <button className="ent-entrar" disabled={vai}>{vai ? 'Entrando…' : 'Entrar'}</button></form></div></div>
+  </div><p className="ent-rodape">Sistema pessoal ligado ao SAGA</p></main></div>
 }

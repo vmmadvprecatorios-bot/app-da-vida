@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import '@fontsource-variable/nunito/wght.css'
+import '@fontsource-variable/montserrat/wght.css'
+import '@fontsource/cormorant-garamond/latin-600.css'
 import './estilo.css'
 import './cores.css'
 import { vigiarVersao } from './versao'
