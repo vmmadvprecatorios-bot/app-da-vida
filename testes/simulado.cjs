@@ -17,6 +17,11 @@ const base = () => { const F = [['T1', 'Pernas Força', 'A'], ['T2', 'Superiores
     pesos: [{ dia: '2026-12-07', kg: 81, cintura: null }, { dia: '2026-12-14', kg: 80.5, cintura: 90 }] } }
 // toda tabela das migrações existe, vazia, no simulado
 const MIG = path.join(__dirname, '..', 'supabase', 'migrations'), vazias = () => Object.fromEntries(fs.readdirSync(MIG).flatMap(f => [...fs.readFileSync(path.join(MIG, f), 'utf8').matchAll(/create table (?:if not exists )?(?:public\.)?(\w+)/gi)].map(m => [m[1], []])))
+// chaves únicas de verdade (primary key/unique) de cada tabela: gravar com outra o banco recusa (42P10) e a fila para
+const SQL = fs.readdirSync(MIG).map(f => fs.readFileSync(path.join(MIG, f), 'utf8')).join('\n'), ch = s => s.split(',').map(x => x.trim()).sort().join(), UNICAS = {}
+for (const m of SQL.matchAll(/create table (?:if not exists )?(?:public\.)?(\w+)([\s\S]*?);/gi)) UNICAS[m[1]] = [...m[2].matchAll(/(?:primary key|unique)\s*\(([^)]*)\)/gi)].map(x => ch(x[1]))
+for (const m of SQL.matchAll(/create unique index \w+ on (?:public\.)?(\w+)\s*\(([^)]*)\)\s*;/gi)) UNICAS[m[1]]?.push(ch(m[2]))
+for (const m of SQL.matchAll(/alter table (?:public\.)?(\w+)([^;]*);/gi)) for (const x of m[2].matchAll(/(?:primary key|unique)\s*\(([^)]*)\)/gi)) UNICAS[m[1]]?.push(ch(x[1]))
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/json' }
 async function abrir({ tabelas = {}, prints, casos = ['celular-claro', 'celular-escuro', 'computador-claro'] }, roteiro) {
   const srv = http.createServer((q, r) => { const f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); r.end(d) }) })
@@ -26,7 +31,7 @@ async function abrir({ tabelas = {}, prints, casos = ['celular-claro', 'celular-
     const ok = (n, c, x = '') => { console.log(c ? 'OK    ' : 'FALHOU', `[${caso}]`, n, x); if (!c) falhas.push(`[${caso}] ${n}`) }
     const largo = caso.startsWith('computador'), esc = caso.endsWith('escuro'), db = JSON.parse(JSON.stringify({ ...vazias(), ...base(), ...tabelas })), rede = { cair: false }, rpc = {}
     const c = await b.newContext({ viewport: largo ? { width: 1280, height: 800 } : { width: 390, height: 844 }, colorScheme: esc ? 'dark' : 'light', locale: 'pt-BR', timezoneId: 'America/Maceio', serviceWorkers: 'block' }), p = await c.newPage()
-    p.setDefaultTimeout(8000); p.on('pageerror', e => ok('erro na página', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET/.test(m.text())) ok('erro no console', false, m.text()) }); await p.clock.setFixedTime(new Date(AGORA))
+    p.setDefaultTimeout(8000); p.on('pageerror', e => ok('erro na página', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET|status of 400/.test(m.text())) ok('erro no console', false, m.text()) }); await p.clock.setFixedTime(new Date(AGORA))
     await c.route('https://*.supabase.co/**', async r => { const q = r.request(), url = new URL(q.url()), t = url.pathname.split('/').pop(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, m = q.method()
       if (m === 'OPTIONS') return r.fulfill({ status: 200, headers: h }); if (rede.cair) return r.abort()
       if (url.pathname.includes('/auth/')) return r.fulfill({ status: 200, headers: h, json: ses.user })
@@ -34,7 +39,7 @@ async function abrir({ tabelas = {}, prints, casos = ['celular-claro', 'celular-
       if (url.pathname.includes('/rpc/')) { const f = rpc[t]; return f ? r.fulfill({ status: 200, headers: h, json: f(q.postDataJSON()) }) : r.fulfill({ status: 404, headers: h, json: { message: `função ${t} não simulada` } }) }
       if (!db[t]) return r.fulfill({ status: 404, headers: h, json: { code: '42P01', message: `tabela ${t} não existe no simulado` } })
       const eq = Object.fromEntries([...url.searchParams].filter(([, v]) => v.startsWith('eq.')).map(([k, v]) => [k, v.slice(3)]))
-      if (m === 'POST') { const l = q.postDataJSON(); if (l.user_id !== UID) ok('linha sem o dono', false, t); delete l.user_id; const ks = url.searchParams.get('on_conflict').split(',').filter(k => k !== 'user_id'), i = db[t].findIndex(x => ks.every(k => String(x[k]) === String(l[k]))); if (i < 0) db[t].push(l); else Object.assign(db[t][i], l); return r.fulfill({ status: 201, headers: h, body: '' }) }
+      if (m === 'POST') { const l = q.postDataJSON(); if (l.user_id !== UID) ok('linha sem o dono', false, t); if (UNICAS[t] && !UNICAS[t].includes(ch(url.searchParams.get('on_conflict')))) { ok('chave que o banco não tem', false, t + ' ' + url.searchParams.get('on_conflict')); return r.fulfill({ status: 400, headers: h, json: { code: '42P10', message: 'there is no unique or exclusion constraint' } }) } delete l.user_id; const ks = url.searchParams.get('on_conflict').split(',').filter(k => k !== 'user_id'), i = db[t].findIndex(x => ks.every(k => String(x[k]) === String(l[k]))); if (i < 0) db[t].push(l); else Object.assign(db[t][i], l); return r.fulfill({ status: 201, headers: h, body: '' }) }
       if (m === 'DELETE') { delete eq.user_id; if (!Object.keys(eq).length) ok('apagar sem chave', false, t); db[t] = db[t].filter(x => !Object.entries(eq).every(([k, v]) => String(x[k]) === v)); return r.fulfill({ status: 204, headers: h, body: '' }) }
       const o = +(url.searchParams.get('offset') || 0); return r.fulfill({ status: 200, headers: h, json: db[t].slice(o, o + 1000) }) })
     const foto = async n => { if (prints) { fs.mkdirSync(prints, { recursive: true }); await p.screenshot({ path: path.join(prints, `${caso}_${n}.png`) }) } }

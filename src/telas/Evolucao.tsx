@@ -11,13 +11,17 @@ export function Evolucao({ ir }: { ir: (id: string) => void }) {
   return <><Titulo>Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={v => { ultima = v; setParte(v) }} />
     {parte === 'dias' ? <Dias ir={ir} /> : parte === 'cargas' ? <Cargas abrirDia={d => { irDia(d); ir('treino') }} /> : <Pesos />}</>
 }
+const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 function Dias({ ir }: { ir: (id: string) => void }) {
-  const { banco: b } = useDados(), hoje = new Date(), h = iso(hoje), [aberto, setAberto] = useState(''), [volta, setVolta] = useState(0), i = mais(segunda(hoje), -77 - volta * 84), fs = porOrdem(b.treino_fichas).filter(f => f.ativo || vezes(b, f.id) > 0)
-  return <><div className="row tr-sec"><h2>{volta ? `${curta(iso(i))} a ${curta(iso(mais(i, 83)))}` : 'Últimas 12 semanas'}</h2><div className="tr-setas"><button aria-label="Semanas anteriores" onClick={() => setVolta(volta + 1)}>‹</button><button aria-label="Semanas seguintes" disabled={!volta} onClick={() => setVolta(volta - 1)}>›</button></div></div>
-    <p className="mu">Toque num dia para marcar ou corrigir.</p>
-    <div className="grade"><div className="card cal tr-cal">{Array.from({ length: 84 }, (_, n) => { const x = mais(i, n), k = iso(x), r = b.treino_dias.find(z => z.dia === k), f = r?.situacao === 'feito' && b.treino_fichas.find(z => z.id === r.ficha_id), oque = f ? 'treino ' + nome(f) : r?.situacao === 'descanso' ? 'descanso' : 'sem treino feito'
-      return <button key={k} disabled={k > h} className={(f ? 't ' : r?.situacao === 'descanso' ? 'd ' : '') + (k === h ? 'h' : '')} aria-label={`${dataBr(k)}: ${oque}`} title={`${dataBr(k)}: ${oque}`} onClick={() => setAberto(k)}>{f ? f.codigo : x.getDate()}</button> })}</div>
-      <div><Mes /><h2>Treinos feitos</h2><div className="card">{fs.length ? fs.map(f => <div className="row" key={f.id}><span>{nome(f)}{!f.ativo && <small className="mu"> · fora da lista</small>}</span><b>{vezes(b, f.id)}</b></div>) : <p className="mu">Nenhuma ficha ainda.</p>}</div></div></div>
+  const { banco: b } = useDados(), hoje = new Date(), h = iso(hoje), [aberto, setAberto] = useState(''), [n, setN] = useState(0), fs = porOrdem(b.treino_fichas).filter(f => f.ativo || vezes(b, f.id) > 0)
+  const m = new Date(hoje.getFullYear(), hoje.getMonth() + n, 1), fim = new Date(m.getFullYear(), m.getMonth() + 1, 0), i = segunda(m), t = doMes(b, m), nm = m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }), total = Math.round((+mais(segunda(fim), 7) - +i) / 864e5)
+  return <><div className="dia"><button aria-label="Mês anterior" onClick={() => setN(n - 1)}>‹</button><label><b>{nm[0].toUpperCase() + nm.slice(1)}</b><small>toque num dia para marcar ou corrigir</small></label><button aria-label="Próximo mês" disabled={n >= 0} onClick={() => setN(n + 1)}>›</button>{n < 0 && <button className="hj" onClick={() => setN(0)}>Hoje</button>}</div>
+    <div className="grade"><div><div className="card cal tr-cal">{DIAS.map(d => <b key={d}>{d}</b>)}{Array.from({ length: total }, (_, j) => { const x = mais(i, j), k = iso(x), r = b.treino_dias.find(z => z.dia === k), f = r?.situacao === 'feito' && b.treino_fichas.find(z => z.id === r.ficha_id), oque = f ? 'treino ' + nome(f) : r?.situacao === 'descanso' ? 'descanso' : 'sem treino feito', q = ITENS.filter(z => b.dia_marcas.some(y => y.dia === k && y.item === z && y.feito)).length
+      const dito = `${x.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${dataBr(k)}: ${oque}, ${q} de ${ITENS.length} itens do dia`
+      return <button key={k} disabled={k > h} className={[f ? 't' : r?.situacao === 'descanso' ? 'd' : '', k === h ? 'h' : '', x.getMonth() !== m.getMonth() ? 'fora' : ''].join(' ')} aria-label={dito} title={dito} onClick={() => setAberto(k)}><span>{x.getDate()}</span><b>{f ? f.codigo : r?.situacao === 'descanso' ? 'desc.' : ''}</b><i><u style={{ width: `${q / ITENS.length * 100}%` }} /></i></button> })}</div>
+      <p className="mu">Azul é dia com treino feito. A barrinha mostra quanto dos {ITENS.length} itens do dia foi cumprido.</p></div>
+      <div><h2>No mês</h2><div className="card nums tr-mes">{([[t.treinos, 'musculação'], [t.cardio, 'cardio'], [t.mobilidade, 'mobilidade'], [t.perdidos, 'dias úteis perdidos']] as const).map(([x, r]) => <div key={r}><b>{x}</b><span>{r}</span></div>)}</div>
+        <h2>Treinos feitos, desde o início</h2><div className="card">{fs.length ? fs.map(f => <div className="row" key={f.id}><span>{nome(f)}{!f.ativo && <small className="mu"> · fora da lista</small>}</span><b>{vezes(b, f.id)}</b></div>) : <p className="mu">Nenhuma ficha ainda.</p>}</div></div></div>
     <Semanas />
     {aberto && <DiaAberto dia={aberto} aoFechar={() => setAberto('')} ir={ir} />}</>
 }
@@ -27,11 +31,6 @@ function DiaAberto({ dia, aoFechar, ir }: { dia: string; aoFechar: () => void; i
     {falta && <button type="button" className="pri" onClick={() => gravar('treino_dias', { ...b.treino_dias.find(x => x.dia === dia)!, situacao: 'feito' })}>Marcar como feito</button>}{feito === 'feito' && <p className="bom">Treino feito</p>}
     <div className="checks">{ITENS.map(i => { const s = !!b.dia_marcas.find(m => m.dia === dia && m.item === i)?.feito; return <button key={i} type="button" className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div>
     <FormPeso dia={dia} /><div className="acoes"><button type="button" onClick={() => vai('treino')}>Anotar as cargas</button><button type="button" onClick={() => vai('hoje')}>Abrir o dia inteiro</button></div><LimparDia dia={dia} /></Janela>
-}
-function Mes() {
-  const { banco: b } = useDados(), h = new Date(), [n, setN] = useState(0), m = new Date(h.getFullYear(), h.getMonth() + n, 1), t = doMes(b, m), nm = m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-  return <><div className="row tr-sec"><h2>{nm[0].toUpperCase() + nm.slice(1)}</h2><div className="tr-setas"><button aria-label="Mês anterior" onClick={() => setN(n - 1)}>‹</button><button aria-label="Próximo mês" disabled={!n} onClick={() => setN(n + 1)}>›</button></div></div>
-    <div className="card nums tr-mes">{([[t.treinos, 'musculação'], [t.cardio, 'cardio'], [t.mobilidade, 'mobilidade'], [t.perdidos, 'dias úteis perdidos']] as const).map(([x, r]) => <div key={r}><b>{x}</b><span>{r}</span></div>)}</div></>
 }
 function Semanas() {
   const { banco: b } = useDados(), [todas, setTodas] = useState(false), p = primeiroDia(b)

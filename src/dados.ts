@@ -18,7 +18,7 @@ export type Peso = { dia: string; kg: number; cintura?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
 export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; pesos: Peso[] }
 export type Tabela = keyof Banco & string
-const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], pesos: ['dia'] }
+const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'] }
 const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], pesos: ['dia'] }
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
@@ -73,25 +73,29 @@ function por(p: Pendente) {
   fila.forEach((x, j) => { if (x.t === p.t && id(x.t, x.linha) === k) i = j })
   // a mesma linha é a última da fila (e não está viajando agora): troca no lugar. Senão vai de novo no fim:
   // a primeira versão continua antes dos filhos dela, e a nova sobe depois do que ela passou a usar (ex.: categoria nova)
-  if (i === fila.length - 1 && i > (enviando ? 0 : -1) && !p.apagar && !fila[i].apagar) fila = [...fila.slice(0, -1), { ...p, linha: { ...fila[i].linha, ...p.linha } }]
+  if (i >= 0 && i === fila.length - 1 && !enviando && !p.apagar && !fila[i].apagar) fila = [...fila.slice(0, -1), { ...p, linha: { ...fila[i].linha, ...p.linha } }]
   else fila = [...fila, p]
   mudar({ banco: aplicar(estado.banco, p) }); guardar(); void enviar()
 }
 async function enviar() {
   if (enviando || !fila.length) return
   enviando = true
-  let recusa = ''
+  let recusa = '', parou: { message: string; code?: string } | undefined
+  const presos = new Set<string>(), grupo = (t: string) => /^(ag|fin|inv|cmp|ir)_/.exec(t)?.[1] || 'base'
   try {
-    while (fila.length) {
-      const p = fila[0], dono = uid, chaves = CHAVE[p.t] || ['id']
+    // o banco recusou uma anotação: só a aba dela espera (a ordem importa); as outras seguem
+    for (let p; (p = fila.find(x => !presos.has(grupo(x.t)))); ) {
+      const dono = uid, chaves = CHAVE[p.t] || ['id']
       const { error } = p.apagar ? await sb.from(p.t).delete().match({ user_id: dono, ...Object.fromEntries(chaves.map(c => [c, p.linha[c]])) })
         : await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
       if (uid !== dono) return
       // 22 e 23 = o valor não é aceito: tentar de novo não resolve e travaria o resto da fila
       if (error && /^2[23]/.test(error.code || '')) recusa = `Uma anotação não foi aceita e não ficou guardada: ${error.message} (código ${error.code}). Confira e escreva de novo.`
+      else if (error && error.code && !/^(PGRST30|57|53|08)/.test(error.code)) { parou = error; presos.add(grupo(p.t)); continue }
       else if (error) throw error
       fila = fila.filter(x => x !== p); mudar({ erro: recusa }); guardar()
     }
+    if (parou) mudar({ erro: explicar(parou) })
   } catch (e) { mudar({ erro: explicar(e as { message: string; code?: string }) }) } finally { enviando = false }
 }
 addEventListener('online', () => void enviar())
