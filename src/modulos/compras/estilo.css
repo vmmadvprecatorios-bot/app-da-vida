@@ -8,5 +8,5 @@
 .compras-pr{border:0;padding:8px 6px;min-width:74px;text-align:right;color:var(--ac2);font-variant-numeric:tabular-nums}.compras-pr.vz{color:var(--mu);font-size:15px}
 .compras-tot{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;background:linear-gradient(var(--card2),var(--card2)),var(--bg);border:1px solid var(--ln);border-radius:18px;padding:10px 10px 10px 16px;margin:14px 0;box-shadow:0 8px 24px rgba(6,12,24,.22)}.compras-tot b{font-size:22px;font-variant-numeric:tabular-nums}.compras-tot .pri{width:auto;flex:none}
 .compras-ord{display:flex;gap:6px}.compras-ord button{width:44px;padding:0}.compras-linha{display:flex;gap:8px;align-items:center;margin:8px 0}.compras-linha>button{flex:none}.compras-linha>span{flex:1;min-width:0;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:no-preference){.compras-it{animation:compras-entra .28s cubic-bezier(.22,.78,.25,1)}@keyframes compras-entra{from{opacity:0;transform:translateY(-8px)}}}
+[data-mov=sim] .compras-it{animation:compras-entra .28s cubic-bezier(.22,.78,.25,1)}@keyframes compras-entra{from{opacity:0;transform:translateY(-8px)}}
 @media(min-width:960px){.compras-tot{bottom:20px}}

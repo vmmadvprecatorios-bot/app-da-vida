@@ -1,4 +1,4 @@
-// Efeitos de movimento: ligados por padrão; a pessoa desliga em Ajustes (e o aparelho que pede menos movimento já começa desligado).
+// Efeitos de movimento: ligados por padrão em todo aparelho; só a escolha em Ajustes desliga (o "Reduzir Movimento" do iPhone não desliga: pedido do Dr. Victor).
 export const temMovimento = () => document.documentElement.dataset.mov === 'sim'
 export const ligarMovimento = (sim: boolean) => { document.documentElement.dataset.mov = sim ? 'sim' : 'nao'; try { localStorage.setItem('vida-movimento', sim ? 'sim' : 'nao') } catch { /* sem espaço: vale só agora */ } }
 let soltar = () => {}, relogio = 0, espera: (() => void) | undefined
