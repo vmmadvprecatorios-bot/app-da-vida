@@ -8,6 +8,6 @@
 @media print{
 @page{margin:14mm}
 html:has(.imposto-folha),body:has(.imposto-folha){background:#fff;padding:0}body:has(.imposto-folha)::before{display:none}
-body:has(.imposto-folha) :is(nav,.tema,.imposto-tela,main>.warn,main>.mu){display:none}body:has(.imposto-folha) main{max-width:none;padding:0;margin:0}
+body:has(.imposto-folha) :is(nav,.topo,.veu,.tema,.imposto-tela,main>.warn,main>.mu){display:none}body:has(.imposto-folha) main{max-width:none;padding:0;margin:0}
 .imposto-folha{padding:0;margin:0;border-radius:0;overflow:visible;font-size:10.5pt}.imposto-folha tr{break-inside:avoid}.imposto-folha :is(h2,h3){break-after:avoid}.imposto-folha thead{display:table-header-group}
 }

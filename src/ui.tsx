@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { temMovimento } from './movimento'
 import { iso, num } from './regras'
 export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const dataBr = (s: string) => s.split('-').reverse().join('/')
@@ -8,12 +9,20 @@ export const Titulo = ({ children, acao, sub }: { children: ReactNode; acao?: Re
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
-  return <div className="escolha" role="group" aria-label={rotulo}>{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>
+  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const por = () => { const b = r.current?.querySelector<HTMLElement>('[aria-pressed=true]'), i = p.current; if (!i) return; i.hidden = !b; if (b) { i.style.width = b.offsetWidth + 'px'; i.style.height = b.offsetHeight + 'px'; i.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)` } }
+    por(); const o = new ResizeObserver(por); o.observe(r.current!); r.current!.querySelectorAll('button').forEach(b => o.observe(b)); return () => o.disconnect()
+  }, [valor, opcoes.map(o => o[1]).join()])
+  return <div className="escolha" role="group" aria-label={rotulo} ref={r}><i className="pilula" ref={p} aria-hidden="true" />{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>
 }
 /** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham. */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
   const r = useRef<HTMLDialogElement>(null)
-  useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); return () => d.close() }, [])
+  useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); return () => {
+    // ao fechar, uma cópia sem vida some devagar no mesmo lugar (a janela de verdade já foi embora)
+    if (temMovimento()) { const c = document.createElement('div'); c.className = 'janela-saindo'; c.inert = true; c.style.cssText = `left:${d.offsetLeft}px;top:${d.getBoundingClientRect().top}px;width:${d.offsetWidth}px`; const j = d.firstElementChild!, k = j.cloneNode(true) as HTMLElement; c.append(k); document.body.append(c); k.scrollTop = j.scrollTop; setTimeout(() => c.remove(), 200) }
+    d.close() } }, [])
   return <dialog ref={r} aria-label={titulo} onCancel={e => { e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
     <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={aoFechar}>×</button></div>{children}</div></dialog>
 }

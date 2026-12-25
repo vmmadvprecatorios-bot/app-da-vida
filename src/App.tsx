@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ABAS } from './abas'
-import { escolherTema, useTema } from './tema'
+import { Moldura } from './menu'
+import { mover } from './movimento'
 import { carregar, configurado, sb, useDados } from './dados'
 
 const daUrl = () => ABAS.find(a => a.tela && a.id === location.hash.slice(1))?.id || 'hoje'
@@ -17,20 +18,15 @@ export function App() {
     document.addEventListener('visibilitychange', volta)
     return () => document.removeEventListener('visibilitychange', volta)
   }, [quem])
-  useEffect(() => { const f = () => { setAba(daUrl()); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => mover('tela', () => { setAba(daUrl()); scrollTo(0, 0) }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   if (!configurado) return <Aviso texto="Falta ligar o app ao banco (VITE_SUPABASE_URL e VITE_SUPABASE_KEY)." />
   if (sessao === undefined) return <Aviso texto="Abrindo…" />
   if (!sessao) return <Entrar />
   const ir = (id: string) => { location.hash = id }, Tela = ABAS.find(a => a.id === aba)!.tela!
-  return <><Topo /><main>
+  return <><Moldura aba={aba} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
-    {!d.erro && d.pendentes > 0 && <p className="mu" role="status">Guardando…</p>}
-    {!d.pronto ? <p className="mu">Carregando os seus dados…</p> : <Tela ir={ir} />}
-  </main><nav aria-label="Principal"><b className="marca">App da Vida</b>{ABAS.filter(a => a.tela).map(a => <a key={a.id} href={'#' + a.id} className={a.barra ? undefined : 'so-largo'} aria-current={a.id === aba ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={a.icone} /></svg>{a.nome}</a>)}</nav></>
-}
-function Topo() {
-  const [, esc] = useTema(), e = esc === 'true'
-  return <button className="tema" aria-label={e ? 'Mudar para o claro' : 'Mudar para o escuro'} onClick={() => escolherTema(e ? 'claro' : 'escuro')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={e ? 'M12 7a5 5 0 100 10 5 5 0 000-10zM12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2' : 'M20 14A8 8 0 0110 4a8 8 0 1010 10z'} /></svg></button>
+    {!d.pronto ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba}><Tela ir={ir} /></div>}
+  </main></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>
 function Entrar() {

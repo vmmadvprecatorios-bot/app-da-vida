@@ -17,6 +17,6 @@ const FIXAS: Aba[] = [
   { id: 'dieta', nome: 'Dieta', icone: 'M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10', tela: Dieta, ordem: 20, resumo: 'Refeições e tipos do dia' },
   { id: 'evolucao', nome: 'Evolução', icone: 'M4 19V5M4 19h16M7 15l4-4 3 2 5-6', tela: Evolucao, ordem: 30, resumo: 'Peso, cargas e semanas' },
   { id: 'assistente', nome: 'Assistente', icone: 'M5 5h14v10H11l-4 4v-4H5z', ordem: 900, resumo: 'Anotar, lembrar e perguntar conversando' },
-  { id: 'mais', nome: 'Mais', icone: 'M5 12h.01M12 12h.01M19 12h.01', tela: Mais, barra: true, ordem: 1000 },
+  { id: 'mais', nome: 'Ajustes', icone: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', tela: Mais, barra: true, ordem: 1000 },
 ]
 export const ABAS: Aba[] = [...FIXAS, ...modulos.map(m => m.aba)].sort((a, b) => a.ordem - b.ordem)
