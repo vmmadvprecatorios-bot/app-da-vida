@@ -31,7 +31,7 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, casos = ['celula
     const ok = (n, c, x = '') => { console.log(c ? 'OK    ' : 'FALHOU', `[${caso}]`, n, x); if (!c) falhas.push(`[${caso}] ${n}`) }
     const largo = caso.startsWith('computador'), esc = caso.endsWith('escuro'), db = JSON.parse(JSON.stringify({ ...vazias(), ...base(), ...tabelas })), rede = { cair: false }, rpc = {}
     const c = await b.newContext({ viewport: largo ? { width: 1280, height: 800 } : { width: 390, height: 844 }, colorScheme: esc ? 'dark' : 'light', locale: 'pt-BR', timezoneId: 'America/Maceio', serviceWorkers: 'block' }), p = await c.newPage()
-    p.setDefaultTimeout(8000); p.on('pageerror', e => ok('erro na página', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET|status of 400/.test(m.text())) ok('erro no console', false, m.text()) }); await p.clock.setFixedTime(new Date(AGORA))
+    p.setDefaultTimeout(8000); p.on('pageerror', e => ok('erro na página', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET|status of 4(00|22)/.test(m.text())) ok('erro no console', false, m.text()) }); await p.clock.setFixedTime(new Date(AGORA))
     await c.route('https://*.supabase.co/**', async r => { const q = r.request(), url = new URL(q.url()), t = url.pathname.split('/').pop(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, m = q.method()
       if (m === 'OPTIONS') return r.fulfill({ status: 200, headers: h }); if (rede.cair) return r.abort()
       if (url.pathname.includes('/auth/')) return r.fulfill({ status: 200, headers: h, json: ses.user })

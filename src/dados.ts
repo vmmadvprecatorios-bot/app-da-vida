@@ -14,12 +14,13 @@ export type Tipo = { tipo: string; quando: string; kcal: number; proteina: numbe
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
+export type Preferencia = { id: number; cor: string; vidro: boolean }
 export type Peso = { dia: string; kg: number; cintura?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
-export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; pesos: Peso[] }
+export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[] }
 export type Tabela = keyof Banco & string
-const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'] }
-const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], pesos: ['dia'] }
+const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], preferencias: ['id'] }
+const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'] }
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
 export type DefTabela = { chave?: string[]; ordem: string[] }
