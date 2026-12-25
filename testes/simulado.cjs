@@ -15,6 +15,8 @@ const base = () => { const F = [['T1', 'Pernas Força', 'A'], ['T2', 'Superiores
     dieta_refeicoes: ['Café', 'Almoço', 'Jantar'].map((nome, i) => ({ id: u(300 + i), nome, horario: `${8 + i * 5}h`, base: 'Comida inventada', carbo: { A: '2 pães', B: '1 pão', C: '1 pão', D: 'sem pão' }, ordem: i + 1 })),
     mobilidade: [{ id: u(400), nome: 'Alongamento inventado', volume: '2x30s', como: 'Devagar', foco: null, ordem: 1 }], notas_saude: [{ id: u(500), tela: 'treino', texto: 'Observação inventada.', ordem: 1 }, { id: u(501), tela: 'dieta', texto: 'Observação inventada da dieta.', ordem: 1 }],
     pesos: [{ dia: '2026-12-07', kg: 81, cintura: null }, { dia: '2026-12-14', kg: 80.5, cintura: 90 }] } }
+// toda tabela das migrações existe, vazia, no simulado
+const MIG = path.join(__dirname, '..', 'supabase', 'migrations'), vazias = () => Object.fromEntries(fs.readdirSync(MIG).flatMap(f => [...fs.readFileSync(path.join(MIG, f), 'utf8').matchAll(/create table (?:if not exists )?(?:public\.)?(\w+)/gi)].map(m => [m[1], []])))
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/json' }
 async function abrir({ tabelas = {}, prints, casos = ['celular-claro', 'celular-escuro', 'computador-claro'] }, roteiro) {
   const srv = http.createServer((q, r) => { const f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); r.end(d) }) })
@@ -22,7 +24,7 @@ async function abrir({ tabelas = {}, prints, casos = ['celular-claro', 'celular-
   const exp = Math.floor(Date.parse(AGORA) / 1000) + 86400, ses = { access_token: `${j({ alg: 'HS256' })}.${j({ sub: UID, exp, role: 'authenticated' })}.x`, refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp, user: { id: UID, aud: 'authenticated', email: 'teste@exemplo.com', app_metadata: {}, user_metadata: {}, created_at: '' } }
   await Promise.all(casos.map(async caso => {
     const ok = (n, c, x = '') => { console.log(c ? 'OK    ' : 'FALHOU', `[${caso}]`, n, x); if (!c) falhas.push(`[${caso}] ${n}`) }
-    const largo = caso.startsWith('computador'), esc = caso.endsWith('escuro'), db = JSON.parse(JSON.stringify({ ...base(), ...tabelas })), rede = { cair: false }, rpc = {}
+    const largo = caso.startsWith('computador'), esc = caso.endsWith('escuro'), db = JSON.parse(JSON.stringify({ ...vazias(), ...base(), ...tabelas })), rede = { cair: false }, rpc = {}
     const c = await b.newContext({ viewport: largo ? { width: 1280, height: 800 } : { width: 390, height: 844 }, colorScheme: esc ? 'dark' : 'light', locale: 'pt-BR', timezoneId: 'America/Maceio', serviceWorkers: 'block' }), p = await c.newPage()
     p.setDefaultTimeout(8000); p.on('pageerror', e => ok('erro na página', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET/.test(m.text())) ok('erro no console', false, m.text()) }); await p.clock.setFixedTime(new Date(AGORA))
     await c.route('https://*.supabase.co/**', async r => { const q = r.request(), url = new URL(q.url()), t = url.pathname.split('/').pop(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, m = q.method()
