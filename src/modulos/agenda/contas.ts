@@ -11,7 +11,7 @@ export type BlocoDia = { dia: string; bloco_id: string; situacao: SituacaoBloco;
 export type Regra = { id: string; texto: string; ordem: number }
 export type Prioridade = { dia: string; numero: number; texto: string; feito: boolean }
 /** O que aparece num dia: compromisso do app ou evento do SAGA (com `saga`, sem edição). */
-export type Item = { chave: string; dia: string; inicio: string | null; fim: string | null; titulo: string; local: string | null; obs: string | null; feito: boolean; tipo?: AgTipo; evento?: Evento; saga?: boolean; aviso?: string }
+export type Item = { chave: string; dia: string; inicio: string | null; fim: string | null; titulo: string; local: string | null; obs: string | null; feito: boolean; tipo?: AgTipo; evento?: Evento; saga?: boolean; aviso?: string; de?: 'treino' | 'financas' }
 
 const DIA = 864e5, FUSO = 3 * 36e5
 export const numDia = (s: string) => { const [a, m, d] = s.split('-').map(Number); return Date.UTC(a, m - 1, d) / DIA }

@@ -20,10 +20,11 @@ export function useAgora() {
 const marcar = (i: Item) => { const d: DataEvento = { evento_id: i.evento!.id, dia: i.dia, situacao: 'feito' }; if (i.feito) apagar('ag_datas', d); else gravar('ag_datas', d) }
 const marcarLembrete = (l: Lembrete, dia: string) => gravar('ag_lembretes', { ...l, feito_em: l.feito_em ? null : dia })
 
+export const corDe = (i: Item): Cor | undefined => i.saga ? undefined : i.de === 'treino' ? 'verde' : i.de ? 'ambar' : i.tipo?.cor
 export function LinhaItem({ i, abrir, agora, curto }: { i: Item; abrir: (i: Item) => void; agora?: boolean; curto?: boolean }) {
-  return <div className={`item agenda-ev${i.feito ? ' feito' : ''}${agora ? ' agora' : ''}`} style={pinta(i.saga ? undefined : i.tipo?.cor)}>
-    <button type="button" onClick={() => abrir(i)}><small>{horario(i)}{agora && ' · agora'}{!curto && i.local && ` · ${i.local.split('\n')[0]}`}</small><b>{i.titulo}</b></button>
-    {i.saga ? <span className="tag">SAGA</span> : <button type="button" className="ok" aria-pressed={i.feito} aria-label={`${i.titulo}: ${i.feito ? 'reabrir' : 'concluir'}`} onClick={() => marcar(i)}>✓</button>}</div>
+  return <div className={`item agenda-ev${i.feito ? ' feito' : ''}${agora ? ' agora' : ''}`} style={pinta(corDe(i))}>
+    <button type="button" onClick={() => abrir(i)}><small>{i.de === 'treino' ? 'treino' : i.de ? 'conta' + (i.obs ? ' · ' + i.obs : '') : horario(i)}{agora && ' · agora'}{!curto && i.local && ` · ${i.local.split('\n')[0]}`}</small><b>{i.titulo}</b></button>
+    {i.saga ? <span className="tag">SAGA</span> : i.de ? (i.feito && <span className="tag">Feito</span>) : <button type="button" className="ok" aria-pressed={i.feito} aria-label={`${i.titulo}: ${i.feito ? 'reabrir' : 'concluir'}`} onClick={() => marcar(i)}>✓</button>}</div>
 }
 const quandoLembrete = (l: Lembrete, hoje: string) => !l.dia ? '' : `${l.dia === hoje ? 'hoje' : l.dia < hoje ? `atrasado, era ${dataBr(l.dia)}` : dataBr(l.dia)}${l.hora ? ` às ${l.hora}` : ''}`
 export function LinhaLembrete({ l, hoje, abrir }: { l: Lembrete; hoje: string; abrir: (l: Lembrete) => void }) {
@@ -35,9 +36,10 @@ function criarSugestoes() { return SUGESTOES.map(([nome, cor], ordem) => { const
 
 export function Detalhe({ i, aoFechar, editar }: { i: Item; aoFechar: () => void; editar: (e: Evento) => void }) {
   const { banco: b } = useDados(), e = i.evento, daqui = e ? b.ag_datas.filter(d => d.evento_id === e.id) : [], puladas = daqui.filter(d => d.situacao === 'pulado').sort((x, y) => x.dia.localeCompare(y.dia)), feito = daqui.some(d => d.dia === i.dia && d.situacao === 'feito')
-  return <Janela titulo={i.titulo} aoFechar={aoFechar}><p><b>{extenso(i.dia)}</b>, {horario(i)}</p>
+  return <Janela titulo={i.titulo} aoFechar={aoFechar}><p><b>{extenso(i.dia)}</b>{!i.de && `, ${horario(i)}`}</p>
     {i.saga ? <p><span className="tag">SAGA</span> <span className="mu">Para mudar, abra a agenda do SAGA.</span></p> : i.tipo && <p className="mu"><span className="agenda-cor" style={pinta(i.tipo.cor)} /> {i.tipo.nome}</p>}
-    {i.local && <p className="agenda-obs">Local: {i.local}</p>}{i.obs && <p className="agenda-obs">{i.obs}</p>}{i.aviso && <p className="warn">{i.aviso}</p>}
+    {i.local && <p className="agenda-obs">Local: {i.local}</p>}{i.obs && !i.de && <p className="agenda-obs">{i.obs}</p>}{i.aviso && <p className="warn">{i.aviso}</p>}
+    {i.de && <><p className="mu">{i.obs || (i.feito ? 'Treino feito' : 'Treino escolhido')}</p><div className="acoes"><button type="button" className="pri" onClick={() => { location.hash = i.de! }}>{i.de === 'treino' ? 'Abrir o Treino' : 'Abrir Finanças'}</button></div></>}
     {e && <>{e.repete !== 'nao' && <p className="mu">{REPETE[e.repete]}{e.repete_ate ? ` até ${dataBr(e.repete_ate)}` : ''}</p>}
       {puladas.length > 0 && <details className="card"><summary>Datas puladas ({puladas.length})</summary><div className="in">{puladas.map(d => <div className="item" key={d.dia}><span>{dataBr(d.dia)}</span><button type="button" onClick={() => apagar('ag_datas', d)}>Voltar</button></div>)}</div></details>}
       <div className="acoes"><button type="button" className="pri" onClick={() => { marcar({ ...i, feito }); aoFechar() }}>{feito ? 'Reabrir' : 'Concluir'}</button><button type="button" onClick={() => editar(e)}>Editar</button>
