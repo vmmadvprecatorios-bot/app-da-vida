@@ -1,3 +1,4 @@
+import { Colunas, faixa, porBalde } from '../../painel'
 import { useState, type FC } from 'react'
 import type { Modulo } from '../../abas'
 import { useDados } from '../../dados'
@@ -40,13 +41,15 @@ function Painel({ ano, ir }: { ano: number; ir: (p: Parte) => void }) {
   ] as [Parte, number, (q: number) => string][]).filter(x => x[1])
   const total = (s: string) => reais(soma(itens.filter(i => secaoDe(i.grupo) === s)))
   const Quadro = ({ p, children }: { p: Parte; children: React.ReactNode }) => <button type="button" className="mod imposto-mod" onClick={() => ir(p)}><b>{NOMES[p]}</b><small>{children}</small></button>
-  return <div className="grade"><div>
+  const meses = faixa('ano', ano - new Date().getFullYear()).baldes, curto = (n: number) => n >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
+  return <><div className="grade"><div>
     <section className="card"><div className="row"><h3>Documentos</h3><b>{docs.length ? `${tenho} de ${docs.length}` : 'não começou'}</b></div><div className="trilho" aria-hidden="true"><i style={{ width: `${docs.length ? tenho / docs.length * 100 : 0}%` }} /></div></section>
     <div className="mods"><Quadro p="documentos">{docs.length ? n(tenho, 'já tenho', 'já tenho') : 'começar a lista'}</Quadro><Quadro p="lancamentos">{n(itens.length, 'no ano', 'no ano')}</Quadro><Quadro p="bens">{reais(somaBens(bens.filter(x => x.tipo === 'bem'), 'valor'))} em bens</Quadro><Quadro p="guias">{guias.length ? `${guias.filter(g => g.paga).length} de ${n(guias.length, 'paga', 'pagas')}` : 'nenhuma'}</Quadro><Quadro p="dependentes">{deps.length ? n(deps.length, 'pessoa', 'pessoas') : 'nenhum'}</Quadro><Quadro p="relatorio">para o contador</Quadro></div>
   </div><div>
     <section className="card"><h3>O que falta</h3>{falta.length ? falta.map(([p, q, t], i) => <button type="button" className="item" key={i} onClick={() => ir(p)}><span>{t(q)}</span><span aria-hidden="true">›</span></button>) : <p className="mu">Nada pendente no que foi anotado.</p>}</section>
     <section className="card"><h3>Totais de {ano}</h3>{SECOES.map(([s, nome]) => <div className="item" key={s}><span>{nome}</span><b>{total(s)}</b></div>)}</section>
     <p className="mu">{AVISO}</p></div></div>
+    <Colunas titulo={`Mês a mês em ${ano}`} baldes={meses} formato={curto} vazio="Nenhum lançamento neste ano." series={[{ nome: 'Despesas', valores: porBalde(meses, itens.filter(i => secaoDe(i.grupo) === 'despesas'), i => i.dia, i => i.valor) }, { nome: 'Impostos', valores: porBalde(meses, itens.filter(i => secaoDe(i.grupo) === 'impostos'), i => i.dia, i => i.valor) }]} /></>
 }
 const Hoje: FC<{ ir: (id: string) => void }> = ({ ir }) => {
   const { banco: b } = useDados(), d = new Date(), ano = d.getFullYear() - 1, guias = vencendo(b), docs = d.getMonth() < 5 ? faltando(b, ano) : []

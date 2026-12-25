@@ -8,6 +8,8 @@ import { Rotina } from './rotina'
 import { dasContas, dosTreinos } from './outros'
 import { buscarSaga, LINK_SAGA, pontaDe, useSaga, type LinkSaga } from './saga'
 import { useLembrado } from '../../volta'
+import { PainelAgenda } from './painel'
+import { noComputador } from '../../painel'
 import './estilo.css'
 declare module '../../dados' { interface Banco { ag_tipos: AgTipo[]; ag_eventos: Evento[]; ag_datas: DataEvento[]; ag_lembretes: Lembrete[]; ag_blocos: Bloco[]; ag_bloco_dias: BlocoDia[]; ag_regras: Regra[]; ag_prioridades: Prioridade[]; ag_saga_link: LinkSaga[] } }
 
@@ -21,10 +23,10 @@ function useItens(de: string, ate: string, outros = false) {
   return { itens, saga, mostra }
 }
 function Tela() {
-  const [parte, setParte] = useLembrado('agenda:parte', 'agenda', ['agenda', 'rotina', 'lembretes'] as const), agora = useAgora(), [dia, setDia] = useState(agora.dia), [novo, setNovo] = useState(false)
+  const [parte, setParte] = useLembrado('agenda:parte', noComputador() ? 'painel' : 'agenda', ['painel', 'agenda', 'rotina', 'lembretes'] as const), agora = useAgora(), [dia, setDia] = useState(agora.dia), [novo, setNovo] = useState(false)
   return <><Titulo acao={parte === 'agenda' ? <button type="button" onClick={() => setNovo(true)}>+ Novo</button> : undefined}>Agenda</Titulo>
-    <Escolha rotulo="Partes da agenda" valor={parte} aoMudar={setParte} opcoes={[['agenda', 'Agenda'], ['rotina', 'Rotina'], ['lembretes', 'Lembretes']]} />
-    {parte === 'agenda' ? <Compromissos dia={dia} setDia={setDia} novo={novo} setNovo={setNovo} /> : parte === 'rotina' ? <Rotina /> : <Lembretes />}</>
+    <Escolha rotulo="Partes da agenda" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['agenda', 'Agenda'], ['rotina', 'Rotina'], ['lembretes', 'Lembretes']]} />
+    {parte === 'painel' ? <PainelAgenda /> : parte === 'agenda' ? <Compromissos dia={dia} setDia={setDia} novo={novo} setNovo={setNovo} /> : parte === 'rotina' ? <Rotina /> : <Lembretes />}</>
 }
 function Compromissos({ dia, setDia, novo, setNovo }: { dia: string; setDia: (d: string) => void; novo: boolean; setNovo: (n: boolean) => void }) {
   const { banco: b } = useDados(), agora = useAgora(), [v, setV_] = useState<Visao>(() => (localStorage.getItem('vida-agenda-visao') as Visao) || 'mes'), setV = (x: Visao) => { localStorage.setItem('vida-agenda-visao', x); setV_(x) }, [item, setItem] = useState<Item | null>(null), [ed, setEd] = useState<Evento | null>(null), [lem, setLem] = useState<Lembrete | null>(null), [jan, setJan] = useState<'' | 'tipos' | 'saga'>('')

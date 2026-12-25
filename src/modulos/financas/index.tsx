@@ -7,13 +7,15 @@ import { Ajustes } from './menu'
 import { emAberto, mesDe, somaDia, totais } from './contas'
 import { hojeIso, Rapido } from './Lancar'
 import { Ano, APagar, Faturas, Mes } from './Telas'
+import { Painel } from './Painel'
+import { noComputador } from '../../painel'
 import './estilo.css'
-type Parte = 'mes' | 'pagar' | 'faturas' | 'ano'
+type Parte = 'painel' | 'mes' | 'pagar' | 'faturas' | 'ano'
 function Financas() {
-  const [parte, setParte] = useLembrado<Parte>('financas:parte', 'mes', ['mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
+  const [parte, setParte] = useLembrado<Parte>('financas:parte', noComputador() ? 'painel' : 'mes', ['painel', 'mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
   return <div className="financas-tela"><Titulo>Finanças</Titulo><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
-    <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
-    {parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
+    <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
+    {parte === 'painel' ? <Painel /> : parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
     <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></div>
 }
 function NoHoje({ ir }: { ir: (id: string) => void }) {

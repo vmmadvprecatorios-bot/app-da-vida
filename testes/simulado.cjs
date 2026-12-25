@@ -50,7 +50,9 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, casos = ['celula
     /** Vai para a aba e confere que nada passa da largura da tela. */
     const ir = async id => { await p.evaluate(i => { location.hash = i }, id); await p.waitForFunction(i => i === 'mais' ? document.querySelector('main h1')?.textContent === 'Ajustes' : document.querySelector('nav [aria-current=page]')?.getAttribute('href') === '#' + i, id); await p.waitForTimeout(120); const w = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(`${id}: cabe na largura`, w <= 0, w > 0 ? `+${w}px` : ''); await foto(id) }
     try { await p.goto(site); await p.evaluate(([s, t, m]) => { localStorage.setItem('vida-movimento', m); localStorage.setItem('sb-xeofdznibekjqyozasvk-auth-token', JSON.stringify(s)); localStorage.setItem('vida-tema', t) }, [ses, esc ? 'escuro' : 'claro', movimento]); await p.reload(); await p.waitForSelector('.topo'); await p.waitForTimeout(300)
-      await roteiro({ p, db, ok, ir, foto, caso, largo, rede, rpc, recarregar: async () => { await p.reload(); await p.waitForSelector('.topo'); await p.waitForTimeout(300) } }) } catch (e) { ok('roteiro', false, e.message.slice(0, 400)); await foto('erro') }
+      // parte(nome): escolhe a parte de dentro da tela (no computador algumas áreas abrem no Painel)
+      const parte = async n => { const x = p.locator('main .escolha').first().getByRole('button', { name: n, exact: true }); if (await x.getAttribute('aria-pressed') !== 'true') { await x.click(); await p.waitForTimeout(300) } }
+      await roteiro({ p, db, ok, ir, parte, foto, caso, largo, rede, rpc, recarregar: async () => { await p.reload(); await p.waitForSelector('.topo'); await p.waitForTimeout(300) } }) } catch (e) { ok('roteiro', false, e.message.slice(0, 400)); await foto('erro') }
     await c.close() }))
   await b.close(); srv.close(); console.log(falhas.length ? `\n${falhas.length} FALHA(S)` : '\nTUDO CERTO'); process.exitCode = falhas.length ? 1 : 0
 }

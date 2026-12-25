@@ -151,3 +151,19 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 /* Revisão de 25/12: números do mês sem quebrar palavra no meio; abas de dentro cabem numa linha no celular */
 .nums span{overflow-wrap:normal;word-break:normal;hyphens:manual}.nums{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
 @media(max-width:430px){main .escolha:not(.card *,dialog *) button{padding-inline:10px;font-size:14.5px}main .escolha:not(.card *,dialog *){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
+/* Painéis (25/12): números do período, colunas e tabela. No computador, em grade. */
+.painel-periodo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.painel-periodo .escolha,.painel-periodo .dia{margin:6px 0}
+.painel-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.painel-nums .card{margin:0;display:flex;flex-direction:column;gap:2px;padding:14px}.painel-nums b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}.painel-nums small{font-size:13px;line-height:1.3}
+.painel-graf .row{flex-wrap:wrap;gap:6px 12px}.painel-legenda{display:flex;gap:12px;font-size:13px;color:var(--mu)}.painel-legenda span{display:inline-flex;align-items:center;gap:6px}
+.painel-legenda i,.painel-dica i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.painel-svg{position:relative;margin-top:6px}.painel-svg svg{width:100%;display:block;overflow:visible}
+.painel-svg .s0,.painel-legenda .s0,.painel-dica .s0{fill:var(--ac2);background:var(--ac2)}.painel-svg .s1,.painel-legenda .s1,.painel-dica .s1{fill:var(--mu);background:var(--mu);opacity:.55}
+.painel-svg .grade-l{stroke:var(--ln);stroke-width:1}.painel-svg .eixo{fill:var(--mu);font-size:12px;font-variant-numeric:tabular-nums}
+.painel-svg .alvo{fill:transparent;cursor:default}.painel-svg g.sob .alvo{fill:var(--soft);opacity:.5}
+.painel-dica{position:absolute;top:0;transform:translateX(-50%);background:var(--card2,var(--card));border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font-size:13px;display:grid;gap:2px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:2}
+.painel-dica span{display:inline-flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.painel-tabela{margin-top:8px}.painel-tabela summary{padding:8px 0;font-size:14px;color:var(--mu)}.painel-tabela table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.painel-tabela :is(th,td){padding:6px 4px;border-bottom:1px solid var(--ln);text-align:right}.painel-tabela th[scope=row]{text-align:left;font-weight:500}.painel-tabela tfoot :is(th,td){font-weight:700;border-bottom:0}
+@media(min-width:960px){.painel-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}.painel-grade>.largo{grid-column:1/-1}}
+@media(min-width:1280px){main{max-width:1200px}}
+[data-mov=sim] .painel-svg path{transform-box:fill-box;transform-origin:bottom;animation:sobe .45s var(--cv)}@keyframes sobe{from{transform:scaleY(0)}}
+.painel-svg svg *{stroke:none}.painel-svg svg .grade-l{stroke:var(--ln);stroke-width:1}.painel-svg svg text{font-weight:400}.painel-svg svg{height:220px}

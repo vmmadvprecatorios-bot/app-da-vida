@@ -5,12 +5,14 @@ import { br, COLUNAS, cumprimento, doMes, iso, ITENS, mais, nome, porOrdem, prim
 import { dataBr, deIso, Escolha, EscolheDia, Janela, Linha, Titulo } from '../ui'
 import { curta, EscolheTreino, FormPeso, irDia, LimparDia } from './partes'
 import { Cargas } from './cargas'
-type Parte = 'dias' | 'cargas' | 'peso'
-let ultima: Parte = 'dias'
+import { PainelSaude } from './PainelSaude'
+import { noComputador } from '../painel'
+type Parte = 'painel' | 'dias' | 'cargas' | 'peso'
+let ultima: Parte = noComputador() ? 'painel' : 'dias'
 export function Evolucao({ ir }: { ir: (id: string) => void }) {
-  const [parte, setParte] = useLembrado<Parte>('evolucao:parte', ultima, ['dias', 'cargas', 'peso'])
-  return <><Titulo>Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={setParte} />
-    {parte === 'dias' ? <Dias ir={ir} /> : parte === 'cargas' ? <Cargas abrirDia={d => { irDia(d); ir('treino') }} /> : <Pesos />}</>
+  const [parte, setParte] = useLembrado<Parte>('evolucao:parte', ultima, ['painel', 'dias', 'cargas', 'peso'])
+  return <><Titulo>Evolução</Titulo><Escolha rotulo="O que ver" opcoes={[['painel', 'Painel'], ['dias', 'Dias'], ['cargas', 'Cargas'], ['peso', 'Peso']]} valor={parte} aoMudar={setParte} />
+    {parte === 'painel' ? <PainelSaude /> : parte === 'dias' ? <Dias ir={ir} /> : parte === 'cargas' ? <Cargas abrirDia={d => { irDia(d); ir('treino') }} /> : <Pesos />}</>
 }
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 function Dias({ ir }: { ir: (id: string) => void }) {

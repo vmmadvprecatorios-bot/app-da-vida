@@ -1,3 +1,5 @@
+import { PainelInvest } from './painel'
+import { noComputador } from '../../painel'
 import { useState } from 'react'
 import type { Modulo } from '../../abas'
 import { useDados, type Banco } from '../../dados'
@@ -9,17 +11,17 @@ import { Casas, Dia, diaRuim, Erro, guardarPrecos, guardarTotal, Olho, useDin, u
 import { useLembrado } from '../../volta'
 import './estilo.css'
 
-type Vista = 'carteira' | 'proventos' | 'evolucao' | 'imposto' | 'precos' | 'importar'
+type Vista = 'painel' | 'carteira' | 'proventos' | 'evolucao' | 'imposto' | 'precos' | 'importar'
 type V = { b: Banco; abrir: (j: Jan) => void; irPara: (v: Vista) => void }
 const quando = (dias: number) => dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : dias > 0 ? `em ${dias} dias` : `há ${-dias} ${dias === -1 ? 'dia' : 'dias'}`
 const venceu = (r: Resumo) => { const d = diasEntre(hojeIso(), r.a.vencimento!); return `${d < 0 ? 'venceu' : 'vence'} ${quando(d)}` }
 
 function Tela() {
-  const { banco: b } = useDados(), [vista, setVista] = useLembrado<Vista>('investimentos:parte', 'carteira', ['carteira', 'proventos', 'evolucao', 'imposto']), [pilha, setPilha] = useState<Jan[]>([])
+  const { banco: b } = useDados(), [vista, setVista] = useLembrado<Vista>('investimentos:parte', noComputador() ? 'painel' : 'carteira', ['painel', 'carteira', 'proventos', 'evolucao', 'imposto']), [pilha, setPilha] = useState<Jan[]>([])
   const irPara = (v: Vista) => { setVista(v); scrollTo(0, 0) }, abrir = (j: Jan) => setPilha(p => [...p, j]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, abrir, irPara }, j = pilha.at(-1)
   return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo acao={<Olho />}>Investimentos</Titulo>
-    <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>
-    {vista === 'carteira' ? <Carteira {...v} /> : vista === 'proventos' ? <Proventos {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : <Ano {...v} />}</>}
+    <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['painel', 'Painel'], ['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>
+    {vista === 'painel' ? <PainelInvest b={b} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'proventos' ? <Proventos {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : <Ano {...v} />}</>}
     {j && <Janelas key={pilha.length + j.t} j={j} abrir={abrir} voltar={voltar} fecharTudo={() => setPilha([])} />}</>
 }
 
