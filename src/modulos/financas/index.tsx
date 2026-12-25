@@ -1,0 +1,27 @@
+import { useState } from 'react'
+import type { Modulo } from '../../abas'
+import { useDados } from '../../dados'
+import { dataBr, Escolha, reais, Titulo } from '../../ui'
+import { Ajustes } from './menu'
+import { emAberto, mesDe, somaDia, totais } from './contas'
+import { hojeIso, Rapido } from './Lancar'
+import { Ano, APagar, Faturas, Mes } from './Telas'
+import './estilo.css'
+type Parte = 'mes' | 'pagar' | 'faturas' | 'ano'
+function Financas() {
+  const [parte, setParte] = useState<Parte>('mes'), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
+  return <div className="financas-tela"><Titulo>Finanças</Titulo><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
+    <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
+    {parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
+    <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></div>
+}
+function NoHoje({ ir }: { ir: (id: string) => void }) {
+  const { banco: b } = useDados(), hoje = hojeIso(), mes = mesDe(hoje), t = totais(b.fin_lancamentos.filter(l => mesDe(l.dia) === mes)), v = emAberto(b, somaDia(hoje, 5))
+  return <><h2>Finanças</h2><Rapido /><section className="card"><div className="row"><div><span className="mu">Saiu neste mês</span><b className="gde financas-bloco">{reais(t.saiu)}</b></div><button type="button" onClick={() => ir('financas')}>Ver o mês</button></div>
+    {v.slice(0, 6).map(x => <div className="item" key={x.chave}><span>{x.nome}<small className={x.vence < hoje ? 'financas-neg' : ''}>{x.vence < hoje ? 'Atrasada, venceu' : x.tipo === 'saida' ? 'Vence' : 'Entra'} em {dataBr(x.vence)}</small></span><b className="financas-v">{x.valor === null ? 'Sem valor' : reais(x.valor)}</b></div>)}{v.length > 6 && <p className="mu">E mais {v.length - 6}.</p>}{!v.length && <p className="mu">Nenhuma conta vence nos próximos 5 dias.</p>}</section></>
+}
+export const modulo: Modulo = {
+  aba: { id: 'financas', nome: 'Finanças', barra: true, ordem: 14, icone: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-3v3M16 13.5h.01', tela: Financas, resumo: 'Gastos, contas, cartões e o ano' },
+  tabelas: { fin_categorias: { ordem: ['ordem', 'id'] }, fin_contas: { ordem: ['ordem', 'id'] }, fin_previstos: { ordem: ['vence', 'id'] }, fin_lancamentos: { ordem: ['dia', 'id'] }, fin_aprendidas: { chave: ['chave', 'tipo'], ordem: ['chave', 'tipo'] } },
+  hoje: NoHoje,
+}

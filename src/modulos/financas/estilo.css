@@ -1,0 +1,12 @@
+.financas-caixa{display:flex;gap:8px;margin:8px 0}.financas-caixa input{flex:1;min-width:0;font-size:17px}.financas-caixa .pri{width:auto}
+.financas-3{display:grid;gap:4px}.financas-3>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.financas-3 b{font-size:20px;font-variant-numeric:tabular-nums}.financas-3 p{margin-top:6px}
+.financas-tela .dia label{display:grid;place-content:center}
+.financas-v{white-space:nowrap;font-variant-numeric:tabular-nums}.financas-neg,.item small.financas-neg{color:var(--perigo)}.financas-bloco{display:block}.financas-larga{width:100%;margin:12px 0}
+.financas-abre{flex:1;min-width:0;border:0;border-radius:8px;padding:4px 0;text-align:left;overflow-wrap:anywhere}
+.financas-mes::first-letter{text-transform:uppercase}
+.financas-filtros{margin:8px 0}.financas-filtros summary{padding:10px 0;min-height:44px;color:var(--mu)}.financas-filtros summary::after{content:"▾"}
+.financas-ext{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-bottom:1px solid var(--ln);padding:10px 0}.financas-ext span{overflow-wrap:anywhere}.financas-ext small{display:block}.financas-ext select{grid-column:2/-1}.financas-marca{width:44px;padding:0;border-radius:12px;font-weight:700}.financas-marca[aria-checked=true]{background:var(--ac);color:var(--on)}
+.financas-pe{position:sticky;bottom:-16px;background:var(--card2);padding:10px 0 16px;margin-bottom:-16px}
+.financas-tela h3+.barras,.financas-tela h3+input{margin-top:12px}
+.financas-tabela{display:none}
+@media(min-width:960px){.financas-3{grid-template-columns:repeat(3,1fr)}.financas-3>div{display:block}.financas-3 b{display:block}.financas-3 p{grid-column:1/-1}.financas-tabela{display:block}.financas-tabela table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.financas-tabela caption{text-align:left;padding-bottom:8px}.financas-tabela th,.financas-tabela td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--ln)}.financas-tabela th:first-child{text-align:left;font-weight:500}}
