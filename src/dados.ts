@@ -15,19 +15,24 @@ export type Refeicao = { id: string; nome: string; horario: string; base: string
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
 export type Peso = { dia: string; kg: number }
-export type Banco = { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; pesos: Peso[] }
-type Tabela = keyof Banco
-const CHAVE: Partial<Record<Tabela, string[]>> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], pesos: ['dia'] }
-const ORDEM: Record<Tabela, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], pesos: ['dia'] }
-const TABELAS = Object.keys(ORDEM) as Tabela[]
-const vazio = () => Object.fromEntries(TABELAS.map(t => [t, []])) as unknown as Banco
+/** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
+export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; pesos: Peso[] }
+export type Tabela = keyof Banco & string
+const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], pesos: ['dia'] }
+const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], pesos: ['dia'] }
+const tabelas = () => Object.keys(ORDEM) as Tabela[]
+const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
+export type DefTabela = { chave?: string[]; ordem: string[] }
 
-type Pendente = { t: Tabela; linha: Record<string, unknown> }
+type Pendente = { t: Tabela; linha: Record<string, unknown>; apagar?: boolean }
 type Estado = { banco: Banco; pronto: boolean; pendentes: number; erro: string }
 let estado: Estado = { banco: vazio(), pronto: false, pendentes: 0, erro: '' }
 let fila: Pendente[] = [], uid = '', enviando = false
 const ouvintes = new Set<() => void>()
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: fila.length }; ouvintes.forEach(f => f()) }
+/** Módulos: diz a chave (além do dono) e a ordem de cada tabela. Sem chave, vale o id. */
+export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave } mudar({ banco: { ...vazio(), ...estado.banco } }) }
+export const novoId = () => crypto.randomUUID()
 export const useDados = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 
 const ler = <T,>(k: string, padrao: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T } catch { return padrao } }
@@ -35,6 +40,7 @@ const guardar = () => { try { localStorage.setItem('vida-banco-' + uid, JSON.str
 const id = (t: Tabela, l: Record<string, unknown>) => (CHAVE[t] || ['id']).map(c => l[c]).join('|')
 const aplicar = (b: Banco, p: Pendente): Banco => {
   const lista = b[p.t] as unknown as Record<string, unknown>[], k = id(p.t, p.linha), i = lista.findIndex(x => id(p.t, x) === k)
+  if (p.apagar) return { ...b, [p.t]: lista.filter((_, j) => j !== i) }
   return { ...b, [p.t]: i < 0 ? [...lista, p.linha] : lista.map((x, j) => j === i ? { ...x, ...p.linha } : x) }
 }
 const explicar = (e: { message: string; code?: string }) => /fetch|network|load failed/i.test(e.message) ? 'Sem internet. O que o senhor marcar fica guardado neste aparelho e vai sozinho quando ela voltar.' : `O banco recusou: ${e.message}${e.code ? ` (código ${e.code})` : ''}`
@@ -53,27 +59,37 @@ async function baixar(t: Tabela) {
 export async function carregar(s: Session) {
   if (uid !== s.user.id) { uid = s.user.id; fila = ler('vida-fila-' + uid, []); const c = ler<Banco | null>('vida-banco-' + uid, null); mudar({ banco: { ...vazio(), ...c }, pronto: !!c, erro: '' }) }
   await enviar()
-  try {
-    const partes = await Promise.all(TABELAS.map(async t => [t, await baixar(t)] as const))
-    mudar({ banco: fila.reduce(aplicar, Object.fromEntries(partes) as unknown as Banco), pronto: true, erro: fila.length ? estado.erro : '' }); guardar()
-  } catch (e) { mudar({ pronto: true, erro: explicar(e as { message: string; code?: string }) }) }
+  const partes = await Promise.allSettled(tabelas().map(async t => [t, await baixar(t)] as const))
+  if (uid !== s.user.id) return
+  const ok = partes.flatMap(p => p.status === 'fulfilled' ? [p.value] : []), ruim = partes.find(p => p.status === 'rejected') as PromiseRejectedResult | undefined
+  mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '' }); guardar()
 }
-export function gravar<T extends Tabela>(t: T, linha: Banco[T][number]) {
-  const p = { t, linha: linha as unknown as Record<string, unknown> }, k = id(t, p.linha)
-  // o 1º da fila pode estar viajando agora: só troca os outros
-  fila = [...fila.filter((x, i) => (enviando && i === 0) || x.t !== t || id(t, x.linha) !== k), p]
+/** Cria ou altera uma linha: aparece na hora, fica guardada no aparelho e vai para o banco. Mande a linha inteira. */
+export function gravar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ t, linha: linha as unknown as Record<string, unknown> }) }
+/** Apaga uma linha. Confirme com a pessoa antes. Apague os filhos antes do pai. */
+export function apagar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ t, linha: linha as unknown as Record<string, unknown>, apagar: true }) }
+function por(p: Pendente) {
+  const k = id(p.t, p.linha); let i = -1
+  fila.forEach((x, j) => { if (x.t === p.t && id(x.t, x.linha) === k) i = j })
+  // mesma linha ainda na fila (e não viajando agora): troca no lugar, para o pai continuar antes do filho
+  if (i > (enviando ? 0 : -1) && !p.apagar && !fila[i].apagar) fila = fila.map((x, j) => j === i ? { ...p, linha: { ...x.linha, ...p.linha } } : x)
+  else fila = [...fila, p]
   mudar({ banco: aplicar(estado.banco, p) }); guardar(); void enviar()
 }
 async function enviar() {
   if (enviando || !fila.length) return
   enviando = true
+  let recusa = ''
   try {
     while (fila.length) {
-      const p = fila[0], dono = uid
-      const { error } = await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...(CHAVE[p.t] || ['id'])].join(',') })
-      if (error) throw error
+      const p = fila[0], dono = uid, chaves = CHAVE[p.t] || ['id']
+      const { error } = p.apagar ? await sb.from(p.t).delete().match({ user_id: dono, ...Object.fromEntries(chaves.map(c => [c, p.linha[c]])) })
+        : await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
       if (uid !== dono) return
-      fila = fila.filter(x => x !== p); mudar({ erro: '' }); guardar()
+      // 22 e 23 = o valor não é aceito: tentar de novo não resolve e travaria o resto da fila
+      if (error && /^2[23]/.test(error.code || '')) recusa = `Uma anotação não foi aceita e não ficou guardada: ${error.message} (código ${error.code}). Confira e escreva de novo.`
+      else if (error) throw error
+      fila = fila.filter(x => x !== p); mudar({ erro: recusa }); guardar()
     }
   } catch (e) { mudar({ erro: explicar(e as { message: string; code?: string }) }) } finally { enviando = false }
 }

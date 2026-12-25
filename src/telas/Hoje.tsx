@@ -1,5 +1,6 @@
 import { gravar, useDados } from '../dados'
 import { doDia, iso, ITENS, mais, nome, segunda, vezes } from '../regras'
+import { NO_HOJE } from '../abas'
 import { Numeros } from './partes'
 export function Hoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), d = new Date(), h = d.getHours(), dia = iso(d), a = doDia(b, d), f = a.ficha
@@ -14,5 +15,6 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
       <button className="pri" onClick={() => ir('treino')}>{a.feito ? 'Ver o treino' : f ? 'Abrir o treino' : 'Escolher um treino'}</button></section>
     <h2>Marcar o dia</h2><div className="checks">{ITENS.map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div>
     <h2>Esta semana</h2><div className="card row"><div><b>{treinos} de 5</b><p className="mu">treinos</p></div><div><b>{semana.filter(s => marcado(s, 'Cardio')).length} de 7</b><p className="mu">cardio</p></div><div><b>{ITENS.filter(i => marcado(dia, i)).length} de {ITENS.length}</b><p className="mu">itens de hoje</p></div></div>
-    <h2>Dieta de hoje · tipo {a.tipo}</h2><div className="card"><Numeros t={b.dieta_tipos.find(t => t.tipo === a.tipo)} /></div></>
+    <h2>Dieta de hoje · tipo {a.tipo}</h2><div className="card"><Numeros t={b.dieta_tipos.find(t => t.tipo === a.tipo)} /></div>
+    {NO_HOJE.map(({ id, Cartao }) => <Cartao key={id} ir={ir} />)}</>
 }

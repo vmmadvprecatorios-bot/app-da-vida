@@ -1,0 +1,55 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { iso, num } from './regras'
+export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+export const dataBr = (s: string) => s.split('-').reverse().join('/')
+export const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d) }
+
+export const Titulo = ({ children, acao, sub }: { children: ReactNode; acao?: ReactNode; sub?: ReactNode }) => <header className="titulo"><div><h1>{children}</h1>{sub && <p className="mu">{sub}</p>}</div>{acao}</header>
+export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
+/** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
+export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
+  return <div className="escolha" role="group" aria-label={rotulo}>{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>
+}
+/** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham. */
+export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
+  const r = useRef<HTMLDialogElement>(null)
+  useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); return () => d.close() }, [])
+  return <dialog ref={r} aria-label={titulo} onCancel={e => { e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
+    <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={aoFechar}>×</button></div>{children}</div></dialog>
+}
+export const Campo = ({ rotulo, dica, children }: { rotulo: string; dica?: ReactNode; children: ReactNode }) => <label className="campo"><span>{rotulo}</span>{children}{dica && <small className="mu">{dica}</small>}</label>
+/** Valor em reais: a pessoa digita só os números (1234 vira 12,34). */
+export function Dinheiro({ valor, aoMudar, id, rotulo }: { valor: number | null; aoMudar: (n: number | null) => void; id?: string; rotulo?: string }) {
+  return <input id={id} aria-label={rotulo} inputMode="numeric" placeholder="R$ 0,00" value={valor === null ? '' : reais(valor)} onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 13); aoMudar(d ? Number(d) / 100 : null) }} />
+}
+/** Número com vírgula: guarda ao digitar, sem mexer no texto enquanto a pessoa escreve (ex.: "22,"). */
+export function Numero({ rotulo, dica, valor, max = 1e9, inteiro, casas = 2, id, aoMudar }: { rotulo?: string; dica?: string; valor: number | null; max?: number; inteiro?: boolean; casas?: number; id?: string; aoMudar: (n: number | null) => void }) {
+  const [t, setT] = useState<string | null>(null), limpo = (x: string) => inteiro ? x.replace(/\D/g, '') : x.replace(/[^\d.,]/g, '')
+  return <input id={id} aria-label={rotulo} placeholder={dica} inputMode={inteiro ? 'numeric' : 'decimal'} value={t ?? (valor === null ? '' : String(valor).replace('.', ','))} onBlur={() => setT(null)}
+    onChange={e => { const x = limpo(e.target.value), n = num(x); if (n !== null && n > max) return; setT(x); aoMudar(n === null ? null : Number(n.toFixed(inteiro ? 0 : casas))) }} />
+}
+/** ‹ 24 de dezembro › : anda pelos dias e abre o calendário. */
+export function EscolheDia({ dia, aoMudar, ate }: { dia: string; aoMudar: (d: string) => void; ate?: string }) {
+  const anda = (n: number) => { const d = deIso(dia); d.setDate(d.getDate() + n); aoMudar(iso(d)) }, hoje = iso(new Date())
+  return <div className="dia"><button type="button" aria-label="Dia anterior" onClick={() => anda(-1)}>‹</button>
+    <label><b>{dia === hoje ? 'Hoje' : deIso(dia).toLocaleDateString('pt-BR', { weekday: 'long' })}</b><small>{deIso(dia).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</small><input type="date" aria-label="Escolher o dia" value={dia} max={ate} onChange={e => { if (e.target.value && (!ate || e.target.value <= ate)) aoMudar(e.target.value) }} /></label>
+    <button type="button" aria-label="Próximo dia" disabled={!!ate && dia >= ate} onClick={() => anda(1)}>›</button>{dia !== hoje && <button type="button" className="hj" onClick={() => aoMudar(hoje)}>Hoje</button>}</div>
+}
+/** Botão que pede confirmação no próprio lugar antes de apagar. */
+export function Apagar({ aoConfirmar, children = 'Apagar' }: { aoConfirmar: () => void; children?: ReactNode }) {
+  const [c, setC] = useState(false)
+  useEffect(() => { if (!c) return; const t = setTimeout(() => setC(false), 5000); return () => clearTimeout(t) }, [c])
+  return <button type="button" className="perigo" onClick={() => c ? aoConfirmar() : setC(true)}>{c ? 'Toque de novo para confirmar' : children}</button>
+}
+/** Barras deitadas (gasto por categoria, distribuição...). */
+export function Barras({ itens, formato = String }: { itens: { nome: string; valor: number; cor?: string; meta?: number }[]; formato?: (n: number) => string }) {
+  const m = Math.max(1e-9, ...itens.map(i => Math.max(i.valor, i.meta || 0)))
+  return <div className="barras">{itens.map(i => <div key={i.nome}><div className="row"><span>{i.nome}</span><b>{formato(i.valor)}{i.meta ? <small className="mu"> de {formato(i.meta)}</small> : null}</b></div><div className="trilho"><i style={{ width: `${Math.max(0, i.valor) / m * 100}%`, background: i.meta && i.valor > i.meta ? 'var(--perigo)' : i.cor }} /></div></div>)}</div>
+}
+/** Linha no tempo (carga, peso, patrimônio). */
+export function Linha({ pontos, formato = String, rotulo }: { pontos: { x: string; y: number }[]; formato?: (n: number) => string; rotulo: string }) {
+  if (pontos.length < 2) return <p className="mu">O gráfico aparece a partir de duas anotações.</p>
+  const ys = pontos.map(p => p.y), a = Math.min(...ys), z = Math.max(...ys), f = (z - a) || Math.max(1, Math.abs(z)), X = (i: number) => 8 + i / (pontos.length - 1) * 304, Y = (y: number) => z === a ? 60 : 104 - (y - a) / f * 88
+  return <figure className="linha"><svg viewBox="0 0 320 120" role="img" aria-label={`${rotulo}: de ${formato(ys[0])} em ${pontos[0].x} a ${formato(ys.at(-1)!)} em ${pontos.at(-1)!.x}`}><polygon points={`8,116 ${pontos.map((p, i) => `${X(i)},${Y(p.y)}`).join(' ')} 312,116`} /><polyline points={pontos.map((p, i) => `${X(i)},${Y(p.y)}`).join(' ')} />{pontos.map((p, i) => <circle key={i} cx={X(i)} cy={Y(p.y)} r="3.5"><title>{p.x}: {formato(p.y)}</title></circle>)}</svg>
+    <figcaption className="row mu"><span>{pontos[0].x}: {formato(ys[0])}</span><span>{pontos.at(-1)!.x}: {formato(ys.at(-1)!)}</span></figcaption></figure>
+}

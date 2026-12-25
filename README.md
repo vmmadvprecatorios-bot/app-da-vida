@@ -1,6 +1,6 @@
 # App da Vida
 Aplicativo pessoal (React + TypeScript + Supabase), instalável no celular.
-- Aba nova: `src/abas.tsx` + a tela em `src/telas/`.
+- Aba nova: ver `GUIA_MODULOS.md`.
 - Banco: `supabase/migrations/`. Toda tabela tem RLS só do dono.
 - Nenhum dado pessoal, senha ou chave no código: os dados entram direto no banco.
 - Site: `npm run build` grava em `docs/`; o GitHub Pages publica a `main`, pasta `/docs`.
