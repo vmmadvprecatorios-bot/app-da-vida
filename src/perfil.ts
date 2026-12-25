@@ -22,13 +22,14 @@ export async function buscarFoto() {
   const { data: b } = await lugar().download(caminho()); if (!b || dono !== uid) return
   por(await texto(b)); try { localStorage.setItem('vida-marca-foto', marca) } catch { /* baixa de novo na próxima */ }
 }
-export async function trocarFoto(f: File) {
+export async function trocarFoto(f: File, corte?: { x: number; y: number; z: number }) {
   const url = URL.createObjectURL(f)
   try {
     const i = new Image(); i.src = url; await i.decode().catch(() => { throw new Error('Não consegui ler essa foto. Tente em JPG ou PNG.') })
-    const l = Math.min(i.naturalWidth, i.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 256
-    // quadrada; em foto em pé, o corte puxa um pouco para cima, onde fica o rosto
-    c.getContext('2d')!.drawImage(i, (i.naturalWidth - l) / 2, (i.naturalHeight - l) * .3, l, l, 0, 0, 256, 256)
+    // quadrada: sem ajuste, o meio (em foto em pé, um pouco para cima, onde fica o rosto); com ajuste, o quadro escolhido
+    const W = i.naturalWidth, H = i.naturalHeight, l = Math.min(W, H) / (corte?.z || 1), c = document.createElement('canvas'); c.width = c.height = 384
+    const sx = corte ? Math.min(W - l, Math.max(0, corte.x * W - l / 2)) : (W - l) / 2, sy = corte ? Math.min(H - l, Math.max(0, corte.y * H - l / 2)) : (H - l) * .3
+    c.getContext('2d')!.drawImage(i, sx, sy, l, l, 0, 0, 384, 384)
     const b = await new Promise<Blob>((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('Não consegui preparar a foto.')), 'image/jpeg', .88))
     const { error } = await lugar().upload(caminho(), b, { contentType: 'image/jpeg', upsert: true, cacheControl: '0' })
     if (error) throw new Error(`A foto não foi guardada: ${error.message}`)

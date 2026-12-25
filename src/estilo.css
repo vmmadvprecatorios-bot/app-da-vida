@@ -138,10 +138,13 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 [data-metal=sim] :is(.card,.ck,.mod){box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(0,0,0,.08)}
 .cores-vidro{margin:4px 0 6px}
 .topo .marca b{white-space:nowrap}@media(max-width:430px){[data-letra=maior] .topo .marca b{display:none}}@media(max-width:400px){[data-letra=grande] .topo .marca b{display:none}}
-/* ===== Tema Fofinho (cores e letra da planilha de treino da Hevelyn: lilás, lavanda, rosa e Nunito) ===== */
-[data-cor=fofinho] body{font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}[data-cor=fofinho] :is(h1,h2,h3,b,.hero h2){font-weight:800;letter-spacing:0}
-[data-cor=fofinho] :is(.card,.ck,.mod,.jan,.escolha,.dia label){border-radius:24px}[data-cor=fofinho] :is(input,select,textarea){border-radius:16px}[data-cor=fofinho] .ok{border-radius:50%}[data-cor=fofinho] .ck i,[data-cor=fofinho] input[type=checkbox]{border-radius:50%}
-[data-cor=fofinho] .ck[aria-pressed=true] i{font-size:0}[data-cor=fofinho] .ck[aria-pressed=true] i::after{content:"♥";font-size:13px}[data-cor=fofinho] input[type=checkbox]::before{content:"♥";font-size:12px}[data-cor=fofinho] .ok[aria-pressed=true]{font-size:0}[data-cor=fofinho] .ok[aria-pressed=true]::before{content:"♥";font-size:14px}
-[data-cor=fofinho] .hero{background:linear-gradient(135deg,#7E57C2,#D81B60)}[data-cor=fofinho][data-tema=escuro] .hero{background:linear-gradient(135deg,#6a4fa3,#b8457a)}[data-cor=fofinho] .hero .pri{color:#fff}
-[data-cor=fofinho][data-vidro=sim][data-fundo=montanhas] body::before{background:url('./fundo/coracoes.svg') 0 0/160px 160px,var(--montes) center bottom/cover no-repeat,var(--ceu)}
-[data-cor=fofinho] .trilho i{background:linear-gradient(90deg,#9575CD,#F06292)}[data-cor=fofinho] .tema i{background:linear-gradient(135deg,#9575CD,#F06292)}[data-cor=fofinho] .avatar{background:linear-gradient(135deg,#9575CD,#F06292)}
+/* ===== Temas Fofinhos (cores e letra da planilha de treino da Hevelyn). As cores de cada um (--f1, --f2, --fl1, --fl2, --coracoes) vêm do cores.css ===== */
+:root:is([data-cor=fofinho],[data-cor^=fofo-]){--fofo:1}
+:is([data-cor=fofinho],[data-cor^=fofo-]) body{font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(h1,h2,h3,b,.hero h2){font-weight:800;letter-spacing:0}
+:is([data-cor=fofinho],[data-cor^=fofo-]) :is(.card,.ck,.mod,.jan,.escolha,.dia label){border-radius:24px}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(input,select,textarea){border-radius:16px}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(.ok,.ck i,input[type=checkbox]){border-radius:50%}
+:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i::after{content:"♥";font-size:13px}:is([data-cor=fofinho],[data-cor^=fofo-]) input[type=checkbox]::before{content:"♥";font-size:12px}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]::before{content:"♥";font-size:14px}
+:is([data-cor=fofinho],[data-cor^=fofo-]) .hero{background:linear-gradient(135deg,var(--f1),var(--f2))}:is([data-cor=fofinho],[data-cor^=fofo-]) .hero .pri{color:#fff}
+:is([data-cor=fofinho],[data-cor^=fofo-])[data-vidro=sim][data-fundo=montanhas] body::before{background:var(--coracoes) 0 0/160px 160px,var(--montes) center bottom/cover no-repeat,var(--ceu)}
+:is([data-cor=fofinho],[data-cor^=fofo-]) :is(.trilho i,.tema i,.avatar){background:linear-gradient(135deg,var(--f1),var(--f2))}
+.cores-lista i.duas{background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)!important}
+.ajusta{position:relative;overflow:hidden;margin:12px auto;border-radius:50%;background:var(--campo);cursor:grab;touch-action:none;box-shadow:0 0 0 3px var(--ac2)}.ajusta:active{cursor:grabbing}.ajusta img{position:absolute;left:0;top:0;max-width:none;user-select:none;pointer-events:none}input[type=range]{padding:0;min-height:36px;accent-color:var(--ac2);background:none;border:0}

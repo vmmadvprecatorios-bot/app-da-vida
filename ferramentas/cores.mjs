@@ -3,7 +3,7 @@
 import { writeFileSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 const { CORES } = await import('../src/cores.ts')
-const S = { azul: { satFundo: .45 }, grafite: { matizFundo: 34, satFundo: .16, satDestaque: .45, halo: '#C9A46A' }, onix: { satFundo: 0, satDestaque: 0, luzDestaque: .82, halo: '#C8CDD2', luzFundo: .045 }, pb: { satFundo: 0, satDestaque: 0, luzDestaque: .82, halo: '#CCCCCC', luzFundo: .045 }, profundo: { satFundo: .5 }, ciano: { satFundo: .5 }, ambar: { satFundo: .45 }, aurora: { satFundo: .45 }, aco: { satFundo: .35 }, marsala: { matizFundo: 33, satFundo: .3 }, cafe: { satFundo: .35 }, fofinho: { matizFundo: 335, satFundo: .55, halo: '#F06292' } }
+const S = { azul: { satFundo: .45 }, grafite: { matizFundo: 34, satFundo: .16, satDestaque: .45, halo: '#C9A46A' }, onix: { satFundo: 0, satDestaque: 0, luzDestaque: .82, halo: '#C8CDD2', luzFundo: .045 }, pb: { satFundo: 0, satDestaque: 0, luzDestaque: .82, halo: '#CCCCCC', luzFundo: .045 }, profundo: { satFundo: .5 }, ciano: { satFundo: .5 }, ambar: { satFundo: .45 }, aurora: { satFundo: .45 }, aco: { satFundo: .35 }, marsala: { matizFundo: 33, satFundo: .3 }, cafe: { satFundo: .35 }, fofinho: { matizFundo: 335, satFundo: .55, halo: '#F06292' }, 'fofo-algodao': { matizFundo: 210, satFundo: .5, halo: '#64B5F6' }, 'fofo-morango': { matizFundo: 350, satFundo: .5, halo: '#FF8A80' }, 'fofo-pessego': { matizFundo: 18, satFundo: .55, halo: '#F06292' }, 'fofo-limonada': { matizFundo: 50, satFundo: .6, halo: '#81C784' }, 'fofo-menta': { matizFundo: 165, satFundo: .45, halo: '#F48FB1' }, 'fofo-ceu': { matizFundo: 205, satFundo: .55, halo: '#B39DDB' }, 'fofo-uva': { matizFundo: 290, satFundo: .45, halo: '#7986CB' } }
 const lim = (x, a, b) => Math.max(a, Math.min(b, x))
 const rgb = (h, s, l) => { h = ((h % 360) + 360) % 360; s = lim(s, 0, 1); l = lim(l, 0, 1); const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, t = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return t.map(v => Math.round((v + m) * 255)) }
 const deHex = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), hx = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rgba = (c, a) => `rgba(${c},${a})`
@@ -28,6 +28,10 @@ function conta(hex, op = {}) {
 }
 let css = '/* GERADO por ferramentas/cores.mjs: não editar à mão */\n', ruins = [], menor = {}
 const v = x => Array.isArray(x) ? hx(x) : x
+// Fofinhas: destaque em degradê das duas cores (escurecido até a letra branca ler bem) e corações nas duas cores
+const escurecer = hex => { const [h, s, l] = hsl(hex); return hx(ajustar(h, s, Math.min(l, .5), BRANCO, 4.8, false)) }
+const coracoes = (a, b) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><g fill='${a}' fill-opacity='.18'><path d='M30 46c-6-6-16-1-12 8l12 11 12-11c4-9-6-14-12-8z'/><path d='M118 112c-5-5-13-1-10 6l10 9 10-9c3-7-5-11-10-6z'/></g><g fill='${b}' fill-opacity='.24'><path d='M110 28l2.4 6.6L119 37l-6.6 2.4L110 46l-2.4-6.6L101 37l6.6-2.4z'/><path d='M40 118l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z'/><circle cx='76' cy='80' r='2'/><circle cx='146' cy='70' r='1.6'/></g></svg>`)}")`
+for (const { id, cor, cor2 } of CORES) if (cor2) { const f1 = escurecer(cor), f2 = escurecer(cor2); css += `:root[data-cor=${id}]{--f1:${f1};--f2:${f2};--fl1:${cor};--fl2:${cor2};--coracoes:${coracoes(cor2, cor)}}\n`; for (const x of [f1, f2]) if (con(deHex(x), BRANCO) < 4.5) ruins.push(`${id}: destaque ${x} com letra branca`) }
 for (const { id, cor } of CORES) {
   const r = conta(cor, S[id])
   for (const [modo, t] of [['c', r.c], ['e', r.e]]) for (const vidro of [true, false]) {
