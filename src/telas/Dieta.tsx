@@ -1,10 +1,20 @@
-import { useDados } from '../dados'
-import { br, doDia } from '../regras'
-import { Numeros } from './partes'
+import { useState } from 'react'
+import { apagar, gravar, useDados } from '../dados'
+import { br, doDia, porOrdem, TIPO_DO_DIA } from '../regras'
+import { Escolha, EscolheDia, Titulo, Vazio } from '../ui'
+import { irDia, Numeros, useDia } from './partes'
+import { EditarNotas, EditarRefeicoes, EditarTipo } from './editar'
 export function Dieta() {
-  const { banco: b } = useDados(), t = doDia(b, new Date()).tipo
-  return <><h1>Dieta</h1><p className="mu">Hoje é tipo {t}. Muda sozinha conforme o treino.</p><div className="card"><Numeros t={b.dieta_tipos.find(x => x.tipo === t)} /></div>
-    {b.dieta_refeicoes.map(r => <section className="card" key={r.id}><div className="row"><h3>{r.nome}</h3><span className="tag">{r.horario}</span></div><p>{r.base}</p>{r.carbo[t] && <p><b>Carboidrato:</b> {r.carbo[t]}</p>}</section>)}
-    <h2>Outros dias</h2>{b.dieta_tipos.filter(x => x.tipo !== t).map(x => <details className="card" key={x.tipo}><summary>Tipo {x.tipo}: {x.quando}<span className="tag">{br(x.kcal)} kcal</span></summary><div className="in"><Numeros t={x} /><ul>{b.dieta_refeicoes.filter(r => r.carbo[x.tipo]).map(r => <li key={r.id}>{r.nome}: {r.carbo[x.tipo]}</li>)}</ul></div></details>)}
-    <h2>Observações</h2><div className="card"><ul>{b.notas_saude.filter(n => n.tela === 'dieta').map(n => <li key={n.id}>{n.texto}</li>)}</ul></div></>
+  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), t = a.tipo, tipos = [...b.dieta_tipos].sort((x, y) => x.tipo.localeCompare(y.tipo)), rs = porOrdem(b.dieta_refeicoes), atual = tipos.find(x => x.tipo === t), [editar, setEditar] = useState(''), notas = porOrdem(b.notas_saude.filter(n => n.tela === 'dieta'))
+  const trocar = (v: string) => { b.dia_marcas.filter(m => m.dia === dia && m.item.startsWith(TIPO_DO_DIA)).forEach(m => apagar('dia_marcas', m)); if (v !== a.auto) gravar('dia_marcas', { dia, item: TIPO_DO_DIA + v, feito: true }) }
+  const fechar = () => setEditar(''), edTipo = tipos.find(x => 't' + x.tipo === editar)
+  return <><Titulo acao={<button onClick={() => setEditar('refeicoes')}>Editar refeições</button>}>Dieta</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
+    {tipos.length > 1 && <Escolha rotulo="Tipo de dieta do dia" opcoes={tipos.map(x => [x.tipo, `Tipo ${x.tipo}`] as const)} valor={t} aoMudar={trocar} />}
+    <p className="mu">{t === a.auto ? `${ehHoje ? 'Hoje' : 'Neste dia'} é tipo ${t}, conforme o treino.` : `Trocado pelo senhor só neste dia. Pelo treino seria tipo ${a.auto}.`}</p>
+    <div className="card"><Numeros t={atual} />{atual && <div className="row"><p className="mu">{atual.quando}</p><button onClick={() => setEditar('t' + t)} aria-label={`Editar o tipo ${t}`}>Editar</button></div>}</div>
+    {!rs.length && <Vazio>Nenhuma refeição cadastrada. Toque em Editar refeições.</Vazio>}
+    <div className="grade">{rs.map(r => <section className="card" key={r.id}><div className="row"><h3>{r.nome}</h3><span className="tag">{r.horario}</span></div><p>{r.base}</p>{r.carbo[t] && <p><b>Carboidrato:</b> {r.carbo[t]}</p>}</section>)}</div>
+    <h2>Outros dias</h2>{tipos.filter(x => x.tipo !== t).map(x => <details className="card" key={x.tipo}><summary>Tipo {x.tipo}: {x.quando}<span className="tag">{br(x.kcal)} kcal</span></summary><div className="in"><Numeros t={x} /><ul>{rs.filter(r => r.carbo[x.tipo]).map(r => <li key={r.id}>{r.nome}: {r.carbo[x.tipo]}</li>)}</ul><button onClick={() => setEditar('t' + x.tipo)}>Editar o tipo {x.tipo}</button></div></details>)}
+    <div className="row tr-sec"><h2>Observações</h2><button onClick={() => setEditar('notas')} aria-label="Editar as observações">Editar</button></div>{notas.length > 0 && <div className="card"><ul>{notas.map(n => <li key={n.id}>{n.texto}</li>)}</ul></div>}
+    {editar === 'refeicoes' && <EditarRefeicoes aoFechar={fechar} />}{editar === 'notas' && <EditarNotas tela="dieta" aoFechar={fechar} />}{edTipo && <EditarTipo t={edTipo} aoFechar={fechar} />}</>
 }

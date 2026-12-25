@@ -1,3 +1,44 @@
-import type { Tipo } from '../dados'
-import { br } from '../regras'
+import { useState, useSyncExternalStore } from 'react'
+import { apagar, gravar, useDados, type Tipo } from '../dados'
+import { br, doDia, iso, nome, porOrdem } from '../regras'
+import { Apagar, Campo, deIso, Numero } from '../ui'
+import './treino.css'
 export const Numeros = ({ t }: { t?: Tipo }) => t ? <div className="nums"><div><b>{br(t.kcal)}</b><span>kcal</span></div><div><b>{t.proteina} g</b><span>proteína</span></div><div><b>{t.carbo} g</b><span>carbo</span></div><div><b>{t.gordura} g</b><span>gordura</span></div></div> : <p className="mu">Dieta ainda não cadastrada.</p>
+export const curta = (s: string) => `${s.slice(8)}/${s.slice(5, 7)}`
+
+/** Dia que está sendo visto em Hoje, Treino e Dieta. Sem escolha (ou quando o dia vira), é hoje. */
+let escolhido: { dia: string; em: string } | null = null
+const ouvintes = new Set<() => void>()
+export const irDia = (dia: string) => { const em = iso(new Date()); escolhido = dia >= em ? null : { dia, em }; ouvintes.forEach(f => f()) }
+export function useDia() {
+  const e = useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => escolhido), hoje = iso(new Date()), dia = e && e.em === hoje ? e.dia : hoje
+  return { dia, hoje, d: deIso(dia), ehHoje: dia === hoje }
+}
+
+/** Troca a ficha do dia, também depois de concluído. Dia passado: escolher a ficha já diz que o treino foi feito. */
+export function EscolheTreino({ dia, rotulo }: { dia: string; rotulo: string }) {
+  const { banco: b } = useDados(), a = doDia(b, deIso(dia)), passado = dia < iso(new Date()), id = 'treino-' + dia
+  const mudar = (v: string) => { if (v) gravar('treino_dias', { dia, ficha_id: v === 'd' ? null : v, situacao: v === 'd' ? 'descanso' : passado || a.feito ? 'feito' : 'escolhido' }); else if (a.reg) apagar('treino_dias', a.reg) }
+  return <div className="campo"><label className="mu" htmlFor={id}>{rotulo}</label>
+    <select id={id} value={a.descanso ? 'd' : a.ficha?.id || ''} onChange={e => mudar(e.target.value)}>
+      {(passado || a.reg || !a.ficha) && <option value="">{passado ? 'Nenhum treino anotado' : 'Seguir a sequência'}</option>}
+      {porOrdem(b.treino_fichas).filter(x => x.ativo || x.id === a.ficha?.id).map(x => <option key={x.id} value={x.id}>{nome(x)}</option>)}<option value="d">Descanso</option></select></div>
+}
+export const temAlgo = (b: ReturnType<typeof useDados>['banco'], dia: string) => b.treino_dias.some(x => x.dia === dia) || b.treino_series.some(x => x.dia === dia) || b.dia_marcas.some(x => x.dia === dia)
+export function LimparDia({ dia }: { dia: string }) {
+  const { banco: b } = useDados()
+  if (!temAlgo(b, dia)) return null
+  const limpar = () => { b.treino_series.filter(x => x.dia === dia).forEach(x => apagar('treino_series', x)); b.treino_dias.filter(x => x.dia === dia).forEach(x => apagar('treino_dias', x)); b.dia_marcas.filter(x => x.dia === dia).forEach(x => apagar('dia_marcas', x)) }
+  return <div className="acoes"><Apagar key={dia} aoConfirmar={limpar}>Limpar o dia</Apagar><small className="mu tr-dica">Tira treino, cargas e marcações deste dia. O peso fica.</small></div>
+}
+/** Peso e cintura de um dia: cria, corrige ou apaga. */
+export function FormPeso({ dia, aoPronto }: { dia: string; aoPronto?: () => void }) {
+  const { banco: b } = useDados(), p = b.pesos.find(x => x.dia === dia), [kg, setKg] = useState(p?.kg ?? null), [cin, setCin] = useState(p?.cintura ?? null), [msg, setMsg] = useState('')
+  const salvar = () => {
+    if (kg === null || kg < 30 || kg > 300) return setMsg('Digite o peso em kg, por exemplo 82,5.')
+    if (cin !== null && (cin < 40 || cin > 250)) return setMsg('Confira a cintura, em centímetros.')
+    gravar('pesos', { dia, kg, cintura: cin }); setMsg('Guardado.'); aoPronto?.()
+  }
+  return <><div className="campos"><Campo rotulo="Peso (kg)"><Numero dica="Ex.: 82,5" valor={kg} max={300} aoMudar={setKg} /></Campo><Campo rotulo="Cintura (cm)"><Numero dica="Se mediu" valor={cin} max={250} casas={1} aoMudar={setCin} /></Campo></div>
+    <div className="acoes tr-junto"><button type="button" onClick={salvar}>{p ? 'Guardar a correção' : 'Guardar o peso'}</button>{p && <Apagar aoConfirmar={() => { apagar('pesos', p); setKg(null); setCin(null); setMsg('Pesagem apagada.'); aoPronto?.() }}>Apagar a pesagem</Apagar>}</div><p className="mu" role="status">{msg}</p></>
+}

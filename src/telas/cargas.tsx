@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import { useDados, type Exercicio } from '../dados'
+import { br, nome, porOrdem, rodadas, sessoes, type Rodada } from '../regras'
+import { Escolha, Janela, Linha, Vazio, dataBr } from '../ui'
+import { curta } from './partes'
+import { EditarFichas } from './editar'
+const kg = (n: number) => br(n) + ' kg', sinal = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '=') + (n ? br(Math.abs(n)) : '')
+/** Evolução de um exercício: recorde, carga por data, volume e as vezes anotadas. */
+export function Historico({ e, aoFechar, abrirDia }: { e: Exercicio; aoFechar: () => void; abrirDia: (dia: string) => void }) {
+  const { banco: b } = useDados(), [que, setQue] = useState<'carga' | 'volume'>('carga'), s = sessoes(b, e), com = new Set(s.map(x => x.dia)), rs = rodadas(b, e)
+  // a carga da planilha entra na data da rodada dela; sem data, conta só para o recorde
+  const pontos = [...s.filter(x => x.kg !== null).map(x => ({ dia: x.dia, y: x.kg! })), ...rs.filter(r => r.dia && r.kg !== null && !com.has(r.dia)).map(r => ({ dia: r.dia!, y: r.kg! }))].sort((x, y) => x.dia.localeCompare(y.dia))
+  const todos = [...rs.filter(r => r.kg !== null && !r.dia).map(r => ({ dia: '', y: r.kg! })), ...pontos], rec = todos.reduce<{ dia: string; y: number } | null>((m, x) => !m || x.y > m.y ? x : m, null), vol = s.filter(x => x.volume > 0)
+  return <Janela titulo={e.nome} aoFechar={aoFechar}><p className="mu">{e.volume.replace('x', ' × ')}</p>
+    {rec && <div className="row"><div><b className="gde">{kg(rec.y)}</b><p className="mu">recorde{rec.dia ? ` em ${dataBr(rec.dia)}` : ', na planilha'}</p></div>{pontos.length > 0 && <div><b className="gde">{kg(pontos.at(-1)!.y)}</b><p className="mu">última, {dataBr(pontos.at(-1)!.dia)}</p></div>}</div>}
+    <Escolha rotulo="O que mostrar" opcoes={[['carga', 'Carga máxima'], ['volume', 'Volume (kg × reps)']]} valor={que} aoMudar={setQue} />
+    {que === 'carga' ? <Linha rotulo="Carga máxima por data" formato={kg} pontos={pontos.map(x => ({ x: curta(x.dia), y: x.y }))} /> : <Linha rotulo="Volume por data" formato={kg} pontos={vol.map(x => ({ x: curta(x.dia), y: x.volume }))} />}
+    <h3 className="tr-h3">Vezes anotadas</h3>{s.length ? [...s].reverse().map(x => <button type="button" className="item" key={x.dia} onClick={() => abrirDia(x.dia)}><span>{dataBr(x.dia)}<small>{x.series.map(z => (z.kg === null ? '' : br(z.kg)) + (z.reps !== null ? ` × ${z.reps}` : ' kg')).join(' · ')}</small></span><b>{x.kg !== null ? kg(x.kg) : ''}</b></button>) : <p className="mu">Nenhuma série anotada no app.</p>}
+    {e.cargas_antigas && <p className="mu">Na planilha: {e.cargas_antigas}</p>}</Janela>
+}
+/** Progressão por ficha, como na planilha: um exercício por linha e quatro rodadas por ciclo. */
+export function Cargas({ abrirDia }: { abrirDia: (dia: string) => void }) {
+  const { banco: b } = useDados(), fs = porOrdem(b.treino_fichas).filter(f => f.ativo || b.treino_dias.some(d => d.ficha_id === f.id)), [fid, setFid] = useState(fs[0]?.id || ''), [volta, setVolta] = useState(0), [ver, setVer] = useState(''), [corrigir, setCorrigir] = useState('')
+  const f = fs.find(x => x.id === fid) || fs[0]
+  if (!f) return <Vazio>As cargas aparecem aqui depois que houver uma ficha com exercícios.</Vazio>
+  const ls = porOrdem(b.treino_exercicios.filter(e => e.ficha_id === f.id)).map(e => ({ e, r: rodadas(b, e) })).filter(x => x.e.ativo || x.r.some(r => r.kg !== null || r.texto)), total = Math.max(0, ...ls.map(x => x.r.length)), ultimo = Math.max(0, Math.ceil(total / 4) - 1), c = Math.max(0, ultimo - volta), datas = [0, 1, 2, 3].map(i => ls.find(x => x.r[c * 4 + i]?.dia)?.r[c * 4 + i].dia), exVer = b.treino_exercicios.find(e => e.id === ver)
+  const celula = (e: Exercicio, r: Rodada | undefined, i: number) => {
+    if (!r || (!r.dia && r.kg === null && !r.texto)) return <span className="mu">–</span>
+    const dentro = <><b className={r.kg === null && !r.texto ? 'va' : ''}>{r.kg !== null ? br(r.kg) : r.texto || 'anotar'}</b>{r.kg !== null && <small>kg{r.reps !== null && ` × ${r.reps}`}</small>}{r.dif !== null && <small className={r.dif > 0 ? 'bom' : ''}>{sinal(r.dif)}</small>}{r.kg !== null && r.texto && !/^[\d.,\s]+(kg)?$/i.test(r.texto) && <small>{r.texto}</small>}</>
+    return <button type="button" onClick={() => r.dia ? abrirDia(r.dia) : setCorrigir(e.id)} aria-label={`${e.nome}, rodada ${i + 1}: ${r.kg !== null ? kg(r.kg) : r.texto || 'sem carga'}${r.reps !== null ? `, ${r.reps} repetições` : ''}. ${r.dia ? `Abrir ${dataBr(r.dia)}` : 'Corrigir a carga da planilha'}`}>{dentro}</button>
+  }
+  return <><div className="campo"><label className="mu" htmlFor="cf">Ficha</label><select id="cf" value={f.id} onChange={x => { setFid(x.target.value); setVolta(0) }}>{fs.map(x => <option key={x.id} value={x.id}>{nome(x)}</option>)}</select></div>
+    {ultimo > 0 && <div className="row"><button type="button" disabled={c === 0} onClick={() => setVolta(volta + 1)}>‹ Anterior</button><b>Ciclo {c + 1} de {ultimo + 1}</b><button type="button" disabled={c === ultimo} onClick={() => setVolta(volta - 1)}>Próximo ›</button></div>}
+    <section className="card"><table className="tr-prog"><caption className="mu">Maior carga e repetições de cada rodada. Toque na rodada para corrigir o dia, ou no exercício para ver o gráfico.</caption><thead><tr><th scope="col">Exercício</th>{[0, 1, 2, 3].map(i => <th scope="col" key={i}>Rod. {i + 1}<small>{datas[i] ? curta(datas[i]!) : i === 3 ? 'descarga' : ' '}</small></th>)}<th scope="col">Obs.</th></tr></thead>
+      <tbody>{ls.map(({ e, r }) => <tr key={e.id}><th scope="row"><button type="button" onClick={() => setVer(e.id)}>{e.nome}<small>{e.volume.replace('x', ' × ')}{!e.ativo && ' · fora da lista'}</small></button></th>{[0, 1, 2, 3].map(i => <td key={i}>{celula(e, r[c * 4 + i], i)}</td>)}<td className="ob mu">{e.obs}</td></tr>)}</tbody></table>
+      {!ls.length && <p className="mu">Esta ficha ainda não tem exercícios.</p>}</section>
+    {exVer && <Historico e={exVer} aoFechar={() => setVer('')} abrirDia={abrirDia} />}{corrigir && <EditarFichas exercicio={corrigir} aoFechar={() => setCorrigir('')} />}</>
+}
