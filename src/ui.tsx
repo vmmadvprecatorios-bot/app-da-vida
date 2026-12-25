@@ -21,10 +21,11 @@ export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { 
 /** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham (desistir de escolher um arquivo, não). */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
   const r = useRef<HTMLDialogElement>(null)
-  useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); abertas++; document.documentElement.classList.add('janela-aberta'); return () => {
+  // useLayoutEffect: ao fechar, a janela ainda está na tela quando medimos onde ela estava (no useEffect ela já saiu e a cópia nascia espremida no canto)
+  useLayoutEffect(() => { const d = r.current!; if (!d.open) d.showModal(); abertas++; document.documentElement.classList.add('janela-aberta'); return () => {
     if (--abertas <= 0) { abertas = 0; document.documentElement.classList.remove('janela-aberta') }
     // ao fechar, uma cópia sem vida some devagar no mesmo lugar (a janela de verdade já foi embora)
-    if (temMovimento()) { const c = document.createElement('div'); c.className = 'janela-saindo'; c.inert = true; c.style.cssText = `left:${d.offsetLeft}px;top:${d.getBoundingClientRect().top / (parseFloat(getComputedStyle(document.documentElement).zoom) || 1)}px;width:${d.offsetWidth}px`; const j = d.firstElementChild!, k = j.cloneNode(true) as HTMLElement; c.append(k); document.body.append(c); k.scrollTop = j.scrollTop; setTimeout(() => c.remove(), 200) }
+    if (temMovimento()) { const c = document.createElement('div'); c.className = 'janela-saindo'; c.inert = true; const j = d.firstElementChild!, z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, q = j.getBoundingClientRect(); if (!q.width) { abertas = Math.max(0, abertas); d.close(); return } c.style.cssText = `left:${q.left / z}px;top:${q.top / z}px;width:${q.width / z}px`; const k = j.cloneNode(true) as HTMLElement; c.append(k); document.body.append(c); k.scrollTop = j.scrollTop; setTimeout(() => c.remove(), 200) }
     d.close() } }, [])
   return <dialog ref={r} aria-label={titulo} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
     <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={aoFechar}>×</button></div>{children}</div></dialog>
