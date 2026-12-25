@@ -1,6 +1,6 @@
 const { abrir } = require('./simulado.cjs')
 abrir({ prints: process.env.PRINTS }, async ({ p, db, ok, ir, rede, recarregar, caso, largo, foto }) => {
-  for (const a of ['hoje', 'treino', 'dieta', 'evolucao', 'mais']) await ir(a)
+  for (const a of ['hoje', 'treino', 'dieta', 'evolucao', 'mais:preferencias']) await ir(a)
   const esc = () => p.evaluate(() => document.documentElement.dataset.tema)
   ok('tema inicial', await esc() === (caso.endsWith('escuro') ? 'escuro' : 'claro')); await p.click('text="Escuro"'); ok('escolhe o escuro', await esc() === 'escuro'); await recarregar(); ok('lembra o tema', await esc() === 'escuro'); await p.click('.tema'); ok('botão do alto troca', await esc() === 'claro')
   const m = p.locator('nav a[href="#dieta"]'); ok('menu lateral sempre à vista só no largo', await m.isVisible() === largo)

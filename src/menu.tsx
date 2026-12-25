@@ -1,5 +1,4 @@
-import { conferirDono, useDono } from './telas/Convites'
-import { AjustarFoto } from './AjustarFoto'
+import { conferirDono } from './telas/Convites'
 import { limparTela } from './volta'
 import { Calendario } from './Calendario'
 // Barra de cima e menu lateral, no desenho do SAGA: no computador o menu fica aberto ou recolhido (só ícones);
@@ -8,7 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ABAS, type Aba } from './abas'
 import { atualizar, sair, useDados } from './dados'
 import { temMovimento, trocarTema } from './movimento'
-import { tirarFoto, trocarFoto, useFoto } from './perfil'
+import { useFoto } from './perfil'
+import { irAjustes } from './telas/Mais'
 import { escolherTema, useTema } from './tema'
 import { versaoNova } from './versao'
 
@@ -57,24 +57,17 @@ function Tema() {
   const [, esc] = useTema(), e = esc === 'true', n = e ? 'Mudar para o claro' : 'Mudar para o escuro'
   return <button type="button" className="tema" aria-label={n} title={n} onClick={() => trocarTema(e, () => escolherTema(e ? 'claro' : 'escuro'))}><Icone d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /><i /><Icone d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" /></button>
 }
-/** A foto, e por ela: trocar a foto, Ajustes, SAGA e Sair. */
+/** A foto, e por ela (como no SAGA): Meu perfil, Preferências, Segurança e Sair. Foto, cores, convites e saúde ficam em Ajustes. */
 function Eu({ nome, email }: { nome: string; email: string }) {
-  const dono = useDono(), foto = useFoto(), { pendentes: n, erro } = useDados(), [aberto, setAberto] = useState(false), [aviso, setAviso] = useState(''), [vai, setVai] = useState(false), r = useRef<HTMLDivElement>(null), arq = useRef<HTMLInputElement>(null), [ajusta, setAjusta] = useState<File | null>(null)
+  const foto = useFoto(), { pendentes: n, erro } = useDados(), [aberto, setAberto] = useState(false), r = useRef<HTMLDivElement>(null)
   useEffect(() => { if (!aberto) return; const f = (e: Event) => { if (!r.current?.contains(e.target as Node)) setAberto(false) }, k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); r.current?.querySelector('button')?.focus() } }; addEventListener('pointerdown', f); addEventListener('keydown', k); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) } }, [aberto])
-  const faz = async (f: () => Promise<void>, ok: string) => { setVai(true); setAviso(''); try { await f(); setAviso(ok) } catch (e) { setAviso((e as Error).message) } setVai(false) }
   const p = nome.split(' ').filter(x => x.length > 2), iniciais = p.length > 1 ? p[0][0] + p.at(-1)![0] : 'V', cara = foto ? <img src={foto} alt="" /> : <span>{iniciais.toUpperCase()}</span>
-  return <div className="eu" ref={r}><button type="button" className="avatar" aria-label="Minha conta" title="Minha conta" aria-expanded={aberto} aria-controls="eu-menu" onClick={() => { setAberto(!aberto); setAviso('') }}>{cara}<i className={n || erro ? 'espera' : undefined} /></button>
+  return <div className="eu" ref={r}><button type="button" className="avatar" aria-label="Minha conta" title="Minha conta" aria-expanded={aberto} aria-controls="eu-menu" onClick={() => setAberto(!aberto)}>{cara}<i className={n || erro ? 'espera' : undefined} /></button>
     <div className={'eu-menu' + (aberto ? ' aberto' : '')} id="eu-menu"><div className="eu-quem"><div className="avatar">{cara}</div><div><b>{nome || 'Minha conta'}</b><small>{email}</small></div></div><div className="eu-titulo">Minha conta</div>
-      <input ref={arq} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setAjusta(f); setAberto(false) } }} />
-      <button type="button" disabled={vai} onClick={() => arq.current!.click()}><Icone d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />{vai ? 'Guardando a foto' : foto ? 'Trocar a foto' : 'Pôr a minha foto'}</button>
-      {foto && <button type="button" disabled={vai} onClick={() => void faz(tirarFoto, 'Foto tirada.')}><Icone d="M6 6l12 12M18 6L6 18" />Tirar a foto</button>}
-      {aviso && <p className="mu" role="status">{aviso}</p>}
-      <a href="#mais" onClick={() => setAberto(false)}><Icone d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />Ajustes</a>
-      <div className="eu-titulo">App</div>
-      {dono && <a href="#acessos" onClick={() => setAberto(false)}><Icone d="M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 10a3 3 0 100-6 3 3 0 000 6M19 8v6M16 11h6" />Convidar pessoas</a>}
-      <a href="#saude" onClick={() => setAberto(false)}><Icone d="M3 12h4l2-5 4 10 2-5h6" />Saúde do sistema</a>
-      <a href="https://vmmadvprecatorios-bot.github.io/saga-adv-web/login_padrao_metalico.html" target="_blank" rel="noopener noreferrer" onClick={() => setAberto(false)}><Icone d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />Abrir o SAGA</a>
+      <a href="#mais" onClick={e => { e.preventDefault(); setAberto(false); irAjustes('perfil') }}><Icone d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" />Meu perfil</a>
+      <a href="#mais" onClick={e => { e.preventDefault(); setAberto(false); irAjustes('preferencias') }}><Icone d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />Preferências</a>
+      <a href="#mais" onClick={e => { e.preventDefault(); setAberto(false); irAjustes('seguranca') }}><Icone d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />Segurança</a>
       <div className="eu-divisor" />
       <button type="button" className="eu-sair" onClick={() => void sair()}><Icone d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />Sair do app</button></div>
-    {ajusta && <AjustarFoto arquivo={ajusta} aoFechar={() => setAjusta(null)} aoGuardar={c => { const f = ajusta; setAjusta(null); setAberto(true); void faz(() => trocarFoto(f, c), 'Foto guardada.') }} />}</div>
+    </div>
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { entrarDepois, temMovimento } from './movimento'
 let abertas = 0
 import { iso, num } from './regras'
@@ -6,7 +6,9 @@ export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency
 export const dataBr = (s: string) => s.split('-').reverse().join('/')
 export const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d) }
 
-export const Titulo = ({ children, acao, sub }: { children: ReactNode; acao?: ReactNode; sub?: ReactNode }) => <header className="titulo"><div><h1>{children}</h1>{sub && <p className="mu">{sub}</p>}</div>{acao}</header>
+/** Dentro de uma parte de Ajustes, o título da tela embutida vira o título da parte (h2), sem repetir o h1. */
+export const DentroDeParte = createContext(false)
+export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: ReactNode; sub?: ReactNode }) { const dentro = useContext(DentroDeParte); return <header className={'titulo' + (dentro ? ' titulo-parte' : '')}><div>{dentro ? <h2>{children}</h2> : <h1>{children}</h1>}{sub && <p className="mu">{sub}</p>}</div>{acao}</header> }
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {

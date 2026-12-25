@@ -1,20 +1,51 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { AjustarFoto } from '../AjustarFoto'
+import { Convites, useDono } from './Convites'
+import { SaudeSistema } from './Saude'
+import { lembrar, useLembrado } from '../volta'
 import { CORES } from '../cores'
 import { gravar, sair, useDados } from '../dados'
 import { ligarMovimento, temMovimento, trocarTema } from '../movimento'
 import { criarSenha, falta } from '../senha'
 import { escolherAparencia, escolherTema, escuro, useAparencia, useTema, type Aparencia } from '../tema'
-import { nomeDe, temFundo, trocarFundo, useFoto } from '../perfil'
-import { Escolha, Titulo } from '../ui'
+import { nomeDe, temFundo, tirarFoto, trocarFoto, trocarFundo, useFoto } from '../perfil'
+import { DentroDeParte, Escolha, Titulo } from '../ui'
+const PARTES = ['perfil', 'preferencias', 'seguranca', 'acessos', 'saude'] as const
+export type ParteAjustes = typeof PARTES[number]
+/** Abre Ajustes numa parte (usado pelo menu da foto, como Meu perfil / Preferências / Segurança no SAGA). */
+export const irAjustes = (p: ParteAjustes) => { lembrar('mais:parte', p); dispatchEvent(new CustomEvent('vida-ajustes', { detail: p })); location.hash = 'mais' }
 export function Mais() {
-  const [tema] = useTema(), [mov, setMov] = useState(temMovimento), { pendentes: n, erro } = useDados()
-  return <><Titulo>Ajustes</Titulo><div className="grade"><section className="card"><h3>Aparência</h3><Escolha rotulo="Aparência" valor={tema} aoMudar={v => { const claro = v === 'claro' || (v === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(v); else trocarTema(claro, () => escolherTema(v)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /><Letra /></section>
-    <section className="card"><h3>Efeitos de movimento</h3><Escolha rotulo="Efeitos de movimento" valor={mov ? 'sim' : 'nao'} aoMudar={v => { ligarMovimento(v === 'sim'); setMov(v === 'sim') }} opcoes={[['sim', 'Ligados'], ['nao', 'Desligados']]} /></section>
+  const dono = useDono(), [parte, setParte] = useLembrado<ParteAjustes>('mais:parte', 'perfil', PARTES)
+  useEffect(() => { const f = (e: Event) => setParte((e as CustomEvent<ParteAjustes>).detail); addEventListener('vida-ajustes', f); return () => removeEventListener('vida-ajustes', f) }, [setParte])
+  const p = parte === 'acessos' && !dono ? 'perfil' : parte
+  const opcoes: [ParteAjustes, string][] = [['perfil', 'Meu perfil'], ['preferencias', 'Preferências'], ['seguranca', 'Segurança'], ...(dono ? [['acessos', 'Pessoas com acesso'] as [ParteAjustes, string]] : []), ['saude', 'Saúde do sistema']]
+  return <><Titulo>Ajustes</Titulo><div className="ajustes-partes"><Escolha rotulo="Parte dos ajustes" valor={p} aoMudar={setParte} opcoes={opcoes} /></div>
+    <DentroDeParte.Provider value={true}><div key={p} className="ajustes-parte">{p === 'perfil' ? <Perfil /> : p === 'preferencias' ? <Preferencias /> : p === 'seguranca' ? <Seguranca /> : p === 'acessos' ? <Convites /> : <SaudeSistema />}</div></DentroDeParte.Provider></>
+}
+/** Meu perfil: a foto (trocar com ajuste, tirar), como o app chama você e o atalho para o SAGA. */
+function Perfil() {
+  const foto = useFoto(), arq = useRef<HTMLInputElement>(null), [ajusta, setAjusta] = useState<File | null>(null), [aviso, setAviso] = useState(''), [vai, setVai] = useState(false)
+  const faz = async (f: () => Promise<void>, ok: string) => { setVai(true); setAviso(''); try { await f(); setAviso(ok) } catch (e) { setAviso((e as Error).message) } setVai(false) }
+  return <div className="grade"><section className="card"><h3>Foto</h3><div className="perfil-foto"><div className="avatar">{foto ? <img src={foto} alt="" /> : <span>{(nomeDe() || 'V')[0].toUpperCase()}</span>}</div>
+    <div className="acoes"><input ref={arq} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setAjusta(f) }} />
+      <button type="button" className="pri" disabled={vai} onClick={() => arq.current!.click()}>{vai ? 'Guardando a foto' : foto ? 'Trocar a foto' : 'Pôr a minha foto'}</button>
+      {foto && <button type="button" disabled={vai} onClick={() => void faz(tirarFoto, 'Foto tirada.')}>Tirar a foto</button>}</div></div>
+    {aviso && <p className="mu" role="status">{aviso}</p>}</section>
     <Nome />
-    <Cores />
-    <Senha />
+    <section className="card"><h3>Escritório</h3><p className="mu">O App da Vida é um puxadinho do SAGA: a agenda de lá aparece aqui.</p><div className="acoes"><a className="btn" href="https://vmmadvprecatorios-bot.github.io/saga-adv-web/login_padrao_metalico.html" target="_blank" rel="noopener noreferrer">Abrir o SAGA</a></div></section>
+    {ajusta && <AjustarFoto arquivo={ajusta} aoFechar={() => setAjusta(null)} aoGuardar={c => { const f = ajusta; setAjusta(null); void faz(() => trocarFoto(f, c), 'Foto guardada.') }} />}</div>
+}
+function Seguranca() {
+  const { pendentes: n, erro } = useDados()
+  return <div className="grade"><Senha />
     <section className="card"><h3>Suas anotações</h3><p className="mu">{n ? `${n} ${n > 1 ? 'anotações esperam' : 'anotação espera'} para ir ao banco. ${erro}` : 'Tudo o que foi marcado neste aparelho já está no banco.'}</p></section>
-    <section className="card"><h3>Escritório e conta</h3><div className="acoes"><a className="btn" href="https://vmmadvprecatorios-bot.github.io/saga-adv-web/login_padrao_metalico.html" target="_blank" rel="noopener noreferrer">Abrir o SAGA</a><button onClick={() => void sair()}>Sair</button></div></section></div></>
+    <section className="card"><h3>Sair</h3><p className="mu">Sai deste aparelho. O que ainda espera para ir ao banco fica guardado aqui.</p><div className="acoes"><button type="button" onClick={() => void sair()}>Sair do app</button></div></section></div>
+}
+function Preferencias() {
+  const [tema] = useTema(), [mov, setMov] = useState(temMovimento)
+  return <div className="grade"><section className="card"><h3>Aparência</h3><Escolha rotulo="Aparência" valor={tema} aoMudar={v => { const claro = v === 'claro' || (v === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(v); else trocarTema(claro, () => escolherTema(v)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /><Letra /></section>
+    <section className="card"><h3>Efeitos de movimento</h3><Escolha rotulo="Efeitos de movimento" valor={mov ? 'sim' : 'nao'} aoMudar={v => { ligarMovimento(v === 'sim'); setMov(v === 'sim') }} opcoes={[['sim', 'Ligados'], ['nao', 'Desligados']]} /></section>
+    <Cores /></div>
 }
 /** Muda a aparência aqui e guarda na conta (vale no celular e no computador). */
 function useMudar() { const { banco: b } = useDados(); return (m: Partial<Aparencia>) => { escolherAparencia(m); const { cor, vidro, letra, metal, fundo, fosco } = aparenciaDoHtml(); gravar('preferencias', { ...(b.preferencias[0] || {}), id: 1, cor, vidro, letra, metal, fundo, fosco, nome: b.preferencias[0]?.nome ?? null }) } }
