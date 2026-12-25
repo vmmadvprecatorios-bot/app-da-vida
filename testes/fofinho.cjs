@@ -12,4 +12,5 @@ abrir({ prints: process.env.PRINTS }, async ({ p, db, ok, ir, foto, recarregar }
   for (const t of ['agenda', 'treino', 'financas']) { await ir(t); await p.waitForTimeout(350); await foto(t) }
   await ir('mais'); await b('Padrão').click(); await ir('hoje'); await p.waitForTimeout(300); await foto('hoje-padrao'); await ir('mais'); await b('Vidro').click()
   for (const n of ['Algodão-doce', 'Morango', 'Pêssego doce', 'Limonada', 'Menta', 'Céu', 'Uva']) { await ir('mais'); await b(n).click(); await ir('hoje'); await p.waitForTimeout(250); ok(n + ': letra arredondada', await p.evaluate(() => getComputedStyle(document.body).fontFamily.startsWith('"Nunito'))); await foto('tema-' + n.normalize('NFD').replace(/[^\w]/g, '')) }
+  const cor = await p.evaluate(() => document.documentElement.dataset.cor); await recarregar(); ok('tema com hífen volta antes do 1º desenho', cor === 'fofo-uva' && await p.evaluate(() => document.documentElement.dataset.cor) === 'fofo-uva' && /^[a-z][a-z-]{1,19}$/.test(db.preferencias[0].cor))
 })
