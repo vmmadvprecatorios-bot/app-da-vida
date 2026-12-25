@@ -90,7 +90,7 @@ nav a[aria-current=page]{background:var(--soft);color:var(--tx);font-weight:600}
 .entrar{width:min(360px,calc(100vw - 32px));text-align:left;margin:0}.larga{width:100%}.ou{display:flex;align-items:center;gap:12px;color:var(--mu);margin:14px 0}.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--ln)}.ver-senha{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.ver-senha input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--ac2)}
 /* ===== Polimento, na régua do SAGA ===== */
 /* Botões: só o nome; o escolhido é uma pílula fina; a ação principal leva a cor de destaque; perigo só em vermelho */
-.pri{background:transparent;color:var(--ac2);border-color:transparent;font-weight:600}.acoes{gap:4px 8px;align-items:center}.acoes .pri{flex:none}.acoes:not(.hero *)>:first-child{margin-left:-14px}button.perigo{border-color:transparent}select.perigo{border-color:var(--ln)}
+.pri{background:transparent;color:var(--ac2);border-color:transparent;font-weight:600}.acoes{gap:4px 8px;align-items:center}.acoes .pri{flex:none}.acoes:not(.hero *){margin-left:-14px}button.perigo{border-color:transparent}select.perigo{border-color:var(--ln)}
 .hero .pri{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.45);width:auto;padding-inline:22px}
 .larga,.financas-larga{width:100%}.entrar .pri{width:100%;background:var(--soft);border-color:var(--ac2);color:var(--tx)}
 .pilula{background:var(--soft);border:1px solid var(--ac2)}.escolha{background:var(--card)}.escolha button{border:1px solid transparent}.escolha button[aria-pressed=true]{color:var(--tx)}
@@ -148,3 +148,6 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 :is([data-cor=fofinho],[data-cor^=fofo-]) :is(.trilho i,.tema i,.avatar){background:linear-gradient(135deg,var(--f1),var(--f2))}
 .cores-lista i.duas{background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)!important}
 .ajusta{position:relative;overflow:hidden;margin:12px auto;border-radius:50%;background:var(--campo);cursor:grab;touch-action:none;box-shadow:0 0 0 3px var(--ac2)}.ajusta:active{cursor:grabbing}.ajusta img{position:absolute;left:0;top:0;max-width:none;user-select:none;pointer-events:none}input[type=range]{padding:0;min-height:36px;accent-color:var(--ac2);background:none;border:0}
+/* Revisão de 25/12: números do mês sem quebrar palavra no meio; abas de dentro cabem numa linha no celular */
+.nums span{overflow-wrap:normal;word-break:normal;hyphens:manual}.nums{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+@media(max-width:430px){main .escolha:not(.card *,dialog *) button{padding-inline:10px;font-size:14.5px}main .escolha:not(.card *,dialog *){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
