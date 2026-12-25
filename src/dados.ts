@@ -64,6 +64,8 @@ export async function carregar(s: Session) {
   const ok = partes.flatMap(p => p.status === 'fulfilled' ? [p.value] : []), ruim = partes.find(p => p.status === 'rejected') as PromiseRejectedResult | undefined
   mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '' }); guardar()
 }
+/** Botão Atualizar: manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). */
+export async function atualizar() { const { data } = await sb.auth.getSession(); if (data.session) { await carregar(data.session); dispatchEvent(new Event('vida-atualizar')) } }
 /** Cria ou altera uma linha: aparece na hora, fica guardada no aparelho e vai para o banco. Mande a linha inteira. */
 export function gravar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ t, linha: linha as unknown as Record<string, unknown> }) }
 /** Apaga uma linha. Confirme com a pessoa antes. Apague os filhos antes do pai. */

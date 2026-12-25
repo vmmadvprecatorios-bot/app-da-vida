@@ -18,12 +18,12 @@ export function App() {
     document.addEventListener('visibilitychange', volta)
     return () => document.removeEventListener('visibilitychange', volta)
   }, [quem])
-  useEffect(() => { const f = () => mover('tela', () => { setAba(daUrl()); scrollTo(0, 0) }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => mover(() => { setAba(daUrl()); scrollTo(0, 0) }); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   if (!configurado) return <Aviso texto="Falta ligar o app ao banco (VITE_SUPABASE_URL e VITE_SUPABASE_KEY)." />
   if (sessao === undefined) return <Aviso texto="Abrindo…" />
   if (!sessao) return <Entrar />
   const ir = (id: string) => { location.hash = id }, Tela = ABAS.find(a => a.id === aba)!.tela!
-  return <><Moldura aba={aba} /><main>
+  return <><Moldura aba={aba} email={sessao.user.email || ''} nome={String(sessao.user.user_metadata?.full_name || '')} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
     {!d.pronto ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba}><Tela ir={ir} /></div>}
   </main></>

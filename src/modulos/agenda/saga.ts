@@ -17,6 +17,7 @@ sb.auth.onAuthStateChange((ev, s) => {
   if (!s || s.user.id === uid) return
   uid = s.user.id; try { copia = { ...NADA, ...JSON.parse(localStorage.getItem(PRE + uid) || '{}') } } catch { copia = NADA } avisar()
 })
+addEventListener('vida-atualizar', () => void buscarSaga())
 export async function buscarSaga() {
   if (buscando || !linkAtual) return
   buscando = true; vista = Date.now(); avisar()

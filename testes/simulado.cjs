@@ -35,6 +35,10 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, casos = ['celula
     await c.route('https://*.supabase.co/**', async r => { const q = r.request(), url = new URL(q.url()), t = url.pathname.split('/').pop(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, m = q.method()
       if (m === 'OPTIONS') return r.fulfill({ status: 200, headers: h }); if (rede.cair) return r.abort()
       if (url.pathname.includes('/auth/')) return r.fulfill({ status: 200, headers: h, json: ses.user })
+      // a foto do perfil é guardada de verdade no simulado
+      if (url.pathname.includes('/object/list/')) return r.fulfill({ status: 200, headers: h, json: db.foto ? [{ name: 'foto.jpg', updated_at: db.foto.em }] : [] })
+      if (url.pathname.endsWith('/perfil/foto.jpg')) { if (m === 'GET') return r.fulfill({ status: 200, headers: { ...h, 'content-type': 'image/jpeg' }, body: db.foto.b }); db.foto = { em: String(Date.now()), b: Buffer.from([...q.postDataBuffer()].slice([...q.postDataBuffer()].findIndex((x, i, l) => x === 255 && l[i + 1] === 216))) } }
+      if (m === 'DELETE' && url.pathname.includes('/storage/') && (q.postData() || '').includes('perfil/foto.jpg')) db.foto = null
       if (url.pathname.includes('/storage/')) return r.fulfill({ status: 200, headers: h, json: url.pathname.includes('/sign/') ? { signedURL: '/object/sign/arquivos/x?token=x' } : { Key: 'x', Id: 'x' } })
       if (url.pathname.includes('/rpc/')) { const f = rpc[t]; return f ? r.fulfill({ status: 200, headers: h, json: f(q.postDataJSON()) }) : r.fulfill({ status: 404, headers: h, json: { message: `função ${t} não simulada` } }) }
       if (!db[t]) return r.fulfill({ status: 404, headers: h, json: { code: '42P01', message: `tabela ${t} não existe no simulado` } })
