@@ -40,7 +40,7 @@ function Semanas() {
   const l = ss.map((s, i) => ({ s, n: i + 1 })).reverse()
   return <><h2>Cumprimento por semana</h2><div className="card tr-rola" tabIndex={0} role="region" aria-label="Cumprimento por semana"><table className="tr-sem"><thead><tr><th scope="col">Semana</th>{COLUNAS.map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
     <tbody>{(todas ? l : l.slice(0, 6)).map(({ s, n }) => <tr key={n}><th scope="row">{n}<small>{curta(iso(s))}</small></th>{cumprimento(b, s).map((x, i) => <td key={i} className={x >= .8 ? 'bom' : ''}>{Math.round(x * 100)}%</td>)}</tr>)}</tbody></table></div>
-    <p className="mu">Musculação sobre 5 treinos; os outros sobre 7 dias. A semana em andamento sobe até domingo.</p>{l.length > 6 && <button onClick={() => setTodas(!todas)}>{todas ? 'Só as últimas 6' : `Ver as ${l.length} semanas`}</button>}</>
+    <p className="mu">Musculação sobre 5 treinos, sem contar o Extra; os outros sobre 7 dias. A semana em andamento sobe até domingo.</p>{l.length > 6 && <button onClick={() => setTodas(!todas)}>{todas ? 'Só as últimas 6' : `Ver as ${l.length} semanas`}</button>}</>
 }
 function Pesos() {
   const { banco: b } = useDados(), hoje = iso(new Date()), p = [...b.pesos].sort((x, y) => x.dia.localeCompare(y.dia)), u = p.at(-1), cs = p.filter(x => x.cintura != null), uc = cs.at(-1), [dia, setDia] = useState(''), [novo, setNovo] = useState(false), [todas, setTodas] = useState(false), l = [...p].reverse(), dif = (n: number, un: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${br(Math.abs(n), 1)} ${un}`

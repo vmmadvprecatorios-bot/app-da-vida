@@ -1,5 +1,5 @@
 import { gravar, useDados } from '../dados'
-import { doDia, iso, ITENS, mais, nome, segunda } from '../regras'
+import { daMeta, doDia, iso, ITENS, mais, nome, segunda } from '../regras'
 import { NO_HOJE } from '../abas'
 import { EscolheDia, Titulo } from '../ui'
 import { EscolheTreino, irDia, LimparDia, Numeros, useDia } from './partes'
@@ -7,7 +7,7 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), h = new Date().getHours(), a = doDia(b, d), f = a.ficha
   const semana = Array.from({ length: 7 }, (_, i) => iso(mais(segunda(d), i)))
   const marcado = (dd: string, item: string) => !!b.dia_marcas.find(m => m.dia === dd && m.item === item)?.feito
-  const treinos = b.treino_dias.filter(x => x.situacao === 'feito' && semana.includes(x.dia)).length
+  const treinos = daMeta(b, semana[0], semana[6])
   return <><Titulo>{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, Dr. Victor</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     {!ehHoje && <p className="mu" role="status">O que o senhor marcar agora vale para este dia, não para hoje.</p>}
     {!ehHoje && !f && !a.descanso ? <section className="card"><h3>Nenhum treino anotado neste dia</h3><EscolheTreino dia={dia} rotulo="Se treinou, escolha a ficha" /></section>

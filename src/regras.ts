@@ -85,9 +85,11 @@ const REFEICOES = ['Café', 'Almoço', 'Pré-treino', 'Jantar']
 export const COLUNAS = ['Cardio', 'Mobilidade', 'Musculação', 'Dieta', 'Creatina', 'Sono', 'Média'] as const
 export const primeiroDia = (b: Banco) => [...b.treino_dias, ...b.dia_marcas.filter(m => m.feito)].reduce((m, x) => !m || x.dia < m ? x.dia : m, '')
 /** Cumprimento da semana (0 a 1), como no Painel da planilha: itens sobre 7 dias, musculação sobre 5 treinos. */
+/** Treinos da sequência no período. O Extra não entra na meta de 5 por semana, como na planilha. */
+export const daMeta = (b: Banco, de: string, ate: string) => b.treino_dias.filter(d => d.situacao === 'feito' && d.dia >= de && d.dia <= ate && b.treino_fichas.find(f => f.id === d.ficha_id)?.na_sequencia !== false).length
 export function cumprimento(b: Banco, seg: Date) {
   const de = iso(seg), ate = iso(mais(seg, 6)), marcas = b.dia_marcas.filter(m => m.feito && m.dia >= de && m.dia <= ate), p = (i: string) => marcas.filter(m => m.item === i).length / 7
-  const c = [p('Cardio'), p('Mobilidade'), Math.min(1, b.treino_dias.filter(d => d.situacao === 'feito' && d.dia >= de && d.dia <= ate).length / 5), REFEICOES.reduce((s, r) => s + p(r), 0) / 4, p('Creatina'), p('Dormiu 22h30')]
+  const c = [p('Cardio'), p('Mobilidade'), Math.min(1, daMeta(b, de, ate) / 5), REFEICOES.reduce((s, r) => s + p(r), 0) / 4, p('Creatina'), p('Dormiu 22h30')]
   return [...c, c.reduce((s, x) => s + x, 0) / 6]
 }
 /** Totais do mês. Dia útil perdido: segunda a sexta já passado, desde o primeiro registro, sem treino feito. */
