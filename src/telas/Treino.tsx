@@ -5,15 +5,16 @@ import { EscolheDia, Numero, Titulo } from '../ui'
 import { curta, EscolheTreino, irDia, LimparDia, useDia } from './partes'
 import { Historico } from './cargas'
 import { EditarFichas, EditarMobilidade, EditarNotas } from './editar'
+import { SubirTreino } from './subir/SubirTreino'
 export function Treino({ ir }: { ir: (id: string) => void }) {
-  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), f = a.ficha, px = proximo(b), [fim, setFim] = useState(0), [editar, setEditar] = useState<'' | 'fichas' | 'mob' | 'notas'>(''), [ver, setVer] = useState('')
+  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), f = a.ficha, px = proximo(b), [fim, setFim] = useState(0), [editar, setEditar] = useState<'' | 'fichas' | 'mob' | 'notas' | 'subir'>(''), [ver, setVer] = useState('')
   const concluir = () => { if (!f) return; gravar('treino_dias', { dia, ficha_id: f.id, situacao: a.feito ? 'escolhido' : 'feito' }); if (!a.feito) ir('hoje') }
   const noDia = (e: Exercicio) => b.treino_series.filter(s => s.exercicio_id === e.id && s.dia === dia)
   // anotar uma série já guarda qual ficha era, para o dia não ficar sem treino se a pessoa esquecer de concluir
   const anotar = (s: Serie) => { if (!a.reg && f) gravar('treino_dias', { dia, ficha_id: f.id, situacao: 'escolhido' }); gravar('treino_series', s) }
   const exs = f ? porOrdem(b.treino_exercicios.filter(e => e.ficha_id === f.id && (e.ativo || noDia(e).some(s => s.kg !== null || s.reps !== null || s.feita)))) : [], notas = porOrdem(b.notas_saude.filter(n => n.tela !== 'dieta'))
   const outras = f ? b.treino_series.filter(s => s.dia === dia && s.kg !== null && b.treino_exercicios.find(e => e.id === s.exercicio_id)?.ficha_id !== f.id).length : 0, exVer = b.treino_exercicios.find(e => e.id === ver)
-  return <><Titulo acao={<button onClick={() => setEditar('fichas')}>Editar fichas</button>}>Treino</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
+  return <><Titulo acao={<div className="sb-acoes"><button onClick={() => setEditar('subir')}>Subir treino</button><button onClick={() => setEditar('fichas')}>Editar fichas</button></div>}>Treino</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     <EscolheTreino dia={dia} rotulo={ehHoje ? 'Treino de hoje' : 'Treino deste dia'} />
     {ehHoje && px && !a.feito && f?.id !== px.id && <p className="mu">A sequência sugere {nome(px)}.</p>}
     {a.rodada > 0 && <p className="mu"><b>Rodada {a.rodada} de 4.</b> {ORIENTACAO[a.rodada]}</p>}
@@ -25,7 +26,7 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
     <div className="row tr-sec"><h2>Mobilidade</h2><button onClick={() => setEditar('mob')} aria-label="Editar a mobilidade">Editar</button></div>{porOrdem(b.mobilidade).map(m => <details className="card" key={m.id}><summary>{m.nome}<span className="tag">{m.volume}</span></summary><p className="in mu">{m.como}{m.foco && ` · ${m.foco}`}</p></details>)}
     {notas.map(n => <div className="warn" key={n.id}>{n.texto}</div>)}<button onClick={() => setEditar('notas')}>Editar as observações</button>
     <LimparDia dia={dia} />
-    {editar === 'fichas' && <EditarFichas inicial={f?.id} aoFechar={() => setEditar('')} />}{editar === 'mob' && <EditarMobilidade aoFechar={() => setEditar('')} />}{editar === 'notas' && <EditarNotas tela="treino" aoFechar={() => setEditar('')} />}
+    {editar === 'fichas' && <EditarFichas inicial={f?.id} subir={() => setEditar('subir')} aoFechar={() => setEditar('')} />}{editar === 'subir' && <SubirTreino aoFechar={() => setEditar('')} />}{editar === 'mob' && <EditarMobilidade aoFechar={() => setEditar('')} />}{editar === 'notas' && <EditarNotas tela="treino" aoFechar={() => setEditar('')} />}
     {exVer && <Historico e={exVer} aoFechar={() => setVer('')} abrirDia={x => { irDia(x); setVer(''); scrollTo(0, 0) }} />}
     {fim > 0 && <Descanso key={fim} fim={fim} parar={() => setFim(0)} />}</>
 }

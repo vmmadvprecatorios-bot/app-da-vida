@@ -16,14 +16,14 @@ export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { 
   }, [valor, opcoes.map(o => o[1]).join()])
   return <div className="escolha" role="group" aria-label={rotulo} ref={r}><i className="pilula" ref={p} aria-hidden="true" />{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>
 }
-/** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham. */
+/** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham (desistir de escolher um arquivo, não). */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
   const r = useRef<HTMLDialogElement>(null)
   useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); return () => {
     // ao fechar, uma cópia sem vida some devagar no mesmo lugar (a janela de verdade já foi embora)
     if (temMovimento()) { const c = document.createElement('div'); c.className = 'janela-saindo'; c.inert = true; c.style.cssText = `left:${d.offsetLeft}px;top:${d.getBoundingClientRect().top}px;width:${d.offsetWidth}px`; const j = d.firstElementChild!, k = j.cloneNode(true) as HTMLElement; c.append(k); document.body.append(c); k.scrollTop = j.scrollTop; setTimeout(() => c.remove(), 200) }
     d.close() } }, [])
-  return <dialog ref={r} aria-label={titulo} onCancel={e => { e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
+  return <dialog ref={r} aria-label={titulo} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
     <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={aoFechar}>×</button></div>{children}</div></dialog>
 }
 export const Campo = ({ rotulo, dica, children }: { rotulo: string; dica?: ReactNode; children: ReactNode }) => <label className="campo"><span>{rotulo}</span>{children}{dica && <small className="mu">{dica}</small>}</label>
