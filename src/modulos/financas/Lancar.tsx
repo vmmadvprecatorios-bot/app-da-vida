@@ -34,7 +34,7 @@ export function Rapido({ aoGuardar }: { aoGuardar?: (l: Lanc) => void }) {
     if (x.modo === 'conta') setConta({ id: novoId(), descricao: x.descricao, tipo: x.tipo === 'entrada' ? 'entrada' : 'saida', valor: x.valor, vence: x.dia, repete: x.repete, ate: null, pulados: [], categoria_id: x.categoria_id, conta_id: x.conta_id })
     else setAb({ l: novo({ dia: x.dia, tipo: x.tipo, valor: x.valor || 0, descricao: x.descricao, categoria_id: x.categoria_id, conta_id: x.conta_id, destino_id: x.destino_id }), n: x.parcelas, frase: t.trim() })
   }
-  return <><form className="card" onSubmit={ler}><label htmlFor="fin-frase"><b>O que o senhor gastou ou recebeu?</b></label>
+  return <><form className="card" onSubmit={ler}><label htmlFor="fin-frase"><b>O que gastou ou recebeu?</b></label>
     <div className="financas-caixa"><input id="fin-frase" value={t} onChange={e => setT(e.target.value)} placeholder="Ex.: gastei 50 no posto" autoComplete="off" enterKeyHint="go" /><button className="pri">Lançar</button></div>
     <p className="mu">Pode ditar pelo microfone do teclado. “Pagar luz dia 10” vira conta a pagar.</p>
     <div className="acoes"><EscolheArquivo rotulo="Foto ou PDF" aceita="image/*,application/pdf" aoEscolher={comFoto} /><button type="button" onClick={() => setAb({ l: novo({ dia: hojeIso(), conta_id: padrao() }) })}>Preencher à mão</button></div>

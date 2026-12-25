@@ -86,7 +86,7 @@ export function finalizar(b: Banco, lista: Lista, data: string, pago: number | n
   itens.forEach((i, ordem) => gravar('cmp_compra_itens', { id: novoId(), compra_id: id, nome: i.nome, qtd: i.qtd, unidade: i.unidade, preco: i.preco, preco_por: i.preco_por, ordem }))
   itens.forEach(i => apagar('cmp_itens', i))
 }
-/** Mudou ou saiu um item da compra: refaz o total, menos quando o senhor digitou o valor pago. */
+/** Mudou ou saiu um item da compra: refaz o total, menos quando o valor pago foi digitado à mão. */
 export function refazerTotal(c: Compra, itens: CompraItem[]) { if (!c.total_digitado) gravar('cmp_compras', { ...c, total: soma(itens) / 100 }) }
 export function apagarCompra(b: Banco, c: Compra) { itensDa(b, c.id).forEach(i => apagar('cmp_compra_itens', i)); apagar('cmp_compras', c) }
 export const hoje = () => iso(new Date())

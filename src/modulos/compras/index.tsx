@@ -112,13 +112,13 @@ function LinhaLista({ b, l }: { b: Banco; l: Lista }) {
 function Fixos({ b, lista, aoFechar }: { b: Banco; lista: Lista; aoFechar: () => void }) {
   const [t, setT] = useState(''), f = b.cmp_produtos.filter(p => p.fixo_lista_id === lista.id).sort((x, y) => x.nome.localeCompare(y.nome))
   const por = () => { for (const parte of dividir(t)) { const q = lerItem(parte); if (q) guardarProduto({ ...q, chave: chave(q.nome), secao: produto(b, q.nome)?.secao ?? null, fixo_lista_id: lista.id }) } setT('') }
-  return <Janela titulo={`Itens de sempre: ${lista.nome}`} aoFechar={aoFechar}><p className="mu">O que o senhor compra sempre. Na lista, um toque traz todos.</p>
+  return <Janela titulo={`Itens de sempre: ${lista.nome}`} aoFechar={aoFechar}><p className="mu">O que se compra sempre. Na lista, um toque traz todos.</p>
     <form className="compras-linha" onSubmit={e => { e.preventDefault(); por() }}><input aria-label="Novo item de sempre" placeholder="Leite 6, café" value={t} onChange={e => setT(e.target.value)} /><button disabled={!t.trim()}>Pôr</button></form>
     {f.map(p => <div className="compras-linha" key={p.chave}><span>{p.nome}{p.qtd !== null && ` · ${quantidade(p)}`}</span><button aria-label={`Tirar ${p.nome} dos de sempre`} onClick={() => guardarProduto({ ...p, fixo_lista_id: null })}>Tirar</button></div>)}</Janela>
 }
 function Secoes({ b, aoFechar }: { b: Banco; aoFechar: () => void }) {
   const s = secoes(b), move = (i: number, n: number) => { const l = [...s]; [l[i], l[i + n]] = [l[i + n], l[i]]; l.forEach((x, ordem) => { if (b.cmp_secoes.find(y => y.secao === x.id)?.ordem !== ordem) gravar('cmp_secoes', { secao: x.id, ordem }) }) }
-  return <Janela titulo="Ordem das seções" aoFechar={aoFechar}><p className="mu">Ponha na ordem em que o senhor anda no mercado.</p>{s.map((x, i) => <div className="compras-linha" key={x.id}><span>{x.nome}</span><div className="compras-ord"><button aria-label={`Subir ${x.nome}`} disabled={!i} onClick={() => move(i, -1)}>▲</button><button aria-label={`Descer ${x.nome}`} disabled={i === s.length - 1} onClick={() => move(i, 1)}>▼</button></div></div>)}</Janela>
+  return <Janela titulo="Ordem das seções" aoFechar={aoFechar}><p className="mu">Ponha na ordem em que se anda no mercado.</p>{s.map((x, i) => <div className="compras-linha" key={x.id}><span>{x.nome}</span><div className="compras-ord"><button aria-label={`Subir ${x.nome}`} disabled={!i} onClick={() => move(i, -1)}>▲</button><button aria-label={`Descer ${x.nome}`} disabled={i === s.length - 1} onClick={() => move(i, 1)}>▼</button></div></div>)}</Janela>
 }
 
 function Finalizar({ total, semPreco, aoFechar, aoConfirmar }: { total: number; semPreco: number; aoFechar: () => void; aoConfirmar: (data: string, pago: number | null) => void }) {
@@ -137,7 +137,7 @@ function Historico({ b, aoFechar, aoRepetir }: { b: Banco; aoFechar: () => void;
     {c.total_digitado && Math.round(c.total * 100) !== soma(itens) && <div className="row mu"><span>Os itens somam {real(soma(itens))}.</span><button onClick={() => gravar('cmp_compras', { ...c, total: soma(itens) / 100, total_digitado: false })}>Usar a soma</button></div>}
     {itens.map(x => { const t = totalLinha(x); return <button className="item" key={x.id} onClick={() => setItem(x.id)}><span>{x.nome}{x.qtd !== null && <small>{quantidade(x)}</small>}</span><span>{t === null ? <span className="mu">sem preço</span> : real(t)}</span></button> })}
     <div className="acoes"><button className="pri" disabled={!itens.length} onClick={() => aoRepetir(c)}>Repetir esta compra</button><Apagar aoConfirmar={() => { apagarCompra(b, c); setQual('') }}>Apagar a compra</Apagar></div></Janela>
-  return <Janela titulo="Compras feitas" aoFechar={aoFechar}>{!h.length && <p className="mu">Quando o senhor finalizar uma compra, ela fica guardada aqui.</p>}
+  return <Janela titulo="Compras feitas" aoFechar={aoFechar}>{!h.length && <p className="mu">Ao finalizar uma compra, ela fica guardada aqui.</p>}
     {h.slice(0, quantas).map(x => { const n = itensDa(b, x.id).length; return <button className="item" key={x.id} onClick={() => setQual(x.id)}><span>{dataBr(x.data)}<small>{x.lista_nome} · {n} {n === 1 ? 'item' : 'itens'}</small></span><b>{valor(x)}</b></button> })}
     {h.length > quantas && <button onClick={() => setQuantas(quantas + 30)}>Mostrar mais</button>}</Janela>
 }

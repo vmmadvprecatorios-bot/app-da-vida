@@ -61,7 +61,7 @@ function Eu({ nome, email }: { nome: string; email: string }) {
   const faz = async (f: () => Promise<void>, ok: string) => { setVai(true); setAviso(''); try { await f(); setAviso(ok) } catch (e) { setAviso((e as Error).message) } setVai(false) }
   const p = nome.split(' ').filter(x => x.length > 2), iniciais = p.length > 1 ? p[0][0] + p.at(-1)![0] : 'V', cara = foto ? <img src={foto} alt="" /> : <span>{iniciais.toUpperCase()}</span>
   return <div className="eu" ref={r}><button type="button" className="avatar" aria-label="Minha conta" title="Minha conta" aria-expanded={aberto} aria-controls="eu-menu" onClick={() => { setAberto(!aberto); setAviso('') }}>{cara}<i className={n || erro ? 'espera' : undefined} /></button>
-    <div className={'eu-menu' + (aberto ? ' aberto' : '')} id="eu-menu"><div className="eu-quem"><div className="avatar">{cara}</div><div><b>{nome || 'Dr. Victor'}</b><small>{email}</small></div></div>
+    <div className={'eu-menu' + (aberto ? ' aberto' : '')} id="eu-menu"><div className="eu-quem"><div className="avatar">{cara}</div><div><b>{nome || 'Minha conta'}</b><small>{email}</small></div></div>
       <input ref={arq} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void faz(() => trocarFoto(f), 'Foto guardada.') }} />
       <button type="button" disabled={vai} onClick={() => arq.current!.click()}><Icone d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />{vai ? 'Guardando a foto' : foto ? 'Trocar a foto' : 'Pôr a minha foto'}</button>
       {foto && <button type="button" disabled={vai} onClick={() => void faz(tirarFoto, 'Foto tirada.')}><Icone d="M6 6l12 12M18 6L6 18" />Tirar a foto</button>}

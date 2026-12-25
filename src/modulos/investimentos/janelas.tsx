@@ -75,7 +75,7 @@ function EditarAtivo({ j, voltar, fecharTudo, abrir }: P<'editar'>) {
     <div className={cotas ? 'campos' : ''}>{cotas && <Campo rotulo="Código"><input value={f.ticker} maxLength={30} autoCapitalize="characters" placeholder="Ex.: ABCD3" onChange={e => setF({ ...f, ticker: e.target.value })} /></Campo>}<Campo rotulo="Nome"><input value={f.nome} maxLength={200} placeholder={cotas ? 'Opcional' : 'Ex.: CDB do banco'} onChange={e => setF({ ...f, nome: e.target.value })} /></Campo></div>
     <Lugar b={b} valor={f.lugar} aoMudar={lugar => setF({ ...f, lugar })} />
     {(!cotas || f.vencimento || f.taxa) && <div className="campos"><Campo rotulo="Vencimento"><Dia livre valor={f.vencimento} aoMudar={vencimento => setF({ ...f, vencimento })} /></Campo><Campo rotulo="Taxa"><input value={f.taxa} maxLength={60} placeholder="Ex.: 110% do CDI" onChange={e => setF({ ...f, taxa: e.target.value })} /></Campo></div>}
-    {!a && <><h3 style={{ marginTop: 18 }}>O que o senhor já tem <span className="mu">(opcional)</span></h3><div className="campos">
+    {!a && <><h3 style={{ marginTop: 18 }}>O que já tem <span className="mu">(opcional)</span></h3><div className="campos">
       {cotas && <Campo rotulo="Quantidade"><Casas valor={i.qtd} aoMudar={qtd => setI({ ...i, qtd })} /></Campo>}
       <Campo rotulo={cotas ? 'Preço médio pago' : 'Quanto aplicou'}>{cotas ? <Casas valor={i.pago} aoMudar={pago => setI({ ...i, pago })} dica="Ex.: 28,50" /> : <Dinheiro valor={i.pago} aoMudar={pago => setI({ ...i, pago })} />}</Campo>
       <Campo rotulo="Data"><Dia valor={i.dia} aoMudar={dia => setI({ ...i, dia })} /></Campo>

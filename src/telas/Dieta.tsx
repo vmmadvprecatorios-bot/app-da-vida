@@ -12,7 +12,7 @@ export function Dieta() {
   const fechar = () => setEditar(''), edTipo = tipos.find(x => 't' + x.tipo === editar)
   return <><Titulo acao={<div className="sb-acoes"><button onClick={() => setEditar('subir')}>Subir dieta</button><button onClick={() => setEditar('refeicoes')}>Editar refeições</button></div>}>Dieta</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     {tipos.length > 1 && <Escolha rotulo="Tipo de dieta do dia" opcoes={tipos.map(x => [x.tipo, `Tipo ${x.tipo}`] as const)} valor={t} aoMudar={trocar} />}
-    <p className="mu">{t === a.auto ? `${ehHoje ? 'Hoje' : 'Neste dia'} é tipo ${t}, conforme o treino.` : `Trocado pelo senhor só neste dia. Pelo treino seria tipo ${a.auto}.`}</p>
+    <p className="mu">{t === a.auto ? `${ehHoje ? 'Hoje' : 'Neste dia'} é tipo ${t}, conforme o treino.` : `Trocado à mão só neste dia. Pelo treino seria tipo ${a.auto}.`}</p>
     <div className="card"><Numeros t={atual} />{atual && <div className="row"><p className="mu">{atual.quando}</p><button onClick={() => setEditar('t' + t)} aria-label={`Editar o tipo ${t}`}>Editar</button></div>}</div>
     {!rs.length && <Vazio>Nenhuma refeição cadastrada. Toque em Subir dieta para trazer de um arquivo, ou em Editar refeições.</Vazio>}
     <div className="grade">{rs.map(r => <section className="card" key={r.id}><div className="row"><h3>{r.nome}</h3>{r.horario && <span className="tag">{r.horario}</span>}</div><p className="sb-linhas">{r.base}</p>{r.carbo[t] && <p className="sb-linhas"><b>No tipo {t}:</b> {r.carbo[t]}</p>}</section>)}</div>

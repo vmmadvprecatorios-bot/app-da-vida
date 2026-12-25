@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { sb } from './dados'
 const K = 'vida-foto-', ouvintes = new Set<() => void>()
-let uid = '', foto = ''
+let uid = '', foto = '', nomeConta = ''
 const por = (f: string) => { foto = f; try { if (f) localStorage.setItem(K + uid, f); else localStorage.removeItem(K + uid) } catch { /* sem espaço: vale só agora */ } ouvintes.forEach(x => x()) }
 const lugar = () => sb.storage.from('arquivos'), caminho = () => `${uid}/perfil/foto.jpg`
 const texto = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('Não consegui ler a foto.')); r.readAsDataURL(b) })
@@ -10,6 +10,7 @@ export const useFoto = () => useSyncExternalStore(f => { ouvintes.add(f); return
 sb.auth.onAuthStateChange((ev, s) => {
   if (ev === 'SIGNED_OUT') { Object.keys(localStorage).filter(k => k.startsWith(K) || k === 'vida-fundo-img' || k === 'vida-marca-fundo').forEach(k => localStorage.removeItem(k)); document.documentElement.style.removeProperty('--foto'); uid = foto = ''; ouvintes.forEach(x => x()); return }
   if (!s || s.user.id === uid) return
+  nomeConta = String(s.user.user_metadata?.full_name || s.user.user_metadata?.name || '').trim().split(/\s+/)[0] || ''
   uid = s.user.id; foto = localStorage.getItem(K + uid) || ''; ouvintes.forEach(x => x()); setTimeout(() => void buscarFoto(), 0)
 })
 /** Traz a foto guardada (posta em outro aparelho, por exemplo). Sem foto ou sem internet, fica como está. */
@@ -59,3 +60,6 @@ export async function trocarFundo(f: File) {
     localStorage.removeItem('vida-marca-fundo'); porFundo(await texto(b))
   } finally { URL.revokeObjectURL(url) }
 }
+
+/** Como o app chama a pessoa: o que ela escreveu em Ajustes, senão o primeiro nome da conta do Google. */
+export const nomeDe = (escolhido?: string | null) => (escolhido || '').trim() || nomeConta

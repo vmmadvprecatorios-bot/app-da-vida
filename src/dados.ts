@@ -14,7 +14,7 @@ export type Tipo = { tipo: string; quando: string; kcal: number; proteina: numbe
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
-export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean }
+export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null }
 export type Peso = { dia: string; kg: number; cintura?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
 export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[] }
@@ -44,7 +44,7 @@ const aplicar = (b: Banco, p: Pendente): Banco => {
   if (p.apagar) return { ...b, [p.t]: lista.filter((_, j) => j !== i) }
   return { ...b, [p.t]: i < 0 ? [...lista, p.linha] : lista.map((x, j) => j === i ? { ...x, ...p.linha } : x) }
 }
-const explicar = (e: { message: string; code?: string }) => /fetch|network|load failed/i.test(e.message) ? 'Sem internet. O que o senhor marcar fica guardado neste aparelho e vai sozinho quando ela voltar.' : `O banco recusou: ${e.message}${e.code ? ` (código ${e.code})` : ''}`
+const explicar = (e: { message: string; code?: string }) => /fetch|network|load failed/i.test(e.message) ? 'Sem internet. O que marcar fica guardado neste aparelho e vai sozinho quando ela voltar.' : `O banco recusou: ${e.message}${e.code ? ` (código ${e.code})` : ''}`
 
 async function baixar(t: Tabela) {
   const tudo: unknown[] = []
