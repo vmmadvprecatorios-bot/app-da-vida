@@ -105,6 +105,6 @@ addEventListener('online', () => void enviar())
 setInterval(() => void enviar(), 30000)
 export async function sair() {
   if (fila.length && !confirm('Há marcações que ainda não foram para o banco. Sair agora apaga essas marcações deste aparelho. Sair mesmo assim?')) return
-  localStorage.removeItem('vida-banco-' + uid); localStorage.removeItem('vida-fila-' + uid); fila = []; uid = ''; mudar({ banco: vazio(), pronto: false, erro: '' })
+  localStorage.removeItem('vida-banco-' + uid); localStorage.removeItem('vida-fila-' + uid); localStorage.removeItem('vida-dono'); fila = []; uid = ''; mudar({ banco: vazio(), pronto: false, erro: '' })
   await sb.auth.signOut({ scope: 'local' })
 }

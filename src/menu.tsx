@@ -1,3 +1,4 @@
+import { conferirDono, useDono } from './telas/Convites'
 import { AjustarFoto } from './AjustarFoto'
 import { limparTela } from './volta'
 import { Calendario } from './Calendario'
@@ -13,7 +14,7 @@ import { versaoNova } from './versao'
 
 const GRUPOS: [string, string[]][] = [['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao']], ['Dinheiro', ['financas', 'investimentos', 'imposto']]]
 const postos = GRUPOS.flatMap(g => g[1])
-const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && a.id !== 'mais' && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
+const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && a.id !== 'mais' && a.id !== 'acessos' && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
 const Icone = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 const estreito = matchMedia('(max-width:760px)'), raiz = document.documentElement
 const lembrar = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
@@ -23,6 +24,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   const [aberto, setAberto] = useState(false), [curto, setCurto] = useState(raiz.dataset.menu === 'curto'), [cel, setCel] = useState(estreito.matches), [fechados, setFechados] = useState(fechadosDe), [toque, setToque] = useState<number | null>(null)
   useEffect(() => { const f = () => { setCel(estreito.matches); setAberto(false) }; estreito.addEventListener('change', f); return () => estreito.removeEventListener('change', f) }, [])
   useEffect(() => { setAberto(false) }, [aba])
+  useEffect(() => { void conferirDono() }, [email])
   useEffect(() => { raiz.classList.toggle('menu-aberto', aberto); if (!aberto) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); document.getElementById('botao-menu')?.focus() } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [aberto])
   const botao = () => { if (cel) return setAberto(!aberto); const c = !curto; setCurto(c); raiz.dataset.menu = c ? 'curto' : 'largo'; lembrar('vida-menu', c ? 'curto' : 'largo') }
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
@@ -57,7 +59,7 @@ function Tema() {
 }
 /** A foto, e por ela: trocar a foto, Ajustes, SAGA e Sair. */
 function Eu({ nome, email }: { nome: string; email: string }) {
-  const foto = useFoto(), { pendentes: n, erro } = useDados(), [aberto, setAberto] = useState(false), [aviso, setAviso] = useState(''), [vai, setVai] = useState(false), r = useRef<HTMLDivElement>(null), arq = useRef<HTMLInputElement>(null), [ajusta, setAjusta] = useState<File | null>(null)
+  const dono = useDono(), foto = useFoto(), { pendentes: n, erro } = useDados(), [aberto, setAberto] = useState(false), [aviso, setAviso] = useState(''), [vai, setVai] = useState(false), r = useRef<HTMLDivElement>(null), arq = useRef<HTMLInputElement>(null), [ajusta, setAjusta] = useState<File | null>(null)
   useEffect(() => { if (!aberto) return; const f = (e: Event) => { if (!r.current?.contains(e.target as Node)) setAberto(false) }, k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); r.current?.querySelector('button')?.focus() } }; addEventListener('pointerdown', f); addEventListener('keydown', k); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) } }, [aberto])
   const faz = async (f: () => Promise<void>, ok: string) => { setVai(true); setAviso(''); try { await f(); setAviso(ok) } catch (e) { setAviso((e as Error).message) } setVai(false) }
   const p = nome.split(' ').filter(x => x.length > 2), iniciais = p.length > 1 ? p[0][0] + p.at(-1)![0] : 'V', cara = foto ? <img src={foto} alt="" /> : <span>{iniciais.toUpperCase()}</span>
@@ -68,6 +70,7 @@ function Eu({ nome, email }: { nome: string; email: string }) {
       {foto && <button type="button" disabled={vai} onClick={() => void faz(tirarFoto, 'Foto tirada.')}><Icone d="M6 6l12 12M18 6L6 18" />Tirar a foto</button>}
       {aviso && <p className="mu" role="status">{aviso}</p>}
       <a href="#mais" onClick={() => setAberto(false)}><Icone d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />Ajustes</a>
+      {dono && <a href="#acessos" onClick={() => setAberto(false)}><Icone d="M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 10a3 3 0 100-6 3 3 0 000 6M19 8v6M16 11h6" />Convidar pessoas</a>}
       <a href="#saude" onClick={() => setAberto(false)}><Icone d="M3 12h4l2-5 4 10 2-5h6" />Saúde do sistema</a>
       <a href="https://vmmadvprecatorios-bot.github.io/saga-adv-web/login_padrao_metalico.html" target="_blank" rel="noopener noreferrer" onClick={() => setAberto(false)}><Icone d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />Abrir o SAGA</a>
       <button type="button" onClick={() => void sair()}><Icone d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />Sair do app</button></div>
