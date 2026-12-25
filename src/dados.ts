@@ -71,8 +71,9 @@ export function apagar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ 
 function por(p: Pendente) {
   const k = id(p.t, p.linha); let i = -1
   fila.forEach((x, j) => { if (x.t === p.t && id(x.t, x.linha) === k) i = j })
-  // mesma linha ainda na fila (e não viajando agora): troca no lugar, para o pai continuar antes do filho
-  if (i > (enviando ? 0 : -1) && !p.apagar && !fila[i].apagar) fila = fila.map((x, j) => j === i ? { ...p, linha: { ...x.linha, ...p.linha } } : x)
+  // a mesma linha é a última da fila (e não está viajando agora): troca no lugar. Senão vai de novo no fim:
+  // a primeira versão continua antes dos filhos dela, e a nova sobe depois do que ela passou a usar (ex.: categoria nova)
+  if (i === fila.length - 1 && i > (enviando ? 0 : -1) && !p.apagar && !fila[i].apagar) fila = [...fila.slice(0, -1), { ...p, linha: { ...fila[i].linha, ...p.linha } }]
   else fila = [...fila, p]
   mudar({ banco: aplicar(estado.banco, p) }); guardar(); void enviar()
 }
