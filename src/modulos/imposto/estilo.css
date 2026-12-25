@@ -1,0 +1,13 @@
+.imposto-ano{display:flex;gap:6px;align-items:stretch;margin:10px 0}.imposto-ano button{width:48px;padding:0;font-size:22px;background:var(--card)}.imposto-ano p{flex:1;margin:0;text-align:center;border:1px solid var(--ln);border-radius:14px;background:var(--card);padding:5px 8px}.imposto-ano b,.imposto-ano small{display:block}
+.imposto-abre{flex:1;min-width:0;text-align:left;border:0;border-radius:10px;padding:6px 0;overflow-wrap:anywhere}.imposto-abre small{display:block}.imposto-sit{width:auto;max-width:138px;flex:none}
+.imposto-valor{white-space:nowrap;font-variant-numeric:tabular-nums}.item .imposto-tag{display:inline-block;white-space:normal;color:inherit;margin-top:4px}.pri.imposto-novo{width:auto;white-space:nowrap}.imposto-mod{text-align:left;min-height:64px;border-radius:12px;font:inherit}
+.imposto-mes{border-bottom:1px solid var(--ln);padding:8px 0}.imposto-mes:last-child{border:0}.imposto-paga{flex:none}.imposto-anexos{margin:16px 0}.imposto-anexos>button{margin-top:10px}.item small.perigo{color:var(--perigo)}
+/* A folha do contador é papel: sempre branca com letra escura, também com o app no escuro */
+.imposto-folha{background:#fff;color:#111;color-scheme:light;border-radius:12px;padding:20px 16px;margin:16px 0;font-size:13px;overflow-wrap:break-word;overflow-x:auto}.imposto-folha h1{font-size:22px}.imposto-folha h2{font-size:16px;margin:20px 0 6px;border-bottom:2px solid #111}.imposto-folha h3{font-size:14px;margin:12px 0 4px}
+.imposto-folha table{width:100%;border-collapse:collapse}.imposto-folha th,.imposto-folha td{text-align:left;vertical-align:top;padding:5px 6px 5px 0;border-bottom:1px solid #bbb}.imposto-folha th{font-size:12px}.imposto-folha :is(th,td):last-child:not(:first-child){text-align:right;padding-right:0}.imposto-folha small{display:block;color:#444;font-size:12px}.imposto-total{font-weight:700}
+@media print{
+@page{margin:14mm}
+html:has(.imposto-folha),body:has(.imposto-folha){background:#fff;padding:0}body:has(.imposto-folha)::before{display:none}
+body:has(.imposto-folha) :is(nav,.tema,.imposto-tela,main>.warn,main>.mu){display:none}body:has(.imposto-folha) main{max-width:none;padding:0;margin:0}
+.imposto-folha{padding:0;margin:0;border-radius:0;overflow:visible;font-size:10.5pt}.imposto-folha tr{break-inside:avoid}.imposto-folha :is(h2,h3){break-after:avoid}.imposto-folha thead{display:table-header-group}
+}
