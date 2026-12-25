@@ -1,0 +1,13 @@
+/* Subir treino e dieta: só o que falta no estilo geral */
+.sb-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:959px){.titulo:has(.sb-acoes){flex-wrap:wrap}.sb-acoes{width:100%;justify-content:flex-start}}
+.sb-linhas{white-space:pre-line}
+.sb-bloco{border:1px solid var(--ln);border-radius:14px;padding:12px;margin:14px 0;background:var(--card)}.sb-bloco .campo{margin:0 0 8px}
+.sb-cab{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}.sb-cab.hora{grid-template-columns:minmax(0,1fr) 104px}
+.sb-ex{border-top:1px solid var(--ln);padding:10px 0}.sb-ex>.row{gap:6px}.sb-ex .vol{display:grid;grid-template-columns:minmax(0,1fr) auto 58px 44px;gap:8px;align-items:center;margin-top:6px}.sb-ex input{min-width:0}
+.sb-q{width:44px;flex:none;padding:0;font-size:20px}.sb-ex .campo{margin:8px 0 0}
+.sb-fora{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding:6px 0}.sb-fora>span{text-decoration:line-through;color:var(--mu);min-width:0;overflow-wrap:anywhere}
+.sb-solta{margin-top:8px;padding:8px 0;border-top:1px solid currentColor}.sb-solta p{overflow-wrap:anywhere;color:var(--tx)}.sb-solta .acoes{margin-top:4px}
+.sb-mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sb-mac label{font-size:13px;color:var(--mu)}.sb-mac input{color:var(--tx);padding:8px 6px;text-align:center}
+.sb-tipo{padding:8px 0;border-top:1px solid var(--ln)}
+.sb-ok{color:var(--bom);font-weight:600}
+.sb-bloco summary{padding:10px 0;color:var(--tx);font-size:14px;min-height:44px}.sb-bloco summary::before{content:"▸";color:var(--ac2)}.sb-bloco details[open]>summary::before{content:"▾"}.sb-bloco summary>span:first-child{flex:1}

@@ -57,7 +57,7 @@ export function EditarTipo({ t, aoFechar }: { t: Tipo; aoFechar: () => void }) {
 }
 
 /** Fichas e exercícios. Com histórico, só saem da lista; sem histórico, dá para apagar. */
-export function EditarFichas({ inicial, exercicio, aoFechar }: { inicial?: string; exercicio?: string; aoFechar: () => void }) {
+export function EditarFichas({ inicial, exercicio, subir, aoFechar }: { inicial?: string; exercicio?: string; subir?: () => void; aoFechar: () => void }) {
   const { banco: b } = useDados(), so = b.treino_exercicios.find(e => e.id === exercicio), [f, setF] = useState<Ficha | null>(null), [dados, setDados] = useState(false), [e, setE] = useState<Exercicio | null>(so || null)
   const fs = porOrdem(b.treino_fichas), at = fs.filter(x => x.ativo), fora = fs.filter(x => !x.ativo), dela = f ? porOrdem(b.treino_exercicios.filter(x => x.ficha_id === f.id)) : [], usado = (id: string) => b.treino_series.some(s => s.exercicio_id === id), atual = f && fs.find(x => x.id === f.id)
   if (e) { const existe = b.treino_exercicios.find(x => x.id === e.id), volta = () => so ? aoFechar() : setE(null)
@@ -78,7 +78,7 @@ export function EditarFichas({ inicial, exercicio, aoFechar }: { inicial?: strin
       <div className="acoes"><button type="button" className="pri" onClick={() => setE({ id: novoId(), ficha_id: atual.id, nome: '', volume: '', series: 3, obs: null, cargas_antigas: null, ordem: fim(dela), ativo: true })}>Novo exercício</button></div><Fora itens={off} nome={x => x.nome} abrir={setE} /></Janela> }
   const novaFicha = () => { let n = 1; while (fs.some(x => x.codigo === 'T' + n)) n++; setF({ id: novoId(), codigo: 'T' + n, nome: '', dieta_tipo: b.dieta_tipos.map(t => t.tipo).sort()[0] || 'A', descanso_seg: 75, ordem: fim(fs), na_sequencia: true, aviso: null, ativo: true }) }
   return <Janela titulo="Editar fichas" aoFechar={aoFechar}><Lista<Ficha> t="treino_fichas" itens={at} linha={x => [`${x.codigo} ${x.nome}`, `${b.treino_exercicios.filter(y => y.ficha_id === x.id && y.ativo).length} exercícios${x.id === inicial ? ' · aberta agora' : ''}${x.na_sequencia ? '' : ' · fora da sequência'}`]} abrir={setF} />
-    <div className="acoes"><button type="button" className="pri" onClick={novaFicha}>Nova ficha</button></div><Fora itens={fora} nome={x => `${x.codigo} ${x.nome}`} abrir={setF} /></Janela>
+    <div className="acoes"><button type="button" className="pri" onClick={novaFicha}>Nova ficha</button>{subir && <button type="button" onClick={subir}>Subir treino de um arquivo</button>}</div><Fora itens={fora} nome={x => `${x.codigo} ${x.nome}`} abrir={setF} /></Janela>
 }
 function Fora<T extends Ord>({ itens, nome, abrir }: { itens: T[]; nome: (x: T) => string; abrir: (x: T) => void }) {
   return itens.length ? <details className="card"><summary>Fora da lista<span className="tag">{itens.length}</span></summary><div className="in">{itens.map(x => <button type="button" className="item" key={x.id} onClick={() => abrir(x)}><span>{nome(x)}<small>O histórico continua guardado</small></span></button>)}</div></details> : null

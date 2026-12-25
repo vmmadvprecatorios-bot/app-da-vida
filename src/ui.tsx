@@ -10,11 +10,11 @@ export const Vazio = ({ children }: { children: ReactNode }) => <p className="ca
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
   return <div className="escolha" role="group" aria-label={rotulo}>{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>
 }
-/** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham. */
+/** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham (desistir de escolher um arquivo, não). */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
   const r = useRef<HTMLDialogElement>(null)
   useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); return () => d.close() }, [])
-  return <dialog ref={r} aria-label={titulo} onCancel={e => { e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
+  return <dialog ref={r} aria-label={titulo} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
     <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={aoFechar}>×</button></div>{children}</div></dialog>
 }
 export const Campo = ({ rotulo, dica, children }: { rotulo: string; dica?: ReactNode; children: ReactNode }) => <label className="campo"><span>{rotulo}</span>{children}{dica && <small className="mu">{dica}</small>}</label>

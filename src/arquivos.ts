@@ -1,14 +1,17 @@
 import { novoId, sb } from './dados'
 const LUGAR = 'arquivos', MAX = 10 * 1024 * 1024
-/** Foto grande é diminuída antes de subir; PDF vai como está. Devolve o caminho para guardar na linha do módulo. */
-export async function enviarArquivo(modulo: string, f: File): Promise<string> {
+const DOCS: Record<string, string> = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', csv: 'text/csv', txt: 'text/plain', tsv: 'text/plain' }
+/** Foto grande é diminuída antes de subir; PDF vai como está. Devolve o caminho para guardar na linha do módulo.
+ *  Com `docs`, aceita também Excel, Word e texto, até 15 MB. */
+export async function enviarArquivo(modulo: string, f: File, docs = false): Promise<string> {
   const { data } = await sb.auth.getSession(), uid = data.session?.user.id
   if (!uid) throw new Error('Entre de novo para guardar arquivos.')
-  const foto = f.type.startsWith('image/'), corpo: Blob = foto ? await diminuir(f) : f
-  if (!foto && f.type !== 'application/pdf') throw new Error('Só dá para guardar foto ou PDF.')
-  if (corpo.size > MAX) throw new Error('O arquivo passa de 10 MB.')
-  const caminho = `${uid}/${modulo}/${novoId()}.${foto ? 'jpg' : 'pdf'}`
-  const { error } = await sb.storage.from(LUGAR).upload(caminho, corpo, { contentType: foto ? 'image/jpeg' : f.type })
+  const foto = f.type.startsWith('image/'), corpo: Blob = foto ? await diminuir(f) : f, ext = f.name.split('.').pop()!.toLowerCase(), max = docs ? MAX * 1.5 : MAX
+  const tipo = foto ? 'image/jpeg' : f.type === 'application/pdf' ? f.type : docs ? DOCS[ext] : undefined
+  if (!tipo) throw new Error(docs ? 'Este tipo de arquivo não pode ser guardado.' : 'Só dá para guardar foto ou PDF.')
+  if (corpo.size > max) throw new Error(`O arquivo passa de ${max / 1048576} MB.`)
+  const caminho = `${uid}/${modulo}/${novoId()}.${foto ? 'jpg' : tipo === 'application/pdf' ? 'pdf' : ext}`
+  const { error } = await sb.storage.from(LUGAR).upload(caminho, corpo, { contentType: tipo })
   if (error) throw new Error(`O arquivo não foi guardado: ${error.message}`)
   return caminho
 }
