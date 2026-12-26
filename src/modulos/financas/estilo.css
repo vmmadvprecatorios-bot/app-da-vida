@@ -27,3 +27,4 @@
 .orc-tab th button{margin-left:-14px}dialog .escolha+.item{margin-top:4px}dialog .financas-caixa+h3{margin-top:18px}
 @container(max-width:560px){.orc-tab td{text-align:left}.orc-tab tr{padding:6px 0 12px}.orc-tab tbody tr td{font-weight:600}.orc-tab td::before{font-weight:400}}
 .orc-titulo{padding:0 10px;margin-left:-10px}
+.compras-nota{display:block}dialog .orc-repete{margin:10px 0}.orc-repete input{flex:none}

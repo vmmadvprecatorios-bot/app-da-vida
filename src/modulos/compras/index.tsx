@@ -1,3 +1,4 @@
+import { impedida, lancada, lancar, lembrarLancar, querLancar, tirar } from './financas'
 import { Prontas } from './Prontas'
 import { useLembrado } from '../../volta'
 import { PainelCompras } from './painel'
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados, type Banco } from '../../dados'
 import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, Numero, reais, Titulo, Vazio } from '../../ui'
-import { adicionar, apagarCompra, apagarLista, conhecidos, finalizar, guardarProduto, historico, hoje, itensDa, listas, noCarrinho, novaLista, pendentes, produto, refazerTotal, secaoDe, secoes, textoDaLista, trazer, ultimosPrecos, type Compra, type CompraItem, type Item, type Lista } from './acoes'
+import { adicionar, apagarCompra, apagarLista, conhecidos, finalizar, guardarCompra, guardarProduto, historico, hoje, itensDa, listas, noCarrinho, novaLista, pendentes, produto, refazerTotal, secaoDe, secoes, textoDaLista, trazer, ultimosPrecos, type Compra, type CompraItem, type Item, type Lista } from './acoes'
 import { chave, classificar, dividir, lerItem, peloUltimo, quantidade, soma, totalLinha, UNIDADES, type ComPreco } from './regras'
 import './estilo.css'
 
@@ -51,7 +52,7 @@ function Compras() {
     {aberta === 'fixos' && <Fixos b={b} lista={lista} aoFechar={fechar} />}
     {aberta === 'secoes' && <Secoes b={b} aoFechar={fechar} />}
     {aberta === 'historico' && <Historico b={b} aoFechar={fechar} aoRepetir={c => { const l = todas.find(x => chave(x.nome) === chave(c.lista_nome)) || lista; abrir(l.id); setAviso(trazer(b, l.id, itensDa(b, c.id))); fechar() }} />}
-    {aberta === 'fim' && carrinho.length > 0 && <Finalizar total={total} semPreco={semPreco} aoFechar={fechar} aoConfirmar={(data, pago) => { finalizar(b, lista, data, pago); fechar(); setAviso(falta.length ? `Compra guardada. ${falta.length === 1 ? 'Ficou 1 item' : `Ficaram ${falta.length} itens`} na lista.` : 'Compra guardada.') }} />}
+    {aberta === 'fim' && carrinho.length > 0 && <Finalizar b={b} total={total} semPreco={semPreco} aoFechar={fechar} aoConfirmar={(data, pago, fin) => { finalizar(b, lista, data, pago, fin); fechar(); setAviso(`Compra guardada${fin ? ' e lançada nas Finanças' : ''}.` + (falta.length ? ` ${falta.length === 1 ? 'Ficou 1 item' : `Ficaram ${falta.length} itens`} na lista.` : '')) }} />}
     {aberta && typeof aberta === 'object' && 'item' in aberta && <EditarItem b={b} item={aberta.item} ultimo={precos.get(chave(aberta.item.nome))} aoFechar={fechar} />}
     {aberta && typeof aberta === 'object' && 'texto' in aberta && <Janela titulo="Compartilhar" aoFechar={fechar}><p className="mu">Segure o texto para copiar.</p><textarea readOnly rows={12} aria-label="Lista em texto" value={aberta.texto} onFocus={e => e.target.select()} /></Janela>}</>
 }
@@ -128,21 +129,23 @@ function Secoes({ b, aoFechar }: { b: Banco; aoFechar: () => void }) {
   return <Janela titulo="Ordem das seções" aoFechar={aoFechar}><p className="mu">Ponha na ordem em que se anda no mercado.</p>{s.map((x, i) => <div className="compras-linha" key={x.id}><span>{x.nome}</span><div className="compras-ord"><button aria-label={`Subir ${x.nome}`} disabled={!i} onClick={() => move(i, -1)}>▲</button><button aria-label={`Descer ${x.nome}`} disabled={i === s.length - 1} onClick={() => move(i, 1)}>▼</button></div></div>)}</Janela>
 }
 
-function Finalizar({ total, semPreco, aoFechar, aoConfirmar }: { total: number; semPreco: number; aoFechar: () => void; aoConfirmar: (data: string, pago: number | null) => void }) {
-  const [data, setData] = useState(hoje()), [pago, setPago] = useState<number | null>(null)
-  return <Janela titulo="Finalizar a compra" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); aoConfirmar(data, pago) }}><p>Soma dos preços: <b>{real(total)}</b>{semPreco > 0 && <span className="mu"> ({semPreco} sem preço)</span>}</p>
+function Finalizar({ b, total, semPreco, aoFechar, aoConfirmar }: { b: Banco; total: number; semPreco: number; aoFechar: () => void; aoConfirmar: (data: string, pago: number | null, financas: boolean) => void }) {
+  const [data, setData] = useState(hoje()), [pago, setPago] = useState<number | null>(null), [fin, setFin] = useState(querLancar), valor = pago ?? total / 100, nao = impedida(b, data), pode = valor > 0 && !nao
+  return <Janela titulo="Finalizar a compra" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); if (pode) lembrarLancar(fin); aoConfirmar(data, pago, pode && fin) }}><p>Soma dos preços: <b>{real(total)}</b>{semPreco > 0 && <span className="mu"> ({semPreco} sem preço)</span>}</p>
     <Campo rotulo="Valor pago no caixa" dica="Só se for diferente da soma."><Dinheiro valor={pago} aoMudar={setPago} /></Campo><Campo rotulo="Data"><input type="date" required max={hoje()} value={data} onChange={e => setData(e.target.value)} /></Campo>
+    <label className="orc-repete"><input type="checkbox" checked={pode && fin} disabled={!pode} onChange={e => setFin(e.target.checked)} /><span>Lançar também nas Finanças<small className="mu compras-nota">{nao || (valor > 0 ? 'Desmarque se esta compra já está lançada lá.' : 'Diga o valor pago para poder lançar.')}</small></span></label>
     <p className="mu">O que está no carrinho vai para Compras feitas. O que falta pegar continua na lista.</p><div className="acoes"><button className="pri salvar">Guardar a compra</button></div></form></Janela>
 }
 
 function Historico({ b, aoFechar, aoRepetir }: { b: Banco; aoFechar: () => void; aoRepetir: (c: Compra) => void }) {
   const [qual, setQual] = useState(''), [item, setItem] = useState(''), [quantas, setQuantas] = useState(30), h = historico(b), c = h.find(x => x.id === qual), itens = c ? itensDa(b, c.id) : [], i = itens.find(x => x.id === item)
   const valor = (x: Compra): ReactNode => x.total ? reais(x.total) : 'sem preço'
-  if (c && i) return <EditarComprado key={i.id} i={i} aoVoltar={() => setItem('')} aoFechar={aoFechar} aoGuardar={n => { gravar('cmp_compra_itens', n); refazerTotal(c, itens.map(x => x.id === n.id ? n : x)) }} aoApagar={() => { apagar('cmp_compra_itens', i); refazerTotal(c, itens.filter(x => x !== i)) }} />
+  if (c && i) return <EditarComprado key={i.id} i={i} aoVoltar={() => setItem('')} aoFechar={aoFechar} aoGuardar={n => { gravar('cmp_compra_itens', n); refazerTotal(b, c, itens.map(x => x.id === n.id ? n : x)) }} aoApagar={() => { apagar('cmp_compra_itens', i); refazerTotal(b, c, itens.filter(x => x !== i)) }} />
   if (c) return <Janela key={c.id} titulo={c.lista_nome} aoFechar={aoFechar}><button onClick={() => setQual('')}>‹ Todas as compras</button>
-    <div className="campos"><Campo rotulo="Data"><input type="date" max={hoje()} value={c.data} onChange={e => { if (e.target.value) gravar('cmp_compras', { ...c, data: e.target.value }) }} /></Campo><Campo rotulo="Total pago"><Dinheiro valor={c.total || null} aoMudar={t => gravar('cmp_compras', { ...c, total: t ?? soma(itens) / 100, total_digitado: t !== null })} /></Campo></div>
-    {c.total_digitado && Math.round(c.total * 100) !== soma(itens) && <div className="row mu"><span>Os itens somam {real(soma(itens))}.</span><button onClick={() => gravar('cmp_compras', { ...c, total: soma(itens) / 100, total_digitado: false })}>Usar a soma</button></div>}
+    <div className="campos"><Campo rotulo="Data"><input type="date" max={hoje()} value={c.data} onChange={e => { if (e.target.value) guardarCompra(b, { ...c, data: e.target.value }) }} /></Campo><Campo rotulo="Total pago"><Dinheiro valor={c.total || null} aoMudar={t => guardarCompra(b, { ...c, total: t ?? soma(itens) / 100, total_digitado: t !== null })} /></Campo></div>
+    {c.total_digitado && Math.round(c.total * 100) !== soma(itens) && <div className="row mu"><span>Os itens somam {real(soma(itens))}.</span><button onClick={() => guardarCompra(b, { ...c, total: soma(itens) / 100, total_digitado: false })}>Usar a soma</button></div>}
     {itens.map(x => { const t = totalLinha(x); return <button className="item" key={x.id} onClick={() => setItem(x.id)}><span>{x.nome}{x.qtd !== null && <small>{quantidade(x)}</small>}</span><span>{t === null ? <span className="mu">sem preço</span> : real(t)}</span></button> })}
+    {(lancada(b, c) || (c.total > 0 && !impedida(b, c.data))) && <label className="orc-repete"><input type="checkbox" checked={lancada(b, c)} onChange={e => e.target.checked ? lancar(b, c) : tirar(b, c)} /><span>Lançada nas Finanças<small className="mu compras-nota">{!lancada(b, c) ? 'Marque para esta compra entrar no mês.' : impedida(b, c.data) ? `${impedida(b, c.data)} O lançamento ficou como estava.` : 'Mudar o total ou a data aqui muda lá também.'}</small></span></label>}
     <div className="acoes"><button className="pri" disabled={!itens.length} onClick={() => aoRepetir(c)}>Repetir esta compra</button><Apagar aoConfirmar={() => { apagarCompra(b, c); setQual('') }}>Apagar a compra</Apagar></div></Janela>
   return <Janela titulo="Compras feitas" aoFechar={aoFechar}>{!h.length && <p className="mu">Ao finalizar uma compra, ela fica guardada aqui.</p>}
     {h.slice(0, quantas).map(x => { const n = itensDa(b, x.id).length; return <button className="item" key={x.id} onClick={() => setQual(x.id)}><span>{dataBr(x.data)}<small>{x.lista_nome} · {n} {n === 1 ? 'item' : 'itens'}</small></span><b>{valor(x)}</b></button> })}

@@ -1,6 +1,7 @@
 /** O que a lista de compras grava. Tudo passa pela fila do app, então funciona sem internet. */
 import { apagar, gravar, novoId, type Banco } from '../../dados'
 import { iso } from '../../regras'
+import { lancada, lancar, tirar } from './financas'
 import { chave, classificar, dividir, lerItem, quantidade, soma, somar, SECOES, type ComPreco, type Quanto } from './regras'
 
 export type Lista = { id: string; nome: string; ordem: number }
@@ -80,15 +81,18 @@ export function trazer(b: Banco, lista: string, quais: Quanto[]): string {
 /** Linha de produto só existe enquanto guarda algo: seção corrigida ou "de sempre". */
 export function guardarProduto(p: Produto) { if (p.secao || p.fixo_lista_id) gravar('cmp_produtos', p); else apagar('cmp_produtos', p) }
 
-export function finalizar(b: Banco, lista: Lista, data: string, pago: number | null) {
+export function finalizar(b: Banco, lista: Lista, data: string, pago: number | null, financas = false) {
   const itens = noCarrinho(b, lista.id).reverse(), id = novoId(), calc = soma(itens) / 100
-  gravar('cmp_compras', { id, data, lista_nome: lista.nome, total: pago ?? calc, total_digitado: pago !== null && pago !== calc, criado_em: new Date().toISOString() })
+  const c: Compra = { id, data, lista_nome: lista.nome, total: pago ?? calc, total_digitado: pago !== null && pago !== calc, criado_em: new Date().toISOString() }; gravar('cmp_compras', c)
   itens.forEach((i, ordem) => gravar('cmp_compra_itens', { id: novoId(), compra_id: id, nome: i.nome, qtd: i.qtd, unidade: i.unidade, preco: i.preco, preco_por: i.preco_por, ordem }))
   itens.forEach(i => apagar('cmp_itens', i))
+  if (financas) lancar(b, c)
 }
+/** Muda a compra; se ela está nas finanças, o lançamento acompanha. */
+export function guardarCompra(b: Banco, c: Compra) { gravar('cmp_compras', c); if (lancada(b, c)) lancar(b, c) }
 /** Mudou ou saiu um item da compra: refaz o total, menos quando o valor pago foi digitado à mão. */
-export function refazerTotal(c: Compra, itens: CompraItem[]) { if (!c.total_digitado) gravar('cmp_compras', { ...c, total: soma(itens) / 100 }) }
-export function apagarCompra(b: Banco, c: Compra) { itensDa(b, c.id).forEach(i => apagar('cmp_compra_itens', i)); apagar('cmp_compras', c) }
+export function refazerTotal(b: Banco, c: Compra, itens: CompraItem[]) { if (!c.total_digitado) guardarCompra(b, { ...c, total: soma(itens) / 100 }) }
+export function apagarCompra(b: Banco, c: Compra) { itensDa(b, c.id).forEach(i => apagar('cmp_compra_itens', i)); tirar(b, c); apagar('cmp_compras', c) }
 export const hoje = () => iso(new Date())
 
 export function textoDaLista(b: Banco, l: Lista) {
