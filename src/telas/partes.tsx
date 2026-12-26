@@ -39,15 +39,20 @@ export function LimparDia({ dia }: { dia: string }) {
   const limpar = () => { b.treino_series.filter(x => x.dia === dia).forEach(x => apagar('treino_series', x)); b.treino_dias.filter(x => x.dia === dia).forEach(x => apagar('treino_dias', x)); b.dia_marcas.filter(x => x.dia === dia).forEach(x => apagar('dia_marcas', x)) }
   return <div className="acoes"><Apagar key={dia} aoConfirmar={limpar}>Limpar o dia</Apagar><small className="mu tr-dica">Tira treino, cargas e marcações deste dia. O peso fica.</small></div>
 }
-/** Peso e cintura de um dia: cria, corrige ou apaga. */
+/** Peso e medidas de um dia. Sem anotação: campos e Salvar. Já anotado: mostra os valores, com Alterar (abre os campos) e Apagar. */
 export function FormPeso({ dia, aoPronto }: { dia: string; aoPronto?: () => void }) {
-  const { banco: b } = useDados(), p = b.pesos.find(x => x.dia === dia), [kg, setKg] = useState(p?.kg ?? null), [cin, setCin] = useState(p?.cintura ?? null), [qua, setQua] = useState(p?.quadril ?? null), [msg, setMsg] = useState('')
+  const { banco: b, pendentes, erro } = useDados(), p = b.pesos.find(x => x.dia === dia), [kg, setKg] = useState(p?.kg ?? null), [cin, setCin] = useState(p?.cintura ?? null), [qua, setQua] = useState(p?.quadril ?? null), [msg, setMsg] = useState(''), [muda, setMuda] = useState(false), [salvou, setSalvou] = useState(false)
+  const abre = () => { setKg(p?.kg ?? null); setCin(p?.cintura ?? null); setQua(p?.quadril ?? null); setMsg(''); setSalvou(false); setMuda(true) }
   const salvar = () => {
     if (kg === null || kg < 30 || kg > 300) return setMsg('Digite o peso em kg, por exemplo 82,5.')
     if (cin !== null && (cin < 40 || cin > 250)) return setMsg('Confira a cintura, em centímetros.')
     if (qua !== null && (qua < 40 || qua > 250)) return setMsg('Confira o quadril, em centímetros.')
-    gravar('pesos', { dia, kg, cintura: cin, quadril: qua }); setMsg('Guardado.'); aoPronto?.()
+    gravar('pesos', { dia, kg, cintura: cin, quadril: qua }); setMsg(''); setMuda(false); setSalvou(true); aoPronto?.()
   }
-  return <><div className="campos medidas"><Campo rotulo="Peso (kg)"><Numero dica="Ex.: 82,5" valor={kg} max={300} aoMudar={setKg} /></Campo><Campo rotulo="Cintura (cm)"><Numero dica="Se mediu" valor={cin} max={250} casas={1} aoMudar={setCin} /></Campo><Campo rotulo="Quadril (cm)"><Numero dica="Se mediu" valor={qua} max={250} casas={1} aoMudar={setQua} /></Campo></div>
-    <div className="acoes tr-junto"><button type="button" onClick={salvar}>{p ? 'Guardar a correção' : 'Guardar o peso'}</button>{p && <Apagar aoConfirmar={() => { apagar('pesos', p); setKg(null); setCin(null); setQua(null); setMsg('Pesagem apagada.'); aoPronto?.() }}>Apagar a pesagem</Apagar>}</div><p className="mu" role="status">{msg}</p></>
+  const cm = (n?: number | null) => n == null ? 'não mediu' : br(n, 1) + ' cm'
+  if (p && !muda) return <><div className="campos medidas medidas-lidas">{([['Peso', br(p.kg, 1) + ' kg'], ['Cintura', cm(p.cintura)], ['Quadril', cm(p.quadril)]] as const).map(([n, v]) => <div key={n}><span className="mu">{n}</span><b className={v === 'não mediu' ? 'mu' : ''}>{v}</b></div>)}</div>
+    <div className="acoes tr-junto"><button type="button" className="salvar" onClick={abre}>Alterar</button><Apagar aoConfirmar={() => { apagar('pesos', p); setKg(null); setCin(null); setQua(null); setSalvou(false); setMsg('Pesagem apagada.'); aoPronto?.() }}>Apagar a pesagem</Apagar></div>
+    {salvou && <p role="status" className={erro ? 'perigo' : pendentes ? 'mu' : 'bom'}>{erro ? (pendentes ? 'Está só neste aparelho, ainda não subiu. ' : '') + erro : pendentes ? 'Salvando…' : '✓ Salvo.'}</p>}</>
+  return <form noValidate onSubmit={e => { e.preventDefault(); salvar() }}><div className="campos medidas"><Campo rotulo="Peso (kg)"><Numero dica="Ex.: 82,5" valor={kg} max={300} aoMudar={setKg} /></Campo><Campo rotulo="Cintura (cm)"><Numero dica="Se mediu" valor={cin} max={250} casas={1} aoMudar={setCin} /></Campo><Campo rotulo="Quadril (cm)"><Numero dica="Se mediu" valor={qua} max={250} casas={1} aoMudar={setQua} /></Campo></div>
+    <div className="acoes tr-junto"><button className="salvar">Salvar</button>{p && <button type="button" onClick={() => { setMuda(false); setMsg('') }}>Cancelar</button>}</div>{msg && <p className="aviso-campo" role="status">{msg}</p>}</form>
 }

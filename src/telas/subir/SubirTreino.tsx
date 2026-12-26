@@ -51,5 +51,5 @@ export function SubirTreino({ aoFechar }: { aoFechar: () => void }) {
       <button type="button" onClick={novaFicha}>Mais uma ficha</button>
       {ativas.length > 0 && <><h3 className="tr-h3">O que fazer com o treino de agora?</h3><Escolha rotulo="O que fazer com o treino de agora" opcoes={[['trocar', 'Trocar por este'], ['somar', 'Acrescentar']] as const} valor={modo as 'trocar'} aoMudar={setModo} /><p className="mu">{modo === 'trocar' ? 'As fichas atuais saem da lista. Histórico, cargas e evolução ficam como estão.' : modo === 'somar' ? 'As fichas novas entram depois das atuais, na mesma sequência.' : 'Nada é apagado em nenhum dos dois.'}</p></>}
       <GuardarJunto f={arq} valor={junto} aoMudar={setJunto} />{erro && <div className="warn" role="alert">{erro}</div>}
-      <div className="acoes"><button type="button" className="pri" onClick={guardar}>Guardar o treino</button></div></>}</Janela>
+      <div className="acoes"><button type="button" className="pri salvar" onClick={guardar}>Guardar o treino</button></div></>}</Janela>
 }

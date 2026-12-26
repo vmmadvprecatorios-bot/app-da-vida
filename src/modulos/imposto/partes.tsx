@@ -25,7 +25,7 @@ export function Editar<T extends ComArquivos>({ tabela, titulo, inicial, nova, e
       <input ref={entrada} type="file" hidden multiple accept="image/*,application/pdf" aria-label="Escolher arquivos" onChange={e => { const fs = [...e.target.files || []]; e.target.value = ''; if (fs.length) void anexar(fs) }} />
       <button type="button" disabled={ocupado} onClick={() => entrada.current!.click()}>{ocupado ? 'Aguarde…' : 'Anexar foto ou PDF'}</button></div>
     {msg && <div className="warn" role="alert">{msg}</div>}
-    <div className="acoes"><button className="pri" disabled={ocupado}>Guardar</button>
+    <div className="acoes"><button className="pri salvar" disabled={ocupado}>Guardar</button>
       {!nova && (impede ? <p className="mu">{impede}</p> : <Apagar aoConfirmar={() => void fazer(async () => { for (const a of [...agora.current.arquivos]) await tirar(a); apagar(tabela, guardada.current as unknown as Banco[Tabela][number]); aoFechar() })} />)}</div>
   </form></Janela>
 }

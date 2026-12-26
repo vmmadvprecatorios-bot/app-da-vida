@@ -19,5 +19,5 @@ export function AjustarFoto({ arquivo, aoFechar, aoGuardar }: { arquivo: File; a
       onKeyDown={e => { const d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (d) { e.preventDefault(); mexe(d[0], d[1]) } }}>
       {tam && url && <img src={url} alt="" draggable={false} style={{ width: w, height: h, transform: `translate(${T / 2 - c.x * w}px,${T / 2 - c.y * h}px)` }} />}</div>
     <label className="campo"><span>Aproximar</span><input type="range" min={1} max={4} step={0.01} value={c.z} onChange={e => setC(k => prende({ ...k, z: +e.target.value }))} /></label>
-    <div className="acoes"><button type="button" className="pri" disabled={!tam} onClick={() => aoGuardar(c)}>Guardar a foto</button><button type="button" onClick={aoFechar}>Cancelar</button></div></>}</Janela>
+    <div className="acoes"><button type="button" className="pri salvar" disabled={!tam} onClick={() => aoGuardar(c)}>Guardar a foto</button><button type="button" onClick={aoFechar}>Cancelar</button></div></>}</Janela>
 }

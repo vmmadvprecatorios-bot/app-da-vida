@@ -102,7 +102,7 @@ function EditarItem({ b, item, ultimo, aoFechar }: { b: Banco; item: Item; ultim
     <Campos id="compras-preco" v={v} aoMudar={n => { setV(n); if (!mexeu.current) setSecao(secaoDe(b, n.nome)) }} />
     <Campo rotulo="Seção" dica="Se corrigir, o app lembra nas próximas vezes."><select value={secao} onChange={e => { mexeu.current = true; setSecao(e.target.value) }}>{secoes(b).map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>
     <button type="button" className="ck" aria-pressed={fixo} onClick={() => setFixo(!fixo)}><i>{fixo && '✓'}</i>Item de sempre</button>
-    <div className="acoes"><button className="pri">Guardar</button><Apagar aoConfirmar={() => { apagar('cmp_itens', item); aoFechar() }}>Tirar da lista</Apagar></div></form></Janela>
+    <div className="acoes"><button className="pri salvar">Guardar</button><Apagar aoConfirmar={() => { apagar('cmp_itens', item); aoFechar() }}>Tirar da lista</Apagar></div></form></Janela>
 }
 
 function NovaLista({ b, aoCriar }: { b: Banco; aoCriar: (id: string) => void }) {
@@ -132,7 +132,7 @@ function Finalizar({ total, semPreco, aoFechar, aoConfirmar }: { total: number; 
   const [data, setData] = useState(hoje()), [pago, setPago] = useState<number | null>(null)
   return <Janela titulo="Finalizar a compra" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); aoConfirmar(data, pago) }}><p>Soma dos preços: <b>{real(total)}</b>{semPreco > 0 && <span className="mu"> ({semPreco} sem preço)</span>}</p>
     <Campo rotulo="Valor pago no caixa" dica="Só se for diferente da soma."><Dinheiro valor={pago} aoMudar={setPago} /></Campo><Campo rotulo="Data"><input type="date" required max={hoje()} value={data} onChange={e => setData(e.target.value)} /></Campo>
-    <p className="mu">O que está no carrinho vai para Compras feitas. O que falta pegar continua na lista.</p><div className="acoes"><button className="pri">Guardar a compra</button></div></form></Janela>
+    <p className="mu">O que está no carrinho vai para Compras feitas. O que falta pegar continua na lista.</p><div className="acoes"><button className="pri salvar">Guardar a compra</button></div></form></Janela>
 }
 
 function Historico({ b, aoFechar, aoRepetir }: { b: Banco; aoFechar: () => void; aoRepetir: (c: Compra) => void }) {
@@ -150,7 +150,7 @@ function Historico({ b, aoFechar, aoRepetir }: { b: Banco; aoFechar: () => void;
 }
 function EditarComprado({ i, aoVoltar, aoFechar, aoGuardar, aoApagar }: { i: CompraItem; aoVoltar: () => void; aoFechar: () => void; aoGuardar: (i: CompraItem) => void; aoApagar: () => void }) {
   const [v, setV] = useState<ComPreco>(limpo(i))
-  return <Janela titulo={i.nome} aoFechar={aoFechar}><button onClick={aoVoltar}>‹ Voltar à compra</button><form onSubmit={e => { e.preventDefault(); const n = limpo(v); if (n.nome) { aoGuardar({ ...i, ...n }); aoVoltar() } }}><Campos id="compras-preco-h" v={v} aoMudar={setV} /><div className="acoes"><button className="pri">Guardar</button><Apagar aoConfirmar={() => { aoApagar(); aoVoltar() }}>Tirar da compra</Apagar></div></form></Janela>
+  return <Janela titulo={i.nome} aoFechar={aoFechar}><button onClick={aoVoltar}>‹ Voltar à compra</button><form onSubmit={e => { e.preventDefault(); const n = limpo(v); if (n.nome) { aoGuardar({ ...i, ...n }); aoVoltar() } }}><Campos id="compras-preco-h" v={v} aoMudar={setV} /><div className="acoes"><button className="pri salvar">Guardar</button><Apagar aoConfirmar={() => { aoApagar(); aoVoltar() }}>Tirar da compra</Apagar></div></form></Janela>
 }
 
 function NoHoje({ ir }: { ir: (id: string) => void }) {

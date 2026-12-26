@@ -19,7 +19,7 @@ function Ciclo() {
   const [mes, setMes] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const comecou = () => { if (!l.some(x => x.dia === hoje)) gravar('ciclo_inicios', { id: novoId(), dia: hoje, obs: null }) }
   if (!ligado(b)) return <><Titulo>Meu ciclo</Titulo><div className="card"><p>Esta aba está desligada nesta conta.</p><div className="acoes"><button className="pri" onClick={() => ligarCiclo(b, true)}>Ligar a aba Ciclo</button></div></div></>
-  const ini = (mes.getDay() + 6) % 7, nDias = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate(), total = Math.ceil((ini + nDias) / 7) * 7
+  const ini = (mes.getDay() + 6) % 7, nDias = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate(), total = 42 /* sempre 6 semanas */
   const m = media(b)
   return <><Titulo sub="A previsão melhora a cada ciclo registrado. Só você vê estes dados.">Meu ciclo</Titulo>
     {a ? <section className="card ciclo-hero entra"><div className="ciclo-dia"><small className="mu">Dia do ciclo</small><b>{a.dia}</b></div>
@@ -47,7 +47,7 @@ function JanelaInicio({ inicio, existentes, aoFechar }: { inicio: Inicio | null;
     <Campo rotulo="1º dia da menstruação"><input type="date" value={dia} max={hojeIso()} onChange={e => setDia(e.target.value)} required /></Campo>
     {repetido && <p className="warn" role="alert">Esse dia já está registrado.</p>}
     <Campo rotulo="Observação (opcional)"><input value={obs} maxLength={300} onChange={e => setObs(e.target.value)} placeholder="Ex.: veio mais forte, cólica" /></Campo>
-    <div className="acoes"><button className="pri" disabled={!dia || repetido || dia > hojeIso()}>Guardar</button>{inicio && <Apagar aoConfirmar={() => { apagar('ciclo_inicios', inicio); aoFechar() }} />}</div></form></Janela>
+    <div className="acoes"><button className="pri salvar" disabled={!dia || repetido || dia > hojeIso()}>Guardar</button>{inicio && <Apagar aoConfirmar={() => { apagar('ciclo_inicios', inicio); aoFechar() }} />}</div></form></Janela>
 }
 
 function NoHoje({ ir }: { ir: (id: string) => void }) {

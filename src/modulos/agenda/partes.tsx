@@ -64,7 +64,7 @@ export function FormEvento({ inicial, dia, hora, aoFechar, verTipos }: { inicial
     {t.repete !== 'nao' && <Campo rotulo="Repetir até (opcional)" dica={t.repete === 'mes' && +t.dia.slice(8) > 28 ? 'Em mês mais curto, cai no último dia.' : 'Em branco, repete sempre.'}><input type="date" min={t.dia} value={t.ate} onChange={x => m({ ate: x.target.value })} /></Campo>}
     <Campo rotulo="Local"><input maxLength={300} value={t.local} onChange={x => m({ local: x.target.value })} /></Campo><Campo rotulo="Observação"><textarea maxLength={4000} value={t.obs} onChange={x => m({ obs: x.target.value })} /></Campo>
     {e0 && e0.repete !== 'nao' && <p className="mu">A mudança vale para todas as datas deste compromisso.</p>}{t.titulo && falta && <p className="perigo" role="alert">{falta}</p>}
-    <div className="acoes"><button className="pri" disabled={!!falta}>Guardar</button><button type="button" onClick={verTipos}>Tipos e cores</button></div></form></Janela>
+    <div className="acoes"><button className="pri salvar" disabled={!!falta}>Guardar</button><button type="button" onClick={verTipos}>Tipos e cores</button></div></form></Janela>
 }
 export function JanelaTipos({ aoFechar }: { aoFechar: () => void }) {
   const { banco: b } = useDados(), tipos = [...b.ag_tipos].sort((x, y) => x.ordem - y.ordem), [novo, setNovo] = useState('')
@@ -89,7 +89,7 @@ export function FormLembrete({ l, hoje, aoFechar }: { l: Lembrete; hoje: string;
   const [t, setT] = useState(l.texto), [dia, setDia] = useState(l.dia || ''), [hora, setHora] = useState(l.hora || '')
   return <Janela titulo="Lembrete" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); if (!t.trim()) return; gravar('ag_lembretes', { ...l, texto: t.trim(), dia: dia || (hora ? hoje : null), hora: hora || null }); aoFechar() }}>
     <Campo rotulo="O que lembrar"><textarea maxLength={500} value={t} onChange={e => setT(e.target.value)} /></Campo><div className="campos"><Campo rotulo="Dia (opcional)"><input type="date" value={dia} onChange={e => setDia(e.target.value)} /></Campo><Campo rotulo="Hora (opcional)"><input type="time" value={hora} onChange={e => setHora(e.target.value)} /></Campo></div>
-    <div className="acoes"><button className="pri" disabled={!t.trim()}>Guardar</button><Apagar aoConfirmar={() => { apagar('ag_lembretes', l); aoFechar() }} /></div></form></Janela>
+    <div className="acoes"><button className="pri salvar" disabled={!t.trim()}>Guardar</button><Apagar aoConfirmar={() => { apagar('ag_lembretes', l); aoFechar() }} /></div></form></Janela>
 }
 export const Bloquinho = ({ titulo, children }: { titulo: ReactNode; children: ReactNode }) => <section><h2>{titulo}</h2><div className="card">{children}</div></section>
 export const pendentesDe = (b: Banco, hoje: string) => b.ag_lembretes.filter(l => !l.feito_em).sort((x, y) => (x.dia || '9999').localeCompare(y.dia || '9999') || (x.hora || '99').localeCompare(y.hora || '99') || x.texto.localeCompare(y.texto)).map(l => ({ l, grupo: !l.dia ? 'sem' as const : l.dia < hoje ? 'atrasado' as const : l.dia === hoje ? 'hoje' as const : 'depois' as const }))

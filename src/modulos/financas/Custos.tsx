@@ -37,5 +37,5 @@ export function CustosDeVida({ aoFechar }: { aoFechar: () => void }) {
       <div className="acoes"><button type="button" onClick={() => setExtra([...extra, { k: novoId(), nome: '', valor: null, dia: 10 }])}>+ Outra conta</button></div>
       <h3 className="tr-h3">Gastos que variam: limite do mês</h3><div className="custos-varia">{VARIA.map(n => <div className="custos-linha dois" key={n}><span>{n}</span><Dinheiro rotulo={`Limite de ${n}`} valor={lim[n]} aoMudar={x => setLim({ ...lim, [n]: x })} /></div>)}</div>
       <div className="custos-total"><div><span className="mu">Custo de vida por mês</span><b>{reais(fixo + varia)}</b></div><div><span className="mu">Contas fixas</span><b>{reais(fixo)}</b></div><div><span className="mu">Da sua renda</span><b>{renda ? Math.round((fixo + varia) / renda * 100) + '%' : '–'}</b></div></div>
-      <div className="acoes prontas-fim"><button type="submit" className="pri">Guardar</button><button type="button" onClick={aoFechar}>Voltar</button></div></form></Janela>
+      <div className="acoes prontas-fim"><button type="submit" className="pri salvar">Guardar</button><button type="button" onClick={aoFechar}>Voltar</button></div></form></Janela>
 }

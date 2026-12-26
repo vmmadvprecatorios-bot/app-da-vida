@@ -465,3 +465,16 @@ html:has(.entrada),html:has(.entrada) body{scrollbar-gutter:auto!important;overf
 .painel-nums>.card:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:959px){.tr-prog td{display:grid}.tr-prog td.ob:empty{display:none}.tr-prog td>.vazio-cel{display:grid;place-items:center;min-height:44px;box-sizing:border-box}}
 @media(max-width:760px){.painel-nums>.card:last-child:nth-child(odd)>small:last-child{min-height:1.3em}}
+/* botão que salva: sempre com cara de botão (pílula com contorno), nunca só o nome solto */
+button.salvar,button.pri.salvar{background:color-mix(in srgb,var(--ac2) 16%,transparent);border:1px solid color-mix(in srgb,var(--ac2) 55%,transparent);border-radius:999px;color:var(--ac2);font-weight:600;padding-inline:20px}
+button.salvar:hover:not(:disabled){background:color-mix(in srgb,var(--ac2) 26%,transparent)}
+.acoes:not(.hero *):has(>button.salvar:first-child){margin-left:0}
+.medidas-lidas span{display:block;font-size:13px}.medidas-lidas b{font-size:20px;font-variant-numeric:lining-nums tabular-nums}.medidas-lidas b.mu{font-size:15px;font-weight:500}
+.aviso-campo{color:var(--perigo);margin:8px 0 0}
+.medidas-lidas{row-gap:0;margin-bottom:4px}.medidas-lidas+.acoes{margin-top:14px}.medidas-lidas+.acoes+p{margin:10px 0 0}
+.investimentos-botoes.acoes{gap:0 4px;margin-left:-14px}
+.investimentos-botoes.acoes>button:first-child{margin-left:0}
+.imposto-sit{max-width:none}
+/* dia do ciclo no centro da coluna, em círculo de verdade */
+.ciclo-mes span{width:min(100%,48px);justify-self:center}
+.imposto-anexos>button{margin-left:-14px}

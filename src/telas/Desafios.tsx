@@ -32,13 +32,13 @@ function FormDesafio({ inicial, aoFechar }: { inicial: Desafio; aoFechar: () => 
     <Campo rotulo="Desafio"><input value={d.texto} maxLength={200} placeholder="Ex.: cardio 3 vezes na semana" onChange={e => setD({ ...d, texto: e.target.value })} /></Campo>
     <Campo rotulo="Semana que começa em" dica="Vale sempre a segunda-feira."><input type="date" value={d.semana} onChange={e => e.target.value && setD({ ...d, semana: iso(segunda(deIso(e.target.value))) })} /></Campo>
     {velho && <Campo rotulo="Como foi"><select value={d.cumprido == null ? '' : d.cumprido ? 's' : 'n'} onChange={e => setD({ ...d, cumprido: e.target.value ? e.target.value === 's' : null })}><option value="">Ainda sem resposta</option><option value="s">Cumpri</option><option value="n">Não deu</option></select></Campo>}
-    {erro && <div className="warn" role="alert">{erro}</div>}<div className="acoes"><button className="pri">Guardar</button>{velho && <Apagar aoConfirmar={() => { apagar('desafios', d); aoFechar() }}>Apagar</Apagar>}</div></form></Janela>
+    {erro && <div className="warn" role="alert">{erro}</div>}<div className="acoes"><button className="pri salvar">Guardar</button>{velho && <Apagar aoConfirmar={() => { apagar('desafios', d); aoFechar() }}>Apagar</Apagar>}</div></form></Janela>
 }
 function FormConquista({ inicial, aoFechar }: { inicial: Conquista; aoFechar: () => void }) {
   const { banco: b } = useDados(), [c, setC] = useState(inicial), [erro, setErro] = useState(''), velho = b.conquistas.some(x => x.id === c.id)
   return <Janela titulo={velho ? 'Conquista' : 'Nova conquista'} aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); if (!c.nome.trim() || !c.treinos) return setErro('Falta o nome ou o número de treinos.'); gravar('conquistas', { ...c, nome: c.nome.trim(), icone: c.icone.trim() || '⭐' }); aoFechar() }}>
     <Campo rotulo="Nome"><input value={c.nome} maxLength={60} onChange={e => setC({ ...c, nome: e.target.value })} /></Campo><div className="campos"><Campo rotulo="Símbolo"><input value={c.icone} maxLength={12} onChange={e => setC({ ...c, icone: e.target.value })} /></Campo><Campo rotulo="Treinos feitos"><Numero inteiro max={5000} valor={c.treinos || null} aoMudar={v => setC({ ...c, treinos: v || 0 })} /></Campo></div>
-    {erro && <div className="warn" role="alert">{erro}</div>}<div className="acoes"><button className="pri">Guardar</button>{velho && <Apagar aoConfirmar={() => { apagar('conquistas', c); aoFechar() }}>Apagar</Apagar>}</div></form></Janela>
+    {erro && <div className="warn" role="alert">{erro}</div>}<div className="acoes"><button className="pri salvar">Guardar</button>{velho && <Apagar aoConfirmar={() => { apagar('conquistas', c); aoFechar() }}>Apagar</Apagar>}</div></form></Janela>
 }
 /** Texto livre de um dia (ex.: "fiz só braço e abdômen"). Não conta como treino. */
 export function NotaDoDia({ dia }: { dia: string }) {
