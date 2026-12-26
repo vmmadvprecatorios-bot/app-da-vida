@@ -15,3 +15,6 @@ button.tr-nome{border:0;padding:0;text-align:left;border-radius:8px;display:flex
 @media(min-width:960px){.tr-prog{table-layout:fixed}.tr-prog thead tr>:first-child{width:30%}.tr-prog thead tr>:nth-child(n+2):nth-child(-n+5){width:12%}
 .tr-prog td{height:1px;vertical-align:middle}.tr-prog td>button,.tr-prog td>span{height:100%;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box}
 .tr-prog td.ob{text-align:left;padding-left:12px;font-size:13px;line-height:1.35}.tr-prog tbody tr:nth-child(odd){background:color-mix(in srgb,var(--soft) 35%,transparent)}}
+.cargas-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 var(--vao,20px);align-items:end}
+.tr-prog td>.vazio-cel{border:1px dashed var(--ln);border-radius:10px;padding:6px 2px;width:100%}
+@media(min-width:960px){.tr-prog thead tr>:first-child{width:28%}.tr-prog thead tr>:nth-child(n+2):nth-child(-n+5){width:13%}.tr-prog td.ob{overflow-wrap:anywhere}}
