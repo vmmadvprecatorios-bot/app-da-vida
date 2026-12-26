@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { gravar, meuId, useDados } from '../../../dados'
+import { useEffect, useState } from 'react'
+import { gravar, meuId, rebaixar, useDados } from '../../../dados'
 import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, reais } from '../../../ui'
 import { Vivo } from '../../../vivo'
 import { Rosca, topo } from '../../../rosca'
@@ -19,6 +19,12 @@ export function LinhaOrc({ l, abrir }: { l: Orc; abrir: (l: Orc) => void }) {
   return <div className="item orc-linha"><button type="button" className="ok" aria-pressed={l.feito} aria-label={`${l.descricao}: ${sit}. Tocar para mudar`} title={sit} onClick={() => guardarOrc({ ...l, feito: !l.feito })}>{l.feito ? '✓' : ''}</button>
     <button type="button" className="orc-abre" onClick={() => abrir(l)}><span>{l.descricao}<small>{[l.categoria || 'Sem categoria', l.parcelas && `${l.parcela} de ${l.parcelas}`, l.dia && dataBr(l.dia).slice(0, 5)].filter(Boolean).join(' · ')}{!l.feito && <em> · {sit}</em>}</small>{l.obs && <small className="orc-obs">{l.obs}</small>}</span><b className={ent ? 'financas-v bom' : 'financas-v'}>{l.valor === null ? 'Sem valor' : reais(l.valor)}</b></button></div>
 }
+/** Cada parte do mês abre e fecha pelo título; fechada, continua dizendo quantas linhas tem e o total. */
+function Parte({ s, nome, itens, total, lancar, abrir }: { s: Secao; nome: string; itens: Orc[]; total: number; lancar: () => void; abrir: (l: Orc) => void }) {
+  const [v, setV] = useLembrado<'sim' | 'nao'>('financas:orc-' + s, 'sim', ['sim', 'nao']), aberta = v === 'sim', falta = itens.filter(x => !x.feito).length
+  return <section className="card" aria-label={nome}><div className="row"><button type="button" className="orc-titulo" aria-expanded={aberta} onClick={() => setV(aberta ? 'nao' : 'sim')}><h3>{nome}</h3><i aria-hidden="true" />{!aberta && <small>{itens.length} {itens.length === 1 ? 'linha' : 'linhas'}{falta > 0 && ` · ${falta} em aberto`}</small>}</button><button type="button" aria-label={`Lançar em ${nome}`} onClick={lancar}>+ Lançar</button></div>
+    {aberta && (itens.length ? itens.map(y => <LinhaOrc key={y.id} l={y} abrir={abrir} />) : <p className="mu">Nada aqui neste mês.</p>)}<div className="row orc-total"><span>Total</span><b><Vivo>{reais(total)}</Vivo></b></div></section>
+}
 function Mes({ c, l, r, mes, setMes, abrir }: { c: OrcConfig; l: Orc[]; r: Resumo[]; mes: string; setMes: (m: string) => void; abrir: (l: Orc, nova?: boolean) => void }) {
   const atual = mesDe(hojeIso()), x = r.find(y => y.mes === mes)!, a = r.find(y => y.mes === somaMes(mes, -1)), doMes = l.filter(y => y.mes === mes), [vai, setVai] = useState(false), [erro, setErro] = useState(''), padrao = atual < c.ate ? atual : c.ate
   const total: Record<Secao, number> = { entrada: x.previsto, fixa: x.fixa, parcela: x.parcela, dia: x.dia }, semValor = doMes.filter(y => y.secao !== 'entrada' && !y.feito && y.valor === null).length, prox = somaMes(c.ate, 1), podeAbrir = mes === c.ate && c.ate <= atual
@@ -30,8 +36,7 @@ function Mes({ c, l, r, mes, setMes, abrir }: { c: OrcConfig; l: Orc[]; r: Resum
       { rotulo: 'Despesas do mês', valor: reais(x.saiu), dif: { texto: x.pagar ? `ainda a pagar: ${reais(x.pagar)}` : semValor ? `${semValor} ${semValor === 1 ? 'pendente' : 'pendentes'} sem valor` : 'tudo pago', ...(x.pagar ? { bom: false } : {}) } },
       { rotulo: 'Saldo final do mês', valor: reais(x.saldo), dif: { texto: x.receber ? `se receber tudo: ${reais(x.saldo + x.receber)}` : x.comprometida === null ? '' : `${x.comprometida}% das entradas foram gastas`, ...(x.saldo < 0 ? { bom: false } : {}) } }]} />
     <div className="acoes orc-acoes"><button type="button" className="salvar" onClick={() => abrir(novoOrc(c.user_id, mes, 'dia', l), true)}>Lançar</button>{podeAbrir && <button type="button" disabled={vai} onClick={() => void abre()}>{vai ? 'Abrindo…' : `Abrir ${nomeMes(prox).split(' ')[0]}`}</button>}</div>{erro && <p className="perigo" role="alert">{erro}</p>}
-    <div className="orc-secoes">{SECOES.map(([s, n]) => { const i = doMes.filter(y => y.secao === s).sort((p, q) => p.ordem - q.ordem); return <section className="card" key={s} aria-label={n}><div className="row"><h3>{n}</h3><button type="button" aria-label={`Lançar em ${n}`} onClick={() => abrir(novoOrc(c.user_id, mes, s, l), true)}>+ Lançar</button></div>
-      {i.length ? i.map(y => <LinhaOrc key={y.id} l={y} abrir={abrir} />) : <p className="mu">Nada aqui neste mês.</p>}<div className="row orc-total"><span>Total</span><b><Vivo>{reais(total[s])}</Vivo></b></div></section> })}</div>
+    <div className="orc-secoes">{SECOES.map(([s, n]) => { const i = doMes.filter(y => y.secao === s).sort((p, q) => p.ordem - q.ordem); return <Parte key={s} s={s} nome={n} itens={i} total={total[s]} abrir={abrir} lancar={() => abrir(novoOrc(c.user_id, mes, s, l), true)} /> })}</div>
     <Grade><Rosca titulo="Para onde foi o dinheiro" itens={topo(fatiasMes(c, doMes), 8)} formato={reais} centro={mil(x.saiu)} rotulo="saiu" vazio="Nenhuma despesa neste mês." /><Rosca titulo="De onde veio" itens={topo(fatiasMes(c, doMes, true), 6)} formato={reais} centro={mil(x.recebido)} rotulo="entrou" vazio="Nada recebido neste mês." /></Grade>
     {a && <p className="mu">No mês anterior saíram {reais(a.saiu)}.</p>}</>
 }
@@ -63,7 +68,9 @@ function Ajustes({ c, l, aoFechar }: { c: OrcConfig; l: Orc[]; aoFechar: () => v
 /** As finanças mês a mês de alguém: as próprias ou as que a pessoa liberou. */
 export function MesAMes({ c, nome, com, erro, mudar }: { c: OrcConfig; nome?: string; com: Pessoa[]; erro: string; mudar: (l: boolean) => Promise<void> }) {
   const { banco: b } = useDados(), minha = c.user_id === meuId(), l = doDono(b, c.user_id), r = resumos(c, l), atual = mesDe(hojeIso()), [parte, setParte] = useLembrado<'mes' | 'ano' | 'parcelas'>('financas:orc', 'mes', ['mes', 'ano', 'parcelas']), [m, setMes] = useState(atual < c.ate ? atual : c.ate), mes = m > c.ate ? c.ate : m < c.inicio ? c.inicio : m
-  const [form, setForm] = useState<{ l: Orc; nova?: boolean } | null>(null), [aj, setAj] = useState(false), [vai, setVai] = useState(false), nomes = { ...Object.fromEntries(com.map(p => [p.id, p.nome])), ...(nome ? { [c.user_id]: nome } : {}) }, abrir = (x: Orc, nova?: boolean) => setForm({ l: x, nova }), p = com[0]
+  const [form, setForm] = useState<{ l: Orc; nova?: boolean } | null>(null), [aj, setAj] = useState(false), [vai, setVai] = useState(false), nomes = { ...Object.fromEntries(com.map(p => [p.id, p.nome])), ...(nome ? { [c.user_id]: nome } : {}) }, abrir = (x: Orc, nova?: boolean) => setForm({ l: x, nova }), p = com[0], aDois = !minha || !!p?.ligado
+  // cuidadas a dois: com a tela à vista (e nenhuma janela aberta), traz sozinho o que o outro mudou
+  useEffect(() => { if (!aDois || form || aj) return; const t = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) void rebaixar(['orc_config', 'orc_lancamentos']).catch(() => { /* tenta de novo na próxima volta; o erro de gravação já aparece no alto */ }) }, 20000); return () => clearInterval(t) }, [aDois, form, aj])
   return <><Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['ano', 'Ano'], ['parcelas', 'Parcelas']]} />
     {parte === 'mes' ? <Mes key="m" {...{ c, l, r, mes, setMes, abrir }} /> : parte === 'ano' ? <Ano {...{ c, l, r }} abrirMesDe={x => { setMes(x); setParte('mes'); scrollTo(0, 0) }} /> : <Parcelas {...{ c, l, abrir }} />}
     <h2>Ajustes</h2><div className="acoes"><button type="button" onClick={() => setAj(true)}>Categorias e saldo inicial</button></div>

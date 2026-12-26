@@ -20,6 +20,10 @@
 .orc-cat{margin:0;flex-wrap:nowrap}
 .orc-tab table{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums;font-size:14px}.orc-tab td,.orc-tab th{padding:6px 8px;text-align:right;white-space:nowrap}.orc-tab th:first-child{text-align:left}.orc-tab thead th{color:var(--mu);font-weight:500}.orc-tab tbody tr{border-top:1px solid var(--ln)}
 @media(min-width:1000px){.orc-secoes{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){.orc-tab thead{display:none}.orc-tab table,.orc-tab tbody{display:block}.orc-tab tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding:10px 0}.orc-tab tbody th{grid-column:1/-1;padding:0}.orc-tab td{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.orc-tab td::before{content:attr(data-n);color:var(--mu)}}
-@media(max-width:560px){.orc-tab tr{grid-template-columns:1fr}}
+/* quem manda é a largura do cartão, não a da tela (letra grande, janela pela metade) */
+.orc-tab{container-type:inline-size}@container(max-width:860px){.orc-tab thead{display:none}.orc-tab table,.orc-tab tbody{display:block}.orc-tab tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding:10px 0}.orc-tab tbody th{grid-column:1/-1;padding:0}.orc-tab td{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.orc-tab td::before{content:attr(data-n);color:var(--mu)}}
+@container(max-width:560px){.orc-tab tr{grid-template-columns:1fr 1fr}.orc-tab td{display:block}.orc-tab td::before{display:block;font-size:12px}.orc-tab td:is([data-n="Saldo anterior"],[data-n="Contas fixas"],[data-n=Parcelas],[data-n="Dia a dia"]){display:none}}
+.orc-titulo{flex:1;border:0;background:none;padding:0;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px}.orc-titulo h3{margin:0}.orc-titulo i{width:8px;height:8px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.orc-titulo[aria-expanded=false] i{transform:rotate(-45deg)}[data-mov=sim] .orc-titulo i{transition:transform .24s}.orc-titulo small{color:var(--mu);margin-left:auto}
 .orc-tab th button{margin-left:-14px}dialog .escolha+.item{margin-top:4px}dialog .financas-caixa+h3{margin-top:18px}
+@container(max-width:560px){.orc-tab td{text-align:left}.orc-tab tr{padding:6px 0 12px}.orc-tab tbody tr td{font-weight:600}.orc-tab td::before{font-weight:400}}
+.orc-titulo{padding:0 10px;margin-left:-10px}
