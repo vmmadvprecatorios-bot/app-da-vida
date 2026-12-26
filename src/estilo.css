@@ -281,3 +281,4 @@ button.item:hover,a.item:hover{background:color-mix(in srgb,var(--ac2) 12%,trans
 .financas-3 .mu{font-size:12.5px}
 @media(max-width:600px){.financas-3 b{font-size:22px}}
 @media(max-width:440px){.topo .marca b{display:none}.topo .marca{gap:0}}
+:is([data-cor=fofinho],[data-cor^=fofo-]) :is(main h1,main h2,main h3,main .card>label:first-child>b,.painel-nums b,.financas-3 b){font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0}
