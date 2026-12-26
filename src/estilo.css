@@ -444,3 +444,9 @@ dialog:has(.prontas-itens){width:min(720px,100%)}@media(max-width:560px){.pronta
 .conquista{display:flex;align-items:center;gap:12px;text-align:left}.conquista>i{font-style:normal;font-size:24px;width:34px;text-align:center;flex:none;filter:grayscale(1);opacity:.6}.conquista.tem>i{filter:none;opacity:1}.conquista>span{flex:1;min-width:0}.conquista .trilho{display:block;margin-top:6px}
 .campos.medidas{grid-template-columns:repeat(3,minmax(0,1fr))}.cal>button.nota{position:relative}.cal>button.nota::after{content:'';position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
 .desafio-resp button.active{background:var(--soft);border:1px solid var(--ac);border-radius:999px;padding-inline:14px}.conquista>b{min-width:34px;text-align:right}
+/* seleção no centro da palavra: parada, é o fundo do próprio botão; a pílula solta só existe durante o deslize */
+.escolha:not(.deslizando) .pilula{visibility:hidden}.escolha:not(.deslizando) button[aria-pressed=true],.escolha:not(.deslizando) button[aria-pressed=true]:hover{background-color:var(--soft);border-color:var(--ac2);border-radius:999px}
+[data-metal=sim] .escolha:not(.deslizando) button[aria-pressed=true]{background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%)}
+.escolha button,.cores-lista button{justify-content:center;text-align:center}
+@media(max-width:959px){.agenda-mes button{align-items:center;padding-inline:2px}}
+.cores-lista{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}.cores-lista button{gap:8px;padding-inline:8px;font-size:13.5px;white-space:nowrap}.cores-lista i{width:22px;height:22px}

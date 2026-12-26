@@ -12,10 +12,11 @@ export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: Re
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
-  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor)
-  useEffect(() => { if (antes.current !== valor) { antes.current = valor; if (r.current) entrarDepois(r.current.parentElement!.matches('.ferramentas') ? r.current.parentElement! : r.current) } }, [valor])
+  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor), fim = useRef(0)
+  // parada, a seleção é o fundo do próprio botão (sempre no centro da palavra, em qualquer zoom); a pílula solta só aparece enquanto desliza
+  useLayoutEffect(() => { if (antes.current !== valor) { antes.current = valor; const g = r.current; if (g && temMovimento()) { g.classList.add('deslizando'); clearTimeout(fim.current); fim.current = window.setTimeout(() => g.classList.remove('deslizando'), 380) } if (r.current) entrarDepois(r.current.parentElement!.matches('.ferramentas') ? r.current.parentElement! : r.current) } }, [valor])
   useLayoutEffect(() => {
-    const por = () => { const b = r.current?.querySelector<HTMLElement>('[aria-pressed=true]'), i = p.current; if (!i) return; i.hidden = !b; if (b) { i.style.width = b.offsetWidth + 'px'; i.style.height = b.offsetHeight + 'px'; i.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)` } }
+    const por = () => { const b = r.current?.querySelector<HTMLElement>('[aria-pressed=true]'), i = p.current; if (!i) return; i.hidden = !b; if (b) { const c = r.current!, q = c.getBoundingClientRect(), t = b.getBoundingClientRect(), k = q.width / c.offsetWidth || 1; i.style.width = t.width / k + 'px'; i.style.height = t.height / k + 'px'; i.style.transform = `translate(${(t.left - q.left) / k - c.clientLeft + c.scrollLeft}px,${(t.top - q.top) / k - c.clientTop}px)` } }
     // se as opções não cabem na tela, a escolhida fica à vista
     const c = r.current!, e = c.querySelector<HTMLElement>('[aria-pressed=true]'); if (e && c.scrollWidth > c.clientWidth) c.scrollLeft = e.offsetLeft - (c.clientWidth - e.offsetWidth) / 2
     por(); const o = new ResizeObserver(por); o.observe(r.current!); r.current!.querySelectorAll('button').forEach(b => o.observe(b)); return () => o.disconnect()
