@@ -1,3 +1,5 @@
+import { doDono, minhaConfig } from '../financas/mes/contas'
+import { mesDe, nomeMes } from '../financas/contas'
 import type { Banco } from '../../dados'
 import { dataBr, deIso, reais } from '../../ui'
 import { iso } from '../../regras'
@@ -74,6 +76,17 @@ export function doAno(b: Banco, ano: number) {
   for (const g of b.ir_guias) if (g.ano === ano && g.paga && g.valor) itens.push({ id: g.id, grupo: 'guia', dia: g.paga_em || g.vencimento, nome: `${g.nome} de ${MESES[g.mes - 1].toLowerCase()}`, documento: null, valor: g.valor, dependente_id: null, descricao: null, arquivos: g.arquivos, origem: 'guia', guia: g })
   itens.sort((x, y) => x.dia.localeCompare(y.dia))
   return { itens, repetidos, fora }
+}
+const MEDICO = /\b(consultas?|medic[oa]s?|dentistas?|odonto\w*|psico\w*|fisio\w*|fono\w*|terapia|exames?|laborator\w*|hospital\w*|clinicas?|cirurgia|plano de saude|unimed|hapvida)\b/, ESTUDO = /\b(faculdade|escola|colegio|universidade|graduacao|pos graduacao|mestrado|doutorado|creche)\b/
+export type Sugestao = { id: string; grupo: string; dia: string; quando: string; nome: string; valor: number }
+/** Finanças mês a mês: o que PODE servir ao imposto. Só sugere, nunca soma; farmácia, academia e curso livre ficam de fora. */
+export function sugestoes(b: Banco, ano: number): Sugestao[] {
+  const c = minhaConfig(b), meus = b.ir_lancamentos; if (!c) return []
+  return doDono(b, c.user_id).filter(l => l.feito && l.valor && l.mes.startsWith(String(ano)) && !meus.some(m => m.fin_id === l.id)).flatMap(l => {
+    const t = igual(l.descricao).replace(/[^a-z0-9]+/g, ' '), cat = igual(l.categoria || '')
+    const grupo = l.secao === 'entrada' ? (/honorario|salario|aluguel/.test(`${cat} ${t}`) ? (/salario/.test(`${cat} ${t}`) ? 'rend_pj' : 'rend_pf') : '') : MEDICO.test(t) ? 'saude' : ESTUDO.test(t) ? 'educacao' : ''
+    return grupo ? [{ id: l.id, grupo, dia: l.dia || l.mes, quando: l.dia ? l.dia.split('-').reverse().join('/') : nomeMes(mesDe(l.mes)), nome: l.descricao, valor: l.valor! }] : []
+  }).sort((x, y) => x.dia.localeCompare(y.dia))
 }
 /** Totais por CPF/CNPJ dentro de cada parte (sem documento, junta pelo nome). */
 export function porDocumento(itens: Item[]) {
