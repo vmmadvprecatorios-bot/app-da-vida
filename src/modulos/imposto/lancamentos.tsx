@@ -18,7 +18,7 @@ export function Lancamentos({ ano, ir }: { ano: number; ir: (p: 'guias') => void
   return <>
     <Escolha rotulo="Parte" opcoes={SECOES} valor={secao} aoMudar={setSecao} />
     <div className="card row"><div><p className="mu">{SECOES.find(s => s[0] === secao)![1]} de {ano}</p><b className="gde">{reais(soma(daqui))}</b></div><button className="pri imposto-novo" onClick={() => novo()}>+ Lançar</button></div>
-    {daqui.length > 0 && <Escolha rotulo="Ver os totais" opcoes={[['grupo', 'Por grupo'], ['doc', 'Por CPF ou CNPJ']]} valor={ver} aoMudar={setVer} />}
+    {daqui.length > 0 && <Escolha quieto rotulo="Ver os totais" opcoes={[['grupo', 'Por grupo'], ['doc', 'Por CPF ou CNPJ']]} valor={ver} aoMudar={setVer} />}
     {!daqui.length && <Vazio>{secao === 'rendimentos' ? 'Lance aqui o que recebeu no ano, com o nome e o CPF ou CNPJ de quem pagou.' : secao === 'despesas' ? 'Lance aqui os pagamentos que quer mostrar ao contador, com o recibo.' : 'Lance aqui o imposto retido e outros pagos. As guias pagas entram sozinhas.'}</Vazio>}
     {ver === 'grupo' ? <div className="grade">{GRUPOS.filter(g => g.secao === secao).map(g => { const l = daqui.filter(i => i.grupo === g.id); return l.length > 0 && <details className="card" open key={g.id}><summary><b>{g.nome}</b><b>{reais(soma(l))}</b></summary><div className="in">{l.map(i => linha(i))}</div></details> })}</div>
       : daqui.length > 0 && <div className="card">{porDocumento(daqui).map(x => <div className="item" key={(x.documento || '') + x.nome}><span>{x.nome}<small>{[x.documento ? mascara(x.documento) : 'sem CPF ou CNPJ', x.grupos.join(', '), `${x.n} ${x.n > 1 ? 'lançamentos' : 'lançamento'}`].join(' · ')}</small></span><b className="imposto-valor">{reais(x.valor)}</b></div>)}</div>}

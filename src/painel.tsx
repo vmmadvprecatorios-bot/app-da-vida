@@ -62,7 +62,7 @@ export function diasVividos(f: { de: string; ate: string }, desde = '') {
 
 export function EscolhePeriodo({ per }: { per: ReturnType<typeof usePeriodo> }) {
   return <><div className="ferramentas painel-periodo"><Escolha quieto rotulo="Período" valor={per.p} aoMudar={per.setP} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['ano', 'Ano']]} />
-    <div className="dia">{per.n !== 0 && <button type="button" className="hj" onClick={() => per.setN(0)}>Hoje</button>}<button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button></div></div><p className="mu painel-nota">Comparado com {per.n === 0 && 'o mesmo trecho d'}{per.nomeAntes}.</p></>
+    <div className="dia"><button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button><button type="button" className="hj" disabled={per.n === 0} onClick={() => per.setN(0)}>Hoje</button></div></div><p className="mu painel-nota">Comparado com {per.n === 0 && 'o mesmo trecho d'}{per.nomeAntes}.</p></>
 }
 export type Num = { rotulo: string; valor: string; dif?: { texto: string; bom?: boolean } }
 /** Compara com o período anterior: "↑ 12% frente a o mês anterior". maiorBom = subir é bom (verde). */

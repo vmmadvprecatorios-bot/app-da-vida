@@ -42,8 +42,8 @@ export function queimar(el: Element | null | undefined, guardar: () => void) {
     el.style.overflow = 'hidden'; await passo(el.animate({ height: [el.offsetHeight + 'px', '0px'], minHeight: ['0px', '0px'], paddingBlock: [getComputedStyle(el).paddingTop, '0px'] }, { duration: 260, easing: CURVA, fill: 'forwards' }))
   } catch { /* a linha saiu da tela antes do fim */ } ja(); requestAnimationFrame(() => { indo.delete(el); if (el.isConnected) { el.getAnimations().forEach(a => a.cancel()); brasa.remove(); el.style.overflow = ''; el.classList.remove('indo') } }) })()
 }
-/** O que vem abaixo de uma escolha entra suave quando ela muda. */
+/** Troca de aba dentro da tela: a parte nova entra suave, sem nunca ficar em branco (nada de piscar). */
 export function entrarDepois(el: HTMLElement) {
   if (!temMovimento() || el.closest('.card,dialog')) return
-  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,.tm,dialog')) n.animate({ opacity: [0, 1], transform: ['translateY(10px)', 'none'] }, { duration: 320, easing: CURVA })
+  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,.tm,dialog')) n.animate({ opacity: [.4, 1], transform: ['translateY(4px)', 'none'] }, { duration: 240, easing: CURVA })
 }

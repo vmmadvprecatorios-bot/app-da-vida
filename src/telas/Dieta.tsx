@@ -12,7 +12,7 @@ export function Dieta() {
   const trocar = (v: string) => { b.dia_marcas.filter(m => m.dia === dia && m.item.startsWith(TIPO_DO_DIA)).forEach(m => apagar('dia_marcas', m)); if (v !== a.auto) gravar('dia_marcas', { dia, item: TIPO_DO_DIA + v, feito: true }) }
   const fechar = () => setEditar(''), edTipo = tipos.find(x => 't' + x.tipo === editar)
   return <><Titulo sub="As refeições do dia e o que já foi marcado." acao={<div className="sb-acoes"><button onClick={() => setEditar('nova')}>Nova dieta</button><button onClick={() => setEditar('subir')}>Subir dieta</button><button onClick={() => setEditar('refeicoes')}>Editar refeições</button></div>}>Dieta</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
-    {tipos.length > 1 && <Escolha rotulo="Tipo de dieta do dia" opcoes={tipos.map(x => [x.tipo, `Tipo ${x.tipo}`] as const)} valor={t} aoMudar={trocar} />}
+    {tipos.length > 1 && <Escolha quieto rotulo="Tipo de dieta do dia" opcoes={tipos.map(x => [x.tipo, `Tipo ${x.tipo}`] as const)} valor={t} aoMudar={trocar} />}
     <p className="mu">{t === a.auto ? `${ehHoje ? 'Hoje' : 'Neste dia'} é tipo ${t}, conforme o treino.` : `Trocado à mão só neste dia. Pelo treino seria tipo ${a.auto}.`}</p>
     <div className="card"><Numeros t={atual} />{atual && <div className="row"><p className="mu">{atual.quando}</p><button onClick={() => setEditar('t' + t)} aria-label={`Editar o tipo ${t}`}>Editar</button></div>}</div>
     {!rs.length && <Vazio>Nenhuma refeição cadastrada. Toque em Subir dieta para trazer de um arquivo, ou em Editar refeições.</Vazio>}

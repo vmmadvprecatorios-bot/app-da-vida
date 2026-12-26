@@ -35,7 +35,7 @@ export function App() {
   const ir = (id: string) => { location.hash = id }, Tela = ABAS.find(a => a.id === aba)!.tela!
   return <><Moldura aba={aba} email={sessao.user.email || ''} nome={String(sessao.user.user_metadata?.full_name || '')} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
-    {!d.pronto ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa}><Tela ir={ir} /></div>}
+    {!d.pronto ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} onAnimationEnd={e => { if (e.target === e.currentTarget) { const t = e.currentTarget; setTimeout(() => t.classList.add('pronta'), 260) } }}><Tela ir={ir} /></div>}
   </main></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>

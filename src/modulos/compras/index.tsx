@@ -36,7 +36,7 @@ function Compras() {
     try { await navigator.clipboard.writeText(texto); setAviso('Lista copiada. Agora é só colar na conversa.') } catch { setAberta({ texto }) }
   }
   return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma." acao={<button onClick={() => setAberta('listas')}>Listas</button>}>Compras</Titulo>{partes}
-    {todas.length > 1 && <Escolha rotulo="Lista" valor={lista.id} aoMudar={abrir} opcoes={todas.map(l => { const n = pendentes(b, l.id).length; return [l.id, n ? `${l.nome} (${n})` : l.nome] as const })} />}
+    {todas.length > 1 && <Escolha quieto rotulo="Lista" valor={lista.id} aoMudar={abrir} opcoes={todas.map(l => { const n = pendentes(b, l.id).length; return [l.id, n ? `${l.nome} (${n})` : l.nome] as const })} />}
     <Adicionar key={lista.id} b={b} lista={lista} aoAvisar={setAviso} />
     {aviso && <div className="compras-aviso" role="status"><span>{aviso}</span><button className="x" aria-label="Fechar o aviso" onClick={() => setAviso('')}>×</button></div>}
     {fixosFora.length > 0 && <button onClick={() => setAviso(trazer(b, lista.id, fixosFora))}>Trazer os de sempre ({fixosFora.length})</button>}

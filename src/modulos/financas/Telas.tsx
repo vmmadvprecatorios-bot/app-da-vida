@@ -8,7 +8,7 @@ import { apagarLancs, baixar, novo } from './guardar'
 import { EscolheCategoria, EscolheConta, FormLanc, FormPrevisto, hojeIso } from './Lancar'
 
 export function Anda({ rotulo, nome, aoMudar, atual, voltar }: { rotulo: string; nome: string; aoMudar: (n: number) => void; atual: boolean; voltar: () => void }) {
-  return <div className="dia"><button type="button" aria-label={`${rotulo} anterior`} onClick={() => aoMudar(-1)}>‹</button><label><b>{nome}</b></label><button type="button" aria-label={`Próximo ${rotulo.toLowerCase()}`} onClick={() => aoMudar(1)}>›</button>{!atual && <button type="button" className="hj" onClick={voltar}>Atual</button>}</div>
+  return <div className="dia"><button type="button" aria-label={`${rotulo} anterior`} onClick={() => aoMudar(-1)}>‹</button><label><b>{nome}</b></label><button type="button" aria-label={`Próximo ${rotulo.toLowerCase()}`} onClick={() => aoMudar(1)}>›</button><button type="button" className="hj" disabled={atual} onClick={voltar}>Atual</button></div>
 }
 export function Lista({ itens, aoAbrir }: { itens: Lanc[]; aoAbrir: (l: Lanc) => void }) {
   const { banco: b } = useDados(), n = nomes(b), [quantos, setQ] = useState(50)
@@ -62,7 +62,7 @@ export function Faturas({ novoCartao }: { novoCartao: () => void }) {
   const { banco: b } = useDados(), hoje = hojeIso(), cs = contas(b).filter(c => c.tipo === 'cartao' && (c.ativo || b.fin_lancamentos.some(l => l.conta_id === c.id))), [id, setId] = useState(cs[0]?.id || ''), c = cs.find(x => x.id === id) || cs[0], atual = c ? faturaDa(c, hoje) : '', [f, setF] = useState(''), mes = f || atual, { abrir, janela } = useAbrir()
   if (!c) return <><Vazio>Cadastre o cartão com o dia do fechamento e o do vencimento. Cada compra cai na fatura certa.</Vazio><button type="button" className="pri" onClick={novoCartao}>Cadastrar um cartão</button></>
   const x = fatura(b, c, mes), principal = contas(b).find(k => k.ativo && k.tipo === 'conta')?.id || null
-  return <>{cs.length > 1 && <Escolha rotulo="Cartão" valor={c.id} aoMudar={v => { setId(v); setF('') }} opcoes={cs.map(k => [k.id, k.nome] as const)} />}
+  return <>{cs.length > 1 && <Escolha quieto rotulo="Cartão" valor={c.id} aoMudar={v => { setId(v); setF('') }} opcoes={cs.map(k => [k.id, k.nome] as const)} />}
     <Anda rotulo="Mês" nome={`Fatura de ${nomeMes(mes)}`} atual={mes === atual} voltar={() => setF('')} aoMudar={k => setF(somaMes(mes, k))} />
     <section className="card"><div className="row"><div><span className="mu">{c.nome}</span><b className="gde financas-bloco">{reais(x.total)}</b></div><span className="tag">{x.total > 0 && x.resta <= 0 ? 'Paga' : hoje < x.fecha ? 'Aberta' : hoje > x.vence && x.resta > 0 ? 'Atrasada' : 'Fechada'}</span></div>
       <p className="mu">Fecha em {dataBr(x.fecha)} e vence em {dataBr(x.vence)}.{x.pago > 0 && ` Pago: ${reais(x.pago)}.`}{x.pago > 0 && x.resta > 0 && ` Falta: ${reais(x.resta)}.`}</p>

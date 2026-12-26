@@ -57,7 +57,7 @@ export function EscolheDia({ dia, aoMudar, ate }: { dia: string; aoMudar: (d: st
   const anda = (n: number) => { const d = deIso(dia); d.setDate(d.getDate() + n); aoMudar(iso(d)) }, hoje = iso(new Date())
   return <div className="dia"><button type="button" aria-label="Dia anterior" onClick={() => anda(-1)}>‹</button>
     <label><b>{(dia === hoje ? 'Hoje, ' : '') + deIso(dia).toLocaleDateString('pt-BR', { weekday: 'long' })}</b><small>{deIso(dia).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</small><input type="date" aria-label="Escolher o dia" value={dia} max={ate} onChange={e => { if (e.target.value && (!ate || e.target.value <= ate)) aoMudar(e.target.value) }} /></label>
-    <button type="button" aria-label="Próximo dia" disabled={!!ate && dia >= ate} onClick={() => anda(1)}>›</button>{dia !== hoje && <button type="button" className="hj" onClick={() => aoMudar(hoje)}>Hoje</button>}</div>
+    <button type="button" aria-label="Próximo dia" disabled={!!ate && dia >= ate} onClick={() => anda(1)}>›</button><button type="button" className="hj" disabled={dia === hoje} onClick={() => aoMudar(hoje)}>Hoje</button></div>
 }
 /** Botão que pede confirmação no próprio lugar antes de apagar. */
 export function Apagar({ aoConfirmar, children = 'Apagar' }: { aoConfirmar: () => void; children?: ReactNode }) {
