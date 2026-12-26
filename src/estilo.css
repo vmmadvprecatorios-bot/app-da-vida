@@ -449,3 +449,6 @@ dialog:has(.prontas-itens){width:min(720px,100%)}@media(max-width:560px){.pronta
 .escolha button,.cores-lista button{justify-content:center;text-align:center}
 @media(max-width:959px){.agenda-mes button{align-items:center;padding-inline:2px}}
 .cores-lista{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}.cores-lista button{gap:8px;padding-inline:8px;font-size:13.5px;white-space:nowrap}.cores-lista i{width:22px;height:22px}
+/* tela de entrada (e a de carregar): ocupa a tela inteira e fica no meio; ali não há menu lateral, então o espaço dele sai */
+body:has(.entrada),body:has(#root>.centro){padding:0;transition:none!important}.entrada{position:fixed;inset:0;min-height:0;overflow:auto;overscroll-behavior:contain;background-color:var(--bg)}
+html:has(.entrada),html:has(.entrada) body{scrollbar-gutter:auto!important;overflow:hidden!important}
