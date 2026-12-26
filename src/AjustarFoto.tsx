@@ -14,7 +14,7 @@ export function AjustarFoto({ arquivo, aoFechar, aoGuardar }: { arquivo: File; a
     <p className="mu">Arraste para enquadrar e use a barra para aproximar.</p>
     <div className="ajusta" style={{ width: T, height: T }} tabIndex={0} role="img" aria-label="Prévia da foto. Use as setas para mover."
       onPointerDown={e => { (e.target as HTMLElement).setPointerCapture(e.pointerId); arr.current = { px: e.clientX, py: e.clientY, c } }}
-      onPointerMove={e => { const a = arr.current; if (!a || !tam) return; setC(prende({ ...a.c, x: a.c.x - (e.clientX - a.px) / esc / tam[0], y: a.c.y - (e.clientY - a.py) / esc / tam[1] })) }}
+      onPointerMove={e => { const a = arr.current; if (!a || !tam) return; const z = (e.currentTarget as Element & { currentCSSZoom?: number }).currentCSSZoom || 1; setC(prende({ ...a.c, x: a.c.x - (e.clientX - a.px) / z / esc / tam[0], y: a.c.y - (e.clientY - a.py) / z / esc / tam[1] })) }}
       onPointerUp={() => { arr.current = null }} onPointerCancel={() => { arr.current = null }}
       onKeyDown={e => { const d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (d) { e.preventDefault(); mexe(d[0], d[1]) } }}>
       {tam && url && <img src={url} alt="" draggable={false} style={{ width: w, height: h, transform: `translate(${T / 2 - c.x * w}px,${T / 2 - c.y * h}px)` }} />}</div>

@@ -326,3 +326,39 @@ main{padding-top:calc(var(--topo-h) + 20px + env(safe-area-inset-top))}
 @media(min-width:960px){main{max-width:calc(1040px / .84)}.hoje-marcar .checks{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1280px){main{max-width:calc(1200px / .84)}}
 /* chave do tema como no SAGA (26/12, Dr. Victor: "estava trocado"): claro = bolinha no sol (esquerda), escuro = bolinha na lua (direita) */
 .tema i{transform:none}[data-tema=escuro] .tema i{transform:translateX(38px)}
+/* CELULAR NO PADRÃO DO SAGA (26/12, Dr. Victor): medidas do bloco de celular do saga_ui.js. Barra: botões 34 com moldura, chave 56 × 30, foto 32,
+   escudo 26, espaço 6. Menu: 290 px (84% em tela estreita), itens de ponta a ponta com a faixa, fundo de trás escurecido e desfocado.
+   Conteúdo e janelas em 91%: letra 16 vira ~14,5 e o toque fica em 40 px, como lá. Campo de digitar continua com 16 px reais: menor que isso o iPhone aproxima a tela sozinho. */
+@media(max-width:760px){
+  .topo{gap:6px}#botao-menu{margin-left:-6px}
+  .topo .marca img{width:26px;height:26px}
+  .topo :is(.atualizar,.busca-lupa,button[aria-label*="tualizar"]){width:34px;height:34px;min-height:34px;border-radius:10px;border:1px solid color-mix(in srgb,var(--barra-tx) 16%,transparent);background:color-mix(in srgb,var(--barra-tx) 5%,transparent)}
+  .topo :is(.busca-lupa,button[aria-label*="tualizar"]) svg{width:16px;height:16px}
+  .topo .tema{width:56px;height:30px;min-height:30px}.topo .tema svg{width:13px;height:13px}
+  .topo .tema i{width:22px;height:22px}[data-tema=escuro] .topo .tema i{transform:translateX(26px)}
+  .topo button.avatar{width:32px;height:32px;min-height:32px;font-size:13px}
+  nav{width:min(290px,84vw);padding:16px 0 calc(24px + env(safe-area-inset-bottom))}
+  nav a{min-height:0;gap:11px;margin:0;border-radius:0}nav a::before{top:0;height:100%;margin-top:0;border-radius:0}
+  nav .grupo{font-size:11px;min-height:40px;padding:18px 22px 8px;margin:0;border-radius:0}nav .grupo svg{width:13px;height:13px}
+  .veu{background:rgba(8,14,28,.55);-webkit-backdrop-filter:blur(7px) saturate(.7);backdrop-filter:blur(7px) saturate(.7)}
+  :root[data-tema=claro] .veu{background:rgba(22,34,58,.38)}
+  main,dialog>.jan{zoom:.91}main dialog>.jan{zoom:1}
+  main{padding-top:calc((var(--topo-h) + 18px + env(safe-area-inset-top)) / .91)}
+  .jan{max-height:calc(100dvh / .91 - 24px)}
+  :is(main,dialog) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:17.6px}
+  /* título e botão na mesma linha; a frase curta embaixo, na largura toda */
+  .titulo:has(>div+*):not(:has(.sb-acoes)){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
+  .titulo:has(>div+*):not(:has(.sb-acoes))>div:first-child{display:contents}
+  .titulo:has(>div+*):not(:has(.sb-acoes)) :is(h1,h2){grid-area:1/1}.titulo:has(>div+*):not(:has(.sb-acoes))>:last-child{grid-area:1/2}
+  .titulo:has(>div+*):not(:has(.sb-acoes))>div:first-child>.mu{grid-area:2/1/auto/-1}
+}
+.titulo button{white-space:nowrap}
+/* botão com contorno começa na mesma margem do texto do cartão (só o botão sem contorno recua) */
+.acoes:not(.hero *):has(>a.btn:first-child){margin-left:0}
+@media(max-width:760px){
+  .titulo:has(>div+*):not(:has(.sb-acoes))>:last-child{margin-block:-8px}
+  .titulo:has(>div+*):not(:has(.sb-acoes))>button.pri:last-child,.titulo:has(>div+*):not(:has(.sb-acoes))>button:last-child:not([aria-label]){margin-right:-14px}
+}
+/* Hoje em tela estreita: treino, Marcar o dia (o que se usa todo dia) e só depois a semana e a dieta */
+@media(max-width:959px){main :has(>.hoje-col),main:has(>.hoje-col){display:flex;flex-direction:column}.hoje-col{display:contents}.hoje-col>div:last-child{order:1}.hoje-marcar~*{order:2}}
+@media(max-width:760px){.eu-menu{top:calc(100% + 20px)}}
