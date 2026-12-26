@@ -165,7 +165,7 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 .painel-tabela{margin-top:8px}.painel-tabela summary{padding:8px 0;font-size:14px;color:var(--mu)}.painel-tabela table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:lining-nums tabular-nums}.painel-tabela :is(th,td){padding:6px 4px;border-bottom:1px solid var(--ln);text-align:right}.painel-tabela th[scope=row]{text-align:left;font-weight:500}.painel-tabela tfoot :is(th,td){font-weight:700;border-bottom:0}
 @media(min-width:960px){.painel-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}.painel-grade>.largo{grid-column:1/-1}}
 @media(min-width:1280px){main{max-width:1200px}}
-[data-mov=sim] .painel-svg path{transform-box:fill-box;transform-origin:bottom;animation:sobe .45s var(--cv);transition:d .42s var(--cv)}@keyframes sobe{from{transform:scaleY(0)}}
+
 .painel-svg svg *{stroke:none}.painel-svg svg .grade-l{stroke:var(--ln);stroke-width:1}.painel-svg svg text{font-weight:400}.painel-svg svg{height:220px}
 .saude-q .row{flex-wrap:wrap;gap:6px 10px}.saude-selo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}.saude-selo i{width:8px;height:8px;border-radius:50%;background:currentColor}
 .saude-bom .saude-selo{color:var(--bom)}.saude-atencao .saude-selo{color:color-mix(in srgb,#b7791f 70%,var(--tx))}.saude-ruim .saude-selo{color:var(--perigo)}.saude-cinza .saude-selo{color:var(--mu)}
@@ -459,3 +459,9 @@ html:has(.entrada),html:has(.entrada) body{scrollbar-gutter:auto!important;overf
 @media(max-width:760px){.painel-nums .card>small:last-child{min-height:3.9em}}
 .dia .hj:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.painel-periodo .dia{width:100%}}
+/* polimento do celular: ações na mesma linha, encostadas na margem; cartão sozinho ocupa a linha; rodadas vazias do mesmo tamanho das cheias */
+@media(max-width:760px){.sb-acoes{margin-inline:-8px;width:calc(100% + 16px);justify-content:space-between;gap:0 2px}.sb-acoes button{padding-inline:8px}
+.financas-tela .card>.acoes{margin-inline:-8px;gap:0 2px}.financas-tela .card>.acoes button{padding-inline:8px}
+.painel-nums>.card:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:959px){.tr-prog td{display:grid}.tr-prog td.ob:empty{display:none}.tr-prog td>.vazio-cel{display:grid;place-items:center;min-height:44px;box-sizing:border-box}}
+@media(max-width:760px){.painel-nums>.card:last-child:nth-child(odd)>small:last-child{min-height:1.3em}}

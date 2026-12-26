@@ -1,3 +1,4 @@
+import { Vivo } from './vivo'
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 // Gráfico de pizza (rosca) no padrão do SAGA: metal escovado, as cores de lá, total no meio, a lista ao lado e o
 // toque na fatia que filtra. Cada fatia pode ter uma posição de cor fixa (k): trocar o período não troca a cor.
@@ -27,6 +28,6 @@ export function Rosca({ titulo, itens, formato = n => n.toLocaleString('pt-BR'),
     {!l.length ? <p className={'mu' + (teve.current ? ' painel-lugar' : '')}>{vazio}</p> : <div className="rosca-corpo"><div className={'rosca' + (a ? ' filtrada' : '')}><svg viewBox="0 0 100 100" role="group" aria-label={`${titulo}: ${formato(total)}`}>
       <defs>{l.map((x, i) => <linearGradient key={x.id} id={uid + i} gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="97" y2="97" className="metal" style={{ '--c': cor(x, i) } as object}>{[0, .17, .36, .48, .6, .78, 1].map((o, j) => <stop key={j} offset={o} className={'m' + j} />)}</linearGradient>)}</defs>
       <circle className="trilho-r" cx="50" cy="50" r={R} /><g transform="rotate(-90 50 50)">{l.map((x, i) => { const n = x.valor / total * C, g = l.length > 1 ? Math.min(2.2, n * .4) : 0, d = ja; ja += n; return <circle key={x.id} className={'fatia' + (x.id === sel ? ' ativa' : '')} cx="50" cy="50" r={R} style={{ stroke: `url(#${uid + i})` }} strokeDasharray={`${Math.max(.3, n - g).toFixed(2)} ${(C - Math.max(.3, n - g)).toFixed(2)}`} strokeDashoffset={(-d).toFixed(2)} onClick={() => toca(x.id)}><title>{`${x.nome}: ${formato(x.valor)} (${pct(x.valor)})`}</title></circle> })}</g></svg>
-      <div className="rosca-meio"><b className={meio.length > 9 ? 'longo' : meio.length > 6 ? 'medio' : undefined}>{meio}</b><small>{a ? a.nome : rotulo}</small></div></div>
-      <div className="rosca-lista">{l.map((x, i) => <button type="button" key={x.id} aria-pressed={x.id === sel} title={x.dica || x.nome} onClick={() => toca(x.id)}><i style={{ background: cor(x, i) }} /><span>{x.nome}</span><b>{formato(x.valor)}</b><small>{pct(x.valor)}</small></button>)}</div></div>}{children}</section>
+      <div className="rosca-meio"><b className={meio.length > 9 ? 'longo' : meio.length > 6 ? 'medio' : undefined}><Vivo>{meio}</Vivo></b><small>{a ? a.nome : rotulo}</small></div></div>
+      <div className="rosca-lista">{l.map((x, i) => <button type="button" key={x.id} aria-pressed={x.id === sel} title={x.dica || x.nome} onClick={() => toca(x.id)}><i style={{ background: cor(x, i) }} /><span>{x.nome}</span><b><Vivo>{formato(x.valor)}</Vivo></b><small><Vivo>{pct(x.valor)}</Vivo></small></button>)}</div></div>}{children}</section>
 }

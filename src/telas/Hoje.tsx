@@ -1,3 +1,4 @@
+import { Vivo } from '../vivo'
 import { lembrar } from '../volta'
 import { gravar, useDados } from '../dados'
 import { daMeta, doDia, iso, itensDo, mais, metaSemana, nome, segunda } from '../regras'
@@ -18,7 +19,7 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
         {f && <p className="mu">{b.treino_exercicios.filter(e => e.ficha_id === f.id && e.ativo).length} exercícios{a.rodada > 0 && ` · rodada ${a.rodada} de 4`}</p>}
         <button className="pri" onClick={() => ir('treino')}>{!ehHoje ? 'Ver e corrigir o treino' : a.feito ? 'Ver o treino' : f ? 'Abrir o treino' : 'Escolher um treino'}</button></section>}
 </div>
-    <div><h2>{semana.includes(hoje) ? 'Esta semana' : 'Semana deste dia'}</h2><div className="card row"><div><b>{treinos} de {metaSemana(b, dia)}</b><p className="mu">treinos</p></div><div><b>{semana.filter(s => marcado(s, 'Cardio')).length} de 7</b><p className="mu">cardio</p></div><div><b>{itensDo(b).filter(i => marcado(dia, i)).length} de {itensDo(b).length}</b><p className="mu">{ehHoje ? 'itens de hoje' : 'itens do dia'}</p></div></div>
+    <div><h2>{semana.includes(hoje) ? 'Esta semana' : 'Semana deste dia'}</h2><div className="card row"><div><b><Vivo>{treinos} de {metaSemana(b, dia)}</Vivo></b><p className="mu">treinos</p></div><div><b><Vivo>{semana.filter(s => marcado(s, 'Cardio')).length} de 7</Vivo></b><p className="mu">cardio</p></div><div><b><Vivo>{itensDo(b).filter(i => marcado(dia, i)).length} de {itensDo(b).length}</Vivo></b><p className="mu">{ehHoje ? 'itens de hoje' : 'itens do dia'}</p></div></div>
     <h2>{ehHoje ? 'Dieta de hoje' : 'Dieta do dia'} · tipo {a.tipo}</h2><div className="card"><Numeros t={b.dieta_tipos.find(t => t.tipo === a.tipo)} /></div></div></div>
     <div className="hoje-marcar"><h2>Marcar o dia</h2><div className="checks">{itensDo(b).map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div><NotaDoDia key={dia} dia={dia} /></div>
     {ehHoje && <div className="grade modulos-hoje"><LembreteDeMedir><FormPeso dia={hoje} /></LembreteDeMedir><DesafioDeHoje ir={() => { lembrar('evolucao:parte', 'desafios'); ir('evolucao') }} />{NO_HOJE.map(({ id, Cartao }) => <section key={id}><Cartao ir={ir} /></section>)}</div>}

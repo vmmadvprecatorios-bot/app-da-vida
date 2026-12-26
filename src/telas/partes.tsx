@@ -1,9 +1,10 @@
+import { Vivo } from '../vivo'
 import { useState, useSyncExternalStore } from 'react'
 import { apagar, gravar, useDados, type Ficha, type Tipo } from '../dados'
 import { blocoEm, br, doDia, iso, nome, porOrdem } from '../regras'
 import { Apagar, Campo, deIso, Numero } from '../ui'
 import './treino.css'
-export const Numeros = ({ t }: { t?: Tipo }) => t ? <div className="nums"><div><b>{br(t.kcal)}</b><span>kcal</span></div><div><b>{t.proteina} g</b><span>proteína</span></div><div><b>{t.carbo} g</b><span>carbo</span></div><div><b>{t.gordura} g</b><span>gordura</span></div></div> : <p className="mu">Dieta ainda não cadastrada.</p>
+export const Numeros = ({ t }: { t?: Tipo }) => t ? <div className="nums"><div><b><Vivo>{br(t.kcal)}</Vivo></b><span>kcal</span></div><div><b><Vivo>{t.proteina} g</Vivo></b><span>proteína</span></div><div><b><Vivo>{t.carbo} g</Vivo></b><span>carbo</span></div><div><b><Vivo>{t.gordura} g</Vivo></b><span>gordura</span></div></div> : <p className="mu">Dieta ainda não cadastrada.</p>
 export const curta = (s: string) => `${s.slice(8)}/${s.slice(5, 7)}`
 
 /** Dia que está sendo visto em Hoje, Treino e Dieta. Sem escolha (ou quando o dia vira), é hoje. */

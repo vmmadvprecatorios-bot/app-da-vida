@@ -1,3 +1,4 @@
+import { Vivo } from '../../vivo'
 import { useState } from 'react'
 import { gravar, novoId, useDados } from '../../dados'
 import { Campo, Dinheiro, Escolha, reais, Vazio } from '../../ui'
@@ -12,7 +13,7 @@ export function Bens({ ano }: { ano: number }) {
   return <>
     <Escolha quieto rotulo="Tipo" opcoes={[['bem', 'Bens e direitos'], ['divida', 'Dívidas']]} valor={tipo} aoMudar={setTipo} />
     {vem.length > 0 && <div className="card"><p>{vem.length === 1 ? 'Um item' : `${vem.length} itens`} de {ano - 1} ainda não {vem.length === 1 ? 'veio' : 'vieram'} para {ano}.</p><p className="mu">Vem com o valor de 31/12/{ano - 1} preenchido. O que ficou zerado não vem.</p><div className="acoes"><button className="pri" onClick={() => vem.forEach(x => gravar('ir_bens', { ...x, id: novoId(), ano, valor_anterior: x.valor, valor: null, origem_id: x.id, arquivos: [] }))}>Trazer do ano passado</button></div></div>}
-    <div className="card row"><div><p className="mu">Em 31/12/{ano - 1}: {reais(somaBens(l, 'valor_anterior'))}</p><p className="mu">Em 31/12/{ano}</p><b className="gde">{reais(somaBens(l, 'valor'))}</b></div><button className="pri imposto-novo" onClick={() => setEd({ nova: true, l: { id: novoId(), ano, tipo, grupo: '', descricao: '', valor_anterior: null, valor: null, detalhes: null, origem_id: null, arquivos: [] } })}>+ {tipo === 'bem' ? 'Bem' : 'Dívida'}</button></div>
+    <div className="card row"><div><p className="mu">Em 31/12/{ano - 1}: {reais(somaBens(l, 'valor_anterior'))}</p><p className="mu">Em 31/12/{ano}</p><b className="gde"><Vivo>{reais(somaBens(l, 'valor'))}</Vivo></b></div><button className="pri imposto-novo" onClick={() => setEd({ nova: true, l: { id: novoId(), ano, tipo, grupo: '', descricao: '', valor_anterior: null, valor: null, detalhes: null, origem_id: null, arquivos: [] } })}>+ {tipo === 'bem' ? 'Bem' : 'Dívida'}</button></div>
     {l.length ? <div className="card">{l.map(x => <button type="button" className="item" key={x.id} onClick={() => setEd({ l: x, nova: false })}><span>{x.descricao}<small>{x.grupo} · antes {x.valor_anterior === null ? 'não informado' : reais(x.valor_anterior)}{x.arquivos.length > 0 && ' · com arquivo'}</small></span><b className={`imposto-valor ${x.valor === null ? 'perigo' : ''}`}>{valorOu(x.valor)}</b></button>)}</div>
       : <Vazio>{tipo === 'bem' ? 'Anote imóveis, veículos, contas e aplicações com o valor em 31 de dezembro.' : 'Anote financiamentos e empréstimos com o saldo em 31 de dezembro.'}</Vazio>}
     <p className="mu">O valor de cada bem segue a regra da declaração, que nem sempre é o preço de mercado. Confirme com o contador.</p>

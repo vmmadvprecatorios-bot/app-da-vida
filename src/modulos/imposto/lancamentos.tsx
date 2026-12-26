@@ -1,3 +1,4 @@
+import { Vivo } from '../../vivo'
 import { useState } from 'react'
 import { apagar, gravar, novoId, useDados } from '../../dados'
 import { abrirArquivo } from '../../arquivos'
@@ -17,7 +18,7 @@ export function Lancamentos({ ano, ir }: { ano: number; ir: (p: 'guias') => void
   const extras = [...repetidos.filter(i => secaoDe(i.grupo) === secao).map(i => ({ i, nota: 'de Finanças, já lançado aqui: não soma de novo' })), ...fora.filter(i => secaoDe(i.grupo) === secao).map(i => ({ i, nota: i.grupo === 'rendimento' ? 'de Finanças, não é entrada: confira lá' : 'de Finanças, não é saída: confira lá' }))]
   return <>
     <Escolha rotulo="Parte" opcoes={SECOES} valor={secao} aoMudar={setSecao} />
-    <div className="card row"><div><p className="mu">{SECOES.find(s => s[0] === secao)![1]} de {ano}</p><b className="gde">{reais(soma(daqui))}</b></div><button className="pri imposto-novo" onClick={() => novo()}>+ Lançar</button></div>
+    <div className="card row"><div><p className="mu">{SECOES.find(s => s[0] === secao)![1]} de {ano}</p><b className="gde"><Vivo>{reais(soma(daqui))}</Vivo></b></div><button className="pri imposto-novo" onClick={() => novo()}>+ Lançar</button></div>
     {daqui.length > 0 && <Escolha quieto rotulo="Ver os totais" opcoes={[['grupo', 'Por grupo'], ['doc', 'Por CPF ou CNPJ']]} valor={ver} aoMudar={setVer} />}
     {!daqui.length && <Vazio>{secao === 'rendimentos' ? 'Lance aqui o que recebeu no ano, com o nome e o CPF ou CNPJ de quem pagou.' : secao === 'despesas' ? 'Lance aqui os pagamentos que quer mostrar ao contador, com o recibo.' : 'Lance aqui o imposto retido e outros pagos. As guias pagas entram sozinhas.'}</Vazio>}
     {ver === 'grupo' ? <div className="grade">{GRUPOS.filter(g => g.secao === secao).map(g => { const l = daqui.filter(i => i.grupo === g.id); return l.length > 0 && <details className="card" open key={g.id}><summary><b>{g.nome}</b><b>{reais(soma(l))}</b></summary><div className="in">{l.map(i => linha(i))}</div></details> })}</div>

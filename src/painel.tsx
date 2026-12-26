@@ -1,3 +1,4 @@
+import { useDesliza, Vivo } from './vivo'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLembrado } from './volta'
 import { Escolha } from './ui'
@@ -73,7 +74,7 @@ export function comparar(agora: number, antes: number, nomeAntes: string, maiorB
   if (!d) return { texto: `igual ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}` }
   return { texto: `${d > 0 ? '↑' : '↓'} ${Math.abs(pct)}%${formato ? ` (${formato(Math.abs(d))})` : ''} frente ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}`, bom: d > 0 === maiorBom }
 }
-export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b>{i.valor}</b><small className={i.dif?.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}>{i.dif?.texto || '\u00a0'}</small></section>)}</div>
+export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b><Vivo>{i.valor}</Vivo></b><small className={i.dif?.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}>{i.dif?.texto || '\u00a0'}</small></section>)}</div>
 
 export type Serie = { nome: string; valores: number[] }
 const H = 220, E = 58, D = 8, T = 14, B = 26
@@ -84,6 +85,8 @@ const coluna = (x: number, y: number, w: number, h: number) => { const r = Math.
 export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nada neste período.' }: { titulo: string; baldes: Balde[]; series: Serie[]; formato?: (n: number) => string; vazio?: string }) {
   const [sob, setSob] = useState<number | null>(null), [W, setW] = useState(640), caixa = useRef<HTMLDivElement>(null), n = baldes.length, max = redondo(Math.max(0, ...series.flatMap(s => s.valores)))
   const total = series.map(s => s.valores.reduce((t, v) => t + v, 0)), tem = total.some(Boolean), teve = useRef(false); if (tem) teve.current = true
+  // as colunas crescem da base ao abrir e deslizam até a altura nova quando o período muda
+  const alt = useDesliza(baldes.flatMap((_, i) => series.map(s => Math.max(0, s.valores[i] || 0) / max)), { do_zero: true })
   // o desenho acompanha a largura de verdade (letra e colunas não esticam nem achatam)
   useLayoutEffect(() => { const c = caixa.current; if (!c) return; const f = () => { const w = Math.round(c.clientWidth); if (w > 0) setW(w) }; f(); const o = new ResizeObserver(f); o.observe(c); return () => o.disconnect() }, [tem])
   const inteiro = series.every(s => s.valores.every(Number.isInteger)), marcas = inteiro && !Number.isInteger(max / 2) ? [0, 1] : [0, .5, 1]
@@ -95,7 +98,7 @@ export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nad
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titulo}: ${series.map((s, i) => `${s.nome} ${formato(total[i])} no total`).join('; ')}`}>
           {marcas.map(k => <g key={k}><line className="grade-l" x1={E} x2={W - D} y1={y(max * k)} y2={y(max * k)} /><text className="eixo" x={E - 6} y={y(max * k) + 4} textAnchor="end">{formato(max * k)}</text></g>)}
           {baldes.map((b, i) => { const x0 = E + i * larg + (larg - (bw * series.length + (series.length - 1) * 2)) / 2; return <g key={i} className={sob === i ? 'sob' : undefined}>
-            {series.map((s, j) => { const v = s.valores[i]; return <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(v), bw, H - B - y(v))} data-v={v} /> })}
+            {series.map((s, j) => { const v = s.valores[i]; return <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(alt[i * series.length + j] * max), bw, H - B - y(alt[i * series.length + j] * max))} data-v={v} /> })}
             {i % passo === 0 && <text className="eixo" x={E + i * larg + larg / 2} y={H - 8} textAnchor="middle">{b.curto}</text>}
             <rect className="alvo" x={E + i * larg} y={0} width={larg} height={H} tabIndex={-1} onPointerEnter={() => setSob(i)} onClick={() => setSob(i)} /></g> })}
         </svg>

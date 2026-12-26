@@ -1,3 +1,4 @@
+import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { useState } from 'react'
 import type { Modulo } from '../../abas'
@@ -20,7 +21,7 @@ function Financas() {
 }
 function NoHoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), hoje = hojeIso(), mes = mesDe(hoje), t = totais(b.fin_lancamentos.filter(l => mesDe(l.dia) === mes)), v = emAberto(b, somaDia(hoje, 5))
-  return <><h2>Finanças</h2><Rapido /><section className="card"><div className="row"><div><span className="mu">Saiu neste mês</span><b className="gde financas-bloco">{reais(t.saiu)}</b></div><button type="button" onClick={() => ir('financas')}>Ver o mês</button></div>
+  return <><h2>Finanças</h2><Rapido /><section className="card"><div className="row"><div><span className="mu">Saiu neste mês</span><b className="gde financas-bloco"><Vivo>{reais(t.saiu)}</Vivo></b></div><button type="button" onClick={() => ir('financas')}>Ver o mês</button></div>
     {v.slice(0, 6).map(x => <div className="item" key={x.chave}><span>{x.nome}<small className={x.vence < hoje ? 'financas-neg' : ''}>{x.vence < hoje ? 'Atrasada, venceu' : x.tipo === 'saida' ? 'Vence' : 'Entra'} em {dataBr(x.vence)}</small></span><b className="financas-v">{x.valor === null ? 'Sem valor' : reais(x.valor)}</b></div>)}{v.length > 6 && <p className="mu">E mais {v.length - 6}.</p>}{!v.length && <p className="mu">Nenhuma conta vence nos próximos 5 dias.</p>}</section></>
 }
 export const modulo: Modulo = {
