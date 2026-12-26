@@ -39,6 +39,10 @@ const ouvintes = new Set<() => void>()
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: fila.length }; ouvintes.forEach(f => f()) }
 /** Módulos: diz a chave (além do dono) e a ordem de cada tabela. Sem chave, vale o id. */
 export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave } mudar({ banco: { ...vazio(), ...estado.banco } }) }
+export const meuId = () => uid
+export const bancoAgora = () => estado.banco
+/** Tabelas que podem ser de outra pessoa que liberou (finanças mês a mês): a linha leva o dono dela. */
+const donoDa = (p: Pendente) => p.t.startsWith('orc_') && typeof p.linha.user_id === 'string' ? p.linha.user_id : uid
 export const novoId = () => crypto.randomUUID()
 export const useDados = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 
@@ -70,7 +74,10 @@ export async function carregar(s: Session) {
   if (uid !== s.user.id) return
   const ok = partes.flatMap(p => p.status === 'fulfilled' ? [p.value] : []), ruim = partes.find(p => p.status === 'rejected') as PromiseRejectedResult | undefined
   mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '', ...(ruim ? {} : { lido_em: Date.now() }) }); guardar()
+  dispatchEvent(new Event('vida-carregou'))
 }
+/** Lê de novo só estas tabelas (o banco mudou algo por conta própria, ex.: abriu um mês). */
+export async function rebaixar(ts: Tabela[]) { const dono = uid, l = await Promise.all(ts.map(async t => [t, await baixar(t)] as const)); if (uid !== dono) return; mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(l) } as Banco) }); guardar() }
 /** Botão Atualizar: manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). */
 export async function atualizar() { const { data } = await sb.auth.getSession(); if (data.session) { await carregar(data.session); dispatchEvent(new Event('vida-atualizar')) } }
 /** Cria ou altera uma linha: aparece na hora, fica guardada no aparelho e vai para o banco. Mande a linha inteira. */
@@ -91,14 +98,14 @@ async function enviar() {
   if (enviando || !fila.length) return
   enviando = true
   let recusa = '', parou: { message: string; code?: string } | undefined
-  const presos = new Set<string>(), grupo = (t: string) => /^(ag|fin|inv|cmp|ir)_/.exec(t)?.[1] || 'base'
+  const presos = new Set<string>(), grupo = (t: string) => /^(ag|fin|inv|cmp|ir|orc)_/.exec(t)?.[1] || 'base'
   try {
     // o banco recusou uma anotação: só a aba dela espera (a ordem importa); as outras seguem
     for (let p; (p = fila.find(x => !presos.has(grupo(x.t)))); ) {
-      const dono = uid, chaves = CHAVE[p.t] || ['id']
+      const quem = uid, dono = donoDa(p), chaves = CHAVE[p.t] || ['id']
       const { error } = p.apagar ? await sb.from(p.t).delete().match({ user_id: dono, ...Object.fromEntries(chaves.map(c => [c, p.linha[c]])) })
         : await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
-      if (uid !== dono) return
+      if (uid !== quem) return
       // 22 e 23 = o valor não é aceito: tentar de novo não resolve e travaria o resto da fila
       if (error && /^2[23]/.test(error.code || '')) recusa = `Uma anotação não foi aceita e não ficou guardada: ${error.message} (código ${error.code}). Confira e escreva de novo.`
       else if (error && error.code && !/^(PGRST30|57|53|08)/.test(error.code)) { parou = error; presos.add(grupo(p.t)); continue }

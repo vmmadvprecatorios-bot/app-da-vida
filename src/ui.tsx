@@ -12,6 +12,8 @@ export const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number)
 export const DentroDeParte = createContext(false)
 export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: ReactNode; sub?: ReactNode }) { const dentro = useContext(DentroDeParte); return <header className={'titulo' + (dentro ? ' titulo-parte' : '')}><div>{dentro ? <h2>{children}</h2> : <h1>{children}</h1>}{sub && <p className="mu">{sub}</p>}</div>{acao}</header> }
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
+/** Tela sem nada ainda: diz o que ela faz e por onde começar. */
+export const Comeco = ({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) => <section className="card comeco"><h3>{titulo}</h3><p className="mu">{texto}</p><div className="acoes">{children}</div></section>
 /** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar, quieto }: { quieto?: boolean; rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
   // a seleção mora DENTRO do botão escolhido (sempre no centro da palavra) e desliza do lugar anterior até ele: uma peça só, sem troca nem piscada

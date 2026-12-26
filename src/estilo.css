@@ -504,3 +504,12 @@ button.salvar,button.pri.salvar{color:color-mix(in srgb,var(--ac2) 68%,var(--tx)
 .guardado{position:fixed;z-index:30;inset:auto;margin:0;width:max-content;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);max-width:min(92vw,460px);padding:10px 18px;border-radius:999px;border:1px solid var(--ln);background:rgb(from var(--card2) r g b / 1);color:var(--bom);font-weight:600;font-size:14px;box-shadow:0 8px 26px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none}
 .guardado.vem{opacity:1;visibility:visible;transform:translate(-50%,0)}[data-mov=sim] .guardado.vem{animation:guardado-vem .26s var(--cv)}@keyframes guardado-vem{from{opacity:0;transform:translate(-50%,14px)}}.guardado.ruim{color:var(--perigo);border-radius:16px}
 [data-mov=sim] .guardado{transition:opacity .26s var(--cv),transform .26s var(--cv),visibility .26s}
+/* a letra escolhida aumenta a página inteira, mas não a altura da tela: a janela desconta isso e nunca passa de cima a baixo */
+:root{--zl:1}:root[data-letra=grande]{--zl:1.12}:root[data-letra=pequena]{--zl:.92}
+dialog>.jan{max-height:calc(100dvh / .84 / var(--zl) - 24px)}
+@media(max-width:760px){dialog>.jan{max-height:calc(100dvh / .91 / var(--zl) - 24px)}}
+@media(max-width:400px){[data-letra=grande] dialog .campos:not(.medidas){grid-template-columns:minmax(0,1fr)}}
+.comeco{text-align:center;padding:30px 20px}.comeco p{max-width:56ch;margin:6px auto 0}.comeco .acoes{justify-content:center;margin-top:18px}
+/* janela comprida: o Guardar fica preso no rodapé, sempre à vista */
+dialog .jan>:is(form:last-child,form:has(+.nao-guardou))>.acoes:last-child:has(>button.salvar:first-child):not(.prontas-fim,.financas-pe),dialog .jan>.acoes:is(:last-child,:has(+.nao-guardou)):has(>button.salvar:first-child):not(.prontas-fim,.financas-pe){position:sticky;bottom:-16px;z-index:3;margin:14px -16px -16px!important;padding:10px 16px 14px;background:rgb(from var(--card2) r g b / 1);border-top:1px solid var(--ln)}
+dialog form:has(>.acoes:last-child>.salvar)+.nao-guardou,dialog .acoes+.nao-guardou{margin-top:16px}

@@ -10,7 +10,8 @@ import { Rosca, topo } from '../rosca'
 import { comparar, diasVividos, EscolhePeriodo, faixa, Grade, noPeriodo, usePeriodo, type Num } from '../painel'
 import { comoForam, dietaDe, marcasDe, treinosDe } from './PainelSaude'
 import { fatias } from '../modulos/financas/Painel'
-import { emAberto, somaDia, totais } from '../modulos/financas/contas'
+import { emAberto, mesDe, somaDia, totais } from '../modulos/financas/contas'
+import { doDono, fatiasMes, minhaConfig, resumos } from '../modulos/financas/mes/contas'
 import { carteira } from '../modulos/investimentos/contas'
 import { useDin, useOculto } from '../modulos/investimentos/partes'
 import { agoraMaceio, blocosDoDia, horario, itensDe, porHora, semanaDe } from '../modulos/agenda/contas'
@@ -32,8 +33,10 @@ export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
   const tr = treinosDe(b, per).length, trA = treinosDe(b, per.antes).length, ca = marcasDe(b, per, 'Cardio').length, caA = marcasDe(b, per.antes, 'Cardio').length, vivi = diasVividos(per, primeiroDia(b)).length, viviA = diasVividos(per.antes, primeiroDia(b)).length, di = dietaDe(b, per), diA = dietaDe(b, per.antes)
   const pesos = [...b.pesos].sort((x, y) => x.dia.localeCompare(y.dia)), up = pesos.at(-1), seg = segunda(new Date()), naSemana = daMeta(b, iso(seg), iso(mais(seg, 6))), meta = metaSemana(b, hoje), px = proximo(b)
   // dinheiro
-  const lan = (f: { de: string; ate: string }) => b.fin_lancamentos.filter(x => noPeriodo(x.dia, f) && x.tipo !== 'transferencia'), l = lan(per), t = totais(l), ta = totais(lan(per.antes)), gastos = topo(fatias(b, l, 'saida'), 6)
-  const meses = useMemo(() => Array.from({ length: 6 }, (_, i) => totais(b.fin_lancamentos.filter(x => noPeriodo(x.dia, faixa('mes', i - 5)))).saiu), [b.fin_lancamentos])
+  const lan = (f: { de: string; ate: string }) => b.fin_lancamentos.filter(x => noPeriodo(x.dia, f) && x.tipo !== 'transferencia'), l = lan(per), oc = minhaConfig(b), ol = oc ? doDono(b, oc.user_id) : [], or = oc ? resumos(oc, ol) : [], somaO = (f: { de: string; ate: string }) => { const m = or.filter(x => x.mes >= mesDe(f.de) && x.mes <= f.ate), e = m.reduce((s, x) => s + x.recebido, 0), g = m.reduce((s, x) => s + x.saiu, 0); return { entrou: e, saiu: g, sobra: e - g } }
+  const t = oc ? somaO(per) : totais(l), ta = oc ? somaO(per.antes) : totais(lan(per.antes)), gastos = topo(oc ? fatiasMes(oc, ol.filter(x => x.mes >= mesDe(per.de) && x.mes <= per.ate)) : fatias(b, l, 'saida'), 6)
+  const pend = oc ? ol.filter(x => x.mes === mesDe(hoje) && x.secao !== 'entrada' && !x.feito) : []
+  const meses = useMemo(() => oc ? resumos(oc, doDono(b, oc.user_id)).filter(x => x.mes <= mesDe(iso(new Date()))).slice(-6).map(x => x.saiu) : Array.from({ length: 6 }, (_, i) => totais(b.fin_lancamentos.filter(x => noPeriodo(x.dia, faixa('mes', i - 5)))).saiu), [b.fin_lancamentos, b.orc_lancamentos, oc])
   // investimentos
   const c = carteira(b), pat = [...b.inv_patrimonio].sort((x, y) => x.dia.localeCompare(y.dia)), apl = (f: { de: string; ate: string }) => b.inv_movimentos.filter(m => m.tipo === 'aporte' && noPeriodo(m.dia, f)).reduce((s, m) => s + m.valor, 0) + b.inv_operacoes.filter(o => o.tipo === 'compra' && noPeriodo(o.dia, f)).reduce((s, o) => s + (o.quantidade || 0) * (o.preco || 0) + (o.custos || 0), 0), prov = (f: { de: string; ate: string }) => b.inv_proventos.filter(p => noPeriodo(p.dia, f)).reduce((s, p) => s + p.valor, 0)
   // agenda
@@ -46,6 +49,7 @@ export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
   const contas = emAberto(b, somaDia(hoje, 7)), acima = b.fin_categorias.filter(x => x.limite && x.ativo).map(x => ({ x, v: totais(b.fin_lancamentos.filter(y => y.categoria_id === x.id && y.dia.slice(0, 7) === hoje.slice(0, 7))).saiu })).filter(y => y.v > y.x.limite!)
   const atencao: [string, string, string, () => void, boolean?][] = [
     ...contas.slice(0, 5).map((v): [string, string, string, () => void, boolean?] => [v.chave, v.nome, `${v.vence < hoje ? 'venceu' : v.tipo === 'saida' ? 'vence' : 'entra'} em ${dataBr(v.vence)}${v.valor === null ? '' : ' · ' + reais(v.valor)}`, () => vai('financas', 'pagar'), v.vence < hoje]),
+    ...(pend.length ? [['orc', `${pend.length} ${pend.length === 1 ? 'conta pendente' : 'contas pendentes'} no mês`, pend.slice(0, 3).map(x => x.descricao).join(', '), () => vai('financas')] as [string, string, string, () => void]] : []),
     ...guias.slice(0, 3).map((g): [string, string, string, () => void, boolean?] => [g.id, g.nome, prazo(g), () => ir('imposto'), true]),
     ...acima.map(({ x, v }): [string, string, string, () => void, boolean?] => [x.id, `${x.nome} passou do limite do mês`, `${reais(v)} de ${reais(x.limite!)}`, () => vai('financas'), true]),
     ...lemb.filter(x => x.dia && x.dia <= hoje).slice(0, 4).map((x): [string, string, string, () => void, boolean?] => [x.id, x.texto, x.dia! < hoje ? `lembrete de ${dataBr(x.dia!)}` : 'lembrete de hoje', () => ir('agenda')]),

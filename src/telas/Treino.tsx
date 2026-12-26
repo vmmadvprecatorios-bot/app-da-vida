@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { gravar, useDados, type Exercicio, type Serie } from '../dados'
 import { blocoEm, br, doDia, feitos, nome, ORIENTACAO, pontosDeCarga, porOrdem, proximo, sessoes, sugestao } from '../regras'
-import { dataBr, EscolheDia, Faisca, Numero, Titulo } from '../ui'
+import { dataBr, EscolheDia, Faisca, Numero, Titulo, Comeco } from '../ui'
 import { curta, EscolheTreino, irDia, LimparDia, useDia } from './partes'
 import { Historico } from './cargas'
 import { NovoTreino } from './criar'
@@ -15,8 +15,10 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
   const anotar = (s: Serie) => { if (!a.reg && f) gravar('treino_dias', { dia, ficha_id: f.id, situacao: 'escolhido' }); gravar('treino_series', s) }
   const exs = f ? porOrdem(b.treino_exercicios.filter(e => e.ficha_id === f.id && (e.ativo || noDia(e).some(s => s.kg !== null || s.reps !== null || s.feita)))) : [], notas = porOrdem(b.notas_saude.filter(n => n.tela !== 'dieta'))
   const outras = f ? b.treino_series.filter(s => s.dia === dia && s.kg !== null && b.treino_exercicios.find(e => e.id === s.exercicio_id)?.ficha_id !== f.id).length : 0, exVer = b.treino_exercicios.find(e => e.id === ver)
+  const semFicha = !b.treino_fichas.some(x => x.ativo) && !f
   return <><Titulo sub="O treino do dia, as cargas e as repetições de cada série." acao={<div className="sb-acoes"><button onClick={() => setEditar('novo')}>Novo treino</button><button onClick={() => setEditar('subir')}>Subir treino</button><button onClick={() => setEditar('fichas')}>Editar fichas</button></div>}>Treino</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
-    <EscolheTreino dia={dia} rotulo={ehHoje ? 'Treino de hoje' : 'Treino deste dia'} />
+    {semFicha ? <Comeco titulo="Nenhum treino ainda" texto="Monte o primeiro treino com os exercícios, as séries e as repetições. Se já tem a ficha em PDF, Excel, Word ou texto, o app lê e monta."><button type="button" className="salvar" onClick={() => setEditar('novo')}>Criar o primeiro treino</button><button type="button" onClick={() => setEditar('subir')}>Trazer de um arquivo</button></Comeco>
+      : <EscolheTreino dia={dia} rotulo={ehHoje ? 'Treino de hoje' : 'Treino deste dia'} />}
     {ehHoje && px && !a.feito && f?.id !== px.id && <p className="mu">A sequência sugere {nome(px)}.</p>}
     {a.rodada > 0 && <p className="mu"><b>Rodada {a.rodada} de 4.</b> {ORIENTACAO[a.rodada]}</p>}
     {ehHoje && k && <p className="mu"><b>Bloco {k.atual}.</b> Troca sozinho para o bloco {k.seguinte} em {dataBr(k.troca)}.</p>}
@@ -25,8 +27,8 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
     {f && !exs.length && <p className="card vazio mu">Esta ficha ainda não tem exercícios. Toque em Editar fichas.</p>}
     <div className="grade">{exs.map(e => <Cartao key={e.id + dia} e={e} dia={dia} rodada={a.rodada} hoje={noDia(e)} anotar={anotar} ver={() => setVer(e.id)} descansar={() => ehHoje && f && setFim(Date.now() + f.descanso_seg * 1000)} />)}</div>
     {f && <button className="pri" onClick={concluir}>{a.feito ? 'Desfazer: não concluí o treino' : 'Concluir o treino'}</button>}
-    <div className="row tr-sec"><h2>Mobilidade</h2><button onClick={() => setEditar('mob')} aria-label="Editar a mobilidade">Editar</button></div>{porOrdem(b.mobilidade).map(m => <details className="card" key={m.id}><summary>{m.nome}<span className="tag">{m.volume}</span></summary><p className="in mu">{m.como}{m.foco && ` · ${m.foco}`}</p></details>)}
-    {notas.map(n => <div className="warn" key={n.id}>{n.texto}</div>)}<button onClick={() => setEditar('notas')}>Editar as observações</button>
+    <div className="row tr-sec"><h2>Mobilidade</h2><button onClick={() => setEditar('mob')} aria-label="Editar a mobilidade">{b.mobilidade.length ? 'Editar' : 'Pôr'}</button></div>{!b.mobilidade.length && <p className="card vazio mu">Os exercícios de mobilidade e alongamento ficam aqui.</p>}{porOrdem(b.mobilidade).map(m => <details className="card" key={m.id}><summary>{m.nome}<span className="tag">{m.volume}</span></summary><p className="in mu">{m.como}{m.foco && ` · ${m.foco}`}</p></details>)}
+    {notas.map(n => <div className="warn" key={n.id}>{n.texto}</div>)}<div className="acoes"><button onClick={() => setEditar('notas')}>{notas.length ? 'Editar as observações' : 'Pôr uma observação'}</button></div>
     <LimparDia dia={dia} />
     {editar === 'fichas' && <EditarFichas inicial={f?.id} subir={() => setEditar('subir')} aoFechar={() => setEditar('')} />}{editar === 'subir' && <SubirTreino aoFechar={() => setEditar('')} />}{editar === 'novo' && <NovoTreino aoFechar={() => setEditar('')} aoPronto={id => gravar('treino_dias', { dia, ficha_id: id, situacao: 'escolhido' })} />}{editar === 'mob' && <EditarMobilidade aoFechar={() => setEditar('')} />}{editar === 'notas' && <EditarNotas tela="treino" aoFechar={() => setEditar('')} />}
     {exVer && <Historico e={exVer} aoFechar={() => setVer('')} abrirDia={x => { irDia(x); setVer(''); scrollTo(0, 0) }} />}
