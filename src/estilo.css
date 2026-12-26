@@ -39,12 +39,12 @@ dialog{border:0;padding:0;background:transparent;color:inherit;margin:auto;width
 .item{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:10px 0;min-height:52px;background:none}.item:last-child{border-bottom:0}.item small{display:block;color:var(--mu)}.item>span{min-width:0;overflow-wrap:anywhere}.vazio{text-align:center;padding:26px 16px}button:disabled{opacity:.5;cursor:default}
 /* Barra de cima e menu lateral, no desenho do SAGA */
 :root{--lado:0px}
-.topo{position:fixed;inset:0 0 auto;z-index:8;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:flex;align-items:center;gap:8px;background:var(--barra);color:var(--barra-tx);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--ln)}
+.topo{position:fixed;inset:0 0 auto;z-index:8;height:calc(var(--topo-h,56px) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:flex;align-items:center;gap:8px;background:var(--barra);color:var(--barra-tx);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--ln)}
 .topo button{border:0;width:44px;padding:10px;flex:none}.topo svg{width:22px;height:22px;display:block}.topo .marca{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-size:17px;margin-right:auto;min-height:44px}.topo img{border-radius:8px}
 .menu-bt{display:grid;place-content:center;gap:4px}.menu-bt i{width:20px;height:2px;border-radius:2px;background:currentColor}
 .menu-aberto .menu-bt i:nth-child(1){transform:translateY(6px) rotate(45deg)}.menu-aberto .menu-bt i:nth-child(2){opacity:0}.menu-aberto .menu-bt i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .situacao{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--barra-mu);white-space:nowrap}.situacao i{width:8px;height:8px;border-radius:9px;background:#7fdcb4}.situacao.espera i{background:#f5cf8d}
-nav{position:fixed;z-index:7;top:calc(56px + env(safe-area-inset-top));bottom:0;left:0;width:232px;padding:12px 10px calc(16px + env(safe-area-inset-bottom));overflow:hidden auto;overscroll-behavior:contain;background:var(--menu);color:var(--menu-tx);border-right:1px solid var(--ln);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
+nav{position:fixed;z-index:7;top:calc(var(--topo-h,56px) + env(safe-area-inset-top));bottom:0;left:0;width:232px;padding:12px 10px calc(16px + env(safe-area-inset-bottom));overflow:hidden auto;overscroll-behavior:contain;background:var(--menu);color:var(--menu-tx);border-right:1px solid var(--ln);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
 nav .grupo{width:100%;border:0;border-radius:10px;display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:4px 10px;margin-top:6px;font-size:13px;font-weight:600;opacity:.85;white-space:nowrap}nav .grupo svg{width:16px;height:16px;flex:none}nav .fechado .grupo svg{transform:rotate(-90deg)}
 nav .itens{display:grid;grid-template-rows:1fr}nav .itens>div{overflow:hidden;min-height:0}nav .fechado .itens{grid-template-rows:0fr;visibility:hidden}
 nav a{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;margin:2px 0;border-radius:12px;color:inherit;text-decoration:none;font-size:15px;white-space:nowrap}nav a svg{width:20px;height:20px;flex:none}nav a:hover,nav .grupo:hover{background:var(--soft)}nav a:focus-visible,nav .grupo:focus-visible{outline-offset:-3px}
@@ -269,7 +269,7 @@ main .painel-graf h3,main .painel-graf>header h3{font-family:inherit;font-size:1
 .busca-nada{padding:12px;margin:0;color:var(--mu);font-size:13px}
 @media(max-width:760px){.topo .marca{margin-right:auto}.busca{flex:none;position:static}.busca-caixa{display:none}.topo .busca-lupa{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0}.topo .busca-lupa svg{width:19px;height:19px}
  .busca-aberta .busca-caixa{display:flex;position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 9px);width:auto;height:38px;z-index:2;background:var(--barra);backdrop-filter:blur(18px)}
- .busca-lista{top:calc(56px + env(safe-area-inset-top) + 4px);position:fixed}}
+ .busca-lista{top:calc(var(--topo-h,56px) + env(safe-area-inset-top) + 4px);position:fixed}}
 main :is(h1,h2,h3,b,strong){font-variant-numeric:lining-nums}
 @media(max-width:760px){.busca-aberta .busca-caixa{background:linear-gradient(var(--card2),var(--card2)),var(--bg);color:var(--tx);border-color:var(--ln)}}
 /* listas com as linhas alternando de tom, como as tabelas do SAGA (Jurídico, Financeiro) */
@@ -300,3 +300,27 @@ button.item:hover,a.item:hover{background:color-mix(in srgb,var(--ac2) 12%,trans
   .hoje-col>div>.card.hero{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 }
 .grade.modulos-hoje>section:empty{display:none!important}
+/* BARRA DE CIMA E MENU LATERAL NO PADRÃO DO SAGA (26/12, Dr. Victor): medidas tiradas do saga_ui.js.
+   Barra 64 px, folga de 24 px nas pontas (10 px no celular), botões de 36 px, chave do tema 70 × 32, foto 34 px, busca 36 px.
+   Menu 232 px, itens em letra 13 com ícone 16 e faixa de 3 px no ativo; títulos dos grupos em letra 11. */
+:root{--topo-h:64px}
+main{padding-top:calc(var(--topo-h) + 20px + env(safe-area-inset-top))}
+.topo{padding-left:calc(24px + env(safe-area-inset-left));padding-right:calc(24px + env(safe-area-inset-right));gap:8px}
+.topo .marca b{font-size:19px;letter-spacing:.5px}.topo .marca img{width:32px;height:32px}
+.topo :is(.atualizar,button[aria-label*="tualizar"]){width:36px;height:36px;min-height:36px;padding:0;border-radius:10px;display:grid;place-items:center}
+.topo .tema{width:70px;height:32px;min-height:32px}
+.topo button.avatar{width:34px;height:34px;min-height:34px}
+.busca-caixa{height:36px;min-height:36px;width:min(480px,40vw)}
+@media(min-width:761px){
+  nav{padding:22px 0 calc(16px + env(safe-area-inset-bottom))}
+  :root:not([data-menu=curto]) nav a,nav a{min-height:0;gap:11px;padding:11px 16px 11px 22px;margin:0;border-radius:0;font-size:13px;font-weight:500}
+  nav a svg{width:16px;height:16px}
+  nav a::before{width:3px}
+  :root:not([data-menu=curto]) nav .grupo,nav .grupo{font-size:11px;min-height:0;padding:18px 22px 8px;margin:0;width:100%;border-radius:0}
+  nav .grupo svg{width:12px;height:12px}
+}
+@media(max-width:760px){.topo{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}nav a{padding:14px 22px;font-size:15px;font-weight:500}nav a svg{width:18px;height:18px}}
+/* LETRA DO TAMANHO DO SAGA (26/12, Dr. Victor: "o menu e os textos estão muito grandes, e já uso o menor tamanho"): no computador o
+   conteúdo das telas e das janelas fica 84 % (letra 16 vira ~13, como no SAGA); Grande e Maior continuam aumentando a partir daí. */
+@media(min-width:761px){main,dialog>.jan{zoom:.84}main dialog>.jan{zoom:1}main{padding-top:calc((var(--topo-h) + 26px) / .84)}}
+@media(min-width:960px){main{max-width:calc(1040px / .84)}.hoje-marcar .checks{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1280px){main{max-width:calc(1200px / .84)}}
