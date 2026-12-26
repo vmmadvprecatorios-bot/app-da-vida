@@ -1,0 +1,21 @@
+// Criar treino e dieta à mão, gráfico em cada exercício e histórico dos treinos.
+const { abrir, u } = require('./simulado.cjs')
+abrir({ prints: process.env.PRINTS }, async ({ p, db, ok, ir, foto, caso }) => {
+  const b = n => p.getByRole('button', { name: n, exact: true }), J = p.locator('dialog'), cabe = () => p.evaluate(() => { const j = document.querySelector('dialog .jan'); return j.scrollWidth <= j.clientWidth + 1 })
+  await ir('treino'); await b('Novo treino').click(); await J.getByText('Séries e repetições no formato').waitFor(); await b('Guardar o treino').click(); ok('sem nome avisa', (await J.getByRole('alert').innerText()).includes('nome'))
+  await J.getByLabel('Nome do treino').fill('Costas inventado'); await J.getByLabel('Exercício 1', { exact: true }).fill('Remada inventada'); await J.getByLabel('Séries e repetições do exercício 1').fill('4x8-10'); await J.getByLabel('Exercício 2', { exact: true }).fill('Puxada inventada'); ok('janela cabe na largura', await cabe()); await p.waitForTimeout(250); await foto('novo-treino')
+  await b('Guardar o treino').click(); await p.waitForTimeout(400); const f = db.treino_fichas.find(x => x.nome === 'Costas inventado'), e = db.treino_exercicios.filter(x => x.ficha_id === f?.id)
+  ok('ficha e só os 2 exercícios escritos', f?.codigo === 'T7' && e.length === 2 && e[0].series === 4 && e[1].volume === '3x10', JSON.stringify([f, e])); ok('já fica aberta no dia', (await p.locator('main').innerText()).includes('Remada inventada'))
+  await b('Novo treino').click(); await J.getByLabel('Começar de').selectOption(u(1)); ok('cópia de uma ficha traz os exercícios', await J.getByLabel('Exercício 3', { exact: true }).inputValue() === 'Exercício C T1'); await J.getByRole('button', { name: 'Tirar o exercício 3' }).click(); await J.getByLabel('Nome do treino').fill('Cópia inventada'); await b('Guardar o treino').click(); await p.waitForTimeout(300)
+  const c = db.treino_fichas.find(x => x.nome === 'Cópia inventada'); ok('cópia guardada, a original não muda', db.treino_exercicios.filter(x => x.ficha_id === c.id).length === 2 && db.treino_exercicios.filter(x => x.ficha_id === u(1)).length === 3)
+  // gráfico no cartão
+  await p.locator('main select').first().selectOption(u(1)); await p.waitForTimeout(250); const g = p.locator('.tr-graf').first(); ok('progressão no cartão do exercício', (await g.innerText()).includes('40 kg em') && (await g.innerText()).includes('45 kg (+5)'), await g.innerText()); await foto('exercicio')
+  await g.click(); await J.getByText('Vezes anotadas').waitFor(); await b('Fechar').click(); await p.waitForTimeout(250)
+  // histórico
+  await ir('evolucao'); await b('Histórico').click(); await p.waitForTimeout(300); const h = p.locator('main'); ok('histórico: 7 treinos', /Treinos feitos\s*7/.test(await h.innerText()) && (await h.innerText()).includes('2 recordes'), (await h.innerText()).replace(/\n/g, ' ').slice(0, 500)); await foto('historico')
+  await p.getByLabel('Ficha do histórico').selectOption(u(1)); await p.waitForTimeout(100); ok('filtra pela ficha', /Treinos feitos\s*2/.test(await h.innerText())); await h.locator('.item').first().click(); ok('o dia abre com as séries', (await J.innerText()).includes('45 kg × 8')); await b('Abrir e corrigir este dia').click(); await p.waitForTimeout(300); ok('leva ao dia', await p.locator('nav [aria-current=page]').getAttribute('href') === '#treino')
+  // dieta
+  await ir('dieta'); await b('Nova dieta').click(); await J.getByLabel('Nome da dieta').fill('Dieta de janeiro inventada'); await J.getByLabel('Calorias do tipo A').fill('2500'); await b('+ Refeição').click(); await J.getByLabel('Nome', { exact: true }).last().fill('Ceia'); await J.getByLabel('O que comer').last().fill('Iogurte inventado'); ok('dieta: janela cabe', await cabe()); await foto('nova-dieta')
+  await b('Guardar e usar').click(); await p.waitForTimeout(500); ok('dieta nova em uso', db.dieta_refeicoes.length === 4 && db.dieta_refeicoes.some(r => r.nome === 'Ceia') && db.dieta_tipos.find(t => t.tipo === 'A').kcal === 2500, JSON.stringify(db.dieta_refeicoes.map(r => r.nome)))
+  ok('a antiga foi guardada', db.saude_planos.filter(x => !x.em_uso && x.conteudo.refeicoes?.length === 3).length === 1 && db.saude_planos.find(x => x.em_uso)?.nome === 'Dieta de janeiro inventada')
+})

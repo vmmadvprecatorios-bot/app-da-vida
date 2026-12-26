@@ -1,0 +1,52 @@
+import { useState } from 'react'
+import { gravar, novoId, useDados, type Ficha, type Refeicao, type Tipo } from '../dados'
+import { entrarEmpatada, porOrdem } from '../regras'
+import { Apagar, Campo, Janela, Numero } from '../ui'
+import { codigoLivre, novoPlano, usarDieta } from './subir/guardar'
+// Criar um treino ou uma dieta à mão, numa janela só, do zero ou a partir do que já existe. Depois tudo se edita como sempre.
+type Ex = { k: string; nome: string; volume: string; obs: string }
+const linha = (): Ex => ({ k: novoId(), nome: '', volume: '', obs: '' })
+const seriesDe = (v: string) => { const n = +(v.match(/^\s*(\d+)\s*x/i)?.[1] || 0); return n >= 1 && n <= 12 ? n : 3 }
+export function NovoTreino({ aoFechar, aoPronto }: { aoFechar: () => void; aoPronto?: (id: string) => void }) {
+  const { banco: b } = useDados(), fs = porOrdem(b.treino_fichas), tipos = b.dieta_tipos.map(t => t.tipo).sort(), blocos = [...new Set(fs.flatMap(f => f.bloco ? [f.bloco] : []))]
+  const [nome, setNome] = useState(''), [base, setBase] = useState(''), [dieta, setDieta] = useState(tipos[0] || 'A'), [desc, setDesc] = useState<number | null>(75), [bloco, setBloco] = useState(''), [exs, setExs] = useState<Ex[]>([linha(), linha(), linha()]), [erro, setErro] = useState('')
+  const copiar = (id: string) => { setBase(id); const f = fs.find(x => x.id === id); if (!f) return setExs([linha(), linha(), linha()]); setDieta(f.dieta_tipo); setDesc(f.descanso_seg); setBloco(f.bloco || ''); setExs(porOrdem(b.treino_exercicios.filter(e => e.ficha_id === id && e.ativo)).map(e => ({ k: novoId(), nome: e.nome, volume: e.volume, obs: e.obs || '' }))) }
+  const por = (k: string, m: Partial<Ex>) => setExs(exs.map(e => e.k === k ? { ...e, ...m } : e)), mover = (i: number, n: number) => { const l = [...exs]; [l[i], l[i + n]] = [l[i + n], l[i]]; setExs(l) }
+  const guardar = () => {
+    const l = exs.filter(e => e.nome.trim()); if (!nome.trim()) return setErro('Dê um nome ao treino.'); if (!l.length) return setErro('Escreva pelo menos um exercício.')
+    const id = novoId(), usados = new Set(fs.map(f => f.codigo.toLowerCase())), codigo = codigoLivre('T' + (fs.length + 1), usados)
+    gravar('treino_fichas', { id, codigo, nome: nome.trim(), dieta_tipo: dieta, descanso_seg: desc || 75, ordem: Math.max(0, ...fs.map(f => f.ordem)) + 1, na_sequencia: true, aviso: null, ativo: true, bloco: bloco.trim() || null, feitas_antes: entrarEmpatada(b, id, bloco.trim() || null) } satisfies Ficha)
+    l.forEach((e, i) => gravar('treino_exercicios', { id: novoId(), ficha_id: id, nome: e.nome.trim(), volume: e.volume.trim() || '3x10', series: seriesDe(e.volume), obs: e.obs.trim() || null, cargas_antigas: null, ordem: i + 1, ativo: true })); aoFechar(); aoPronto?.(id)
+  }
+  return <Janela titulo="Novo treino" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); guardar() }}><div className="campos">
+    <Campo rotulo="Nome do treino"><input value={nome} maxLength={60} placeholder="Ex.: Costas e bíceps" onChange={e => setNome(e.target.value)} /></Campo>
+    <Campo rotulo="Começar de"><select value={base} onChange={e => copiar(e.target.value)}><option value="">Em branco</option>{fs.map(f => <option key={f.id} value={f.id}>{`Cópia de ${f.codigo} ${f.nome}`}</option>)}</select></Campo>
+    {tipos.length > 0 && <Campo rotulo="Dieta no dia deste treino"><select value={dieta} onChange={e => setDieta(e.target.value)}>{tipos.map(t => <option key={t} value={t}>{`Tipo ${t}`}</option>)}</select></Campo>}
+    <Campo rotulo="Descanso (segundos)"><Numero valor={desc} inteiro max={900} aoMudar={setDesc} /></Campo>
+    {blocos.length > 0 && <Campo rotulo="Bloco (se quiser)"><input list="blocos-ja" value={bloco} maxLength={30} onChange={e => setBloco(e.target.value)} /><datalist id="blocos-ja">{blocos.map(x => <option key={x} value={x} />)}</datalist></Campo>}</div>
+    <h3 className="tr-h3">Exercícios</h3><div className="criar-lista">{exs.map((e, i) => <div className="criar-ex" key={e.k}><span className="criar-n">{i + 1}</span><input aria-label={`Exercício ${i + 1}`} placeholder="Nome do exercício" maxLength={120} value={e.nome} onChange={x => por(e.k, { nome: x.target.value })} /><input aria-label={`Séries e repetições do exercício ${i + 1}`} placeholder="4x8-10" maxLength={40} value={e.volume} onChange={x => por(e.k, { volume: x.target.value })} />
+      <input aria-label={`Observação do exercício ${i + 1}`} placeholder="Observação (se quiser)" value={e.obs} onChange={x => por(e.k, { obs: x.target.value })} /><div className="criar-bt"><button type="button" aria-label={`Subir o exercício ${i + 1}`} disabled={!i} onClick={() => mover(i, -1)}>▲</button><button type="button" aria-label={`Descer o exercício ${i + 1}`} disabled={i === exs.length - 1} onClick={() => mover(i, 1)}>▼</button><button type="button" aria-label={`Tirar o exercício ${i + 1}`} onClick={() => setExs(exs.filter(x => x.k !== e.k))}>×</button></div></div>)}</div>
+    <div className="acoes"><button type="button" onClick={() => setExs([...exs, linha()])}>+ Exercício</button></div>
+    {erro && <div className="warn" role="alert">{erro}</div>}<div className="acoes"><button type="submit" className="pri">Guardar o treino</button><button type="button" onClick={aoFechar}>Voltar</button></div><p className="mu">Ele entra na sequência. Séries e repetições no formato 4x8-10. Tudo pode ser mudado depois em Editar fichas.</p></form></Janela>
+}
+type Ref = Refeicao
+const TIPO0 = (tipo: string): Tipo => ({ tipo, quando: '', kcal: 0, proteina: 0, carbo: 0, gordura: 0 })
+export function NovaDieta({ aoFechar }: { aoFechar: () => void }) {
+  const { banco: b } = useDados(), atuais = [...b.dieta_tipos].sort((x, y) => x.tipo.localeCompare(y.tipo)), temAtual = b.dieta_refeicoes.length > 0
+  const vazia = (ordem: number, nome = ''): Ref => ({ id: novoId(), nome, horario: '', base: '', carbo: {}, ordem })
+  const doZero = () => ['Café da manhã', 'Almoço', 'Lanche', 'Jantar'].map((n, i) => vazia(i + 1, n)), daAtual = () => porOrdem(b.dieta_refeicoes).map((r, i) => ({ ...r, id: novoId(), ordem: i + 1, carbo: { ...r.carbo } }))
+  const [nome, setNome] = useState(''), [base, setBase] = useState(temAtual ? 'copia' : ''), [tipos, setTipos] = useState<Tipo[]>(atuais.length ? atuais : [TIPO0('A')]), [refs, setRefs] = useState<Ref[]>(() => temAtual ? daAtual() : doZero()), [erro, setErro] = useState('')
+  const porT = (t: string, m: Partial<Tipo>) => setTipos(tipos.map(x => x.tipo === t ? { ...x, ...m } : x)), porR = (id: string, m: Partial<Ref>) => setRefs(refs.map(x => x.id === id ? { ...x, ...m } : x)), usado = (t: string) => t === 'D' || b.treino_fichas.some(f => f.dieta_tipo === t)
+  const novoTipo = () => { const l = 'ABCDEFGH'.split('').find(x => !tipos.some(t => t.tipo === x)); if (l) setTipos([...tipos, TIPO0(l)].sort((x, y) => x.tipo.localeCompare(y.tipo))) }
+  const guardar = () => { const l = refs.filter(r => r.nome.trim()); if (!nome.trim()) return setErro('Dê um nome à dieta.'); if (!l.length) return setErro('Escreva pelo menos uma refeição.')
+    usarDieta(b, novoPlano('dieta', nome, { tipos: tipos.map(t => ({ ...t, quando: t.quando.trim() || `Dia tipo ${t.tipo}` })), refeicoes: l.map((r, i) => ({ ...r, nome: r.nome.trim(), ordem: i + 1, carbo: Object.fromEntries(Object.entries(r.carbo).filter(([, v]) => v.trim())) })), notas: b.notas_saude.filter(n => n.tela === 'dieta') })); aoFechar(); scrollTo(0, 0) }
+  return <Janela titulo="Nova dieta" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); guardar() }}><div className="campos"><Campo rotulo="Nome da dieta"><input value={nome} maxLength={120} placeholder="Ex.: Dieta de janeiro" onChange={e => setNome(e.target.value)} /></Campo>
+      {temAtual && <Campo rotulo="Começar de"><select value={base} onChange={e => { setBase(e.target.value); setRefs(e.target.value ? daAtual() : doZero()) }}><option value="copia">Cópia da dieta atual</option><option value="">Em branco</option></select></Campo>}</div>
+    <h3 className="tr-h3">Tipos de dia</h3>{tipos.map(t => <fieldset className="criar-tipo" key={t.tipo}><legend>{`Tipo ${t.tipo}`}</legend><div className="campos">{([['kcal', 'Calorias', 20000], ['proteina', 'Proteína (g)', 2000], ['carbo', 'Carboidrato (g)', 2000], ['gordura', 'Gordura (g)', 2000]] as const).map(([k, r, max]) => <Campo key={k} rotulo={r}><Numero rotulo={`${r} do tipo ${t.tipo}`} valor={t[k] || null} inteiro max={max} aoMudar={n => porT(t.tipo, { [k]: n || 0 })} /></Campo>)}</div>
+        <Campo rotulo="Quando usar"><input value={t.quando} placeholder="Ex.: dia de treino de pernas" onChange={e => porT(t.tipo, { quando: e.target.value })} /></Campo>{tipos.length > 1 && !usado(t.tipo) && <div className="acoes"><Apagar aoConfirmar={() => setTipos(tipos.filter(x => x.tipo !== t.tipo))}>{`Tirar o tipo ${t.tipo}`}</Apagar></div>}</fieldset>)}
+    {tipos.length < 8 && <div className="acoes"><button type="button" onClick={novoTipo}>+ Tipo de dia</button></div>}
+    <h3 className="tr-h3">Refeições</h3>{refs.map((r, i) => <fieldset className="criar-tipo" key={r.id}><legend>{r.nome || `Refeição ${i + 1}`}</legend><div className="campos"><Campo rotulo="Nome"><input value={r.nome} maxLength={40} onChange={e => porR(r.id, { nome: e.target.value })} /></Campo><Campo rotulo="Horário"><input value={r.horario} maxLength={20} placeholder="Ex.: 12h30" onChange={e => porR(r.id, { horario: e.target.value })} /></Campo></div>
+      <Campo rotulo="O que comer"><textarea rows={2} value={r.base} onChange={e => porR(r.id, { base: e.target.value })} /></Campo><details><summary>Carboidrato diferente em cada tipo de dia</summary><div className="campos">{tipos.map(t => <Campo key={t.tipo} rotulo={`No tipo ${t.tipo}`}><input value={r.carbo[t.tipo] || ''} onChange={e => porR(r.id, { carbo: { ...r.carbo, [t.tipo]: e.target.value } })} /></Campo>)}</div></details><div className="acoes"><Apagar aoConfirmar={() => setRefs(refs.filter(x => x.id !== r.id))}>Tirar esta refeição</Apagar></div></fieldset>)}
+    <div className="acoes"><button type="button" onClick={() => setRefs([...refs, vazia(refs.length + 1)])}>+ Refeição</button></div>
+    {erro && <div className="warn" role="alert">{erro}</div>}<div className="acoes"><button type="submit" className="pri">Guardar e usar</button><button type="button" onClick={aoFechar}>Voltar</button></div>{temAtual && <p className="mu">A dieta de hoje não se perde: ela vai para Dietas guardadas e dá para voltar a usar.</p>}</form></Janela>
+}
