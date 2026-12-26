@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { gravar, useDados, type Exercicio, type Serie } from '../dados'
-import { br, doDia, feitos, nome, ORIENTACAO, porOrdem, proximo, sessoes, sugestao } from '../regras'
-import { EscolheDia, Numero, Titulo } from '../ui'
+import { blocoEm, br, doDia, feitos, nome, ORIENTACAO, porOrdem, proximo, sessoes, sugestao } from '../regras'
+import { dataBr, EscolheDia, Numero, Titulo } from '../ui'
 import { curta, EscolheTreino, irDia, LimparDia, useDia } from './partes'
 import { Historico } from './cargas'
 import { EditarFichas, EditarMobilidade, EditarNotas } from './editar'
 import { SubirTreino } from './subir/SubirTreino'
 export function Treino({ ir }: { ir: (id: string) => void }) {
-  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), f = a.ficha, px = proximo(b), [fim, setFim] = useState(0), [editar, setEditar] = useState<'' | 'fichas' | 'mob' | 'notas' | 'subir'>(''), [ver, setVer] = useState('')
+  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), f = a.ficha, px = proximo(b), k = blocoEm(b.preferencias[0]?.treino_blocos, hoje), [fim, setFim] = useState(0), [editar, setEditar] = useState<'' | 'fichas' | 'mob' | 'notas' | 'subir'>(''), [ver, setVer] = useState('')
   const concluir = () => { if (!f) return; gravar('treino_dias', { dia, ficha_id: f.id, situacao: a.feito ? 'escolhido' : 'feito' }); if (!a.feito) ir('hoje') }
   const noDia = (e: Exercicio) => b.treino_series.filter(s => s.exercicio_id === e.id && s.dia === dia)
   // anotar uma série já guarda qual ficha era, para o dia não ficar sem treino se a pessoa esquecer de concluir
@@ -18,6 +18,7 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
     <EscolheTreino dia={dia} rotulo={ehHoje ? 'Treino de hoje' : 'Treino deste dia'} />
     {ehHoje && px && !a.feito && f?.id !== px.id && <p className="mu">A sequência sugere {nome(px)}.</p>}
     {a.rodada > 0 && <p className="mu"><b>Rodada {a.rodada} de 4.</b> {ORIENTACAO[a.rodada]}</p>}
+    {ehHoje && k && <p className="mu"><b>Bloco {k.atual}.</b> Troca sozinho para o bloco {k.seguinte} em {dataBr(k.troca)}.</p>}
     {f?.aviso && <div className="warn">{f.aviso}</div>}
     {outras > 0 && <div className="warn">Neste dia há cargas anotadas em outra ficha. Elas ficam guardadas, mas não contam enquanto a ficha for esta.</div>}
     {f && !exs.length && <p className="card vazio mu">Esta ficha ainda não tem exercícios. Toque em Editar fichas.</p>}

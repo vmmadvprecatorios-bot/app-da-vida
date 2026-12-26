@@ -1,4 +1,4 @@
-import type { Banco, Exercicio, Ficha, Serie } from './dados'
+import type { Banco, Blocos, Exercicio, Ficha, Serie } from './dados'
 export const ITENS = ['Cardio', 'Mobilidade', 'Café', 'Almoço', 'Pré-treino', 'Jantar', 'Creatina', 'Dormiu 22h30']
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const segunda = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7)
@@ -12,10 +12,23 @@ export const porOrdem = <T extends { ordem: number }>(l: T[]) => [...l].sort((x,
 export const feitos = (b: Banco, id: string) => b.treino_dias.filter(d => d.situacao === 'feito' && d.ficha_id === id).map(d => d.dia).sort()
 export const vezes = (b: Banco, id: string) => feitos(b, id).length
 const conta = (b: Banco, f: Ficha) => vezes(b, f.id) + (f.feitas_antes || 0)
+const UTC = (s: string) => Date.parse(s + 'T00:00:00Z'), soma = (s: string, n: number) => new Date(UTC(s) + n * 864e5).toISOString().slice(0, 10)
+/** Bloco de treino que vale num dia, até quando e qual vem depois. Antes do início vale o primeiro. */
+export function blocoEm(c: Blocos | null | undefined, dia: string) {
+  if (!c || !(c.ordem?.length > 1) || !(c.semanas >= 1) || !Number.isFinite(UTC(c.inicio))) return null
+  const t = c.semanas * 7, n = Math.max(0, Math.floor((UTC(dia) - UTC(c.inicio)) / 864e5 / t)), q = c.ordem.length
+  return { atual: c.ordem[n % q], seguinte: c.ordem[(n + 1) % q], troca: soma(c.inicio, (n + 1) * t) }
+}
+/** Fichas que estão na vez: na sequência e do bloco do dia. Ficha sem bloco vale sempre; se o bloco do dia não tem ficha, valem todas (a sequência nunca fica vazia). */
+export function naVez(b: Banco, dia = iso(new Date())): Ficha[] {
+  const l = b.treino_fichas.filter(f => f.na_sequencia && f.ativo), c = b.preferencias[0]?.treino_blocos, k = blocoEm(c, dia)
+  if (!k || !l.some(f => f.bloco === k.atual)) return l
+  return l.filter(f => !f.bloco || !c!.ordem.includes(f.bloco) || f.bloco === k.atual)
+}
 /** Próximo da sequência: o menos feito; no empate, o primeiro. É a mesma conta da planilha. */
-export const proximo = (b: Banco): Ficha | undefined => b.treino_fichas.filter(f => f.na_sequencia && f.ativo).sort((x, y) => conta(b, x) - conta(b, y) || x.ordem - y.ordem)[0]
+export const proximo = (b: Banco): Ficha | undefined => naVez(b).sort((x, y) => conta(b, x) - conta(b, y) || x.ordem - y.ordem)[0]
 /** Ficha que entra na sequência depois das outras começa empatada com a menos feita. */
-export const entrarEmpatada = (b: Banco, id: string) => { const o = b.treino_fichas.filter(f => f.na_sequencia && f.ativo && f.id !== id).map(f => conta(b, f)); return o.length ? Math.max(0, Math.min(...o) - vezes(b, id)) : 0 }
+export const entrarEmpatada = (b: Banco, id: string, bloco: string | null = null) => { const o = b.treino_fichas.filter(f => f.na_sequencia && f.ativo && f.id !== id && (f.bloco || null) === bloco).map(f => conta(b, f)); return o.length ? Math.max(0, Math.min(...o) - vezes(b, id)) : 0 }
 
 const anotada = (s: Serie) => s.kg !== null || s.reps !== null || s.feita
 export const TIPO_DO_DIA = 'Tipo de dieta: '
@@ -89,7 +102,7 @@ export const refeicoesDo = (b: Banco) => { if (!b.preferencias[0]?.itens_dia?.le
 /** Item do sono ("Dormiu 22h30", "Sono 8 h"...). */
 export const sonoDo = (b: Banco) => itensDo(b).find(x => /dorm|sono/i.test(x))
 /** Meta de treinos por semana: quantos treinos estão na sequência (até 5). */
-export const metaSemana = (b: Banco) => Math.min(5, b.treino_fichas.filter(f => f.ativo !== false && f.na_sequencia !== false).length) || 5
+export const metaSemana = (b: Banco, dia?: string) => Math.min(5, naVez(b, dia).length) || 5
 export const COLUNAS = ['Cardio', 'Mobilidade', 'Musculação', 'Dieta', 'Creatina', 'Sono', 'Média'] as const
 export const primeiroDia = (b: Banco) => [...b.treino_dias, ...b.dia_marcas.filter(m => m.feito)].reduce((m, x) => !m || x.dia < m ? x.dia : m, '')
 /** Cumprimento da semana (0 a 1), como no Painel da planilha: itens sobre 7 dias, musculação sobre 5 treinos. */
@@ -97,7 +110,7 @@ export const primeiroDia = (b: Banco) => [...b.treino_dias, ...b.dia_marcas.filt
 export const daMeta = (b: Banco, de: string, ate: string) => b.treino_dias.filter(d => d.situacao === 'feito' && d.dia >= de && d.dia <= ate && b.treino_fichas.find(f => f.id === d.ficha_id)?.na_sequencia !== false).length
 export function cumprimento(b: Banco, seg: Date) {
   const de = iso(seg), ate = iso(mais(seg, 6)), marcas = b.dia_marcas.filter(m => m.feito && m.dia >= de && m.dia <= ate), p = (i: string) => marcas.filter(m => m.item === i).length / 7
-  const rf = refeicoesDo(b), so = sonoDo(b), c = [p('Cardio'), p('Mobilidade'), Math.min(1, daMeta(b, de, ate) / metaSemana(b)), rf.length ? rf.reduce((s, r) => s + p(r), 0) / rf.length : 0, p('Creatina'), so ? p(so) : 0]
+  const rf = refeicoesDo(b), so = sonoDo(b), c = [p('Cardio'), p('Mobilidade'), Math.min(1, daMeta(b, de, ate) / metaSemana(b, de)), rf.length ? rf.reduce((s, r) => s + p(r), 0) / rf.length : 0, p('Creatina'), so ? p(so) : 0]
   return [...c, c.reduce((s, x) => s + x, 0) / 6]
 }
 /** Totais do mês. Dia útil perdido: segunda a sexta já passado, desde o primeiro registro, sem treino feito. */

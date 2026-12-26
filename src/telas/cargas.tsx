@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useDados, type Exercicio } from '../dados'
-import { br, nome, porOrdem, rodadas, sessoes, type Rodada } from '../regras'
+import { br, naVez, porOrdem, rodadas, sessoes, type Rodada } from '../regras'
 import { Escolha, Janela, Linha, Vazio, dataBr } from '../ui'
-import { curta } from './partes'
+import { curta, OpcoesFichas } from './partes'
 import { EditarFichas } from './editar'
 const kg = (n: number) => br(n) + ' kg', sinal = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '=') + (n ? br(Math.abs(n)) : '')
 /** Evolução de um exercício: recorde, carga por data, volume e as vezes anotadas. */
@@ -20,7 +20,7 @@ export function Historico({ e, aoFechar, abrirDia }: { e: Exercicio; aoFechar: (
 }
 /** Progressão por ficha, como na planilha: um exercício por linha e quatro rodadas por ciclo. */
 export function Cargas({ abrirDia }: { abrirDia: (dia: string) => void }) {
-  const { banco: b } = useDados(), fs = porOrdem(b.treino_fichas).filter(f => f.ativo || b.treino_dias.some(d => d.ficha_id === f.id)), [fid, setFid] = useState(fs[0]?.id || ''), [ciclo, setCiclo] = useState<number | null>(null), [ver, setVer] = useState(''), [corrigir, setCorrigir] = useState('')
+  const { banco: b } = useDados(), fs = porOrdem(b.treino_fichas).filter(f => f.ativo || b.treino_dias.some(d => d.ficha_id === f.id)), [fid, setFid] = useState((fs.find(x => naVez(b).includes(x)) || fs[0])?.id || ''), [ciclo, setCiclo] = useState<number | null>(null), [ver, setVer] = useState(''), [corrigir, setCorrigir] = useState('')
   const f = fs.find(x => x.id === fid) || fs[0]
   if (!f) return <Vazio>As cargas aparecem aqui depois que houver uma ficha com exercícios.</Vazio>
   const ls = porOrdem(b.treino_exercicios.filter(e => e.ficha_id === f.id)).map(e => ({ e, r: rodadas(b, e) })).filter(x => x.e.ativo || x.r.some(r => r.kg !== null || r.texto)), total = Math.max(0, ...ls.map(x => x.r.length)), ultimo = Math.max(0, Math.ceil(total / 4) - 1), comCarga = Math.max(-1, ...ls.flatMap(x => x.r.map((r, i) => r.kg !== null || r.texto ? Math.floor(i / 4) : -1))), c = Math.min(ultimo, ciclo ?? (comCarga < 0 ? ultimo : comCarga)), datas = [0, 1, 2, 3].map(i => ls.find(x => x.r[c * 4 + i]?.dia)?.r[c * 4 + i].dia), exVer = b.treino_exercicios.find(e => e.id === ver)
@@ -30,7 +30,7 @@ export function Cargas({ abrirDia }: { abrirDia: (dia: string) => void }) {
     return <button type="button" onClick={() => r.dia ? abrirDia(r.dia) : setCorrigir(e.id)} aria-label={`${e.nome}, rodada ${i + 1}: ${r.kg !== null ? kg(r.kg) : r.texto || 'sem carga'}${r.reps !== null ? `, ${r.reps} repetições` : ''}. ${r.dia ? `Abrir ${dataBr(r.dia)}` : 'Corrigir a carga da planilha'}`}>{dentro}</button>
   }
   const datasDo = (k: number) => { const d = ls.map(x => x.r[k * 4]?.dia).find(Boolean), z = ls.map(x => x.r.slice(k * 4, k * 4 + 4).filter(r => r?.dia).at(-1)?.dia).filter(Boolean).sort().at(-1); return d ? ` · ${curta(d)}${z && z !== d ? ' a ' + curta(z) : ''}` : '' }
-  return <><div className="cargas-filtros"><label className="campo"><span>Ficha</span><select id="cf" value={f.id} onChange={x => { setFid(x.target.value); setCiclo(null) }}>{fs.map(x => <option key={x.id} value={x.id}>{nome(x)}</option>)}</select></label>
+  return <><div className="cargas-filtros"><label className="campo"><span>Ficha</span><select id="cf" value={f.id} onChange={x => { setFid(x.target.value); setCiclo(null) }}><OpcoesFichas fichas={fs} /></select></label>
     {ultimo > 0 && <label className="campo"><span>Ciclo</span><select aria-label="Ciclo" value={c} onChange={x => setCiclo(+x.target.value)}>{Array.from({ length: ultimo + 1 }, (_, k) => <option key={k} value={k}>{`Ciclo ${k + 1} de ${ultimo + 1}${datasDo(k)}`}</option>)}</select></label>}</div>
     <section className="card"><table className="tr-prog"><caption className="mu">Maior carga e repetições de cada rodada. Toque na rodada para corrigir o dia, ou no exercício para ver o gráfico.</caption><thead><tr><th scope="col">Exercício</th>{[0, 1, 2, 3].map(i => <th scope="col" key={i}>Rod. {i + 1}<small>{datas[i] ? curta(datas[i]!) : i === 3 ? 'descarga' : ' '}</small></th>)}<th scope="col">Obs.</th></tr></thead>
       <tbody>{ls.map(({ e, r }) => <tr key={e.id}><th scope="row"><button type="button" onClick={() => setVer(e.id)}>{e.nome}<small>{e.volume.replace('x', ' × ')}{!e.ativo && ' · fora da lista'}</small></button></th>{[0, 1, 2, 3].map(i => <td key={i}>{celula(e, r[c * 4 + i], i)}</td>)}<td className="ob mu">{e.obs}</td></tr>)}</tbody></table>

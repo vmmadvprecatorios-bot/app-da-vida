@@ -5,7 +5,7 @@ const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPAB
 export const configurado = !!(URL_ && KEY)
 export const sb = createClient(URL_ || 'https://exemplo.supabase.co', KEY || 'x')
 
-export type Ficha = { id: string; codigo: string; nome: string; dieta_tipo: string; descanso_seg: number; ordem: number; na_sequencia: boolean; aviso: string | null; ativo: boolean; feitas_antes?: number }
+export type Ficha = { id: string; codigo: string; nome: string; dieta_tipo: string; descanso_seg: number; ordem: number; na_sequencia: boolean; aviso: string | null; ativo: boolean; feitas_antes?: number; bloco?: string | null }
 export type Exercicio = { id: string; ficha_id: string; nome: string; volume: string; series: number; obs: string | null; cargas_antigas: string | null; ordem: number; ativo: boolean }
 export type Dia = { dia: string; ficha_id: string | null; situacao: 'escolhido' | 'feito' | 'descanso' }
 export type Serie = { dia: string; exercicio_id: string; numero: number; kg: number | null; reps: number | null; feita: boolean }
@@ -14,7 +14,9 @@ export type Tipo = { tipo: string; quando: string; kcal: number; proteina: numbe
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
-export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null }
+export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null; treino_blocos?: Blocos | null }
+/** Blocos de treino que se alternam: a cada `semanas`, a partir de `inicio`, na `ordem` (e recomeça). */
+export type Blocos = { inicio: string; semanas: number; ordem: string[] }
 export type Peso = { dia: string; kg: number; cintura?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
 export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[] }

@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
-import { apagar, gravar, useDados, type Tipo } from '../dados'
-import { br, doDia, iso, nome, porOrdem } from '../regras'
+import { apagar, gravar, useDados, type Ficha, type Tipo } from '../dados'
+import { blocoEm, br, doDia, iso, nome, porOrdem } from '../regras'
 import { Apagar, Campo, deIso, Numero } from '../ui'
 import './treino.css'
 export const Numeros = ({ t }: { t?: Tipo }) => t ? <div className="nums"><div><b>{br(t.kcal)}</b><span>kcal</span></div><div><b>{t.proteina} g</b><span>proteína</span></div><div><b>{t.carbo} g</b><span>carbo</span></div><div><b>{t.gordura} g</b><span>gordura</span></div></div> : <p className="mu">Dieta ainda não cadastrada.</p>
@@ -15,6 +15,13 @@ export function useDia() {
   return { dia, hoje, d: deIso(dia), ehHoje: dia === hoje }
 }
 
+/** Fichas num menu suspenso. Com blocos, separadas: primeiro as da vez. */
+export function OpcoesFichas({ fichas, dia }: { fichas: Ficha[]; dia?: string }) {
+  const { banco: b } = useDados(), k = blocoEm(b.preferencias[0]?.treino_blocos, dia || iso(new Date())), op = (l: Ficha[]) => l.map(x => <option key={x.id} value={x.id}>{nome(x)}</option>)
+  if (!k) return <>{op(fichas)}</>
+  const outros = [...new Set(fichas.map(f => f.bloco).filter((x): x is string => !!x && x !== k.atual))], g = (n: string, l: Ficha[]) => l.length ? <optgroup key={n} label={n}>{op(l)}</optgroup> : null
+  return <>{g(`Bloco ${k.atual} (na vez)`, fichas.filter(f => f.bloco === k.atual))}{outros.map(o => g(`Bloco ${o}`, fichas.filter(f => f.bloco === o)))}{g('Sem bloco', fichas.filter(f => !f.bloco))}</>
+}
 /** Troca a ficha do dia, também depois de concluído. Dia passado: escolher a ficha já diz que o treino foi feito. */
 export function EscolheTreino({ dia, rotulo }: { dia: string; rotulo: string }) {
   const { banco: b } = useDados(), a = doDia(b, deIso(dia)), passado = dia < iso(new Date()), id = 'treino-' + dia
@@ -22,7 +29,7 @@ export function EscolheTreino({ dia, rotulo }: { dia: string; rotulo: string }) 
   return <div className="campo"><label className="mu" htmlFor={id}>{rotulo}</label>
     <select id={id} value={a.descanso ? 'd' : a.ficha?.id || ''} onChange={e => mudar(e.target.value)}>
       {(passado || a.reg || !a.ficha) && <option value="">{passado ? 'Nenhum treino anotado' : 'Seguir a sequência'}</option>}
-      {porOrdem(b.treino_fichas).filter(x => x.ativo || x.id === a.ficha?.id).map(x => <option key={x.id} value={x.id}>{nome(x)}</option>)}<option value="d">Descanso</option></select></div>
+      <OpcoesFichas fichas={porOrdem(b.treino_fichas).filter(x => x.ativo || x.id === a.ficha?.id)} dia={dia} /><option value="d">Descanso</option></select></div>
 }
 export const temAlgo = (b: ReturnType<typeof useDados>['banco'], dia: string) => b.treino_dias.some(x => x.dia === dia) || b.treino_series.some(x => x.dia === dia) || b.dia_marcas.some(x => x.dia === dia)
 export function LimparDia({ dia }: { dia: string }) {
