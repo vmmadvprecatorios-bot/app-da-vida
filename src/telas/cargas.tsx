@@ -13,7 +13,7 @@ export function Historico({ e, aoFechar, abrirDia }: { e: Exercicio; aoFechar: (
   const todos = [...rs.filter(r => r.kg !== null && !r.dia).map(r => ({ dia: '', y: r.kg! })), ...pontos], rec = todos.reduce<{ dia: string; y: number } | null>((m, x) => !m || x.y > m.y ? x : m, null), vol = s.filter(x => x.volume > 0)
   return <Janela titulo={e.nome} aoFechar={aoFechar}><p className="mu">{e.volume.replace('x', ' × ')}</p>
     {rec && <div className="row"><div><b className="gde">{kg(rec.y)}</b><p className="mu">recorde{rec.dia ? ` em ${dataBr(rec.dia)}` : ', na planilha'}</p></div>{pontos.length > 0 && <div><b className="gde">{kg(pontos.at(-1)!.y)}</b><p className="mu">última, {dataBr(pontos.at(-1)!.dia)}</p></div>}</div>}
-    <Escolha rotulo="O que mostrar" opcoes={[['carga', 'Carga máxima'], ['volume', 'Volume (kg × reps)']]} valor={que} aoMudar={setQue} />
+    <Escolha quieto rotulo="O que mostrar" opcoes={[['carga', 'Carga máxima'], ['volume', 'Volume (kg × reps)']]} valor={que} aoMudar={setQue} />
     {que === 'carga' ? <Linha rotulo="Carga máxima por data" formato={kg} pontos={pontos.map(x => ({ x: curta(x.dia), y: x.y }))} /> : <Linha rotulo="Volume por data" formato={kg} pontos={vol.map(x => ({ x: curta(x.dia), y: x.volume }))} />}
     <h3 className="tr-h3">Vezes anotadas</h3>{s.length ? [...s].reverse().map(x => <button type="button" className="item" key={x.dia} onClick={() => abrirDia(x.dia)}><span>{dataBr(x.dia)}<small>{x.series.map(z => (z.kg === null ? '' : br(z.kg)) + (z.reps !== null ? ` × ${z.reps}` : ' kg')).join(' · ')}</small></span><b>{x.kg !== null ? kg(x.kg) : ''}</b></button>) : <p className="mu">Nenhuma série anotada no app.</p>}
     {e.cargas_antigas && <p className="mu">Na planilha: {e.cargas_antigas}</p>}</Janela>

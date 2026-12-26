@@ -61,8 +61,8 @@ export function diasVividos(f: { de: string; ate: string }, desde = '') {
 }
 
 export function EscolhePeriodo({ per }: { per: ReturnType<typeof usePeriodo> }) {
-  return <><div className="ferramentas painel-periodo"><Escolha rotulo="Período" valor={per.p} aoMudar={per.setP} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['ano', 'Ano']]} />
-    <div className="dia"><button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button>{per.n !== 0 && <button type="button" className="hj" onClick={() => per.setN(0)}>Hoje</button>}</div></div>{per.n === 0 && <p className="mu painel-nota">Comparado com o mesmo trecho d{per.nomeAntes}.</p>}</>
+  return <><div className="ferramentas painel-periodo"><Escolha quieto rotulo="Período" valor={per.p} aoMudar={per.setP} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['ano', 'Ano']]} />
+    <div className="dia">{per.n !== 0 && <button type="button" className="hj" onClick={() => per.setN(0)}>Hoje</button>}<button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button></div></div><p className="mu painel-nota">Comparado com {per.n === 0 && 'o mesmo trecho d'}{per.nomeAntes}.</p></>
 }
 export type Num = { rotulo: string; valor: string; dif?: { texto: string; bom?: boolean } }
 /** Compara com o período anterior: "↑ 12% frente a o mês anterior". maiorBom = subir é bom (verde). */
@@ -73,7 +73,7 @@ export function comparar(agora: number, antes: number, nomeAntes: string, maiorB
   if (!d) return { texto: `igual ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}` }
   return { texto: `${d > 0 ? '↑' : '↓'} ${Math.abs(pct)}%${formato ? ` (${formato(Math.abs(d))})` : ''} frente ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}`, bom: d > 0 === maiorBom }
 }
-export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b>{i.valor}</b>{i.dif && <small className={i.dif.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}>{i.dif.texto}</small>}</section>)}</div>
+export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b>{i.valor}</b><small className={i.dif?.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}>{i.dif?.texto || '\u00a0'}</small></section>)}</div>
 
 export type Serie = { nome: string; valores: number[] }
 const H = 220, E = 58, D = 8, T = 14, B = 26
@@ -83,19 +83,19 @@ const coluna = (x: number, y: number, w: number, h: number) => { const r = Math.
 /** Gráfico de colunas por balde (dias da semana, dias do mês, meses do ano). Até 2 séries, com legenda. */
 export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nada neste período.' }: { titulo: string; baldes: Balde[]; series: Serie[]; formato?: (n: number) => string; vazio?: string }) {
   const [sob, setSob] = useState<number | null>(null), [W, setW] = useState(640), caixa = useRef<HTMLDivElement>(null), n = baldes.length, max = redondo(Math.max(0, ...series.flatMap(s => s.valores)))
-  const total = series.map(s => s.valores.reduce((t, v) => t + v, 0)), tem = total.some(Boolean)
+  const total = series.map(s => s.valores.reduce((t, v) => t + v, 0)), tem = total.some(Boolean), teve = useRef(false); if (tem) teve.current = true
   // o desenho acompanha a largura de verdade (letra e colunas não esticam nem achatam)
   useLayoutEffect(() => { const c = caixa.current; if (!c) return; const f = () => { const w = Math.round(c.clientWidth); if (w > 0) setW(w) }; f(); const o = new ResizeObserver(f); o.observe(c); return () => o.disconnect() }, [tem])
   const inteiro = series.every(s => s.valores.every(Number.isInteger)), marcas = inteiro && !Number.isInteger(max / 2) ? [0, 1] : [0, .5, 1]
   const larg = (W - E - D) / n, bw = Math.max(3, Math.min(26, (larg * (larg < 14 ? .9 : .72) - (series.length - 1) * (larg < 14 ? 1 : 2)) / series.length)), y = (v: number) => T + (H - T - B) * (1 - Math.max(0, v) / max)
   const passo = Math.ceil(n / Math.max(4, Math.min(16, Math.floor((W - E) / 44)))), dica = sob === null ? null : baldes[sob]
   return <section className="card painel-graf"><div className="row"><h3>{titulo}</h3>{series.length > 1 && <div className="painel-legenda">{series.map((s, i) => <span key={s.nome}><i className={'s' + i} />{s.nome}</span>)}</div>}</div>
-    {!tem ? <p className="mu">{vazio}</p> : <>
+    {!tem ? <p className={'mu' + (teve.current ? ' painel-lugar' : '')}>{vazio}</p> : <>
       <div className="painel-svg" ref={caixa} onPointerLeave={() => setSob(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titulo}: ${series.map((s, i) => `${s.nome} ${formato(total[i])} no total`).join('; ')}`}>
           {marcas.map(k => <g key={k}><line className="grade-l" x1={E} x2={W - D} y1={y(max * k)} y2={y(max * k)} /><text className="eixo" x={E - 6} y={y(max * k) + 4} textAnchor="end">{formato(max * k)}</text></g>)}
-          {baldes.map((b, i) => { const x0 = E + i * larg + (larg - (bw * series.length + (series.length - 1) * 2)) / 2; return <g key={b.de} className={sob === i ? 'sob' : undefined}>
-            {series.map((s, j) => { const v = s.valores[i]; return v > 0 && <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(v), bw, H - B - y(v))} /> })}
+          {baldes.map((b, i) => { const x0 = E + i * larg + (larg - (bw * series.length + (series.length - 1) * 2)) / 2; return <g key={i} className={sob === i ? 'sob' : undefined}>
+            {series.map((s, j) => { const v = s.valores[i]; return <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(v), bw, H - B - y(v))} data-v={v} /> })}
             {i % passo === 0 && <text className="eixo" x={E + i * larg + larg / 2} y={H - 8} textAnchor="middle">{b.curto}</text>}
             <rect className="alvo" x={E + i * larg} y={0} width={larg} height={H} tabIndex={-1} onPointerEnter={() => setSob(i)} onClick={() => setSob(i)} /></g> })}
         </svg>

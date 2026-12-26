@@ -21,7 +21,7 @@ type M = { rotulo: string; valor: string; dif?: Num['dif'] }
 const icone = (id: string) => ABAS.find(a => a.id === id)?.icone || ''
 function Area({ id, titulo, abrir, medidas, children, pe }: { id: string; titulo: string; abrir: () => void; medidas: M[]; children?: ReactNode; pe?: ReactNode }) {
   return <section className="card area"><button type="button" className="area-topo" onClick={abrir} aria-label={`Abrir ${titulo}`}><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icone(id)} /></svg></i><h3>{titulo}</h3><span aria-hidden="true">›</span></button>
-    <div className="area-num">{medidas.map(m => <div key={m.rotulo}><span className="mu">{m.rotulo}</span><b>{m.valor}</b>{m.dif && <small className={m.dif.bom === undefined ? 'mu' : m.dif.bom ? 'bom' : 'perigo'}>{m.dif.texto.replace(/ frente .*/, '').replace(/^igual .*/, 'igual').replace(/^sem nada.*/, 'novo')}</small>}</div>)}</div>{children}{pe && <p className="mu area-pe">{pe}</p>}</section>
+    <div className="area-num">{medidas.map(m => <div key={m.rotulo}><span className="mu">{m.rotulo}</span><b>{m.valor}</b><small className={m.dif?.bom === undefined ? 'mu' : m.dif.bom ? 'bom' : 'perigo'}>{m.dif?.texto.replace(/ frente .*/, '').replace(/^igual .*/, 'igual').replace(/^sem nada.*/, 'novo') || '\u00a0'}</small></div>)}</div>{children}{pe && <p className="mu area-pe">{pe}</p>}</section>
 }
 export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), per = usePeriodo('painel'), hoje = iso(new Date()), h = new Date().getHours(), oculto = useOculto(), din = useDin()

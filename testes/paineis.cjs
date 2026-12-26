@@ -21,7 +21,7 @@ abrir({ prints: process.env.PRINTS, tabelas, movimento: 'sim' }, async ({ p, ok,
   await aba('financas', 'Painel'); const nums = async () => (await p.locator('.painel-nums').innerText()).replace(/\u00a0/g, ' '), per = n => p.locator('.painel-periodo').getByRole('button', { name: n, exact: true })
   let t = await nums(); ok('finanças: entrou e saiu do mês', t.includes('R$ 5.000,00') && t.includes('R$ 1.610,40') && t.includes('sem nada no mês anterior'), t.replace(/\n/g, ' '))
   ok('finanças: compara com o mês anterior', /↑ 79% \(R\$ 710,40\) frente ao mês anterior/.test(t), t.replace(/\n/g, ' '))
-  ok('finanças: colunas do mês = 31 dias, com 3 dias desenhados', await p.locator('.painel-svg').first().locator('g:has(path.s0)').count() === 3)
+  ok('finanças: colunas do mês = 31 dias, com 3 dias desenhados', await p.locator('.painel-svg').first().locator('g:has(path.s0:not([data-v="0"]))').count() === 3)
   await p.locator('.painel-svg rect.alvo').nth(4).hover(); await p.waitForTimeout(100); const dica = (await p.locator('.painel-dica').innerText().catch(() => '')).replace(/\u00a0/g, ' ')
   ok('finanças: a dica do dia 5 mostra o que saiu e entrou', dica.includes('5 de dezembro') && dica.includes('Saiu: R$ 89,90') && dica.includes('Entrou: R$ 5 mil'), dica.replace(/\n/g, ' ')); await foto('financas-mes')
   await p.locator('.painel-tabela summary').first().click(); await p.waitForTimeout(450); ok('finanças: tabela com o total', (await p.locator('.painel-tabela tfoot').first().innerText()).replace(/\u00a0/g, ' ').includes('R$ 1,6 mil'))

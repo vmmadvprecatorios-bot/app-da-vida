@@ -11,7 +11,7 @@ export const DentroDeParte = createContext(false)
 export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: ReactNode; sub?: ReactNode }) { const dentro = useContext(DentroDeParte); return <header className={'titulo' + (dentro ? ' titulo-parte' : '')}><div>{dentro ? <h2>{children}</h2> : <h1>{children}</h1>}{sub && <p className="mu">{sub}</p>}</div>{acao}</header> }
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
-export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
+export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar, quieto }: { quieto?: boolean; rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
   // a seleção mora DENTRO do botão escolhido (sempre no centro da palavra) e desliza do lugar anterior até ele: uma peça só, sem troca nem piscada
   const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor), de = useRef<DOMRect | null>(null)
   useLayoutEffect(() => {
@@ -24,7 +24,8 @@ export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { 
       const z = i.getBoundingClientRect(), k = z.width / i.offsetWidth || 1
       i.animate([{ transform: `translate(${(a.left - z.left) / k}px,${(a.top - z.top) / k}px)`, width: a.width / k + 'px', height: a.height / k + 'px' }, { transform: 'none', width: z.width / k + 'px', height: z.height / k + 'px' }], { duration: 340, easing: CURVA })
     }
-    entrarDepois(c.parentElement!.matches('.ferramentas') ? c.parentElement! : c)
+    // quieto: a escolha só troca as informações (ex.: o período); os quadros ficam parados no lugar
+    if (!quieto) entrarDepois(c.parentElement!.matches('.ferramentas') ? c.parentElement! : c)
   }, [valor, opcoes.map(o => o[1]).join()])
   return <div className="escolha" role="group" aria-label={rotulo} ref={r}>{opcoes.map(([v, n]) => <button type="button" key={v} data-v={v} aria-pressed={v === valor} onClick={() => { de.current = p.current?.getBoundingClientRect() || null; aoMudar(v) }}>{v === valor && <i className="pilula" ref={p} aria-hidden="true" />}{n}</button>)}</div>
 }
