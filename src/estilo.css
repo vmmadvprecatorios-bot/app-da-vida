@@ -520,3 +520,6 @@ dialog form:has(>.acoes:last-child>.salvar)+.nao-guardou,dialog .acoes+.nao-guar
 /* o tempo de descanso numa linha só */
 .tm span{white-space:nowrap}
 :is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i{position:relative;color:transparent!important}:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i::after{position:absolute;inset:0;display:grid;place-items:center;color:var(--on)}
+/* no celular, tudo o que se toca tem altura de dedo */
+@media(max-width:760px),(pointer:coarse){.card>button.item:last-child{min-height:44px}.area-topo{min-height:44px;margin:-4px 0}dialog details>summary,.painel-tabela>summary{min-height:40px;display:flex;align-items:center}
+.criar-ex{grid-template-columns:20px minmax(0,1fr) 114px}.criar-bt button{width:38px;min-width:0;min-height:42px;padding-inline:0}}
