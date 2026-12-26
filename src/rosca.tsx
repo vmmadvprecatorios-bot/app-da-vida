@@ -13,7 +13,7 @@ export function topo(l: Fatia[], max = 7, nome = 'Outras'): Fatia[] {
 /** Cada fatia tenta a cor da posição dela; se já estiver em uso, pega a próxima livre (duas fatias nunca ficam iguais). */
 function pintar(l: Fatia[]) {
   const usadas = new Set<number>(), r = l.map(x => x.cor || '')
-  for (const segunda of [false, true]) l.forEach((x, i) => { if (r[i]) return; let k = (x.k ?? i) % 8; if (usadas.has(k)) { if (!segunda) return; for (let n = 0; n < 8 && usadas.has(k); n++) k = (k + 1) % 8 } usadas.add(k); r[i] = `var(--g${k + 1})` })
+  for (const segunda of [false, true]) l.forEach((x, i) => { if (r[i]) return; let k = Math.max(0, x.k ?? i) % 8; if (usadas.has(k)) { if (!segunda) return; for (let n = 0; n < 8 && usadas.has(k); n++) k = (k + 1) % 8 } usadas.add(k); r[i] = `var(--g${k + 1})` })
   return r
 }
 export function Rosca({ titulo, itens, formato = n => n.toLocaleString('pt-BR'), centro, rotulo = 'total', vazio = 'Nada neste período.', ativa, aoEscolher, children }: { titulo: string; itens: Fatia[]; formato?: (n: number) => string; centro?: string; rotulo?: string; vazio?: string; ativa?: string | null; aoEscolher?: (id: string | null) => void; children?: ReactNode }) {

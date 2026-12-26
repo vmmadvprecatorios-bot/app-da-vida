@@ -525,3 +525,6 @@ dialog form:has(>.acoes:last-child>.salvar)+.nao-guardou,dialog .acoes+.nao-guar
 .criar-ex{grid-template-columns:20px minmax(0,1fr) 114px}.criar-bt button{width:38px;min-width:0;min-height:42px;padding-inline:0}}
 /* a última linha do cartão tem a mesma altura das outras (as linhas são zebradas) */
 .card>.item:last-child{min-height:46px;padding-bottom:10px}
+/* celular: atalhos em duas colunas e a escolha da agenda numa linha só */
+@media(max-width:760px){.compras-atalhos.acoes:not(.hero *){display:grid;grid-template-columns:1fr 1fr;margin-inline:0;gap:4px 8px}.compras-atalhos.acoes>button{justify-content:flex-start;text-align:left;padding-inline:0}
+.agenda-mostra{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:8px}.agenda-mostra>span{grid-row:1;grid-column:1/-1}.agenda-mostra>button{grid-row:2;min-width:0;padding-inline:8px;white-space:nowrap}}
