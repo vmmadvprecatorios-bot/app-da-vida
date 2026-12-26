@@ -71,7 +71,7 @@ nav a[aria-current=page]{background:var(--soft);color:var(--tx);font-weight:600}
 /* Movimento: curva e tempos do SAGA. Só vale com os efeitos ligados (Ajustes). */
 [data-mov=sim]{--cv:cubic-bezier(.22,.78,.25,1)}
 [data-mov=sim] body{transition:padding-left .3s var(--cv)}[data-mov=sim] nav{transition:width .3s var(--cv),transform .32s var(--cv),visibility .32s,box-shadow .3s}[data-mov=sim] nav :is(span,svg){transition:opacity .2s,transform .28s var(--cv)}[data-mov=sim] nav a{transition:background .2s}[data-mov=sim] nav a::before{transition:transform .3s var(--cv)}[data-mov=sim] nav .itens{transition:grid-template-rows .3s var(--cv),visibility .3s}[data-mov=sim] .veu{transition:opacity .28s,visibility .28s}[data-mov=sim] .menu-bt i{transition:transform .28s var(--cv),opacity .2s}
-[data-mov=sim] .pilula{transition:transform .34s var(--cv),width .34s var(--cv),height .34s var(--cv)}[data-mov=sim] .escolha button{transition:color .24s}
+[data-mov=sim] .escolha button{transition:color .24s}
 [data-mov=sim] main{transition:opacity .13s}[data-mov=sim].saindo main{opacity:0}
 [data-mov=sim] :is(.tela,.entra){animation:entra .34s var(--cv)}[data-mov=sim] .tela .grade>*{animation:entra .4s var(--cv) backwards}[data-mov=sim] .tela .grade>:nth-child(2){animation-delay:.05s}[data-mov=sim] .tela .grade>:nth-child(n+3){animation-delay:.09s}
 @keyframes entra{from{opacity:0;transform:translateY(12px)}}
@@ -444,9 +444,8 @@ dialog:has(.prontas-itens){width:min(720px,100%)}@media(max-width:560px){.pronta
 .conquista{display:flex;align-items:center;gap:12px;text-align:left}.conquista>i{font-style:normal;font-size:24px;width:34px;text-align:center;flex:none;filter:grayscale(1);opacity:.6}.conquista.tem>i{filter:none;opacity:1}.conquista>span{flex:1;min-width:0}.conquista .trilho{display:block;margin-top:6px}
 .campos.medidas{grid-template-columns:repeat(3,minmax(0,1fr))}.cal>button.nota{position:relative}.cal>button.nota::after{content:'';position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
 .desafio-resp button.active{background:var(--soft);border:1px solid var(--ac);border-radius:999px;padding-inline:14px}.conquista>b{min-width:34px;text-align:right}
-/* seleção no centro da palavra: parada, é o fundo do próprio botão; a pílula solta só existe durante o deslize */
-.escolha:not(.deslizando) .pilula{visibility:hidden}.escolha:not(.deslizando) button[aria-pressed=true],.escolha:not(.deslizando) button[aria-pressed=true]:hover{background-color:var(--soft);border-color:var(--ac2);border-radius:999px}
-[data-metal=sim] .escolha:not(.deslizando) button[aria-pressed=true]{background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%)}
+/* seleção: uma peça só, dentro do botão escolhido (sempre no centro da palavra); ao trocar, desliza do botão anterior até este */
+.escolha button{z-index:1}.escolha button[aria-pressed=true]{z-index:0}.escolha .pilula{left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);z-index:-1;pointer-events:none}
 .escolha button,.cores-lista button{justify-content:center;text-align:center}
 @media(max-width:959px){.agenda-mes button{align-items:center;padding-inline:2px}}
 .cores-lista{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}.cores-lista button{gap:8px;padding-inline:8px;font-size:13.5px;white-space:nowrap}.cores-lista i{width:22px;height:22px}

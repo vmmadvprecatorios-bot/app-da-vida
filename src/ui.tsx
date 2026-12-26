@@ -1,5 +1,5 @@
 import { useContext, createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { entrarDepois, temMovimento } from './movimento'
+import { CURVA, entrarDepois, temMovimento } from './movimento'
 let abertas = 0
 import { iso, num } from './regras'
 export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -12,16 +12,21 @@ export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: Re
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
-  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor), fim = useRef(0)
-  // parada, a seleção é o fundo do próprio botão (sempre no centro da palavra, em qualquer zoom); a pílula solta só aparece enquanto desliza
-  useLayoutEffect(() => { if (antes.current !== valor) { antes.current = valor; const g = r.current; if (g && temMovimento()) { g.classList.add('deslizando'); clearTimeout(fim.current); fim.current = window.setTimeout(() => g.classList.remove('deslizando'), 380) } if (r.current) entrarDepois(r.current.parentElement!.matches('.ferramentas') ? r.current.parentElement! : r.current) } }, [valor])
+  // a seleção mora DENTRO do botão escolhido (sempre no centro da palavra) e desliza do lugar anterior até ele: uma peça só, sem troca nem piscada
+  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor), de = useRef<DOMRect | null>(null)
   useLayoutEffect(() => {
-    const por = () => { const b = r.current?.querySelector<HTMLElement>('[aria-pressed=true]'), i = p.current; if (!i) return; i.hidden = !b; if (b) { const c = r.current!, q = c.getBoundingClientRect(), t = b.getBoundingClientRect(), k = q.width / c.offsetWidth || 1; i.style.width = t.width / k + 'px'; i.style.height = t.height / k + 'px'; i.style.transform = `translate(${(t.left - q.left) / k - c.clientLeft + c.scrollLeft}px,${(t.top - q.top) / k - c.clientTop}px)` } }
+    const c = r.current!, i = p.current, e = i?.parentElement
     // se as opções não cabem na tela, a escolhida fica à vista
-    const c = r.current!, e = c.querySelector<HTMLElement>('[aria-pressed=true]'); if (e && c.scrollWidth > c.clientWidth) c.scrollLeft = e.offsetLeft - (c.clientWidth - e.offsetWidth) / 2
-    por(); const o = new ResizeObserver(por); o.observe(r.current!); r.current!.querySelectorAll('button').forEach(b => o.observe(b)); return () => o.disconnect()
+    if (e && c.scrollWidth > c.clientWidth) c.scrollLeft = e.offsetLeft - (c.clientWidth - e.offsetWidth) / 2
+    if (antes.current === valor) return
+    const saiu = [...c.children].find(b => (b as HTMLElement).dataset.v === antes.current), a = de.current || saiu?.getBoundingClientRect(); antes.current = valor; de.current = null
+    if (i && a?.width && temMovimento()) {
+      const z = i.getBoundingClientRect(), k = z.width / i.offsetWidth || 1
+      i.animate([{ transform: `translate(${(a.left - z.left) / k}px,${(a.top - z.top) / k}px)`, width: a.width / k + 'px', height: a.height / k + 'px' }, { transform: 'none', width: z.width / k + 'px', height: z.height / k + 'px' }], { duration: 340, easing: CURVA })
+    }
+    entrarDepois(c.parentElement!.matches('.ferramentas') ? c.parentElement! : c)
   }, [valor, opcoes.map(o => o[1]).join()])
-  return <div className="escolha" role="group" aria-label={rotulo} ref={r}><i className="pilula" ref={p} aria-hidden="true" />{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>
+  return <div className="escolha" role="group" aria-label={rotulo} ref={r}>{opcoes.map(([v, n]) => <button type="button" key={v} data-v={v} aria-pressed={v === valor} onClick={() => { de.current = p.current?.getBoundingClientRect() || null; aoMudar(v) }}>{v === valor && <i className="pilula" ref={p} aria-hidden="true" />}{n}</button>)}</div>
 }
 /** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham (desistir de escolher um arquivo, não). */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {

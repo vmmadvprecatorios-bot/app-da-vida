@@ -15,7 +15,6 @@ const medir = () => {
     const s = b.innerText.trim().slice(0, 26), k = b.closest('[class]')?.className || '', pai = b.parentElement.className
     if (Math.abs(dx) > 1 && !(innerWidth > 959 && b.closest('.agenda-mes'))) sai.push(`palavra ${dx.toFixed(1)}px na horizontal: "${s}" .${b.className} em .${pai}`); if (Math.abs(dy) > 1.6 && !b.closest('.agenda-mes')) sai.push(`palavra ${dy.toFixed(1)}px na vertical: "${s}" .${b.className} em .${pai}`)
     const pil = b.getAttribute('aria-pressed') === 'true' && b.parentElement.querySelector(':scope>.pilula')
-    if (pil && getComputedStyle(pil).visibility === 'hidden' && getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)') sai.push(`sem seleção à vista: "${s}"`)
     if (pil) { const q = pil.getBoundingClientRect(), px = (t.left + t.right - q.left - q.right) / 2, py = (t.top + t.bottom - q.top - q.bottom) / 2, l = Math.abs(q.width - r.width); if (Math.abs(px) > 1 || Math.abs(py) > 1.6 || l > 1.5) sai.push(`PÍLULA ${px.toFixed(1)} / ${py.toFixed(1)}px (largura ${l.toFixed(1)}): "${s}" em .${pai}`) }
     // fundo da seleção que passa para fora do quadro onde o botão está
     const c = b.closest('.card,.jan,main'); if (c) { const q = c.getBoundingClientRect(), pad = parseFloat(getComputedStyle(c).paddingLeft) || 0; if (r.left < q.left + 1 && !b.closest('.escolha')) sai.push(`fundo fora do quadro: "${s}" em .${pai}`) }

@@ -28,7 +28,7 @@ export function trocarTema(paraClaro: boolean, troca: () => void) {
   v.finished.then(fim, fim)
 }
 /** Concluir, como no SAGA: risca, "queima" da esquerda para a direita e recolhe; só depois a lista se refaz. Se a pessoa sair no meio, guarda na hora. */
-const CURVA = 'cubic-bezier(.22,.78,.25,1)', indo = new WeakSet<Element>()
+export const CURVA = 'cubic-bezier(.22,.78,.25,1)', indo = new WeakSet<Element>()
 export function queimar(el: Element | null | undefined, guardar: () => void) {
   if (!(el instanceof HTMLElement) || !temMovimento()) return guardar()
   if (indo.has(el)) return
