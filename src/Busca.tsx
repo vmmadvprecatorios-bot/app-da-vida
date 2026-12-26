@@ -24,7 +24,7 @@ export function Busca() {
     const b = banco as unknown as Record<string, Linha[] | undefined>, l = (n: string) => b[n] || []
     const r: Achado[] = []
     const por = (grupo: string, itens: Achado[]) => r.push(...itens.slice(0, LIMITE).map(x => ({ ...x, grupo })))
-    por('Telas', [...ABAS.filter(a => a.tela && a.id !== 'acessos' && a.id !== 'saude' && bate(a.nome, a.resumo)).map(a => a.id === 'mais' ? { grupo: '', titulo: 'Ajustes', detalhe: a.resumo, ir: () => irAjustes('perfil') } : { grupo: '', titulo: a.nome, detalhe: a.resumo, ir: ir(a.id) }),
+    por('Telas', [...ABAS.filter(a => a.tela && (!a.mostrar || a.mostrar(banco)) && a.id !== 'acessos' && a.id !== 'saude' && bate(a.nome, a.resumo)).map(a => a.id === 'mais' ? { grupo: '', titulo: 'Ajustes', detalhe: a.resumo, ir: () => irAjustes('perfil') } : { grupo: '', titulo: a.nome, detalhe: a.resumo, ir: ir(a.id) }),
       ...AJUSTES.filter(([, n, d]) => bate(n, d, 'ajustes')).map(([p, n, d]) => ({ grupo: '', titulo: n, detalhe: 'Ajustes · ' + d, ir: () => irAjustes(p) }))])
     por('Agenda', [...l('ag_eventos').filter(e => bate(e.titulo, e.local, e.obs)).sort((x, y) => String(y.dia).localeCompare(String(x.dia))).map(e => ({ grupo: '', titulo: String(e.titulo), detalhe: [data(e.dia), e.inicio].filter(Boolean).join(' · '), ir: ir('agenda') })),
       ...l('ag_lembretes').filter(e => bate(e.texto)).map(e => ({ grupo: '', titulo: String(e.texto), detalhe: 'Lembrete' + (e.dia ? ' · ' + data(e.dia) : ''), ir: ir('agenda') }))])

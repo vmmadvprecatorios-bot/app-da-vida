@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { registrarTabelas, type DefTabela } from './dados'
+import { registrarTabelas, type Banco, type DefTabela } from './dados'
 import { Hoje } from './telas/Hoje'
 import { Treino } from './telas/Treino'
 import { Dieta } from './telas/Dieta'
@@ -7,7 +7,8 @@ import { Evolucao } from './telas/Evolucao'
 import { Mais } from './telas/Mais'
 import { SaudeSistema } from './telas/Saude'
 import { Convites } from './telas/Convites'
-export type Aba = { id: string; nome: string; icone: string; resumo?: string; tela?: FC<{ ir: (id: string) => void }>; barra?: boolean; ordem: number }
+/** mostrar: a aba só entra no menu e na busca quando a conta pede (ex.: Ciclo, ligado em Preferências). */
+export type Aba = { id: string; nome: string; icone: string; resumo?: string; tela?: FC<{ ir: (id: string) => void }>; barra?: boolean; ordem: number; mostrar?: (b: Banco) => boolean }
 /** Módulo novo: pasta src/modulos/<nome>/index.tsx exportando `modulo`. Entra sozinho no menu, no banco e na tela Hoje. */
 export type Modulo = { aba: Aba; tabelas: Record<string, DefTabela>; hoje?: FC<{ ir: (id: string) => void }> }
 const modulos = Object.values(import.meta.glob<{ modulo: Modulo }>('./modulos/*/index.tsx', { eager: true })).map(m => m.modulo).sort((a, b) => a.aba.ordem - b.aba.ordem)

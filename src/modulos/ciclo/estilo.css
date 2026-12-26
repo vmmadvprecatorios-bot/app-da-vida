@@ -1,0 +1,16 @@
+.ciclo-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.ciclo-dia{display:flex;flex-direction:column;align-items:center;min-width:96px}
+.ciclo-dia b{font-family:"Cormorant Garamond",Georgia,serif;font-size:56px;line-height:1;font-weight:600}
+.ciclo-fase{flex:1;min-width:220px}.ciclo-fase p{margin:8px 0 0}
+.ciclo-tag{font-size:13px}
+.ciclo-mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;font-variant-numeric:lining-nums tabular-nums}
+.ciclo-mes b{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);text-align:center;padding:6px 0}
+.ciclo-mes span{display:grid;place-items:center;aspect-ratio:1;max-height:48px;border-radius:999px;font-size:14px;border:2px solid transparent}
+.ciclo-mes .fora{opacity:.4}
+.ciclo-mes .mens,.ciclo-legenda .mens{background:color-mix(in srgb,var(--perigo) 30%,transparent);border-color:color-mix(in srgb,var(--perigo) 55%,transparent)}
+.ciclo-mes .prev,.ciclo-legenda .prev{border:2px dashed color-mix(in srgb,var(--perigo) 60%,transparent)}
+.ciclo-mes .ovu,.ciclo-legenda .ovu{background:color-mix(in srgb,var(--ac2) 22%,transparent);border-color:color-mix(in srgb,var(--ac2) 50%,transparent)}
+.ciclo-mes .hoje{outline:2px solid var(--foco);outline-offset:1px;font-weight:700}
+.ciclo-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:13px;color:var(--mu)}
+.ciclo-legenda span{display:inline-flex;align-items:center;gap:6px}.ciclo-legenda i{display:inline-block;width:14px;height:14px;border-radius:99px;border:2px solid transparent}
+.ciclo-cal .row{justify-content:space-between;align-items:center}.ciclo-cal .row h3{margin:0}

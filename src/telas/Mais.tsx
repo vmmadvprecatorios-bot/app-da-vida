@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AjustarFoto } from '../AjustarFoto'
 import { Convites, useDono } from './Convites'
 import { SaudeSistema } from './Saude'
+import { ligarCiclo } from '../modulos/ciclo'
 import { lembrar, useLembrado } from '../volta'
 import { CORES } from '../cores'
 import { gravar, sair, useDados } from '../dados'
@@ -45,7 +46,12 @@ function Preferencias() {
   const [tema] = useTema(), [mov, setMov] = useState(temMovimento)
   return <div className="grade"><section className="card"><h3>Aparência</h3><Escolha rotulo="Aparência" valor={tema} aoMudar={v => { const claro = v === 'claro' || (v === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(v); else trocarTema(claro, () => escolherTema(v)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /><Letra /></section>
     <section className="card"><h3>Efeitos de movimento</h3><Escolha rotulo="Efeitos de movimento" valor={mov ? 'sim' : 'nao'} aoMudar={v => { ligarMovimento(v === 'sim'); setMov(v === 'sim') }} opcoes={[['sim', 'Ligados'], ['nao', 'Desligados']]} /></section>
-    <Cores /></div>
+    <Cores /><AbasExtras /></div>
+}
+/** Abas que cada conta liga se quiser (ex.: Ciclo). */
+function AbasExtras() {
+  const { banco: b } = useDados(), c = !!b.preferencias[0]?.ciclo
+  return <section className="card"><h3>Abas extras</h3><Escolha rotulo="Aba Ciclo" valor={c ? 'sim' : 'nao'} aoMudar={v => ligarCiclo(b, v === 'sim')} opcoes={[['nao', 'Ciclo escondido'], ['sim', 'Mostrar Ciclo']]} /><p className="mu">Ciclo menstrual: dia do ciclo, fase, próxima data e o registro dos inícios. Só esta conta vê.</p></section>
 }
 /** Muda a aparência aqui e guarda na conta (vale no celular e no computador). */
 function useMudar() { const { banco: b } = useDados(); return (m: Partial<Aparencia>) => { escolherAparencia(m); const { cor, vidro, letra, metal, fundo, fosco } = aparenciaDoHtml(); gravar('preferencias', { ...(b.preferencias[0] || {}), id: 1, cor, vidro, letra, metal, fundo, fosco, nome: b.preferencias[0]?.nome ?? null }) } }

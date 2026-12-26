@@ -109,7 +109,7 @@ input,select,textarea{border-radius:12px}input::-webkit-calendar-picker-indicato
 .ferramentas>.escolha+.dia{margin-top:0}*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
 @media(min-width:761px) and (pointer:fine){button,.btn,input,select,.escolha button,.dia>button,nav .grupo{min-height:36px}button,.btn{padding-block:5px;font-size:15px}.ok,.agenda-ev .ok{min-height:28px;font-size:15px}.agenda-semana .agenda-ev .ok{min-height:24px}input:is([type=checkbox],[type=radio]){min-height:22px}.topo button{min-height:36px}.ck{min-height:44px}.item{min-height:46px}nav a{min-height:40px}.dia>button{width:36px;height:36px}.dia .hj{width:auto}.dia label{min-height:44px;padding:3px 24px}
 main .escolha:not(.card *,dialog *){width:fit-content;max-width:100%}.escolha button{padding-inline:18px}.dia{width:fit-content;max-width:100%}.dia label{min-width:260px}.ferramentas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}.ferramentas>.escolha+.dia{margin:10px 0}.compras-add button{height:52px}.imposto-ano{width:fit-content}.imposto-ano p{min-width:260px}.imposto-ano button{width:36px;height:36px;align-self:center;font-size:20px}}
-@media(min-width:960px){.hoje-col{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 20px;align-items:start}.hoje-col>div>h2:first-child{margin-top:12px}.hoje-col .checks{grid-template-columns:repeat(2,1fr)}.modulos-hoje>section>h2:first-child{margin-top:20px}}
+@media(min-width:960px){.hoje-col{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 20px;align-items:start}.hoje-col>div>h2:first-child{margin-top:12px}.modulos-hoje>section>h2:first-child{margin-top:20px}}
 /* Calendário */
 .calen{position:fixed;inset:auto;margin:0;width:288px;padding:10px;border:1px solid var(--ln);border-radius:18px;background:linear-gradient(var(--card2),var(--card2)),var(--bg);color:var(--tx);box-shadow:0 18px 46px rgba(6,12,24,.4)}.calen button{min-height:34px;padding:0 10px;font-size:14px}.calen-topo{display:flex;align-items:center;justify-content:center;gap:2px;margin-bottom:6px}.calen-topo b{flex:1;text-align:center;font-size:14px}.calen-topo>:first-child{margin-right:auto;font-size:20px}.calen-topo>:last-child{margin-left:auto;font-size:20px}.calen-topo button:not(:first-child,:last-child){font-weight:600}.calen-topo button:nth-child(2)::first-letter{text-transform:uppercase}
 .calen-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-variant-numeric:lining-nums tabular-nums}.calen-dias i{font-style:normal;font-size:12px;color:var(--mu);text-align:center;padding:4px 0}.calen-dias button{padding:0}.calen-dias .fora{color:var(--mu);opacity:.6}.calen .hoje{border-color:var(--ac2)}.calen-lista{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.calen-lista.quatro{grid-template-columns:repeat(4,1fr)}.calen-lista button{padding:0}.calen [aria-pressed=true]{background:var(--ac);color:var(--on);font-weight:600}.calen-pe{display:flex;justify-content:space-between;margin-top:6px;color:var(--ac2)}
@@ -282,3 +282,21 @@ button.item:hover,a.item:hover{background:color-mix(in srgb,var(--ac2) 12%,trans
 @media(max-width:600px){.financas-3 b{font-size:22px}}
 @media(max-width:440px){.topo .marca b{display:none}.topo .marca{gap:0}}
 :is([data-cor=fofinho],[data-cor^=fofo-]) :is(main h1,main h2,main h3,main .card>label:first-child>b,.painel-nums b,.financas-3 b){font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0}
+/* ALINHAMENTO E SIMETRIA (26/12, Dr. Victor: "quero alinhamento e simetria no sistema inteiro"): cartões lado a lado têm a MESMA altura
+   (o último cartão de cada coluna cresce até o fim da linha), o mesmo espaço entre colunas (--vao) e os botões do fim do cartão ficam
+   alinhados embaixo. Vale para toda .grade e para as colunas da tela Hoje. Bloco que não deve esticar: data-sem-esticar. */
+:root{--vao:20px}
+.grade{gap:0 var(--vao);align-items:stretch}
+.grade:not([data-sem-esticar])>:is(section,div):not(.card){display:flex;flex-direction:column;min-width:0}
+.grade:not([data-sem-esticar])>:is(section,div):not(.card)>.card:last-child{flex:1 1 auto}
+.grade:not([data-sem-esticar])>.card{display:flex;flex-direction:column;box-sizing:border-box}
+.grade>.card>.acoes:last-child,.grade>:is(section,div)>.card:last-child>.acoes:last-child{margin-top:auto;padding-top:8px}
+@media(min-width:960px){
+  .hoje-col{gap:0 var(--vao);align-items:stretch}.hoje-col>div{display:flex;flex-direction:column;min-width:0}
+  .hoje-col>div>.card:last-child{flex:1 1 auto}
+  /* embaixo, a mesma divisão das colunas de cima: a 1ª coluna larga, as outras na largura da coluna direita */
+  .grade.modulos-hoje{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .hoje-marcar .checks{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .hoje-col>div>.card.hero{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+}
+.grade.modulos-hoje>section:empty{display:none!important}

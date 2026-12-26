@@ -14,7 +14,7 @@ export type Tipo = { tipo: string; quando: string; kcal: number; proteina: numbe
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
-export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null }
+export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null }
 export type Peso = { dia: string; kg: number; cintura?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
 export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[] }
