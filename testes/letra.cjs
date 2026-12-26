@@ -1,0 +1,13 @@
+// Letra travada: a mesma altura em qualquer cor, 3 tamanhos, e o menu da foto e o vidro nas medidas do SAGA.
+const { abrir } = require('./simulado.cjs')
+abrir({ casos: ['celular-claro', 'computador-claro', 'computador-escuro'], prints: process.env.PRINTS }, async ({ p, ok, ir, foto, largo }) => {
+  const poe = m => p.evaluate(async m => { Object.assign(document.documentElement.dataset, m); await document.fonts.ready }, m)
+  // altura do "x" de verdade: 1ex já conta o ajuste da fonte
+  const mede = () => p.evaluate(() => { const alt = e => { const s = document.createElement('i'); s.style.cssText = 'display:inline-block;height:1ex;width:1px;border:0;padding:0'; e.append(s); const h = s.getBoundingClientRect().height; s.remove(); return h }; return { texto: alt(document.querySelector('main p,main .mu')), titulo: alt(document.querySelector('main h1')), menu: alt(document.querySelector('nav a span') || document.querySelector('nav a')) } })
+  await ir('dieta'); await poe({ cor: 'azul' }); await p.waitForTimeout(200); const a = await mede()
+  for (const cor of ['fofinho', 'fofo-uva', 'grafite', 'onix']) { await poe({ cor }); await p.waitForTimeout(200); const f = await mede(); ok(cor + ': texto e menu do mesmo tamanho', Math.abs(f.texto / a.texto - 1) < .03 && Math.abs(f.menu / a.menu - 1) < .03, JSON.stringify([a, f])); ok(cor + ': título quase do mesmo tamanho', Math.abs(f.titulo / a.titulo - 1) < .13, JSON.stringify([a.titulo, f.titulo])) }
+  await poe({ cor: 'azul' }); const t = []; for (const letra of ['pequena', 'normal', 'grande']) { await poe({ letra }); await p.waitForTimeout(80); t.push((await mede()).texto); ok(letra + ': cabe na largura', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) }
+  ok('três tamanhos, um maior que o outro', t[0] < t[1] * .96 && t[1] < t[2] * .96, t); await poe({ letra: 'normal' })
+  await p.click('button.avatar'); await p.waitForTimeout(200); const m = await p.evaluate(() => ({ item: parseFloat(getComputedStyle(document.querySelector('.eu-menu>a')).fontSize), alt: document.querySelector('.eu-menu>a').offsetHeight, nome: parseFloat(getComputedStyle(document.querySelector('.eu-quem b')).fontSize) })); ok('menu da foto pequeno, como no SAGA', m.item <= 13 && m.nome === 12 && m.alt <= (largo ? 34 : 40), JSON.stringify(m)); await foto('menu')
+  const al = await p.evaluate(() => ['.topo', 'nav'].map(q => { const c = getComputedStyle(document.querySelector(q)); return [(c.backgroundColor.match(/[\d.]+/g) || []).map(Number).at(-1), c.backdropFilter] })); ok('barra e menu de vidro', al.every(x => x[0] < .9 && /blur/.test(x[1])), JSON.stringify(al))
+})

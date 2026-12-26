@@ -58,7 +58,7 @@ function useMudar() { const { banco: b } = useDados(); return (m: Partial<Aparen
 const aparenciaDoHtml = (): Aparencia => { const d = document.documentElement.dataset; return { cor: d.cor || 'azul', vidro: d.vidro !== 'nao', letra: (d.letra as Aparencia['letra']) || 'normal', metal: d.metal === 'sim', fundo: (d.fundo as Aparencia['fundo']) || 'montanhas', fosco: d.fosco === 'sim' } }
 function Letra() {
   const a = useAparencia(), mudar = useMudar()
-  return <><Escolha rotulo="Tamanho da letra" valor={a.letra} aoMudar={letra => mudar({ letra })} opcoes={[['normal', 'Letra normal'], ['grande', 'Grande'], ['maior', 'Maior']]} />
+  return <><Escolha rotulo="Tamanho da letra" valor={a.letra} aoMudar={letra => mudar({ letra })} opcoes={[['pequena', 'Pequena'], ['normal', 'Normal'], ['grande', 'Grande']]} />
     <Escolha rotulo="Metalizado" valor={a.metal ? 'sim' : 'nao'} aoMudar={x => mudar({ metal: x === 'sim' })} opcoes={[['nao', 'Sem brilho'], ['sim', 'Metalizado']]} /><p className="mu">Metalizado põe um brilho de metal escovado na barra de cima, no menu e nos destaques, como no SAGA.</p></>
 }
 function Cores() {

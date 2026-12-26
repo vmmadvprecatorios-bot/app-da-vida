@@ -62,7 +62,7 @@ nav a[aria-current=page]{background:var(--soft);color:var(--tx);font-weight:600}
 .topo .tema{width:64px;height:32px;min-height:32px;padding:0 8px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;view-transition-name:botao-tema}.topo .tema svg{width:15px;height:15px;position:relative;z-index:1}.tema i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--marca);box-shadow:0 2px 7px rgba(0,0,0,.25);transform:translateX(32px)}[data-tema=escuro] .tema i{transform:none}
 .eu{position:relative;display:grid}.avatar{position:relative;display:grid;place-items:center;border-radius:50%;background:var(--marca);color:#fff;font-size:14px;font-weight:600}.topo button.avatar{width:38px;height:38px;min-height:38px;padding:0}.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.avatar>i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#7fdcb4;border:2px solid var(--bg)}.avatar>i.espera{background:#f5cf8d}
 .eu-menu{position:absolute;right:0;top:calc(100% + 10px);width:264px;padding:8px;border-radius:16px;background:linear-gradient(var(--card2),var(--card2)),var(--bg);color:var(--tx);border:1px solid var(--ln);box-shadow:0 18px 46px rgba(6,12,24,.4);opacity:0;visibility:hidden}.eu-menu.aberto{opacity:1;visibility:visible}.eu-quem{display:flex;gap:12px;align-items:center;padding:8px 8px 12px;margin-bottom:4px;border-bottom:1px solid var(--ln)}.eu-quem .avatar{width:48px;height:48px;font-size:18px;flex:none}.eu-quem>div:last-child{min-width:0}.eu-quem small{display:block;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.topo .eu-menu>:is(button,a){display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;color:inherit;text-decoration:none;font-size:15px}.eu-menu>:is(button,a):hover{background:var(--soft)}.topo .eu-menu svg{width:19px;height:19px;color:var(--mu)}.eu-menu>p{padding:4px 10px}
+.eu-menu>:is(button,a){display:flex;align-items:center;width:100%;border:0;color:inherit;text-decoration:none}.eu-menu svg{color:var(--mu)}
 @media(max-width:760px){.situacao{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.topo{gap:9px}.topo .marca{gap:8px;font-size:16px}}@media(max-width:350px){.topo .marca b{display:none}}
 /* A luz do botão: no claro ela se espalha, no escuro volta para dentro */
 @property --luz-r{syntax:"<length>";inherits:true;initial-value:0px}
@@ -119,7 +119,7 @@ main .escolha:not(.card *,dialog *){width:fit-content;max-width:100%}.escolha bu
 [data-mov=sim] input:is([type=checkbox],[type=radio])::before{transition:transform .22s var(--cv)}[data-mov=sim] input:is([type=checkbox],[type=radio]){transition:background .2s,border-color .2s}[data-mov=sim] :is(input,select,textarea):not([type=checkbox],[type=radio]){transition:border-color .2s,box-shadow .2s}[data-mov=sim] :is(.ck,.mod,.card){transition:border-color .2s,background .2s}[data-mov=sim] .calen{animation:abre .22s var(--cv)}[data-mov=sim] .calen :is(.calen-dias,.calen-lista){animation:some .2s reverse}
 /* ===== Refinamento 2, como no SAGA ===== */
 /* Tamanho da letra (o app inteiro cresce junto, como o "Letra maior" do SAGA) */
-[data-letra=grande]{zoom:1.08}[data-letra=maior]{zoom:1.16}
+[data-letra=pequena]{zoom:.92}[data-letra=grande]{zoom:1.12}
 /* Janela aberta: a tela de trás fica parada; o menu e a barra não mudam de lugar */
 html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 /* Fundo do vidro */
@@ -137,7 +137,7 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 [data-metal=sim] :is(.tema i,.avatar,.ok[aria-pressed=true],input:checked,.agenda-mes [aria-pressed=true],.calen [aria-pressed=true]){background-image:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,0) 50%,rgba(0,0,0,.14))}
 [data-metal=sim] :is(.card,.ck,.mod){box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(0,0,0,.08)}
 .cores-vidro{margin:4px 0 6px}
-.topo .marca b{white-space:nowrap}@media(max-width:430px){[data-letra=maior] .topo .marca b{display:none}}@media(max-width:400px){[data-letra=grande] .topo .marca b{display:none}}
+.topo .marca b{white-space:nowrap}@media(max-width:430px){[data-letra=grande] .topo .marca b{display:none}}
 /* ===== Temas Fofinhos (cores e letra da planilha de treino da Hevelyn). As cores de cada um (--f1, --f2, --fl1, --fl2, --coracoes) vêm do cores.css ===== */
 :root:is([data-cor=fofinho],[data-cor^=fofo-]){--fofo:1}
 :is([data-cor=fofinho],[data-cor^=fofo-]) body{font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(h1,h2,h3,b,.hero h2){font-weight:800;letter-spacing:0}
@@ -173,17 +173,17 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 a.botao{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:999px;color:var(--tx);text-decoration:none}a.botao:hover{background:var(--soft)}
 .convite-pronto{border-color:var(--ac2)}.convite-texto{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--campo);border:1px solid var(--ln);border-radius:12px;padding:12px;margin:10px 0;user-select:all}
 .convite-pessoa{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--ln)}.convite-pessoa>div:first-child{display:grid;gap:2px;min-width:0}.convite-pessoa small{overflow-wrap:anywhere}.convite-pessoa .tag{margin-left:8px}.convite-pessoa .acoes{margin-top:0}
-/* Menu da foto no desenho do SAGA (25/12): compacto, título "Minha conta", divisória e Sair apagado embaixo */
-.eu-menu{width:min(252px,calc(100vw - 16px));padding:6px;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.28);border-color:color-mix(in srgb,var(--ac2) 14%,var(--ln))}
-.eu-quem{gap:10px;padding:8px 8px 10px;margin:0 0 4px;border-bottom:1px solid color-mix(in srgb,var(--ac2) 14%,transparent)}.eu-quem .avatar{width:34px;height:34px;font-size:13px}
-.eu-quem b{display:block;font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eu-quem small{font-size:11px;margin-top:1px}
-.eu-titulo{padding:8px 8px 3px;font-size:10px;font-weight:500;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu)}
-.eu-divisor{height:1px;margin:4px 6px;background:color-mix(in srgb,var(--ac2) 14%,transparent)}
-.eu-menu>:is(button,a){gap:9px;min-height:36px;padding:7px 8px;border-radius:8px;font-size:13px;font-weight:400;line-height:1.3;transition:background .18s,color .18s}
-.eu-menu>:is(button,a):hover,.eu-menu>:is(button,a):focus-visible{background:color-mix(in srgb,var(--ac2) 10%,transparent);outline:none}
-.eu-menu svg{width:15px;height:15px;flex:none;transition:color .18s}.eu-menu>:is(button,a):is(:hover,:focus-visible) svg{color:var(--ac2)}
-.eu-menu>.eu-sair{color:var(--mu)}.eu-menu>.eu-sair:hover{color:var(--tx)}.eu-menu>p{padding:4px 8px;font-size:12px}
-@media(pointer:coarse){.eu-menu>:is(button,a){min-height:44px;font-size:14px}}
+/* Menu da foto nas medidas do SAGA: nome 12, e-mail 10, itens 12,5, ícones 15. O ".topo" na frente vence as regras dos botões da barra */
+.topo .eu-menu{width:min(232px,calc(100vw - 16px));padding:6px;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.28);border-color:color-mix(in srgb,var(--ac2) 14%,var(--ln))}
+.topo .eu-quem{gap:10px;padding:8px 8px 10px;margin:0 0 4px;border-bottom:1px solid color-mix(in srgb,var(--ac2) 14%,transparent)}.topo .eu-quem .avatar{width:32px;height:32px;font-size:12.5px}
+.topo .eu-quem b{display:block;font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topo .eu-quem small{font-size:10px;margin-top:1px}
+.topo .eu-titulo{padding:7px 8px 3px;font-size:9.5px;font-weight:500;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu)}
+.topo .eu-divisor{height:1px;margin:4px 6px;background:color-mix(in srgb,var(--ac2) 14%,transparent)}
+.topo .eu-menu>:is(button,a){gap:9px;min-height:32px;padding:6px 8px;border-radius:8px;font-size:12.5px;font-weight:400;line-height:1.3;transition:background .18s,color .18s}
+.topo .eu-menu>:is(button,a):hover,.topo .eu-menu>:is(button,a):focus-visible{background:color-mix(in srgb,var(--ac2) 10%,transparent);outline:none}
+.topo .eu-menu svg{width:15px;height:15px;flex:none;transition:color .18s}.topo .eu-menu>:is(button,a):is(:hover,:focus-visible) svg{color:var(--ac2)}
+.topo .eu-menu>.eu-sair{color:var(--mu)}.topo .eu-menu>.eu-sair:hover{color:var(--tx)}.topo .eu-menu>p{padding:4px 8px;font-size:11.5px}
+@media(pointer:coarse){.topo .eu-menu>:is(button,a){min-height:40px;font-size:13px}}
 /* Letras do SAGA (25/12): Montserrat no app inteiro, Cormorant Garamond no nome da marca */
 body{font-family:"Montserrat Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.topo .marca b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:21px;letter-spacing:.04em}
 /* Entrada no desenho do SAGA (vidro tecnológico): rede de pontos, cartão de vidro, Google em cima, e-mail e senha que abre e fecha */
@@ -362,3 +362,19 @@ main{padding-top:calc(var(--topo-h) + 20px + env(safe-area-inset-top))}
 /* Hoje em tela estreita: treino, Marcar o dia (o que se usa todo dia) e só depois a semana e a dieta */
 @media(max-width:959px){main :has(>.hoje-col),main:has(>.hoje-col){display:flex;flex-direction:column}.hoje-col{display:contents}.hoje-col>div:last-child{order:1}.hoje-marcar~*{order:2}}
 @media(max-width:760px){.eu-menu{top:calc(100% + 20px)}}
+
+/* LETRA TRAVADA (26/12, Dr. Victor: "tem que ficar travado o tamanho das letras"): a Nunito das cores fofinhas é mais baixa que a
+   Montserrat com o mesmo número; aqui ela é ajustada para a MESMA altura, então trocar a cor não muda o tamanho de nada.
+   Títulos: a mesma altura da Cormorant das outras cores. Só 3 tamanhos: pequena, normal e grande (data-letra). */
+:is([data-cor=fofinho],[data-cor^=fofo-]) body{font-size-adjust:.517}
+:is([data-cor=fofinho],[data-cor^=fofo-]) :is(main h1,main h2,main h3,main .card>label:first-child>b,.painel-nums b,.financas-3 b){font-size-adjust:.42}
+:is([data-cor=fofinho],[data-cor^=fofo-]) main .painel-graf h3{font-size-adjust:.517}
+.topo .marca b,.ent-marca b{font-size-adjust:none}
+/* VIDRO DE VERDADE na barra de cima e no menu lateral, como no SAGA: o fundo aparece borrado por trás */
+[data-vidro=sim] .topo{background:color-mix(in srgb,var(--barra) 90%,transparent);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+[data-vidro=sim] nav{background:color-mix(in srgb,var(--menu) 62%,transparent)}
+[data-vidro=sim][data-tema=escuro] .topo{background:color-mix(in srgb,var(--barra) 58%,transparent)}
+[data-vidro=sim][data-tema=escuro] nav{background:color-mix(in srgb,var(--menu) 50%,transparent)}
+[data-vidro=sim][data-fosco=sim] :is(.topo,nav){-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+[data-vidro=sim]:is([data-fosco=sim],[data-fundo=foto]) .topo{background:var(--barra)}[data-vidro=sim]:is([data-fosco=sim],[data-fundo=foto]) nav{background:var(--menu)}
+@media(max-width:760px){[data-vidro=sim] nav{background:color-mix(in srgb,var(--menu) 88%,transparent)}}

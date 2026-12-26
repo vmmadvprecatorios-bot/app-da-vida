@@ -4,7 +4,7 @@ const { abrir } = require('./simulado.cjs')
 abrir({ movimento: 'sim', prints: process.env.PRINTS }, async ({ p, ok, ir, foto }) => {
   await ir('compras'); await p.waitForTimeout(300); const b = n => p.getByRole('button', { name: n, exact: true })
   if (await b('Mercado').count()) { await b('Mercado').click(); await p.waitForTimeout(300) }
-  for (const letra of ['normal', 'maior']) {
+  for (const letra of ['normal', 'grande']) {
     await p.evaluate(l => { document.documentElement.dataset.letra = l }, letra); await p.waitForTimeout(150)
     await b('Listas').click(); await p.waitForTimeout(450); const a = await p.locator('dialog .jan').boundingBox()
     await b('Fechar').click(); await p.waitForTimeout(30); const c = await p.locator('.janela-saindo .jan').boundingBox()
