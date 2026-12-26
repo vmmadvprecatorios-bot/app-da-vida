@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { ABAS } from './abas'
 import { Moldura } from './menu'
 import { flushSync } from 'react-dom'
-import { aparencia, escolherAparencia } from './tema'
+import { aparenciaSalva, escolherAparencia, guardarMetais, metaisSalvos } from './tema'
 import { buscarFundo } from './perfil'
 import { guardarRolagem, rolagemDe } from './volta'
 import { entrarComSenha } from './senha'
@@ -17,7 +17,7 @@ export function App() {
   useEffect(() => { const { data } = sb.auth.onAuthStateChange((_, s) => setSessao(s)); return () => data.subscription.unsubscribe() }, [])
   const quem = sessao?.user.id, pref = d.banco.preferencias[0]
   // a cor guardada na conta (escolhida em outro aparelho) vale aqui também
-  useEffect(() => { if (!quem || !pref) return; const a = aparencia(), c = { cor: pref.cor, vidro: pref.vidro, letra: pref.letra === 'maior' ? 'grande' : pref.letra || 'normal', metal: !!pref.metal, fundo: pref.fundo || 'montanhas', fosco: !!pref.fosco } as const
+  useEffect(() => { if (!quem || !pref) return; const m = pref.metal_cores ?? (pref.metal ? [pref.cor] : []); if (m.join() !== metaisSalvos().join()) guardarMetais(m); const a = aparenciaSalva(), c = { cor: pref.cor, vidro: pref.vidro, letra: pref.letra === 'maior' ? 'grande' : pref.letra || 'normal', metal: m.includes(pref.cor), fundo: pref.fundo || 'montanhas', fosco: !!pref.fosco } as const
     if ((Object.keys(c) as (keyof typeof c)[]).some(k => a[k] !== c[k])) escolherAparencia(c); if (c.fundo === 'foto') void buscarFundo() }, [quem, pref && JSON.stringify(pref)])
   useEffect(() => {
     if (!sessao) return

@@ -8,7 +8,7 @@ abrir({ tabelas: rico, casos: ['celular-claro'] }, async ({ p, ok, ir, parte }) 
       for (const e of document.querySelectorAll('main button, main a, main input, main select, main textarea, main summary')) { const r = e.getBoundingClientRect(); if (r.width < 2 || e.closest('[inert]') || e.disabled) continue
         const nome = e.getAttribute('aria-label') || e.textContent?.trim() || e.labels?.length || e.title; if (!nome) o.push('sem nome: ' + e.tagName + ' ' + n(e))
         let w = r.width, h = r.height; if (/checkbox|radio/.test(e.type) && e.labels?.[0]) { const q = e.labels[0].getBoundingClientRect(); w = q.width; h = q.height } if (e.type === 'file' || e.type === 'range') continue
-        const d = getComputedStyle(e, '::after'); if (d.position === 'absolute' && d.content !== 'none') { h += 2 * Math.max(0, -parseFloat(d.top) || 0); w += 2 * Math.max(0, -parseFloat(d.left) || 0) }
+        if (e.classList.contains('cor-nome')) { const q = e.parentElement.getBoundingClientRect(); w = q.width; h = q.height } /* o cartão inteiro é o alvo */ const d = getComputedStyle(e, '::after'); if (d.position === 'absolute' && d.content !== 'none') { h += 2 * Math.max(0, -parseFloat(d.top) || 0); w += 2 * Math.max(0, -parseFloat(d.left) || 0) }
         if (h < 36 || w < 32) o.push(`pequeno ${Math.round(w)}x${Math.round(h)}: ${n(e)}`) }
       return o })) v.set(x, (v.get(x) || t + (a ? ' > ' + a : ''))) } }
   ok('alvos do tamanho do dedo e com nome', !v.size, [...v].slice(0, 8).map(([x, t]) => t + ': ' + x).join(' | '))

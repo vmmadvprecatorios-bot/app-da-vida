@@ -14,18 +14,25 @@ export const escolherTema = (t: Escolha) => { escolha = t; try { localStorage.se
 export const useTema = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${escolha}|${escuro()}`).split('|') as [Escolha, string]
 export type Aparencia = { cor: string; vidro: boolean; letra: 'pequena' | 'normal' | 'grande'; metal: boolean; fundo: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco: boolean }
 const sn = (b: boolean) => b ? 'sim' : 'nao'
-export const aparencia = (): Aparencia => { const d = raiz.dataset; return { cor: d.cor || 'azul', vidro: d.vidro !== 'nao', letra: (d.letra as Aparencia['letra']) || 'normal', metal: d.metal === 'sim', fundo: (d.fundo as Aparencia['fundo']) || 'montanhas', fosco: d.fosco === 'sim' } }
+const doHtml = (): Aparencia => { const d = raiz.dataset; return { cor: d.cor || 'azul', vidro: d.vidro !== 'nao', letra: (d.letra as Aparencia['letra']) || 'normal', metal: d.metal === 'sim', fundo: (d.fundo as Aparencia['fundo']) || 'montanhas', fosco: d.fosco === 'sim' } }
+// Como no SAGA: tocar numa cor só mostra a prévia nesta tela; ela vale mesmo depois de "Salvar cor do tema". O metalizado é de cada cor.
+let salva = doHtml(), previa: { cor: string; vidro: boolean } | null = null
+let metais: string[] = (() => { try { const l = JSON.parse(localStorage.getItem('vida-metal-cores') || 'null'); if (Array.isArray(l)) return l.filter(x => typeof x === 'string') } catch { /* guardado estragado: começa vazio */ } return salva.metal ? [salva.cor] : [] })()
+const lembra = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
+const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset; d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(metais.includes(a.cor)); d.fundo = a.fundo; d.fosco = sn(a.fosco); pintarTopo(); ouvintes.forEach(f => f()) }
+/** O que está guardado (sem a prévia). */
+export const aparenciaSalva = () => salva
+export const metaisSalvos = () => metais
 /** Aparência: vale na hora neste aparelho (e antes do 1º desenho na próxima vez); a tela Ajustes guarda também na conta. */
 export function escolherAparencia(m: Partial<Aparencia>) {
-  const a = { ...aparencia(), ...m }, d = raiz.dataset
-  if ((a.letra as string) === 'maior') a.letra = 'grande'
-  a.cor = CORES.some(x => x.id === a.cor) ? a.cor : 'azul'
-  d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(a.metal); d.fundo = a.fundo; d.fosco = sn(a.fosco)
-  try { localStorage.setItem('vida-cor', a.cor); localStorage.setItem('vida-vidro', sn(a.vidro)); localStorage.setItem('vida-letra', a.letra); localStorage.setItem('vida-metal', sn(a.metal)); localStorage.setItem('vida-fundo', a.fundo); localStorage.setItem('vida-fosco', sn(a.fosco)) } catch { /* sem espaço: vale só agora */ }
-  pintarTopo(); ouvintes.forEach(f => f())
+  const a = { ...salva, ...m }; if ((a.letra as string) === 'maior') a.letra = 'grande'
+  a.cor = CORES.some(x => x.id === a.cor) ? a.cor : 'azul'; a.metal = metais.includes(a.cor); salva = a; if (m.cor !== undefined || m.vidro !== undefined) previa = null
+  lembra('vida-cor', a.cor); lembra('vida-vidro', sn(a.vidro)); lembra('vida-letra', a.letra); lembra('vida-metal', sn(a.metal)); lembra('vida-fundo', a.fundo); lembra('vida-fosco', sn(a.fosco)); mostra()
 }
-export const escolherCor = (cor: string, vidro: boolean) => escolherAparencia({ cor, vidro })
-export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify(aparencia())); return aparencia() }
+export function verCor(cor: string, vidro: boolean) { previa = cor === salva.cor && vidro === salva.vidro ? null : { cor, vidro }; mostra() }
+export function largarPrevia() { if (previa) { previa = null; mostra() } }
+export function guardarMetais(l: string[]) { metais = [...new Set(l)]; lembra('vida-metal-cores', JSON.stringify(metais)); salva = { ...salva, metal: metais.includes(salva.cor) }; lembra('vida-metal', sn(salva.metal)); mostra() }
+export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify([doHtml(), previa, metais])); return { ...doHtml(), previa: !!previa, metais } }
 /** Quanto a letra aumenta: as contas de posição na tela (calendário, efeitos) dividem por isto. */
 export const zoom = () => parseFloat(getComputedStyle(raiz).zoom) || 1
 export const useCor = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${raiz.dataset.cor}|${raiz.dataset.vidro}`).split('|') as [string, string]
