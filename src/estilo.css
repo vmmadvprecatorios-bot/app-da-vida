@@ -142,7 +142,7 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 :root:is([data-cor=fofinho],[data-cor^=fofo-]){--fofo:1}
 :is([data-cor=fofinho],[data-cor^=fofo-]) body{font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(h1,h2,h3,b,.hero h2){font-weight:800;letter-spacing:0}
 :is([data-cor=fofinho],[data-cor^=fofo-]) :is(.card,.ck,.mod,.jan,.escolha,.dia label){border-radius:24px}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(input,select,textarea){border-radius:16px}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(.ok,.ck i,input[type=checkbox]){border-radius:50%}
-:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i::after{content:"♥";font-size:13px}:is([data-cor=fofinho],[data-cor^=fofo-]) input[type=checkbox]::before{content:"♥";font-size:12px}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]::before{content:"♥";font-size:14px}
+:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i::after{content:"♥";font-size:13px}:is([data-cor=fofinho],[data-cor^=fofo-]) input[type=checkbox]::before{content:"♥";font-size:12px}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]{font-size:0}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]::before{content:"♥";font-size:14px}
 :is([data-cor=fofinho],[data-cor^=fofo-]) .hero{background:linear-gradient(135deg,var(--f1),var(--f2))}:is([data-cor=fofinho],[data-cor^=fofo-]) .hero .pri{color:#fff}
 :is([data-cor=fofinho],[data-cor^=fofo-])[data-vidro=sim][data-fundo=montanhas] body::before{background:var(--coracoes) 0 0/160px 160px,var(--montes) center bottom/cover no-repeat,var(--ceu)}
 :is([data-cor=fofinho],[data-cor^=fofo-]) :is(.trilho i,.tema i,.avatar){background:linear-gradient(135deg,var(--f1),var(--f2))}
@@ -515,3 +515,8 @@ dialog .jan>:is(form:last-child,form:has(+.nao-guardou))>.acoes:last-child:has(>
 dialog form:has(>.acoes:last-child>.salvar)+.nao-guardou,dialog .acoes+.nao-guardou{margin-top:16px}
 /* letra grande em janela média: o rótulo do painel quebra em vez de sumir */
 .area-num .mu,.area-num span,.area-pe{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}.area-num>div{display:flex;flex-direction:column}.area-num>div>span{flex:1;overflow-wrap:normal}.area-num small{line-height:16px;min-height:16px}@container(max-width:260px){.area-num{grid-template-columns:repeat(3,minmax(min-content,1fr));gap:7px}}
+/* temas fofos: feito é só o coração, no centro (o ✓ do botão some pela cor: com letra zero o navegador ainda o desenha) */
+:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]{color:transparent!important}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]::before{position:absolute;inset:0;display:grid;place-items:center;color:var(--on)}
+/* o tempo de descanso numa linha só */
+.tm span{white-space:nowrap}
+:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i{position:relative;color:transparent!important}:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i::after{position:absolute;inset:0;display:grid;place-items:center;color:var(--on)}

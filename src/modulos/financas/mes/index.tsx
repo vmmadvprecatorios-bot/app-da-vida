@@ -16,7 +16,7 @@ const mil = (n: number) => Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString
 /** Uma linha: o quadradinho marca pago ou recebido; o resto abre para corrigir. */
 export function LinhaOrc({ l, abrir }: { l: Orc; abrir: (l: Orc) => void }) {
   const ent = l.secao === 'entrada', sit = ent ? l.feito ? 'Recebido' : 'A receber' : l.feito ? 'Pago' : 'Pendente'
-  return <div className="item orc-linha"><button type="button" className="ok" aria-pressed={l.feito} aria-label={`${l.descricao}: ${sit}. Tocar para mudar`} title={sit} onClick={() => guardarOrc({ ...l, feito: !l.feito })}>{l.feito ? '✓' : ''}</button>
+  return <div className="item orc-linha"><button type="button" className="ok" aria-pressed={l.feito} aria-label={`${l.descricao}: ${sit}. Tocar para mudar`} title={sit} onClick={() => guardarOrc({ ...l, feito: !l.feito })}>✓</button>
     <button type="button" className="orc-abre" onClick={() => abrir(l)}><span>{l.descricao}<small>{[l.categoria || 'Sem categoria', l.parcelas && `${l.parcela} de ${l.parcelas}`, l.dia && dataBr(l.dia).slice(0, 5)].filter(Boolean).join(' · ')}{!l.feito && <em> · {sit}</em>}</small>{l.obs && <small className="orc-obs">{l.obs}</small>}</span><b className={ent ? 'financas-v bom' : 'financas-v'}>{l.valor === null ? 'Sem valor' : reais(l.valor)}</b></button></div>
 }
 /** Cada parte do mês abre e fecha pelo título; fechada, continua dizendo quantas linhas tem e o total. */
