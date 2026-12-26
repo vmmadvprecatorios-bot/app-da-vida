@@ -1,9 +1,11 @@
+import { lembrar } from '../volta'
 import { gravar, useDados } from '../dados'
 import { daMeta, doDia, iso, itensDo, mais, metaSemana, nome, segunda } from '../regras'
 import { NO_HOJE } from '../abas'
 import { nomeDe } from '../perfil'
 import { EscolheDia, Titulo } from '../ui'
-import { EscolheTreino, irDia, LimparDia, Numeros, useDia } from './partes'
+import { DesafioDeHoje, LembreteDeMedir, NotaDoDia } from './Desafios'
+import { EscolheTreino, FormPeso, irDia, LimparDia, Numeros, useDia } from './partes'
 export function Hoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), h = new Date().getHours(), a = doDia(b, d), f = a.ficha
   const semana = Array.from({ length: 7 }, (_, i) => iso(mais(segunda(d), i)))
@@ -18,7 +20,7 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
 </div>
     <div><h2>{semana.includes(hoje) ? 'Esta semana' : 'Semana deste dia'}</h2><div className="card row"><div><b>{treinos} de {metaSemana(b, dia)}</b><p className="mu">treinos</p></div><div><b>{semana.filter(s => marcado(s, 'Cardio')).length} de 7</b><p className="mu">cardio</p></div><div><b>{itensDo(b).filter(i => marcado(dia, i)).length} de {itensDo(b).length}</b><p className="mu">{ehHoje ? 'itens de hoje' : 'itens do dia'}</p></div></div>
     <h2>{ehHoje ? 'Dieta de hoje' : 'Dieta do dia'} · tipo {a.tipo}</h2><div className="card"><Numeros t={b.dieta_tipos.find(t => t.tipo === a.tipo)} /></div></div></div>
-    <div className="hoje-marcar"><h2>Marcar o dia</h2><div className="checks">{itensDo(b).map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div></div>
-    {ehHoje && <div className="grade modulos-hoje">{NO_HOJE.map(({ id, Cartao }) => <section key={id}><Cartao ir={ir} /></section>)}</div>}
+    <div className="hoje-marcar"><h2>Marcar o dia</h2><div className="checks">{itensDo(b).map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i>{i}</button> })}</div><NotaDoDia key={dia} dia={dia} /></div>
+    {ehHoje && <div className="grade modulos-hoje"><LembreteDeMedir><FormPeso dia={hoje} /></LembreteDeMedir><DesafioDeHoje ir={() => { lembrar('evolucao:parte', 'desafios'); ir('evolucao') }} />{NO_HOJE.map(({ id, Cartao }) => <section key={id}><Cartao ir={ir} /></section>)}</div>}
     <LimparDia dia={dia} /></>
 }

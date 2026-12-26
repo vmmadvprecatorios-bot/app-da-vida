@@ -439,3 +439,8 @@ dialog:has(.prontas-itens){width:min(720px,100%)}@media(max-width:560px){.pronta
 .prontas-fim{bottom:-16px;margin:12px -16px -16px;padding:10px 16px 14px;background:var(--card2);background:rgb(from var(--card2) r g b / 1);border-top:1px solid var(--ln);z-index:2}
 @media(max-width:560px){.custos-linha{grid-template-columns:minmax(0,1fr) 106px 74px;gap:8px}.custos-linha label{gap:4px}}
 @media(max-width:560px){.custos-linha{grid-template-columns:minmax(0,1fr) 122px 66px}.custos-linha.dois{grid-template-columns:minmax(0,1fr) 122px}.custos-linha input{padding-inline:9px}}
+/* desafios, conquistas e medidas */
+.desafio-txt{font-size:16px;font-weight:500;margin:6px 0}.desafio-txt.grande{font-size:19px;margin:10px 0}.desafio-falta{color:var(--alerta)}
+.conquista{display:flex;align-items:center;gap:12px;text-align:left}.conquista>i{font-style:normal;font-size:24px;width:34px;text-align:center;flex:none;filter:grayscale(1);opacity:.6}.conquista.tem>i{filter:none;opacity:1}.conquista>span{flex:1;min-width:0}.conquista .trilho{display:block;margin-top:6px}
+.campos.medidas{grid-template-columns:repeat(3,minmax(0,1fr))}.cal>button.nota{position:relative}.cal>button.nota::after{content:'';position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.desafio-resp button.active{background:var(--soft);border:1px solid var(--ac);border-radius:999px;padding-inline:14px}.conquista>b{min-width:34px;text-align:right}

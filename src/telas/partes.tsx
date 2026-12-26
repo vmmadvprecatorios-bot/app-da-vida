@@ -40,12 +40,13 @@ export function LimparDia({ dia }: { dia: string }) {
 }
 /** Peso e cintura de um dia: cria, corrige ou apaga. */
 export function FormPeso({ dia, aoPronto }: { dia: string; aoPronto?: () => void }) {
-  const { banco: b } = useDados(), p = b.pesos.find(x => x.dia === dia), [kg, setKg] = useState(p?.kg ?? null), [cin, setCin] = useState(p?.cintura ?? null), [msg, setMsg] = useState('')
+  const { banco: b } = useDados(), p = b.pesos.find(x => x.dia === dia), [kg, setKg] = useState(p?.kg ?? null), [cin, setCin] = useState(p?.cintura ?? null), [qua, setQua] = useState(p?.quadril ?? null), [msg, setMsg] = useState('')
   const salvar = () => {
     if (kg === null || kg < 30 || kg > 300) return setMsg('Digite o peso em kg, por exemplo 82,5.')
     if (cin !== null && (cin < 40 || cin > 250)) return setMsg('Confira a cintura, em centímetros.')
-    gravar('pesos', { dia, kg, cintura: cin }); setMsg('Guardado.'); aoPronto?.()
+    if (qua !== null && (qua < 40 || qua > 250)) return setMsg('Confira o quadril, em centímetros.')
+    gravar('pesos', { dia, kg, cintura: cin, quadril: qua }); setMsg('Guardado.'); aoPronto?.()
   }
-  return <><div className="campos"><Campo rotulo="Peso (kg)"><Numero dica="Ex.: 82,5" valor={kg} max={300} aoMudar={setKg} /></Campo><Campo rotulo="Cintura (cm)"><Numero dica="Se mediu" valor={cin} max={250} casas={1} aoMudar={setCin} /></Campo></div>
-    <div className="acoes tr-junto"><button type="button" onClick={salvar}>{p ? 'Guardar a correção' : 'Guardar o peso'}</button>{p && <Apagar aoConfirmar={() => { apagar('pesos', p); setKg(null); setCin(null); setMsg('Pesagem apagada.'); aoPronto?.() }}>Apagar a pesagem</Apagar>}</div><p className="mu" role="status">{msg}</p></>
+  return <><div className="campos medidas"><Campo rotulo="Peso (kg)"><Numero dica="Ex.: 82,5" valor={kg} max={300} aoMudar={setKg} /></Campo><Campo rotulo="Cintura (cm)"><Numero dica="Se mediu" valor={cin} max={250} casas={1} aoMudar={setCin} /></Campo><Campo rotulo="Quadril (cm)"><Numero dica="Se mediu" valor={qua} max={250} casas={1} aoMudar={setQua} /></Campo></div>
+    <div className="acoes tr-junto"><button type="button" onClick={salvar}>{p ? 'Guardar a correção' : 'Guardar o peso'}</button>{p && <Apagar aoConfirmar={() => { apagar('pesos', p); setKg(null); setCin(null); setQua(null); setMsg('Pesagem apagada.'); aoPronto?.() }}>Apagar a pesagem</Apagar>}</div><p className="mu" role="status">{msg}</p></>
 }

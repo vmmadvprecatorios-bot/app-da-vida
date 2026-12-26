@@ -14,15 +14,18 @@ export type Tipo = { tipo: string; quando: string; kcal: number; proteina: numbe
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
-export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'pequena' | 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null; treino_blocos?: Blocos | null }
+export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'pequena' | 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null; treino_blocos?: Blocos | null; peso_dia?: number; foto_inicio?: string | null }
+export type Desafio = { id: string; semana: string; texto: string; cumprido: boolean | null }
+export type Conquista = { id: string; icone: string; nome: string; treinos: number }
+export type NotaDia = { dia: string; texto: string }
 /** Blocos de treino que se alternam: a cada `semanas`, a partir de `inicio`, na `ordem` (e recomeça). */
 export type Blocos = { inicio: string; semanas: number; ordem: string[] }
 export type Peso = { dia: string; kg: number; cintura?: number | null; quadril?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
-export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[] }
+export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[]; desafios: Desafio[]; conquistas: Conquista[]; dia_notas: NotaDia[] }
 export type Tabela = keyof Banco & string
-const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], preferencias: ['id'] }
-const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'] }
+const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], dia_notas: ['dia'], preferencias: ['id'] }
+const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'], desafios: ['semana', 'id'], conquistas: ['treinos', 'id'], dia_notas: ['dia'] }
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
 export type DefTabela = { chave?: string[]; ordem: string[] }
