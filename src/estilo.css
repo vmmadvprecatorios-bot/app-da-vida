@@ -488,3 +488,15 @@ dialog .checks{grid-template-columns:repeat(2,minmax(0,1fr))}
 .financas-pe{background:rgb(from var(--card2) r g b / 1);z-index:2;margin-inline:-16px;padding-inline:16px}
 @media(max-width:760px){dialog:has(.prontas-item) .campos{grid-template-columns:minmax(0,1fr)}}
 .acoes.financas-pe:not(.hero *):has(>button.salvar:first-child),.financas-pe{margin-left:-16px;border-top:1px solid var(--ln)}
+/* qualquer largura de tela (26/12): no computador o conteúdo ocupa a tela, como no SAGA; valores encolhem antes de passar do cartão */
+@media(min-width:761px){main{max-width:calc(1800px / .84);padding-inline:32px}}
+.area.card,.rosca-cartao,.painel-nums .card{container-type:inline-size}
+.area-num b{font-size:clamp(12.5px,5.4cqi,17.5px)}.area-num span{font-size:clamp(10.5px,3.9cqi,12px)}
+.painel-nums b{font-size:clamp(17px,15.5cqi,28px);white-space:nowrap}
+@container (max-width:430px){.rosca-corpo{flex-direction:column;gap:12px}.rosca-lista{width:100%}}
+@media(max-width:430px){.dia label{container-type:inline-size}.dia label b{white-space:nowrap;font-size:min(1em,9.8cqi)}
+.agenda-campos3{grid-template-columns:repeat(2,minmax(0,1fr))}.agenda-campos3 input{min-width:0;width:100%}.agenda-campos3 button{grid-column:1/-1}}
+.card .dia{max-width:100%}.card .dia label{min-width:min(260px,40%);padding-inline:8px}
+button.salvar,button.pri.salvar{color:color-mix(in srgb,var(--ac2) 68%,var(--tx))}
+.topo .situacao{color:color-mix(in srgb,var(--barra-mu) 78%,#fff)}
+.area-num span{letter-spacing:-.01em}
