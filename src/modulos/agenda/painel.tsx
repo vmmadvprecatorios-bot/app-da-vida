@@ -18,7 +18,7 @@ export function PainelAgenda() {
     <Numeros itens={[
       { rotulo: 'Compromissos', valor: String(todos.length), dif: comparar(todos.length, qA, per.nomeAntes, true) },
       { rotulo: 'Marcados como feitos', valor: String(meus.filter(i => i.feito).length) },
-      { rotulo: 'Rotina cumprida', valor: previstos ? Math.round(feitosRot / previstos * 100) + '%' : '—', dif: previstos ? { texto: `${feitosRot.toLocaleString('pt-BR')} de ${previstos} blocos` } : undefined },
+      { rotulo: 'Rotina cumprida', valor: previstos ? Math.round(feitosRot / previstos * 100) + '%' : '–', dif: previstos ? { texto: `${feitosRot.toLocaleString('pt-BR')} de ${previstos} blocos` } : undefined },
       { rotulo: 'Lembretes feitos', valor: String(lemb.length), dif: comparar(lemb.length, lembA.length, per.nomeAntes, true) }]} />
     {saga.erro && <p className="warn" role="status">Agenda do SAGA: {saga.erro}</p>}
     <Colunas titulo={`${sel ? sel.nome : 'Compromissos'}, ${passo(per.p)}`} baldes={per.baldes} vazio="Nenhum compromisso neste período."

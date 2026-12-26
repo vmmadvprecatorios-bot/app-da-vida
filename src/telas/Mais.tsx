@@ -45,7 +45,7 @@ function Seguranca() {
 }
 function Preferencias() {
   const [tema] = useTema(), [mov, setMov] = useState(temMovimento)
-  return <div className="grade"><section className="card"><h3>Aparência</h3><Escolha rotulo="Aparência" valor={tema} aoMudar={v => { const claro = v === 'claro' || (v === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(v); else trocarTema(claro, () => escolherTema(v)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /><Letra /></section>
+  return <div className="grade prefs"><section className="card"><h3>Aparência</h3><Escolha rotulo="Aparência" valor={tema} aoMudar={v => { const claro = v === 'claro' || (v === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(v); else trocarTema(claro, () => escolherTema(v)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /><Letra /></section>
     <section className="card"><h3>Efeitos de movimento</h3><Escolha rotulo="Efeitos de movimento" valor={mov ? 'sim' : 'nao'} aoMudar={v => { ligarMovimento(v === 'sim'); setMov(v === 'sim') }} opcoes={[['sim', 'Ligados'], ['nao', 'Desligados']]} /></section>
     <Cores /><AbasExtras /></div>
 }
@@ -84,5 +84,5 @@ function Senha() {
 function Nome() {
   const { banco: b } = useDados(), p = b.preferencias[0], [t, setT] = useState<string | null>(null), v = t ?? (p?.nome || '')
   const guardar = () => { const nome = v.trim().slice(0, 40) || null; if (nome !== (p?.nome || null)) { const a = aparenciaDoHtml(); gravar('preferencias', { ...(p || {}), id: 1, cor: a.cor, vidro: a.vidro, letra: a.letra, metal: a.metal, fundo: a.fundo, fosco: a.fosco, nome }) } setT(null) }
-  return <section className="card"><h3>Como o app chama você</h3><form className="agenda-linha" onSubmit={e => { e.preventDefault(); guardar() }}><input aria-label="Como o app chama você" placeholder={nomeDe() || 'Seu nome'} maxLength={40} value={v} onChange={e => setT(e.target.value)} /><button disabled={t === null || v.trim() === (p?.nome || "")}>Guardar</button></form><p className="mu">Aparece na saudação da tela Hoje.</p></section>
+  return <section className="card"><h3>Como o app chama você</h3><form className="agenda-linha" onSubmit={e => { e.preventDefault(); guardar() }}><input aria-label="Como o app chama você" placeholder={nomeDe() || 'Seu nome'} maxLength={40} value={v} onChange={e => setT(e.target.value)} /><button className="salvar" disabled={t === null || v.trim() === (p?.nome || "")}>Guardar</button></form><p className="mu">Aparece na saudação da tela Hoje.</p></section>
 }

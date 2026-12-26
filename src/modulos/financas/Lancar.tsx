@@ -51,7 +51,7 @@ export function Rapido({ aoGuardar }: { aoGuardar?: (l: Lanc) => void }) {
   return <><form className="card" onSubmit={ler}><label htmlFor="fin-frase"><b>O que gastou ou recebeu?</b></label>
     <div className="financas-caixa"><input id="fin-frase" value={t} onChange={e => setT(e.target.value)} placeholder="Ex.: gastei 50 no posto" autoComplete="off" enterKeyHint="go" /><button className="pri">Lançar</button></div>
     <p className="mu">Pode ditar pelo microfone do teclado. “Pagar luz dia 10” vira conta a pagar. Com a foto da nota, do cupom ou da bomba do posto, o app lê o valor e a categoria sozinho.</p>
-    <div className="acoes"><EscolheArquivo rotulo={lendo || 'Foto do comprovante'} aceita="image/*,application/pdf" aoEscolher={f => { if (!lendo) void comFoto(f) }} /><button type="button" onClick={() => setAb({ l: novo({ dia: hojeIso(), conta_id: padrao() }) })}>Preencher à mão</button></div>
+    <div className="acoes duas"><EscolheArquivo rotulo={lendo || 'Foto do comprovante'} aceita="image/*,application/pdf" aoEscolher={f => { if (!lendo) void comFoto(f) }} /><button type="button" onClick={() => setAb({ l: novo({ dia: hojeIso(), conta_id: padrao() }) })}>Preencher à mão</button></div>
     {msg && <p role="status" className="mu">{msg}</p>}</form>
     {ab && <FormLanc inicial={ab.l} n={ab.n} foto={ab.foto} frase={ab.frase} nota={ab.nota} aoFechar={() => setAb(null)} aoGuardar={l => { setT(''); setMsg(`Guardado: ${l.descricao}, ${reais(l.valor)}, em ${dataBr(l.dia)}.`); aoGuardar?.(l) }} />}
     {conta && <FormPrevisto inicial={conta} aoFechar={() => setConta(null)} aoGuardar={p => { setT(''); setMsg(`Conta anotada: ${p.descricao}, ${p.tipo === 'saida' ? 'vence' : 'entra'} em ${dataBr(p.vence)}.`) }} />}</>

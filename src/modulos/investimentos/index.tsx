@@ -95,7 +95,7 @@ function Ano({ b }: V) {
 function Hoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), c = carteira(b)
   if (!c.vencendo.length && !c.velhos.length) return null
-  return <><h2>Investimentos</h2><section className="card"><Avisos c={c} /><button type="button" onClick={() => ir('investimentos')}>Abrir investimentos</button></section></>
+  return <><h2>Investimentos</h2><section className="card"><Avisos c={c} /><div className="acoes"><button type="button" onClick={() => ir('investimentos')}>Abrir investimentos</button></div></section></>
 }
 export const modulo: Modulo = {
   aba: { id: 'investimentos', nome: 'Investimentos', icone: 'M4 20h16M6 16v-4M11 16V8M16 16v-6M5 8l5-4 4 3 5-4', tela: Tela, ordem: 50, resumo: 'Bancos, investimentos e ações' },

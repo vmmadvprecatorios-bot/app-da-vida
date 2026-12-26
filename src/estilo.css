@@ -478,3 +478,13 @@ button.salvar:hover:not(:disabled){background:color-mix(in srgb,var(--ac2) 26%,t
 /* dia do ciclo no centro da coluna, em círculo de verdade */
 .ciclo-mes span{width:min(100%,48px);justify-self:center}
 .imposto-anexos>button{margin-left:-14px}
+/* polimento de 26/12, 2ª parte */
+dialog .checks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.acoes.duas{margin-inline:-8px;gap:0 2px}.acoes.duas>button{padding-inline:8px}
+@media(min-width:761px){.grade.prefs{grid-template-columns:repeat(2,minmax(0,1fr))}.prefs .escolha{width:fit-content;max-width:100%;min-width:min(100%,300px)}}
+@media(max-width:760px){select{padding-left:8px;padding-right:24px;background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%}}
+.item>b{white-space:nowrap}
+.acoes.prontas-fim:not(.hero *):has(>button.salvar:first-child){margin-left:-16px}
+.financas-pe{background:rgb(from var(--card2) r g b / 1);z-index:2;margin-inline:-16px;padding-inline:16px}
+@media(max-width:760px){dialog:has(.prontas-item) .campos{grid-template-columns:minmax(0,1fr)}}
+.acoes.financas-pe:not(.hero *):has(>button.salvar:first-child),.financas-pe{margin-left:-16px;border-top:1px solid var(--ln)}

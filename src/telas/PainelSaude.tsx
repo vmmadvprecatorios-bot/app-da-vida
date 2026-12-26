@@ -39,8 +39,8 @@ export function PainelSaude() {
     <Numeros itens={[
       { rotulo: 'Treinos de musculação', valor: String(feitos.length), dif: comparar(feitos.length, treinosDe(b, per.antes).length, per.nomeAntes) },
       { rotulo: 'Dias com cardio', valor: String(cardio.length), dif: comparar(cardio.length, marcasDe(b, per.antes, 'Cardio').length, per.nomeAntes) },
-      { rotulo: 'Dieta em dia', valor: vividos.length ? dietaDe(b, per) + '%' : '—', dif: vividos.length && va.length ? comparar(dietaDe(b, per), dietaDe(b, per.antes), per.nomeAntes) : undefined },
-      { rotulo: 'Peso no período', valor: dp === null ? (pesos.length ? br(pesos[0].y, 1) + ' kg' : '—') : `${dp > 0 ? '+' : dp < 0 ? '−' : ''}${br(Math.abs(dp), 1)} kg`, dif: dp === null ? undefined : { texto: `de ${br(pesos[0].y, 1)} para ${br(pesos.at(-1)!.y, 1)} kg` } }]} />
+      { rotulo: 'Dieta em dia', valor: vividos.length ? dietaDe(b, per) + '%' : '–', dif: vividos.length && va.length ? comparar(dietaDe(b, per), dietaDe(b, per.antes), per.nomeAntes) : undefined },
+      { rotulo: 'Peso no período', valor: dp === null ? (pesos.length ? br(pesos[0].y, 1) + ' kg' : '–') : `${dp > 0 ? '+' : dp < 0 ? '−' : ''}${br(Math.abs(dp), 1)} kg`, dif: dp === null ? undefined : { texto: `de ${br(pesos[0].y, 1)} para ${br(pesos.at(-1)!.y, 1)} kg` } }]} />
     <Grade><Rosca titulo="Como foram os dias" itens={dias} rotulo={vividos.length === 1 ? 'dia' : 'dias'} ativa={dSel?.id} aoEscolher={setComo} vazio="Este período ainda não começou.">{dSel && dSel.valor > 0 && <p className="mu">{dSel.dias.slice(-31).map(d => dataBr(d).slice(0, 5)).join(' · ')}</p>}</Rosca>
       <Rosca titulo="Treinos por ficha" itens={porFicha} rotulo="treinos" ativa={sel?.id} aoEscolher={setFicha} vazio="Nenhum treino neste período." /></Grade>
     <Colunas titulo={sel ? `${sel.nome}, ${passo(per.p)}` : `Treinos e cardio, ${passo(per.p)}`} baldes={per.baldes} vazio="Nenhum treino nem cardio neste período."

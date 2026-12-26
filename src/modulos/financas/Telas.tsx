@@ -64,7 +64,7 @@ export function Faturas({ novoCartao }: { novoCartao: () => void }) {
   if (!c) return <><Vazio>Cadastre o cartão com o dia do fechamento e o do vencimento. Cada compra cai na fatura certa.</Vazio><button type="button" className="pri" onClick={novoCartao}>Cadastrar um cartão</button></>
   const x = fatura(b, c, mes), principal = contas(b).find(k => k.ativo && k.tipo === 'conta')?.id || null
   return <>{cs.length > 1 && <Escolha quieto rotulo="Cartão" valor={c.id} aoMudar={v => { setId(v); setF('') }} opcoes={cs.map(k => [k.id, k.nome] as const)} />}
-    <Anda rotulo="Mês" nome={`Fatura de ${nomeMes(mes)}`} atual={mes === atual} voltar={() => setF('')} aoMudar={k => setF(somaMes(mes, k))} />
+    <Anda rotulo="Mês" nome={nomeMes(mes)} atual={mes === atual} voltar={() => setF('')} aoMudar={k => setF(somaMes(mes, k))} />
     <section className="card"><div className="row"><div><span className="mu">{c.nome}</span><b className="gde financas-bloco"><Vivo>{reais(x.total)}</Vivo></b></div><span className="tag">{x.total > 0 && x.resta <= 0 ? 'Paga' : hoje < x.fecha ? 'Aberta' : hoje > x.vence && x.resta > 0 ? 'Atrasada' : 'Fechada'}</span></div>
       <p className="mu">Fecha em {dataBr(x.fecha)} e vence em {dataBr(x.vence)}.{x.pago > 0 && ` Pago: ${reais(x.pago)}.`}{x.pago > 0 && x.resta > 0 && ` Falta: ${reais(x.resta)}.`}</p>
       {x.resta > 0 && <div className="acoes"><button type="button" className="pri" onClick={() => abrir(pagarCom({ chave: '', nome: '', tipo: 'saida', valor: x.resta, vence: x.vence, mes, cartao: c }, principal), false)}>Pagar a fatura</button></div>}</section>

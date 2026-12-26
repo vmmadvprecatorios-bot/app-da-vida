@@ -17,7 +17,7 @@ export function PainelCompras({ b }: { b: Banco }) {
     <Numeros itens={[
       { rotulo: 'Gasto em compras', valor: reais(g), dif: comparar(g, ga, per.nomeAntes, false) },
       { rotulo: 'Compras feitas', valor: String(cs.length), dif: comparar(cs.length, ca.length, per.nomeAntes, false) },
-      { rotulo: 'Média por compra', valor: cs.length ? reais(g / cs.length) : '—' }]} />
+      { rotulo: 'Média por compra', valor: cs.length ? reais(g / cs.length) : '–' }]} />
     <Colunas titulo={`${sel ? sel.nome : 'Gasto'}, ${passo(per.p)}`} baldes={per.baldes} formato={curto} vazio="Nenhuma compra fechada neste período. Ao fechar uma compra, ela aparece aqui."
       series={[{ nome: 'Gasto', valores: porBalde(per.baldes, fs, c => c.data, c => c.total) }]} />
     <Grade><Rosca titulo="Por lista" itens={pz} formato={reais} centro={curto(g)} rotulo="gasto" ativa={sel?.id} aoEscolher={setLista} vazio="Nenhuma compra neste período." />
