@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AjustarFoto } from '../AjustarFoto'
 import { Convites, useDono } from './Convites'
 import { SaudeSistema } from './Saude'
+import { Armazenamento } from './Armazenamento'
 import { ligarCiclo } from '../modulos/ciclo'
 import { lembrar, useLembrado } from '../volta'
 import { CORES } from '../cores'
@@ -11,7 +12,7 @@ import { criarSenha, falta } from '../senha'
 import { escolherAparencia, escolherTema, escuro, useAparencia, useTema, type Aparencia } from '../tema'
 import { nomeDe, temFundo, tirarFoto, trocarFoto, trocarFundo, useFoto } from '../perfil'
 import { DentroDeParte, Escolha, Titulo } from '../ui'
-const PARTES = ['perfil', 'preferencias', 'seguranca', 'acessos', 'saude'] as const
+const PARTES = ['perfil', 'preferencias', 'seguranca', 'acessos', 'armazenamento', 'saude'] as const
 export type ParteAjustes = typeof PARTES[number]
 /** Abre Ajustes numa parte (usado pelo menu da foto, como Meu perfil / Preferências / Segurança no SAGA). */
 export const irAjustes = (p: ParteAjustes) => { lembrar('mais:parte', p); dispatchEvent(new CustomEvent('vida-ajustes', { detail: p })); location.hash = 'mais' }
@@ -19,9 +20,9 @@ export function Mais() {
   const dono = useDono(), [parte, setParte] = useLembrado<ParteAjustes>('mais:parte', 'perfil', PARTES)
   useEffect(() => { const f = (e: Event) => setParte((e as CustomEvent<ParteAjustes>).detail); addEventListener('vida-ajustes', f); return () => removeEventListener('vida-ajustes', f) }, [setParte])
   const p = parte === 'acessos' && !dono ? 'perfil' : parte
-  const opcoes: [ParteAjustes, string][] = [['perfil', 'Meu perfil'], ['preferencias', 'Preferências'], ['seguranca', 'Segurança'], ...(dono ? [['acessos', 'Pessoas com acesso'] as [ParteAjustes, string]] : []), ['saude', 'Saúde do sistema']]
+  const opcoes: [ParteAjustes, string][] = [['perfil', 'Meu perfil'], ['preferencias', 'Preferências'], ['seguranca', 'Segurança'], ...(dono ? [['acessos', 'Pessoas com acesso'] as [ParteAjustes, string]] : []), ['armazenamento', 'Armazenamento'], ['saude', 'Saúde do sistema']]
   return <><Titulo sub="Seu perfil, a aparência do app, a segurança e a saúde do sistema.">Ajustes</Titulo><div className="ajustes-partes"><Escolha rotulo="Parte dos ajustes" valor={p} aoMudar={setParte} opcoes={opcoes} /></div>
-    <DentroDeParte.Provider value={true}><div key={p} className="ajustes-parte">{p === 'perfil' ? <Perfil /> : p === 'preferencias' ? <Preferencias /> : p === 'seguranca' ? <Seguranca /> : p === 'acessos' ? <Convites /> : <SaudeSistema />}</div></DentroDeParte.Provider></>
+    <DentroDeParte.Provider value={true}><div key={p} className="ajustes-parte">{p === 'perfil' ? <Perfil /> : p === 'preferencias' ? <Preferencias /> : p === 'seguranca' ? <Seguranca /> : p === 'acessos' ? <Convites /> : p === 'armazenamento' ? <Armazenamento /> : <SaudeSistema />}</div></DentroDeParte.Provider></>
 }
 /** Meu perfil: a foto (trocar com ajuste, tirar), como o app chama você e o atalho para o SAGA. */
 function Perfil() {

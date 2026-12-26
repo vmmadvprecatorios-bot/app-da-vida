@@ -1,0 +1,22 @@
+import { useId, useState, type ReactNode } from 'react'
+// Gráfico de pizza (rosca) no padrão do SAGA: metal escovado, as cores de lá, total no meio, a lista ao lado e o
+// toque na fatia que filtra. Cada fatia pode ter uma posição de cor fixa (k): trocar o período não troca a cor.
+export type Fatia = { id: string; nome: string; valor: number; k?: number; cor?: string; dica?: string }
+const R = 40, C = 2 * Math.PI * R, OUTRAS = '__outras__'
+/** Junta em "Outras" o que passa de `max` fatias (as menores). */
+export function topo(l: Fatia[], max = 7, nome = 'Outras'): Fatia[] {
+  const v = l.filter(x => x.valor > 0).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome))
+  if (v.length <= max + 1) return v
+  const r = v.slice(max); return [...v.slice(0, max), { id: OUTRAS, nome, valor: r.reduce((t, x) => t + x.valor, 0), cor: 'var(--g-sem)', dica: r.map(x => x.nome).join(', ') }]
+}
+export function Rosca({ titulo, itens, formato = n => n.toLocaleString('pt-BR'), centro, rotulo = 'total', vazio = 'Nada neste período.', ativa, aoEscolher, children }: { titulo: string; itens: Fatia[]; formato?: (n: number) => string; centro?: string; rotulo?: string; vazio?: string; ativa?: string | null; aoEscolher?: (id: string | null) => void; children?: ReactNode }) {
+  const [minha, setMinha] = useState<string | null>(null), uid = useId().replace(/\W/g, ''), sel = aoEscolher ? ativa ?? null : minha, l = itens.filter(x => x.valor > 0), total = l.reduce((t, x) => t + x.valor, 0)
+  const toca = (id: string) => { const n = sel === id ? null : id; aoEscolher ? aoEscolher(n) : setMinha(n) }, a = l.find(x => x.id === sel), cor = (x: Fatia, i: number) => x.cor || `var(--g${((x.k ?? i) % 8) + 1})`, pct = (v: number) => { const p = v / total * 100; return p < 1 ? '<1%' : Math.round(p) + '%' }
+  const meio = a ? formato(a.valor) : centro ?? formato(total); let ja = 0
+  return <section className="card painel-graf rosca-cartao"><div className="row"><h3>{titulo}</h3>{a && <button type="button" className="rosca-limpa" onClick={() => toca(a.id)}>Ver tudo</button>}</div>
+    {!l.length ? <p className="mu">{vazio}</p> : <div className="rosca-corpo"><div className={'rosca' + (a ? ' filtrada' : '')}><svg viewBox="0 0 100 100" role="group" aria-label={`${titulo}: ${formato(total)}`}>
+      <defs>{l.map((x, i) => <linearGradient key={x.id} id={uid + i} gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="97" y2="97" className="metal" style={{ '--c': cor(x, i) } as object}>{[0, .17, .36, .48, .6, .78, 1].map((o, j) => <stop key={j} offset={o} className={'m' + j} />)}</linearGradient>)}</defs>
+      <circle className="trilho-r" cx="50" cy="50" r={R} /><g transform="rotate(-90 50 50)">{l.map((x, i) => { const n = x.valor / total * C, g = l.length > 1 ? Math.min(2.2, n * .4) : 0, d = ja; ja += n; return <circle key={x.id} className={'fatia' + (x.id === sel ? ' ativa' : '')} cx="50" cy="50" r={R} style={{ stroke: `url(#${uid + i})` }} strokeDasharray={`${Math.max(.3, n - g).toFixed(2)} ${(C - Math.max(.3, n - g)).toFixed(2)}`} strokeDashoffset={(-d).toFixed(2)} onClick={() => toca(x.id)}><title>{`${x.nome}: ${formato(x.valor)} (${pct(x.valor)})`}</title></circle> })}</g></svg>
+      <div className="rosca-meio"><b className={meio.length > 9 ? 'longo' : meio.length > 6 ? 'medio' : undefined}>{meio}</b><small>{a ? a.nome : rotulo}</small></div></div>
+      <div className="rosca-lista">{l.map((x, i) => <button type="button" key={x.id} aria-pressed={x.id === sel} title={x.dica || x.nome} onClick={() => toca(x.id)}><i style={{ background: cor(x, i) }} /><span>{x.nome}</span><b>{formato(x.valor)}</b><small>{pct(x.valor)}</small></button>)}</div></div>}{children}</section>
+}

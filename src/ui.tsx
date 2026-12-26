@@ -16,6 +16,8 @@ export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar }: { 
   useEffect(() => { if (antes.current !== valor) { antes.current = valor; if (r.current) entrarDepois(r.current.parentElement!.matches('.ferramentas') ? r.current.parentElement! : r.current) } }, [valor])
   useLayoutEffect(() => {
     const por = () => { const b = r.current?.querySelector<HTMLElement>('[aria-pressed=true]'), i = p.current; if (!i) return; i.hidden = !b; if (b) { i.style.width = b.offsetWidth + 'px'; i.style.height = b.offsetHeight + 'px'; i.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)` } }
+    // se as opções não cabem na tela, a escolhida fica à vista
+    const c = r.current!, e = c.querySelector<HTMLElement>('[aria-pressed=true]'); if (e && c.scrollWidth > c.clientWidth) c.scrollLeft = e.offsetLeft - (c.clientWidth - e.offsetWidth) / 2
     por(); const o = new ResizeObserver(por); o.observe(r.current!); r.current!.querySelectorAll('button').forEach(b => o.observe(b)); return () => o.disconnect()
   }, [valor, opcoes.map(o => o[1]).join()])
   return <div className="escolha" role="group" aria-label={rotulo} ref={r}><i className="pilula" ref={p} aria-hidden="true" />{opcoes.map(([v, n]) => <button type="button" key={v} aria-pressed={v === valor} onClick={() => aoMudar(v)}>{n}</button>)}</div>

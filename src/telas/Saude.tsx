@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { atualizar, sb, useDados } from '../dados'
 import { Titulo } from '../ui'
+import { irAjustes } from './Mais'
 import { versaoNova } from '../versao'
 import { useSaga } from '../modulos/agenda/saga'
 // Saúde do sistema: espaço usado no banco e nos arquivos (até o limite do plano gratuito), gravações, entrada,
@@ -9,7 +10,7 @@ import { useSaga } from '../modulos/agenda/saga'
 type Saude = { agora: string; banco_bytes: number; arquivos_bytes: number; meus_arquivos_bytes: number; meus_arquivos: number; linhas: Record<string, number>; conta: { criada_em: string; ultimo_login: string | null; jeitos: string[] } | null; limites: { banco_mb: number; arquivos_mb: number } }
 type Cor = 'bom' | 'atencao' | 'ruim' | 'cinza'
 const AREAS: [string, RegExp][] = [['Saúde (treino, dieta, peso)', /^(treino_|dia_marcas|dieta_|mobilidade|pesos|notas_saude)/], ['Agenda', /^ag_/], ['Finanças', /^fin_/], ['Investimentos', /^inv_/], ['Compras', /^cmp_/], ['Imposto de renda', /^ir_/]]
-const mb = (b: number) => b >= 1024 ** 3 ? `${(b / 1024 ** 3).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} GB` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB` : `${Math.max(0, Math.round(b / 1024)).toLocaleString('pt-BR')} KB`
+export const mb = (b: number) => b >= 1024 ** 3 ? `${(b / 1024 ** 3).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} GB` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB` : `${Math.max(0, Math.round(b / 1024)).toLocaleString('pt-BR')} KB`
 const quando = (ms: number | string | null | undefined) => { if (!ms) return 'nunca'; const d = new Date(ms), s = Math.round((Date.now() - +d) / 1000); return s < 60 ? 'agora há pouco' : s < 3600 ? `há ${Math.round(s / 60)} min` : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: '2-digit', minute: '2-digit' }) }
 const NOME_COR: Record<Cor, string> = { bom: 'Tudo bem', atencao: 'Atenção', ruim: 'Problema', cinza: 'Desligado' }
 const corDoUso = (p: number): Cor => p >= 90 ? 'ruim' : p >= 70 ? 'atencao' : 'bom'
@@ -49,7 +50,7 @@ export function SaudeSistema() {
     {falha && <p className="warn" role="alert">{falha}</p>}
     <div className="painel-grade">
       <Quadro titulo="Banco de dados" cor={s ? corDoUso(pb) : falha ? 'ruim' : 'cinza'}>{s && lim ? <><Uso usado={s.banco_bytes} limite={lim.banco_mb * 1024 ** 2} rotulo="Espaço usado no banco" /><p className="mu">Plano gratuito do Supabase. O banco respondeu em {ms} ms. Acima de 70% este quadro fica amarelo; acima de 90%, vermelho.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p>}</Quadro>
-      <Quadro titulo="Arquivos (fotos e PDFs)" cor={s ? corDoUso(pa) : falha ? 'ruim' : 'cinza'}>{s && lim ? <><Uso usado={s.arquivos_bytes} limite={lim.arquivos_mb * 1024 ** 2} rotulo="Espaço usado pelos arquivos" /><p className="mu">Seus: {s.meus_arquivos} {s.meus_arquivos === 1 ? 'arquivo' : 'arquivos'}, {mb(s.meus_arquivos_bytes)}.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p>}</Quadro>
+      <Quadro titulo="Arquivos (fotos e PDFs)" cor={s ? corDoUso(pa) : falha ? 'ruim' : 'cinza'}>{s && lim ? <><Uso usado={s.arquivos_bytes} limite={lim.arquivos_mb * 1024 ** 2} rotulo="Espaço usado pelos arquivos" /><div className="acoes"><button type="button" onClick={() => irAjustes('armazenamento')}>Ver quanto cada pessoa usa</button></div><p className="mu">Seus: {s.meus_arquivos} {s.meus_arquivos === 1 ? 'arquivo' : 'arquivos'}, {mb(s.meus_arquivos_bytes)}.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p>}</Quadro>
       <Quadro titulo="Gravações" cor={corGrav}>
         <p><b>{pendentes ? `${pendentes} ${pendentes === 1 ? 'anotação esperando' : 'anotações esperando'} para ir ao banco` : 'Tudo o que foi marcado já está no banco.'}</b></p>
         {erro && <p className="warn" role="alert">{erro}</p>}
