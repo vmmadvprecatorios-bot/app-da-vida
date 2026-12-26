@@ -364,9 +364,9 @@ main{padding-top:calc(var(--topo-h) + 20px + env(safe-area-inset-top))}
 @media(max-width:760px){.eu-menu{top:calc(100% + 20px)}}
 
 /* LETRA TRAVADA (26/12, Dr. Victor: "tem que ficar travado o tamanho das letras"): a Nunito das cores fofinhas é mais baixa que a
-   Montserrat com o mesmo número; aqui ela é ajustada para a MESMA altura, então trocar a cor não muda o tamanho de nada.
+   Montserrat com o mesmo número; e mais estreita; aqui ela é ajustada para os textos ocuparem a MESMA largura, então trocar a cor não muda o tamanho de nada.
    Títulos: a mesma altura da Cormorant das outras cores. Só 3 tamanhos: pequena, normal e grande (data-letra). */
-:is([data-cor=fofinho],[data-cor^=fofo-]) body{font-size-adjust:.517}
+:is([data-cor=fofinho],[data-cor^=fofo-]) body{font-size-adjust:.549}
 :is([data-cor=fofinho],[data-cor^=fofo-]) :is(main h1,main h2,main h3,main .card>label:first-child>b,.painel-nums b,.financas-3 b){font-size-adjust:.42}
 .topo .marca b,.ent-marca b{font-size-adjust:none}
 /* VIDRO DE VERDADE na barra de cima e no menu lateral, como no SAGA: o fundo aparece borrado por trás */
