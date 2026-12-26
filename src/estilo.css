@@ -308,7 +308,7 @@ main{padding-top:calc(var(--topo-h) + 20px + env(safe-area-inset-top))}
 .topo{padding-left:calc(24px + env(safe-area-inset-left));padding-right:calc(24px + env(safe-area-inset-right));gap:8px}
 .topo .marca b{font-size:19px;letter-spacing:.5px}.topo .marca img{width:32px;height:32px}
 .topo :is(.atualizar,button[aria-label*="tualizar"]){width:36px;height:36px;min-height:36px;padding:0;border-radius:10px;display:grid;place-items:center}
-.topo .tema{width:70px;height:32px;min-height:32px}
+.topo .tema{width:70px;height:32px;min-height:32px;padding:0 7.5px}
 .topo button.avatar{width:34px;height:34px;min-height:34px}
 .busca-caixa{height:36px;min-height:36px;width:min(480px,40vw)}
 @media(min-width:761px){
@@ -324,3 +324,5 @@ main{padding-top:calc(var(--topo-h) + 20px + env(safe-area-inset-top))}
    conteúdo das telas e das janelas fica 84 % (letra 16 vira ~13, como no SAGA); Grande e Maior continuam aumentando a partir daí. */
 @media(min-width:761px){main,dialog>.jan{zoom:.84}main dialog>.jan{zoom:1}main{padding-top:calc((var(--topo-h) + 26px) / .84)}}
 @media(min-width:960px){main{max-width:calc(1040px / .84)}.hoje-marcar .checks{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1280px){main{max-width:calc(1200px / .84)}}
+/* chave do tema como no SAGA (26/12, Dr. Victor: "estava trocado"): claro = bolinha no sol (esquerda), escuro = bolinha na lua (direita) */
+.tema i{transform:none}[data-tema=escuro] .tema i{transform:translateX(38px)}
