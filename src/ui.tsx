@@ -70,3 +70,9 @@ export function Linha({ pontos, formato = String, rotulo }: { pontos: { x: strin
   return <figure className="linha"><svg viewBox="0 0 320 120" role="img" aria-label={`${rotulo}: de ${formato(ys[0])} em ${pontos[0].x} a ${formato(ys.at(-1)!)} em ${pontos.at(-1)!.x}`}><polygon points={`8,116 ${pontos.map((p, i) => `${X(i)},${Y(p.y)}`).join(' ')} 312,116`} /><polyline points={pontos.map((p, i) => `${X(i)},${Y(p.y)}`).join(' ')} />{pontos.map((p, i) => <circle key={i} cx={X(i)} cy={Y(p.y)} r="3.5"><title>{p.x}: {formato(p.y)}</title></circle>)}</svg>
     <figcaption className="row mu"><span>{pontos[0].x}: {formato(ys[0])}</span><span>{pontos.at(-1)!.x}: {formato(ys.at(-1)!)}</span></figcaption></figure>
 }
+/** Gráfico pequenininho, para pôr ao lado de um nome: a linha e o último ponto. */
+export function Faisca({ ys, rotulo, cheia }: { ys: number[]; rotulo: string; cheia?: boolean }) {
+  if (ys.length < 2) return null
+  const larg = cheia ? 260 : 84, alt = cheia ? 44 : 26, m = cheia ? 0 : 4, a = Math.min(...ys), z = Math.max(...ys), X = (i: number) => m + i / (ys.length - 1) * (larg - 2 * m), Y = (y: number) => z === a ? alt / 2 : alt - 4 - (y - a) / (z - a) * (alt - 8), l = ys.map((y, i) => `${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')
+  return <svg className="faisca" width={cheia ? undefined : larg} height={cheia ? undefined : alt} preserveAspectRatio={cheia ? 'none' : undefined} viewBox={`0 0 ${larg} ${alt}`} role="img" aria-label={rotulo}><polygon points={`${X(0)},${alt} ${l} ${X(ys.length - 1)},${alt}`} /><polyline points={l} vectorEffect="non-scaling-stroke" />{!cheia && <circle cx={X(ys.length - 1)} cy={Y(ys.at(-1)!)} r="3" />}</svg>
+}

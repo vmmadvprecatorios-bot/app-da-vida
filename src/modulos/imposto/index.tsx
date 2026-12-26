@@ -1,9 +1,10 @@
-import { Colunas, faixa, porBalde } from '../../painel'
+import { Colunas, faixa, Grade, porBalde } from '../../painel'
+import { Rosca, topo } from '../../rosca'
 import { useState, type FC } from 'react'
 import type { Modulo } from '../../abas'
 import { useDados } from '../../dados'
 import { reais, Titulo } from '../../ui'
-import { AVISO, dependentesDoAno, doAno, faltando, MESES, paraTrazer, prazo, secaoDe, SECOES, soma, vencendo } from './contas'
+import { AVISO, dependentesDoAno, doAno, faltando, GRUPOS, MESES, paraTrazer, prazo, secaoDe, SECOES, SITUACOES, soma, vencendo } from './contas'
 import { Bens, somaBens } from './bens'
 import { Dependentes } from './dependentes'
 import { Documentos } from './documentos'
@@ -49,7 +50,9 @@ function Painel({ ano, ir }: { ano: number; ir: (p: Parte) => void }) {
     <section className="card"><h3>O que falta</h3>{falta.length ? falta.map(([p, q, t], i) => <button type="button" className="item" key={i} onClick={() => ir(p)}><span>{t(q)}</span><span aria-hidden="true">›</span></button>) : <p className="mu">Nada pendente no que foi anotado.</p>}</section>
     <section className="card"><h3>Totais de {ano}</h3>{SECOES.map(([s, nome]) => <div className="item" key={s}><span>{nome}</span><b>{total(s)}</b></div>)}</section>
     <p className="mu">{AVISO}</p></div></div>
-    <Colunas titulo={`Mês a mês em ${ano}`} baldes={meses} formato={curto} vazio="Nenhum lançamento neste ano." series={[{ nome: 'Despesas', valores: porBalde(meses, itens.filter(i => secaoDe(i.grupo) === 'despesas'), i => i.dia, i => i.valor) }, { nome: 'Impostos', valores: porBalde(meses, itens.filter(i => secaoDe(i.grupo) === 'impostos'), i => i.dia, i => i.valor) }]} /></>
+    <Colunas titulo={`Mês a mês em ${ano}`} baldes={meses} formato={curto} vazio="Nenhum lançamento neste ano." series={[{ nome: 'Despesas', valores: porBalde(meses, itens.filter(i => secaoDe(i.grupo) === 'despesas'), i => i.dia, i => i.valor) }, { nome: 'Impostos', valores: porBalde(meses, itens.filter(i => secaoDe(i.grupo) === 'impostos'), i => i.dia, i => i.valor) }]} />
+    <Grade><Rosca titulo="Despesas por tipo" itens={topo(GRUPOS.filter(g => g.secao === 'despesas').map((g, k) => ({ id: g.id, nome: g.nome, valor: soma(itens.filter(i => i.grupo === g.id)), k })))} formato={reais} centro={curto(soma(itens.filter(i => secaoDe(i.grupo) === 'despesas')))} rotulo={'em ' + ano} vazio="Nenhuma despesa anotada neste ano." />
+      <Rosca titulo="Situação dos documentos" itens={SITUACOES.map(([id, nome], k) => ({ id, nome, k, valor: b.ir_documentos.filter(d => d.ano === ano && d.situacao === id).length }))} rotulo="documentos" vazio="O checklist deste ano ainda não começou." /></Grade></>
 }
 const Hoje: FC<{ ir: (id: string) => void }> = ({ ir }) => {
   const { banco: b } = useDados(), d = new Date(), ano = d.getFullYear() - 1, guias = vencendo(b), docs = d.getMonth() < 5 ? faltando(b, ano) : []

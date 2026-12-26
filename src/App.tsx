@@ -10,7 +10,7 @@ import { entrarComSenha } from './senha'
 import { mover } from './movimento'
 import { carregar, configurado, sb, useDados } from './dados'
 
-const daUrl = () => ABAS.find(a => a.tela && a.id === location.hash.slice(1))?.id || 'hoje'
+const daUrl = () => ABAS.find(a => a.tela && a.id === location.hash.slice(1))?.id || 'painel'
 export function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(), [aba, setAba] = useState(daUrl), d = useDados()
   useEffect(() => { const { data } = sb.auth.onAuthStateChange((_, s) => setSessao(s)); return () => data.subscription.unsubscribe() }, [])

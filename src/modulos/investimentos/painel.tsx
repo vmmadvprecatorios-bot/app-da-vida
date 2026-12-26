@@ -1,7 +1,8 @@
 import type { Banco } from '../../dados'
-import { Barras, Linha } from '../../ui'
-import { Colunas, comparar, EscolhePeriodo, Grade, noPeriodo, Numeros, porBalde, usePeriodo } from '../../painel'
-import { carteira, nomeAtivo, nomeClasse, r2 } from './contas'
+import { Linha } from '../../ui'
+import { Rosca, topo } from '../../rosca'
+import { Colunas, comparar, EscolhePeriodo, Grade, noPeriodo, Numeros, porBalde, usePeriodo, passo } from '../../painel'
+import { carteira, nomeAtivo, nomeClasse, r2, todasClasses } from './contas'
 import { useDin, useOculto } from './partes'
 const valorOp = (o: Banco['inv_operacoes'][number]) => (o.quantidade || 0) * (o.preco || 0) + (o.tipo === 'compra' ? o.custos || 0 : -(o.custos || 0))
 /** Painel dos investimentos: o que entrou e saiu (aportes, compras, resgates, vendas), proventos e o patrimônio. */
@@ -13,16 +14,17 @@ export function PainelInvest({ b }: { b: Banco }) {
   const e = entra(per), s = sai(per), p = prov(per), c = carteira(b), pat = b.inv_patrimonio.filter(x => noPeriodo(x.dia, per)).sort((x, y) => x.dia.localeCompare(y.dia))
   const porAtivo = new Map<string, number>(); for (const x of p) porAtivo.set(x.ativo_id, r2((porAtivo.get(x.ativo_id) || 0) + x.valor))
   const nome = (id: string) => { const a = b.inv_ativos.find(x => x.id === id); return a ? nomeAtivo(a) : 'Ativo apagado' }
+  const esc = (n: number) => oculto ? '••••' : din(n)
   return <><EscolhePeriodo per={per} />
     <Numeros itens={[
       { rotulo: 'Patrimônio hoje', valor: din(c.total) },
       { rotulo: 'Aplicado no período', valor: din(soma(e)), dif: oculto ? undefined : comparar(soma(e), soma(entra(per.antes)), per.nomeAntes, true) },
       { rotulo: 'Retirado no período', valor: din(soma(s)) },
       { rotulo: 'Proventos recebidos', valor: din(soma(p.map(x => ({ v: x.valor })))), dif: oculto ? undefined : comparar(soma(p.map(x => ({ v: x.valor }))), soma(prov(per.antes).map(x => ({ v: x.valor }))), per.nomeAntes, true) }]} />
-    <Colunas titulo={per.p === 'ano' ? 'Aplicado e retirado, mês a mês' : 'Aplicado e retirado, dia a dia'} baldes={per.baldes} formato={fmt} vazio="Nenhuma aplicação nem retirada neste período."
+    <Colunas titulo={`Aplicado e retirado, ${passo(per.p)}`} baldes={per.baldes} formato={fmt} vazio="Nenhuma aplicação nem retirada neste período."
       series={[{ nome: 'Aplicado', valores: porBalde(per.baldes, e, x => x.dia, x => x.v) }, { nome: 'Retirado', valores: porBalde(per.baldes, s, x => x.dia, x => x.v) }]} />
     <Grade><Colunas titulo="Proventos" baldes={per.baldes} formato={fmt} vazio="Nenhum provento neste período." series={[{ nome: 'Proventos', valores: porBalde(per.baldes, p, x => x.dia, x => x.valor) }]} />
-      <section className="card"><h3>Onde está o dinheiro hoje</h3>{c.porClasse.size ? <Barras itens={[...c.porClasse].sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ nome: nomeClasse(b, k), valor: v }))} formato={n => oculto ? '••••' : din(n)} /> : <p className="mu">Nada na carteira ainda.</p>}</section>
-      <section className="card"><h3>Proventos por ativo</h3>{porAtivo.size ? <Barras itens={[...porAtivo].map(([k, v]) => ({ nome: nome(k), valor: v })).sort((x, y) => y.valor - x.valor).slice(0, 10)} formato={n => oculto ? '••••' : din(n)} /> : <p className="mu">Nenhum provento neste período.</p>}</section>
+      <Rosca titulo="Onde está o dinheiro hoje" itens={topo([...c.porClasse].map(([id, valor]) => ({ id, nome: nomeClasse(b, id), valor, k: todasClasses(b).findIndex(x => x.codigo === id) })))} formato={esc} centro={oculto ? '••••' : fmt(c.total)} rotulo="patrimônio" vazio="Nada na carteira ainda." />
+      <Rosca titulo="Proventos por ativo" itens={topo([...porAtivo].map(([id, valor]) => ({ id, nome: nome(id), valor })))} formato={esc} rotulo="proventos" vazio="Nenhum provento neste período." />
       <section className="card"><h3>Patrimônio guardado</h3>{oculto ? <p className="mu">Valores escondidos. Toque no olho para mostrar.</p> : pat.length ? <Linha rotulo="Patrimônio" formato={din} pontos={pat.map(x => ({ x: x.dia.slice(8) + '/' + x.dia.slice(5, 7), y: x.total }))} /> : <p className="mu">Nenhum total guardado neste período. Guarde em Evolução.</p>}</section></Grade></>
 }

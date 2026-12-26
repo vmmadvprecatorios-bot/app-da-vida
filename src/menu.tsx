@@ -1,5 +1,6 @@
 import { conferirDono } from './telas/Convites'
 import { limparTela } from './volta'
+import { Metais } from './painel'
 import { Calendario } from './Calendario'
 // Barra de cima e menu lateral, no desenho do SAGA: no computador o menu fica aberto ou recolhido (só ícones);
 // no celular ele entra pela esquerda. Ao trocar de tela, os dois ficam parados: só o conteúdo muda.
@@ -13,7 +14,7 @@ import { Busca } from './Busca'
 import { escolherTema, useTema } from './tema'
 import { versaoNova } from './versao'
 
-const GRUPOS: [string, string[]][] = [['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao', 'ciclo']], ['Dinheiro', ['financas', 'investimentos', 'imposto']]]
+const GRUPOS: [string, string[]][] = [['Início', ['painel']], ['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao', 'ciclo']], ['Dinheiro', ['financas', 'investimentos', 'imposto']]]
 const postos = GRUPOS.flatMap(g => g[1])
 const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && !['mais', 'acessos', 'saude'].includes(a.id) && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
 const Icone = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
@@ -32,7 +33,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
   const rotulo = cel ? (aberto ? 'Fechar o menu' : 'Abrir o menu') : curto ? 'Abrir o menu' : 'Recolher o menu'
   return <><header className="topo"><button id="botao-menu" type="button" className="menu-bt" aria-label={rotulo} title={rotulo} aria-expanded={cel ? aberto : !curto} aria-controls="menu" onClick={botao}><i /><i /><i /></button>
-      <a className="marca" href="#hoje"><img src="./icone.svg" alt="" width="30" height="30" /><b>App da Vida</b></a><Busca /><Situacao /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario />
+      <a className="marca" href="#painel"><img src="./icone.svg" alt="" width="30" height="30" /><b>App da Vida</b></a><Busca /><Situacao /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario /><Metais />
     <div className="veu" onClick={() => setAberto(false)} />
     <nav id="menu" aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.map(([n, as]): [string, Aba[]] => [n, as.filter(a => !a.mostrar || a.mostrar(banco))]).filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>

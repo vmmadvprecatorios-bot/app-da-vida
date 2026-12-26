@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { registrarTabelas, type Banco, type DefTabela } from './dados'
 import { Hoje } from './telas/Hoje'
+import { PainelPrincipal } from './telas/PainelPrincipal'
 import { Treino } from './telas/Treino'
 import { Dieta } from './telas/Dieta'
 import { Evolucao } from './telas/Evolucao'
@@ -15,6 +16,7 @@ const modulos = Object.values(import.meta.glob<{ modulo: Modulo }>('./modulos/*/
 modulos.forEach(m => registrarTabelas(m.tabelas))
 export const NO_HOJE = modulos.flatMap(m => m.hoje ? [{ id: m.aba.id, Cartao: m.hoje }] : [])
 const FIXAS: Aba[] = [
+  { id: 'painel', nome: 'Painel principal', icone: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', tela: PainelPrincipal, ordem: -1, resumo: 'O resumo de cada área da vida' },
   { id: 'hoje', nome: 'Hoje', icone: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', tela: Hoje, barra: true, ordem: 0 },
   { id: 'treino', nome: 'Treino', icone: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12', tela: Treino, barra: true, ordem: 10, resumo: 'Fichas, cargas e mobilidade' },
   { id: 'dieta', nome: 'Dieta', icone: 'M7 3v7a2 2 0 004 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10', tela: Dieta, ordem: 20, resumo: 'Refeições e tipos do dia' },

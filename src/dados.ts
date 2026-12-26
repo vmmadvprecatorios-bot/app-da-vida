@@ -17,7 +17,7 @@ export type Nota = { id: string; tela: string; texto: string; ordem: number }
 export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'pequena' | 'normal' | 'grande' | 'maior'; metal?: boolean; fundo?: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco?: boolean; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null; treino_blocos?: Blocos | null }
 /** Blocos de treino que se alternam: a cada `semanas`, a partir de `inicio`, na `ordem` (e recomeça). */
 export type Blocos = { inicio: string; semanas: number; ordem: string[] }
-export type Peso = { dia: string; kg: number; cintura?: number | null }
+export type Peso = { dia: string; kg: number; cintura?: number | null; quadril?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
 export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[] }
 export type Tabela = keyof Banco & string

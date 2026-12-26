@@ -9,9 +9,15 @@ export function topo(l: Fatia[], max = 7, nome = 'Outras'): Fatia[] {
   if (v.length <= max + 1) return v
   const r = v.slice(max); return [...v.slice(0, max), { id: OUTRAS, nome, valor: r.reduce((t, x) => t + x.valor, 0), cor: 'var(--g-sem)', dica: r.map(x => x.nome).join(', ') }]
 }
+/** Cada fatia tenta a cor da posição dela; se já estiver em uso, pega a próxima livre (duas fatias nunca ficam iguais). */
+function pintar(l: Fatia[]) {
+  const usadas = new Set<number>(), r = l.map(x => x.cor || '')
+  for (const segunda of [false, true]) l.forEach((x, i) => { if (r[i]) return; let k = (x.k ?? i) % 8; if (usadas.has(k)) { if (!segunda) return; for (let n = 0; n < 8 && usadas.has(k); n++) k = (k + 1) % 8 } usadas.add(k); r[i] = `var(--g${k + 1})` })
+  return r
+}
 export function Rosca({ titulo, itens, formato = n => n.toLocaleString('pt-BR'), centro, rotulo = 'total', vazio = 'Nada neste período.', ativa, aoEscolher, children }: { titulo: string; itens: Fatia[]; formato?: (n: number) => string; centro?: string; rotulo?: string; vazio?: string; ativa?: string | null; aoEscolher?: (id: string | null) => void; children?: ReactNode }) {
   const [minha, setMinha] = useState<string | null>(null), uid = useId().replace(/\W/g, ''), sel = aoEscolher ? ativa ?? null : minha, l = itens.filter(x => x.valor > 0), total = l.reduce((t, x) => t + x.valor, 0)
-  const toca = (id: string) => { const n = sel === id ? null : id; aoEscolher ? aoEscolher(n) : setMinha(n) }, a = l.find(x => x.id === sel), cor = (x: Fatia, i: number) => x.cor || `var(--g${((x.k ?? i) % 8) + 1})`, pct = (v: number) => { const p = v / total * 100; return p < 1 ? '<1%' : Math.round(p) + '%' }
+  const toca = (id: string) => { const n = sel === id ? null : id; aoEscolher ? aoEscolher(n) : setMinha(n) }, a = l.find(x => x.id === sel), cores = pintar(l), cor = (x: Fatia, i: number) => cores[i], pct = (v: number) => { const p = v / total * 100; return p < 1 ? '<1%' : Math.round(p) + '%' }
   const meio = a ? formato(a.valor) : centro ?? formato(total); let ja = 0
   return <section className="card painel-graf rosca-cartao"><div className="row"><h3>{titulo}</h3>{a && <button type="button" className="rosca-limpa" onClick={() => toca(a.id)}>Ver tudo</button>}</div>
     {!l.length ? <p className="mu">{vazio}</p> : <div className="rosca-corpo"><div className={'rosca' + (a ? ' filtrada' : '')}><svg viewBox="0 0 100 100" role="group" aria-label={`${titulo}: ${formato(total)}`}>

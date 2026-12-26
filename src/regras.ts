@@ -74,6 +74,11 @@ export function rodadas(b: Banco, e: Exercicio): Rodada[] {
   }
   return r
 }
+/** Carga máxima por data: as séries anotadas e, na data da rodada, a carga que veio da planilha. */
+export function pontosDeCarga(b: Banco, e: Exercicio) {
+  const s = sessoes(b, e), com = new Set(s.map(x => x.dia))
+  return [...s.filter(x => x.kg !== null).map(x => ({ dia: x.dia, y: x.kg! })), ...rodadas(b, e).filter(r => r.dia && r.kg !== null && !com.has(r.dia)).map(r => ({ dia: r.dia!, y: r.kg! }))].sort((x, y) => x.dia.localeCompare(y.dia))
+}
 /** "4x6-8" dá [6, 8]; "3x10" dá [10, 10]; tempo ou texto livre não dá faixa. */
 export function faixa(volume: string): [number, number] | null {
   const m = volume.match(/x\s*(\d+)(?!\d)(?:\s*(?:-|–|a|\/)\s*(\d+)(?!\d))?\s*(s|seg|segundos?|min|minutos?|"|')?(?![a-z])/i)

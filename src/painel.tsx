@@ -5,16 +5,23 @@ import { iso, mais, segunda } from './regras'
 // Painéis de cada área: período (semana, mês ou ano) que anda para trás e para a frente, números do período
 // comparados com o anterior e gráfico de colunas. Cores só do tema; tabela para quem prefere ler os números.
 
-export type Periodo = 'semana' | 'mes' | 'ano'
+export type Periodo = 'semana' | 'mes' | 'trimestre' | 'semestre' | 'ano'
+const PERIODOS: Periodo[] = ['semana', 'mes', 'trimestre', 'semestre', 'ano']
 export type Balde = { de: string; ate: string; curto: string; longo: string }
 export type Faixa = { p: Periodo; de: string; ate: string; nome: string; baldes: Balde[]; antes: { de: string; ate: string }; nomeAntes: string }
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 const dm = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
-const ANTES: Record<Periodo, string> = { semana: 'a semana anterior', mes: 'o mês anterior', ano: 'o ano anterior' }
+const ANTES: Record<Periodo, string> = { semana: 'a semana anterior', mes: 'o mês anterior', trimestre: 'o trimestre anterior', semestre: 'o semestre anterior', ano: 'o ano anterior' }
 
+const deTexto = (t: string) => new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10))
+const faixa0 = (p: Periodo, h: Date) => iso(p === 'semana' ? segunda(h) : p === 'ano' ? new Date(h.getFullYear(), 0, 1) : p === 'mes' ? new Date(h.getFullYear(), h.getMonth(), 1) : new Date(h.getFullYear(), Math.floor(h.getMonth() / (p === 'trimestre' ? 3 : 6)) * (p === 'trimestre' ? 3 : 6), 1))
+const mesBalde = (a: number, i: number): Balde => ({ de: iso(new Date(a, i, 1)), ate: iso(new Date(a, i + 1, 0)), curto: MESES[i].slice(0, 3), longo: `${MESES[i]} de ${a}` })
+/** "dia a dia", "semana a semana" ou "mês a mês", conforme as colunas do período. */
+export const passo = (p: Periodo) => p === 'ano' || p === 'semestre' ? 'mês a mês' : p === 'trimestre' ? 'semana a semana' : 'dia a dia'
 export function faixa(p: Periodo, n: number, hoje = new Date()): Faixa {
-  const ant = (): { de: string; ate: string } => { const f = faixa(p, n - 1, hoje); return { de: f.de, ate: f.ate } }
+  // período que ainda está correndo: compara com o MESMO TRECHO do anterior (24 dias contra 24 dias), senão tudo parece ter caído
+  const ant = (): { de: string; ate: string } => { const f = faixa(p, n - 1, hoje); if (n !== 0) return { de: f.de, ate: f.ate }; const ini = deTexto(faixa0(p, hoje)), q = Math.round((+new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - +ini) / 864e5), z = iso(mais(deTexto(f.de), q)); return { de: f.de, ate: z < f.ate ? z : f.ate } }
   if (p === 'semana') {
     const s = mais(segunda(hoje), 7 * n), f = mais(s, 6)
     return { p, de: iso(s), ate: iso(f), nome: (n === 0 ? 'Esta semana · ' : '') + `${dm(s)} a ${dm(f)}`, baldes: SEMANA.map((x, i) => { const d = mais(s, i); return { de: iso(d), ate: iso(d), curto: x, longo: `${x}, ${dm(d)}` } }), get antes() { return ant() }, nomeAntes: ANTES[p] }
@@ -23,12 +30,19 @@ export function faixa(p: Periodo, n: number, hoje = new Date()): Faixa {
     const m = new Date(hoje.getFullYear(), hoje.getMonth() + n, 1), f = new Date(m.getFullYear(), m.getMonth() + 1, 0)
     return { p, de: iso(m), ate: iso(f), nome: `${MESES[m.getMonth()][0].toUpperCase()}${MESES[m.getMonth()].slice(1)} de ${m.getFullYear()}`, baldes: Array.from({ length: f.getDate() }, (_, i) => { const d = new Date(m.getFullYear(), m.getMonth(), i + 1); return { de: iso(d), ate: iso(d), curto: String(i + 1), longo: `${i + 1} de ${MESES[m.getMonth()]}` } }), get antes() { return ant() }, nomeAntes: ANTES[p] }
   }
+  if (p === 'trimestre' || p === 'semestre') {
+    const q = p === 'trimestre' ? 3 : 6, ini = new Date(hoje.getFullYear(), (Math.floor(hoje.getMonth() / q) + n) * q, 1), fim = new Date(ini.getFullYear(), ini.getMonth() + q, 0), k = ini.getMonth() / q + 1
+    // trimestre: semana a semana; semestre: mês a mês
+    const baldes: Balde[] = p === 'semestre' ? Array.from({ length: 6 }, (_, i) => mesBalde(ini.getFullYear(), ini.getMonth() + i)) : []
+    if (p === 'trimestre') for (let d = ini; d <= fim; d = mais(d, 7)) { const z = mais(d, 6) > fim ? fim : mais(d, 6); baldes.push({ de: iso(d), ate: iso(z), curto: dm(d), longo: `${dm(d)} a ${dm(z)}` }) }
+    return { p, de: iso(ini), ate: iso(fim), nome: `${k}º ${p} de ${ini.getFullYear()}`, baldes, get antes() { return ant() }, nomeAntes: ANTES[p] }
+  }
   const a = hoje.getFullYear() + n
-  return { p, de: `${a}-01-01`, ate: `${a}-12-31`, nome: String(a), baldes: MESES.map((x, i) => ({ de: iso(new Date(a, i, 1)), ate: iso(new Date(a, i + 1, 0)), curto: x.slice(0, 3), longo: `${x} de ${a}` })), get antes() { return ant() }, nomeAntes: ANTES[p] }
+  return { p, de: `${a}-01-01`, ate: `${a}-12-31`, nome: String(a), baldes: MESES.map((_, i) => mesBalde(a, i)), get antes() { return ant() }, nomeAntes: ANTES[p] }
 }
 /** Período escolhido na tela (o tipo fica lembrado; ao sair, volta para o atual). */
 export function usePeriodo(tela: string, inicial: Periodo = 'mes') {
-  const [p, setP] = useLembrado<Periodo>(tela + ':periodo', inicial, ['semana', 'mes', 'ano']), [n, setN] = useState(0)
+  const [p, setP] = useLembrado<Periodo>(tela + ':periodo', inicial, PERIODOS), [n, setN] = useState(0)
   return { ...faixa(p, n), n, setP: (x: Periodo) => { setP(x); setN(0) }, setN }
 }
 export const noPeriodo = (dia: string | null | undefined, f: { de: string; ate: string }) => !!dia && dia.slice(0, 10) >= f.de && dia.slice(0, 10) <= f.ate
@@ -47,8 +61,8 @@ export function diasVividos(f: { de: string; ate: string }, desde = '') {
 }
 
 export function EscolhePeriodo({ per }: { per: ReturnType<typeof usePeriodo> }) {
-  return <div className="ferramentas painel-periodo"><Escolha rotulo="Período" valor={per.p} aoMudar={per.setP} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']]} />
-    <div className="dia"><button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button>{per.n !== 0 && <button type="button" className="hj" onClick={() => per.setN(0)}>Hoje</button>}</div></div>
+  return <><div className="ferramentas painel-periodo"><Escolha rotulo="Período" valor={per.p} aoMudar={per.setP} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['ano', 'Ano']]} />
+    <div className="dia"><button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button>{per.n !== 0 && <button type="button" className="hj" onClick={() => per.setN(0)}>Hoje</button>}</div></div>{per.n === 0 && <p className="mu painel-nota">Comparado com o mesmo trecho d{per.nomeAntes}.</p>}</>
 }
 export type Num = { rotulo: string; valor: string; dif?: { texto: string; bom?: boolean } }
 /** Compara com o período anterior: "↑ 12% frente a o mês anterior". maiorBom = subir é bom (verde). */
@@ -56,7 +70,7 @@ export function comparar(agora: number, antes: number, nomeAntes: string, maiorB
   if (!antes && !agora) return undefined
   if (!antes) return { texto: `sem nada ${nomeAntes.startsWith('a ') ? 'na' : 'no'} ${nomeAntes.slice(2)}` }
   const d = agora - antes, pct = Math.round(d / Math.abs(antes) * 100)
-  if (!d) return { texto: `igual a ${nomeAntes}` }
+  if (!d) return { texto: `igual ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}` }
   return { texto: `${d > 0 ? '↑' : '↓'} ${Math.abs(pct)}%${formato ? ` (${formato(Math.abs(d))})` : ''} frente ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}`, bom: d > 0 === maiorBom }
 }
 export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b>{i.valor}</b>{i.dif && <small className={i.dif.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}>{i.dif.texto}</small>}</section>)}</div>
@@ -81,7 +95,7 @@ export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nad
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titulo}: ${series.map((s, i) => `${s.nome} ${formato(total[i])} no total`).join('; ')}`}>
           {marcas.map(k => <g key={k}><line className="grade-l" x1={E} x2={W - D} y1={y(max * k)} y2={y(max * k)} /><text className="eixo" x={E - 6} y={y(max * k) + 4} textAnchor="end">{formato(max * k)}</text></g>)}
           {baldes.map((b, i) => { const x0 = E + i * larg + (larg - (bw * series.length + (series.length - 1) * 2)) / 2; return <g key={b.de} className={sob === i ? 'sob' : undefined}>
-            {series.map((s, j) => { const v = s.valores[i]; return v > 0 && <path key={j} className={'s' + j} d={coluna(x0 + j * (bw + 2), y(v), bw, H - B - y(v))} /> })}
+            {series.map((s, j) => { const v = s.valores[i]; return v > 0 && <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(v), bw, H - B - y(v))} /> })}
             {i % passo === 0 && <text className="eixo" x={E + i * larg + larg / 2} y={H - 8} textAnchor="middle">{b.curto}</text>}
             <rect className="alvo" x={E + i * larg} y={0} width={larg} height={H} tabIndex={-1} onPointerEnter={() => setSob(i)} onClick={() => setSob(i)} /></g> })}
         </svg>
@@ -95,3 +109,5 @@ export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nad
 export const Grade = ({ children }: { children: ReactNode }) => <div className="painel-grade">{children}</div>
 /** Tela larga com mouse (o app no computador): os painéis abrem primeiro. */
 export const noComputador = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width:960px) and (pointer:fine)').matches
+/** Tintas de metal escovado das colunas (uma vez só, na moldura do app). A cor acompanha o tema. */
+export const Metais = () => <svg width="0" height="0" aria-hidden="true" className="metais"><defs>{[0, 1].map(k => <linearGradient key={k} id={'metal-s' + k} x1="0" y1="0" x2=".35" y2="1" className="metal" style={{ '--c': k ? 'var(--g2)' : 'var(--ac2)' } as object}>{[0, .17, .36, .48, .6, .78, 1].map((o, j) => <stop key={j} offset={o} className={'m' + j} />)}</linearGradient>)}</defs></svg>
