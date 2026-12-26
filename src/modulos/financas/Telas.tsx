@@ -1,3 +1,4 @@
+import { CustosDeVida } from './Custos'
 import { useState } from 'react'
 import { gravar, novoId, useDados } from '../../dados'
 import { Apagar, Barras, Campo, dataBr, Escolha, reais, Vazio } from '../../ui'
@@ -44,10 +45,10 @@ export function pagarCom(v: Vencimento, principal: string | null) {
   return v.cartao ? novo({ dia, tipo: 'transferencia', valor: v.valor || 0, descricao: `Pagamento da fatura ${v.cartao.nome}`, conta_id: principal, destino_id: v.cartao.id, fatura: v.mes }) : novo({ dia, tipo: v.tipo, valor: v.valor || 0, descricao: v.nome, categoria_id: v.previsto!.categoria_id, conta_id: v.previsto!.conta_id, previsto_id: v.previsto!.id, previsto_mes: v.mes })
 }
 export function APagar() {
-  const { banco: b } = useDados(), hoje = hojeIso(), principal = contas(b).find(c => c.ativo && c.tipo === 'conta')?.id || null, [ed, setEd] = useState<{ p: Previsto; mes?: string; novo?: boolean } | null>(null), [mes, setMes] = useState(mesDe(hoje)), { abrir, janela } = useAbrir()
+  const { banco: b } = useDados(), hoje = hojeIso(), principal = contas(b).find(c => c.ativo && c.tipo === 'conta')?.id || null, [ed, setEd] = useState<{ p: Previsto; mes?: string; novo?: boolean } | null>(null), [custos, setCustos] = useState(false), [mes, setMes] = useState(mesDe(hoje)), { abrir, janela } = useAbrir()
   const abertas = emAberto(b, somaDia(hoje, 31)), atras = abertas.filter(v => v.vence < hoje), prox = abertas.filter(v => v.vence >= hoje), fim = somaDia(somaMes(mes, 1), -1), pagas = ocorrencias(b, fim).filter(v => v.pago && v.mes === mes)
   const linha = (v: Vencimento) => <div className="item" key={v.chave}><button type="button" className="financas-abre" onClick={() => v.previsto ? setEd({ p: v.previsto, mes: v.mes }) : abrir(pagarCom(v, principal), false)}>{v.nome}<small className={v.vence < hoje ? 'financas-neg' : ''}>{quando(v.vence, hoje)}{v.tipo === 'entrada' && ' · a receber'}</small></button><b className="financas-v">{v.valor === null ? 'Sem valor' : reais(v.valor)}</b><button type="button" aria-label={`${v.tipo === 'saida' ? 'Paguei' : 'Recebi'}: ${v.nome}`} onClick={() => abrir(pagarCom(v, principal), false)}>{v.tipo === 'saida' ? 'Paguei' : 'Recebi'}</button></div>
-  return <><div className="acoes"><button type="button" className="pri" onClick={() => setEd({ novo: true, p: { id: novoId(), descricao: '', tipo: 'saida', valor: null, vence: hoje, repete: false, ate: null, pulados: [], categoria_id: null, conta_id: principal } })}>Nova conta a pagar ou receber</button></div>
+  return <><div className="acoes"><button type="button" className="pri" onClick={() => setEd({ novo: true, p: { id: novoId(), descricao: '', tipo: 'saida', valor: null, vence: hoje, repete: false, ate: null, pulados: [], categoria_id: null, conta_id: principal } })}>Nova conta a pagar ou receber</button><button type="button" onClick={() => setCustos(true)}>Custos de vida (lista pronta)</button></div>{custos && <CustosDeVida aoFechar={() => setCustos(false)} />}
     {!b.fin_previstos.length && !abertas.length && <Vazio>Cadastre aluguel, luz, internet, o que tem dia para pagar. O app avisa aqui e na tela Hoje.</Vazio>}
     <div className="grade"><div>{atras.length > 0 && <section className="card"><h3 className="financas-neg">Atrasadas</h3>{atras.map(linha)}</section>}
       {abertas.length > 0 && <section className="card"><h3>Próximos 30 dias</h3>{prox.length ? prox.map(linha) : <p className="mu">Nada a vencer.</p>}</section>}</div>

@@ -5,6 +5,7 @@ import { iso } from '../../regras'
 import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, Numero, reais } from '../../ui'
 import { categorias, contas, nomes, sugerir } from './categorias'
 import { datasFatura, dividir, faturaDa, faturaPaga, nomeMes, somaMes, type Lanc, type Previsto, type TipoL } from './contas'
+import { entenderComprovante, lerComprovante } from './comprovante'
 import { entender } from './entender'
 import { aprender, apagarLancs, guardar, guardarParcelas, guardarPrevisto, novo } from './guardar'
 const IR = [['saude', 'Saúde'], ['educacao', 'Educação'], ['previdencia', 'Previdência'], ['pensao', 'Pensão alimentícia'], ['doacao', 'Doação'], ['livro_caixa', 'Despesa do trabalho (livro-caixa)'], ['rendimento', 'Rendimento']] as const
@@ -25,9 +26,22 @@ export function EscolheArquivo({ rotulo, aceita, aoEscolher }: { rotulo: string;
 }
 /** Caixa de lançar: escreve ou dita, confere e guarda. */
 export function Rapido({ aoGuardar }: { aoGuardar?: (l: Lanc) => void }) {
-  const { banco: b } = useDados(), [t, setT] = useState(''), [ab, setAb] = useState<{ l: Lanc; n?: number; foto?: File; frase?: string } | null>(null), [conta, setConta] = useState<Previsto | null>(null), [msg, setMsg] = useState('')
+  const { banco: b } = useDados(), [t, setT] = useState(''), [ab, setAb] = useState<{ l: Lanc; n?: number; foto?: File; frase?: string; nota?: string } | null>(null), [lendo, setLendo] = useState(''), [conta, setConta] = useState<Previsto | null>(null), [msg, setMsg] = useState('')
   const padrao = () => contas(b).find(c => c.ativo && c.tipo === 'conta')?.id || null
-  const comFoto = (f: File) => { const x = t.trim() ? entender(b, t, hojeIso()) : null; setAb({ l: novo({ dia: x?.dia || hojeIso(), tipo: x?.tipo || 'saida', valor: x?.valor || 0, descricao: x?.descricao || '', categoria_id: x?.categoria_id || null, conta_id: x ? x.conta_id : padrao(), destino_id: x?.destino_id || null }), n: x?.parcelas, foto: f }) }
+  // com foto ou PDF e nada escrito, o app lê o comprovante e já preenche (abastecimento, mercado, farmácia...); a pessoa só confere
+  const comFoto = async (f: File) => {
+    if (t.trim()) return semLer(f)
+    setMsg(''); setLendo('Lendo a foto…')
+    try {
+      const texto = await Promise.race([lerComprovante(f, setLendo), new Promise<never>((_, no) => setTimeout(() => no(new Error('A leitura demorou demais.')), 90000))]), x = entenderComprovante(b, texto, hojeIso()), cs = contas(b).filter(c => c.ativo)
+      if (!x.valor && !x.descricao) { setLendo(''); setMsg('Não consegui ler o comprovante. Preencha o valor; a foto vai junto.'); return semLer(f) }
+      const conta_id = x.forma === 'credito' ? cs.find(c => c.tipo === 'cartao')?.id || padrao() : x.forma === 'dinheiro' ? cs.find(c => c.tipo === 'dinheiro')?.id || padrao() : padrao(), a = x.abastecimento
+      const nota = a ? `Entendi que é um abastecimento${a.litros && a.preco ? `: ${a.litros.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} litros a ${reais(a.preco)}` : ''}. Confira e guarde.` : `Li isto na foto${x.valor ? '' : ', mas não achei o valor'}. Confira e guarde.`
+      setAb({ l: novo({ dia: x.dia || hojeIso(), tipo: 'saida', valor: x.valor || 0, descricao: x.descricao, categoria_id: x.categoria_id, conta_id }), foto: f, nota })
+    } catch (e) { setMsg(`${(e as Error).message} Preencha à mão; a foto vai junto.`); semLer(f) }
+    setLendo('')
+  }
+  const semLer = (f: File) => { const x = t.trim() ? entender(b, t, hojeIso()) : null; setAb({ l: novo({ dia: x?.dia || hojeIso(), tipo: x?.tipo || 'saida', valor: x?.valor || 0, descricao: x?.descricao || '', categoria_id: x?.categoria_id || null, conta_id: x ? x.conta_id : padrao(), destino_id: x?.destino_id || null }), n: x?.parcelas, foto: f }) }
   const ler = (e: FormEvent) => {
     e.preventDefault(); if (!t.trim()) return setMsg('Escreva ou dite o gasto, por exemplo: gastei 50 no posto.')
     const x = entender(b, t, hojeIso()); setMsg('')
@@ -36,15 +50,15 @@ export function Rapido({ aoGuardar }: { aoGuardar?: (l: Lanc) => void }) {
   }
   return <><form className="card" onSubmit={ler}><label htmlFor="fin-frase"><b>O que gastou ou recebeu?</b></label>
     <div className="financas-caixa"><input id="fin-frase" value={t} onChange={e => setT(e.target.value)} placeholder="Ex.: gastei 50 no posto" autoComplete="off" enterKeyHint="go" /><button className="pri">Lançar</button></div>
-    <p className="mu">Pode ditar pelo microfone do teclado. “Pagar luz dia 10” vira conta a pagar.</p>
-    <div className="acoes"><EscolheArquivo rotulo="Foto ou PDF" aceita="image/*,application/pdf" aoEscolher={comFoto} /><button type="button" onClick={() => setAb({ l: novo({ dia: hojeIso(), conta_id: padrao() }) })}>Preencher à mão</button></div>
+    <p className="mu">Pode ditar pelo microfone do teclado. “Pagar luz dia 10” vira conta a pagar. Com a foto da nota, do cupom ou da bomba do posto, o app lê o valor e a categoria sozinho.</p>
+    <div className="acoes"><EscolheArquivo rotulo={lendo || 'Foto do comprovante'} aceita="image/*,application/pdf" aoEscolher={f => { if (!lendo) void comFoto(f) }} /><button type="button" onClick={() => setAb({ l: novo({ dia: hojeIso(), conta_id: padrao() }) })}>Preencher à mão</button></div>
     {msg && <p role="status" className="mu">{msg}</p>}</form>
-    {ab && <FormLanc inicial={ab.l} n={ab.n} foto={ab.foto} frase={ab.frase} aoFechar={() => setAb(null)} aoGuardar={l => { setT(''); setMsg(`Guardado: ${l.descricao}, ${reais(l.valor)}, em ${dataBr(l.dia)}.`); aoGuardar?.(l) }} />}
+    {ab && <FormLanc inicial={ab.l} n={ab.n} foto={ab.foto} frase={ab.frase} nota={ab.nota} aoFechar={() => setAb(null)} aoGuardar={l => { setT(''); setMsg(`Guardado: ${l.descricao}, ${reais(l.valor)}, em ${dataBr(l.dia)}.`); aoGuardar?.(l) }} />}
     {conta && <FormPrevisto inicial={conta} aoFechar={() => setConta(null)} aoGuardar={p => { setT(''); setMsg(`Conta anotada: ${p.descricao}, ${p.tipo === 'saida' ? 'vence' : 'entra'} em ${dataBr(p.vence)}.`) }} />}</>
 }
 
 /** Formulário do lançamento (novo, editar, pagar conta, pagar fatura). */
-export function FormLanc({ inicial, editar, n = 1, foto, frase, aoFechar, aoGuardar, aoDuplicar }: { inicial: Lanc; editar?: boolean; n?: number; foto?: File; frase?: string; aoFechar: () => void; aoGuardar?: (l: Lanc) => void; aoDuplicar?: (l: Lanc) => void }) {
+export function FormLanc({ inicial, editar, n = 1, foto, frase, nota, aoFechar, aoGuardar, aoDuplicar }: { inicial: Lanc; editar?: boolean; n?: number; foto?: File; frase?: string; nota?: string; aoFechar: () => void; aoGuardar?: (l: Lanc) => void; aoDuplicar?: (l: Lanc) => void }) {
   const { banco: b } = useDados(), [l, setL] = useState(inicial), [parc, setParc] = useState(n), [arq, setArq] = useState<File | null>(foto || null), [fat, setFat] = useState(inicial.fatura), [erro, setErro] = useState(''), [semFoto, setSemFoto] = useState(false), [indo, setIndo] = useState(false), [todas, setTodas] = useState(false), [mexeu, setMexeu] = useState(editar || !!inicial.previsto_id || !!inicial.categoria_id)
   const por = (p: Partial<Lanc>) => { setL({ ...l, ...p }); setErro('') }, cs = contas(b), passa = l.tipo === 'transferencia', cartao = cs.find(c => c.id === (passa ? l.destino_id : l.conta_id) && c.tipo === 'cartao')
   const auto = cartao ? (passa ? faturaPaga : faturaDa)(cartao, l.dia) : null, fatura = cartao ? fat || auto : null, irmas = editar && l.grupo ? b.fin_lancamentos.filter(x => x.grupo === l.grupo).sort((x, y) => x.dia.localeCompare(y.dia)) : []
@@ -68,7 +82,7 @@ export function FormLanc({ inicial, editar, n = 1, foto, frase, aoFechar, aoGuar
   }
   const tirar = async (quais: Lanc[]) => { const aviso = await apagarLancs(b, quais); if (aviso) alert(aviso); aoFechar() }
   return <Janela titulo={editar ? 'Lançamento' : l.previsto_id ? 'Marcar como paga' : 'Conferir e guardar'} aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); void salvar() }}>
-    {frase && <p className="mu">“{frase}”</p>}
+    {nota && <p className="financas-nota" role="status">{nota}</p>}{frase && <p className="mu">“{frase}”</p>}
     {!l.previsto_id && <Escolha<TipoL> rotulo="Tipo" valor={l.tipo} aoMudar={t => { setFat(null); por({ tipo: t, categoria_id: t === 'transferencia' ? null : sugerir(b, l.descricao, t), destino_id: null, conta_id: t !== 'saida' && cartao ? null : l.conta_id }) }} opcoes={[['saida', 'Saiu'], ['entrada', 'Entrou'], ['transferencia', 'Entre contas']]} />}
     <div className="campos"><Campo rotulo={dividido > 1 ? 'Valor total' : 'Valor'}><Dinheiro id="fin-valor" valor={l.valor || null} aoMudar={v => por({ valor: v || 0 })} /></Campo><Campo rotulo="Dia"><input type="date" value={l.dia} onChange={e => { if (!e.target.value) return; setFat(null); por({ dia: e.target.value }) }} /></Campo></div>
     <Campo rotulo="Descrição"><input value={l.descricao} maxLength={200} placeholder={passa ? 'Entre contas' : 'Ex.: Posto da esquina'} onChange={e => por({ descricao: e.target.value, ...(!mexeu && !passa ? { categoria_id: sugerir(b, e.target.value, l.tipo as 'saida') } : {}) })} /></Campo>
