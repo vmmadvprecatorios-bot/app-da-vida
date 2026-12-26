@@ -1,5 +1,6 @@
 import { createClient, type Session } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
+import { gravou } from './gravou'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY
 export const configurado = !!(URL_ && KEY)
@@ -77,6 +78,7 @@ export function gravar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ 
 /** Apaga uma linha. Confirme com a pessoa antes. Apague os filhos antes do pai. */
 export function apagar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ t, linha: linha as unknown as Record<string, unknown>, apagar: true }) }
 function por(p: Pendente) {
+  gravou.n++
   const k = id(p.t, p.linha); let i = -1
   fila.forEach((x, j) => { if (x.t === p.t && id(x.t, x.linha) === k) i = j })
   // a mesma linha é a última da fila (e não está viajando agora): troca no lugar. Senão vai de novo no fim:

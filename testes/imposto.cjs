@@ -14,7 +14,7 @@ const FIN = [
   { id: u(955), dia: '2026-07-02', tipo: 'saida', valor: 777, descricao: 'Mercado sem marca', ir_tipo: null, arquivo: null },
 ]
 abrir({ tabelas, prints: process.env.PRINTS }, async ({ p, db, ok, ir, foto, rede, recarregar, caso }) => {
-  const J = p.locator('dialog'), campo = r => J.locator('label.campo').filter({ has: p.locator(`span:text-is("${r}")`) }).locator('input,select,textarea'), btn = n => p.getByRole('button', { name: n }), sobe = async () => { await p.waitForTimeout(60); if (!rede.cair) await p.getByText('Guardando…').waitFor({ state: 'detached' }) }, guardar = async () => { await J.getByRole('button', { name: 'Guardar' }).click(); await J.waitFor({ state: 'detached' }); await sobe() }
+  const J = p.locator('dialog'), campo = r => J.locator('label.campo').filter({ has: p.locator(`span:text-is("${r}")`) }).locator('input,select,textarea'), btn = n => p.getByRole('button', { name: n }), sobe = async () => { await p.waitForTimeout(60); if (!rede.cair) await p.locator('.situacao', { hasText: 'Guardando…' }).waitFor({ state: 'detached' }) }, guardar = async () => { await J.getByRole('button', { name: 'Guardar' }).click(); await J.waitFor({ state: 'detached' }); await sobe() }
   const tem = t => p.locator('main').getByText(t).first().isVisible(), espera = sobe
   const largura = async n => { const w = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(`${n}: cabe na largura`, w <= 0, w) ; await foto('imposto_' + n) }
   const parte = async n => { if (await btn('‹ Voltar').count()) await btn('‹ Voltar').click(); await p.locator('.mods').getByRole('button', { name: n }).click() }

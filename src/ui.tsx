@@ -3,6 +3,7 @@ import { useContext, createContext, useEffect, useLayoutEffect, useRef, useState
 import { CURVA, entrarDepois, temMovimento } from './movimento'
 let abertas = 0
 import { iso, num } from './regras'
+import { gravou } from './gravou'
 export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const dataBr = (s: string) => s.split('-').reverse().join('/')
 export const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d) }
@@ -32,16 +33,28 @@ export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar, quie
 }
 /** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham (desistir de escolher um arquivo, não). */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
-  const r = useRef<HTMLDialogElement>(null)
+  const r = useRef<HTMLDialogElement>(null), antes = useRef(new Map<Digitavel, string>()), guardou = useRef(false), conta = useRef(gravou.n), [pergunta, setPergunta] = useState(false)
+  // digitou e ainda não guardou: fechar (fora da janela, × ou Esc) pergunta antes, em vez de jogar fora calado
+  const falta = () => [...antes.current].some(([e, v]) => e.isConnected && e.value !== v && (e.form ? e.form.querySelector('.salvar') : r.current?.querySelector('[data-guarda]')))
+  const sair = () => { if (!pergunta && falta()) setPergunta(true); else aoFechar() }
+  // avisa na hora em que guarda (a janela pode continuar aberta) ou, se a gravação demorou (foto), ao fechar
+  const confere = () => { if (guardou.current && gravou.n > conta.current) { guardou.current = false; avisarGuardado() } }, vai = () => { guardou.current = true; conta.current = gravou.n; setTimeout(confere, 30) }
+  useEffect(() => confere, [])
   // useLayoutEffect: ao fechar, a janela ainda está na tela quando medimos onde ela estava (no useEffect ela já saiu e a cópia nascia espremida no canto)
   useLayoutEffect(() => { const d = r.current!; if (!d.open) d.showModal(); abertas++; document.documentElement.classList.add('janela-aberta'); return () => {
     if (--abertas <= 0) { abertas = 0; document.documentElement.classList.remove('janela-aberta') }
     // ao fechar, uma cópia sem vida some devagar no mesmo lugar (a janela de verdade já foi embora)
     if (temMovimento()) { const c = document.createElement('div'); c.className = 'janela-saindo'; c.inert = true; const j = d.firstElementChild!, z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, q = j.getBoundingClientRect(); if (!q.width) { abertas = Math.max(0, abertas); d.close(); return } const zz = (j as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || z; c.style.cssText = `zoom:${zz / z};left:${q.left / zz}px;top:${q.top / zz}px;width:${q.width / zz}px`; const k = j.cloneNode(true) as HTMLElement; c.append(k); document.body.append(c); k.scrollTop = j.scrollTop; setTimeout(() => c.remove(), 200) }
     d.close() } }, [])
-  return <dialog ref={r} aria-label={titulo} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); aoFechar() }} onMouseDown={e => { if (e.target === r.current) aoFechar() }}>
-    <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={aoFechar}>×</button></div>{children}</div></dialog>
+  return <dialog ref={r} aria-label={titulo} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); sair() }} onClose={e => { if (e.target === r.current && r.current?.isConnected) aoFechar() }} onMouseDown={e => { if (e.target === r.current) sair() }}
+    onFocus={e => { const t = e.target as unknown as Digitavel; if (t.matches('input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=search]),textarea,select') && !antes.current.has(t)) antes.current.set(t, t.value) }}
+    onSubmitCapture={vai} onClickCapture={e => { if ((e.target as Element).closest('[data-guarda]')) vai() }}
+    onKeyDown={e => { const t = e.target as HTMLInputElement; if (e.key === 'Enter' && t.tagName === 'INPUT' && !t.form && !t.list && !/checkbox|radio|file/.test(t.type)) { e.preventDefault(); /* senão o mesmo Enter aperta o botão que abriu a janela */ r.current?.querySelector<HTMLButtonElement>('[data-guarda]:not(:disabled)')?.click() } }}>
+    <div className="jan"><div className="row"><h2>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={sair}>×</button></div>{children}
+      {pergunta && <div className="nao-guardou" role="alertdialog" aria-label="Ainda não foi guardado"><p>O que foi digitado ainda <b>não foi guardado</b>.</p><div className="acoes"><button type="button" className="salvar" autoFocus onClick={() => setPergunta(false)}>Continuar aqui</button><button type="button" className="perigo" onClick={aoFechar}>Sair sem guardar</button></div></div>}</div></dialog>
 }
+type Digitavel = HTMLInputElement
+const avisarGuardado = () => dispatchEvent(new Event('vida-guardado'))
 export const Campo = ({ rotulo, dica, children }: { rotulo: string; dica?: ReactNode; children: ReactNode }) => <label className="campo"><span>{rotulo}</span>{children}{dica && <small className="mu">{dica}</small>}</label>
 /** Valor em reais: a pessoa digita só os números (1234 vira 12,34). */
 export function Dinheiro({ valor, aoMudar, id, rotulo }: { valor: number | null; aoMudar: (n: number | null) => void; id?: string; rotulo?: string }) {

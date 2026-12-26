@@ -19,7 +19,7 @@ export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Ja
     case 'total': return <EditarTotal j={j} {...r} />
   }
 }
-const Acoes = ({ aoGuardar, children }: { aoGuardar: () => void; children?: React.ReactNode }) => <div className="acoes"><button type="button" className="pri salvar" onClick={aoGuardar}>Guardar</button>{children}</div>
+const Acoes = ({ aoGuardar, children }: { aoGuardar: () => void; children?: React.ReactNode }) => <div className="acoes"><button type="button" className="pri salvar" data-guarda onClick={aoGuardar}>Guardar</button>{children}</div>
 const Lugar = ({ b, valor, aoMudar, rotulo = 'Banco ou corretora', dica }: { b: Banco; valor: string; aoMudar: (v: string) => void; rotulo?: string; dica?: string }) => <Campo rotulo={rotulo} dica={dica}><input list="inv-lugares" value={valor} maxLength={120} placeholder="Escolha ou digite um novo" onChange={e => aoMudar(e.target.value)} /><datalist id="inv-lugares">{b.inv_instituicoes.map(i => <option key={i.id} value={i.nome} />)}</datalist></Campo>
 const nomeLugar = (b: Banco, id: string | null | undefined) => b.inv_instituicoes.find(i => i.id === id)?.nome || ''
 

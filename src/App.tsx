@@ -8,6 +8,7 @@ import { buscarFundo } from './perfil'
 import { guardarRolagem, rolagemDe } from './volta'
 import { entrarComSenha } from './senha'
 import { mover } from './movimento'
+import { AvisoGuardado } from './AvisoGuardado'
 import { carregar, configurado, sb, useDados } from './dados'
 
 const daUrl = () => ABAS.find(a => a.tela && a.id === location.hash.slice(1))?.id || 'painel'
@@ -36,7 +37,7 @@ export function App() {
   return <><Moldura aba={aba} email={sessao.user.email || ''} nome={String(sessao.user.user_metadata?.full_name || '')} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
     {!d.pronto ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} onAnimationEnd={e => { if (e.target === e.currentTarget) { const t = e.currentTarget; setTimeout(() => t.classList.add('pronta'), 260) } }}><Tela ir={ir} /></div>}
-  </main></>
+  </main><AvisoGuardado /></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>
 /** Fundo da entrada, como no SAGA: rede de pontos de luz na cor do tema, no máximo 30 quadros/s; parada sem "Efeitos de movimento". */
