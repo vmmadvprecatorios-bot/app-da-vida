@@ -59,10 +59,11 @@ function Tema() {
   return <button type="button" className="tema" aria-label={n} title={n} onClick={() => trocarTema(e, () => escolherTema(e ? 'claro' : 'escuro'))}><Icone d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /><i /><Icone d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" /></button>
 }
 /** A foto, e por ela (como no SAGA): Meu perfil, Preferências, Segurança e Sair. Foto, cores, convites e saúde ficam em Ajustes. */
-function Eu({ nome, email }: { nome: string; email: string }) {
+function Eu({ nome: daConta, email }: { nome: string; email: string }) {
+  const nome = (useDados().banco.preferencias[0]?.nome || '').trim() || daConta
   const foto = useFoto(), { pendentes: n, erro } = useDados(), [aberto, setAberto] = useState(false), r = useRef<HTMLDivElement>(null)
   useEffect(() => { if (!aberto) return; const f = (e: Event) => { if (!r.current?.contains(e.target as Node)) setAberto(false) }, k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); r.current?.querySelector('button')?.focus() } }; addEventListener('pointerdown', f); addEventListener('keydown', k); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) } }, [aberto])
-  const p = nome.split(' ').filter(x => x.length > 2), iniciais = p.length > 1 ? p[0][0] + p.at(-1)![0] : 'V', cara = foto ? <img src={foto} alt="" /> : <span>{iniciais.toUpperCase()}</span>
+  const p = nome.split(' ').filter(x => x.length > 2), iniciais = p.length > 1 ? p[0][0] + p.at(-1)![0] : (p[0]?.[0] || nome.trim()[0] || email[0] || 'V'), cara = foto ? <img src={foto} alt="" /> : <span>{iniciais.toUpperCase()}</span>
   return <div className="eu" ref={r}><button type="button" className="avatar" aria-label="Minha conta" title="Minha conta" aria-expanded={aberto} aria-controls="eu-menu" onClick={() => setAberto(!aberto)}>{cara}<i className={n || erro ? 'espera' : undefined} /></button>
     <div className={'eu-menu' + (aberto ? ' aberto' : '')} id="eu-menu"><div className="eu-quem"><div className="avatar">{cara}</div><div><b>{nome || 'Minha conta'}</b><small>{email}</small></div></div><div className="eu-titulo">Minha conta</div>
       <a href="#mais" onClick={e => { e.preventDefault(); setAberto(false); irAjustes('perfil') }}><Icone d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" />Meu perfil</a>
