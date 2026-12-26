@@ -11,6 +11,7 @@ import { hojeIso } from '../Lancar'
 import { abrirMes, type Pessoa } from './acesso'
 import { doDono, fatiasMes, futuro, guardarOrc, novoOrc, resumos, SECOES, somar, type Orc, type OrcConfig, type Resumo, type Secao } from './contas'
 import { FormOrc } from './Lancar'
+import { RapidoOrc } from './Rapido'
 const curto = (m: string) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') + '/' + m.slice(2, 4)
 const mil = (n: number) => Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
 /** Uma linha: o quadradinho marca pago ou recebido; o resto abre para corrigir. */
@@ -35,7 +36,7 @@ function Mes({ c, l, r, mes, setMes, abrir }: { c: OrcConfig; l: Orc[]; r: Resum
       { rotulo: 'Entradas recebidas', valor: reais(x.recebido), dif: { texto: x.receber ? `ainda a receber: ${reais(x.receber)}` : 'tudo recebido' } },
       { rotulo: 'Despesas do mês', valor: reais(x.saiu), dif: { texto: x.pagar ? `ainda a pagar: ${reais(x.pagar)}` : semValor ? `${semValor} ${semValor === 1 ? 'pendente' : 'pendentes'} sem valor` : 'tudo pago', ...(x.pagar ? { bom: false } : {}) } },
       { rotulo: 'Saldo final do mês', valor: reais(x.saldo), dif: { texto: x.receber ? `se receber tudo: ${reais(x.saldo + x.receber)}` : x.comprometida === null ? '' : `${x.comprometida}% das entradas foram gastas`, ...(x.saldo < 0 ? { bom: false } : {}) } }]} />
-    <div className="acoes orc-acoes"><button type="button" className="salvar" onClick={() => abrir(novoOrc(c.user_id, mes, 'dia', l), true)}>Lançar</button>{podeAbrir && <button type="button" disabled={vai} onClick={() => void abre()}>{vai ? 'Abrindo…' : `Abrir ${nomeMes(prox).split(' ')[0]}`}</button>}</div>{erro && <p className="perigo" role="alert">{erro}</p>}
+    {podeAbrir && <div className="acoes orc-acoes"><button type="button" className="salvar" disabled={vai} onClick={() => void abre()}>{vai ? 'Abrindo…' : `Abrir ${nomeMes(prox).split(' ')[0]}`}</button></div>}{erro && <p className="perigo" role="alert">{erro}</p>}
     <div className="orc-secoes">{SECOES.map(([s, n]) => { const i = doMes.filter(y => y.secao === s).sort((p, q) => p.ordem - q.ordem); return <Parte key={s} s={s} nome={n} itens={i} total={total[s]} abrir={abrir} lancar={() => abrir(novoOrc(c.user_id, mes, s, l), true)} /> })}</div>
     <Grade><Rosca titulo="Para onde foi o dinheiro" itens={topo(fatiasMes(c, doMes), 8)} formato={reais} centro={mil(x.saiu)} rotulo="saiu" vazio="Nenhuma despesa neste mês." /><Rosca titulo="De onde veio" itens={topo(fatiasMes(c, doMes, true), 6)} formato={reais} centro={mil(x.recebido)} rotulo="entrou" vazio="Nada recebido neste mês." /></Grade>
     {a && <p className="mu">No mês anterior saíram {reais(a.saiu)}.</p>}</>
@@ -71,7 +72,7 @@ export function MesAMes({ c, nome, com, erro, mudar }: { c: OrcConfig; nome?: st
   const [form, setForm] = useState<{ l: Orc; nova?: boolean } | null>(null), [aj, setAj] = useState(false), [vai, setVai] = useState(false), nomes = { ...Object.fromEntries(com.map(p => [p.id, p.nome])), ...(nome ? { [c.user_id]: nome } : {}) }, abrir = (x: Orc, nova?: boolean) => setForm({ l: x, nova }), p = com[0], aDois = !minha || !!p?.ligado
   // cuidadas a dois: com a tela à vista (e nenhuma janela aberta), traz sozinho o que o outro mudou
   useEffect(() => { if (!aDois || form || aj) return; const t = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) void rebaixar(['orc_config', 'orc_lancamentos']).catch(() => { /* tenta de novo na próxima volta; o erro de gravação já aparece no alto */ }) }, 20000); return () => clearInterval(t) }, [aDois, form, aj])
-  return <><Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['ano', 'Ano'], ['parcelas', 'Parcelas']]} />
+  return <><RapidoOrc c={c} mes={mes} nomes={nomes} aoGuardar={x => { setMes(x.mes); setParte('mes') }} /><Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['ano', 'Ano'], ['parcelas', 'Parcelas']]} />
     {parte === 'mes' ? <Mes key="m" {...{ c, l, r, mes, setMes, abrir }} /> : parte === 'ano' ? <Ano {...{ c, l, r }} abrirMesDe={x => { setMes(x); setParte('mes'); scrollTo(0, 0) }} /> : <Parcelas {...{ c, l, abrir }} />}
     <h2>Ajustes</h2><div className="acoes"><button type="button" onClick={() => setAj(true)}>Categorias e saldo inicial</button></div>
     {minha && p && <section className="card orc-acesso"><h3>Quem cuida destas finanças</h3><Escolha rotulo="Quem cuida destas finanças" valor={p.ligado ? 'dois' : 'eu'} aoMudar={v => { if (vai) return; setVai(true); void mudar(v === 'dois').finally(() => setVai(false)) }} opcoes={[['eu', 'Só eu'], ['dois', `${p.nome} e eu`]]} />
@@ -81,8 +82,7 @@ export function MesAMes({ c, nome, com, erro, mudar }: { c: OrcConfig; nome?: st
 }
 /** Cartão da tela Hoje para quem usa o mês a mês. */
 export function HojeOrc({ c, ir }: { c: OrcConfig; ir: () => void }) {
-  const { banco: b } = useDados(), [form, setForm] = useState<{ l: Orc; nova?: boolean } | null>(null), l = doDono(b, c.user_id), atual = mesDe(hojeIso()), mes = atual < c.ate ? atual : c.ate, x = resumos(c, l).find(y => y.mes === mes)!, falta = l.filter(y => y.mes === mes && y.secao !== 'entrada' && !y.feito)
-  return <><h2>Finanças</h2><section className="card"><div className="row"><div><span className="mu">Saldo de {nomeMes(mes).split(' ')[0]}</span><b className="gde financas-bloco"><Vivo>{reais(x.saldo)}</Vivo></b></div><button type="button" onClick={ir}>Ver o mês</button></div>
-    {falta.slice(0, 6).map(y => <LinhaOrc key={y.id} l={y} abrir={z => setForm({ l: z })} />)}{!falta.length && <p className="mu">Nenhuma conta pendente neste mês.</p>}{falta.length > 6 && <p className="mu">E mais {falta.length - 6}.</p>}
-    <div className="acoes"><button type="button" className="salvar" onClick={() => setForm({ l: { ...novoOrc(c.user_id, mes, 'dia', l), dia: mes === atual ? hojeIso() : null }, nova: true })}>Lançar um gasto</button></div></section>{form && <FormOrc key={form.l.id} inicial={form.l} nova={form.nova} c={c} nomes={{}} aoFechar={() => setForm(null)} />}</>
+  const { banco: b } = useDados(), [form, setForm] = useState<{ l: Orc } | null>(null), l = doDono(b, c.user_id), atual = mesDe(hojeIso()), mes = atual < c.ate ? atual : c.ate, x = resumos(c, l).find(y => y.mes === mes)!, falta = l.filter(y => y.mes === mes && y.secao !== 'entrada' && !y.feito)
+  return <><h2>Finanças</h2><RapidoOrc c={c} mes={mes} nomes={{}} /><section className="card"><div className="row"><div><span className="mu">Saldo de {nomeMes(mes).split(' ')[0]}</span><b className="gde financas-bloco"><Vivo>{reais(x.saldo)}</Vivo></b></div><button type="button" onClick={ir}>Ver o mês</button></div>
+    {falta.slice(0, 6).map(y => <LinhaOrc key={y.id} l={y} abrir={z => setForm({ l: z })} />)}{!falta.length && <p className="mu">Nenhuma conta pendente neste mês.</p>}{falta.length > 6 && <p className="mu">E mais {falta.length - 6}.</p>}</section>{form && <FormOrc key={form.l.id} inicial={form.l} c={c} nomes={{}} aoFechar={() => setForm(null)} />}</>
 }
