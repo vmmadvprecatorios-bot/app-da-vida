@@ -1,6 +1,6 @@
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { Modulo } from '../../abas'
 import { meuId, useDados } from '../../dados'
 import { useAcesso } from './mes/acesso'
@@ -18,15 +18,17 @@ type Parte = 'painel' | 'mes' | 'pagar' | 'faturas' | 'ano'
 /** Quem usa o mês a mês vê o dela; quem recebeu acesso escolhe no alto de quem são as finanças. */
 function Financas() {
   const { banco: b } = useDados(), { com, de, erro, mudar } = useAcesso(), minha = minhaConfig(b), outras = b.orc_config.filter(c => c.user_id !== meuId()), [quem, setQuem] = useLembrado('financas:quem', 'eu', ['eu', ...outras.map(c => c.user_id)]), c = outras.find(x => x.user_id === quem) || minha, nome = (id: string) => de.find(p => p.id === id)?.nome || 'outra pessoa'
-  const topo = <>{outras.length > 0 && <Escolha quieto rotulo="De quem são as finanças" valor={c && c !== minha ? c.user_id : 'eu'} aoMudar={setQuem} opcoes={[['eu', 'Minhas finanças'], ...outras.map(x => [x.user_id, `Finanças de ${nome(x.user_id)}`] as const)]} />}</>
-  return c ? <div className="financas-tela"><Titulo sub="Entradas, contas, parcelas e o dia a dia, com o saldo de cada mês.">Finanças</Titulo>{topo}<MesAMes key={c.user_id} c={c} nome={c === minha ? undefined : nome(c.user_id)} {...{ com, erro, mudar }} /></div> : <Minhas topo={topo} />
+  // o seletor fica sempre no mesmo lugar da árvore: trocar de pessoa desliza a escolha e só o conteúdo de baixo entra de novo
+  return <div className="financas-tela"><Titulo sub={c ? 'Entradas, contas, parcelas e o dia a dia, com o saldo de cada mês.' : 'O que entrou e saiu, as contas a pagar e as faturas dos cartões.'}>Finanças</Titulo>
+    {outras.length > 0 && <Escolha rotulo="De quem são as finanças" valor={c && c !== minha ? c.user_id : 'eu'} aoMudar={setQuem} opcoes={[['eu', 'Minhas finanças'], ...outras.map(x => [x.user_id, `Finanças de ${nome(x.user_id)}`] as const)]} />}
+    {c ? <MesAMes key={c.user_id} c={c} nome={c === minha ? undefined : nome(c.user_id)} {...{ com, erro, mudar }} /> : <Minhas />}</div>
 }
-function Minhas({ topo }: { topo: ReactNode }) {
+function Minhas() {
   const [parte, setParte] = useLembrado<Parte>('financas:parte', noComputador() ? 'painel' : 'mes', ['painel', 'mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
-  return <div className="financas-tela"><Titulo sub="O que entrou e saiu, as contas a pagar e as faturas dos cartões.">Finanças</Titulo>{topo}<Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
+  return <><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
     <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
     {parte === 'painel' ? <Painel /> : parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
-    <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></div>
+    <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></>
 }
 function NoHoje({ ir }: { ir: (id: string) => void }) { const { banco: b } = useDados(), c = minhaConfig(b); return c ? <HojeOrc c={c} ir={() => ir('financas')} /> : <Rotina ir={ir} /> }
 function Rotina({ ir }: { ir: (id: string) => void }) {

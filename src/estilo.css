@@ -546,3 +546,8 @@ dialog form:has(>.acoes:last-child>.salvar)+.nao-guardou,dialog .acoes+.nao-guar
 .cores .cores-lista .cor-versao>i{height:auto;border:0;width:calc(50% - 2px);border-radius:999px}.cores .cores-lista .cor-metal>i{width:24px;height:14px;border:0;border-radius:999px}
 .cor-salvar{background:color-mix(in srgb,var(--ac2) 8%,Canvas)}:root[data-tema=escuro] .cor-salvar{background:color-mix(in srgb,var(--ac2) 14%,#0e0e12)}.cor-salvar button{white-space:nowrap}@media(max-width:760px){.cor-salvar button{flex:none;font-size:15px;padding-inline:14px}.cor-salvar>div{justify-content:space-between}}
 @media(max-width:760px),(pointer:coarse){.cores .cores-lista .cor-versao button{min-height:40px}.cores .cores-lista .cor-metal{min-height:44px}}
+#fundo-animado{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}[data-mov=sim] #fundo-animado{transition:opacity .42s var(--cv)}
+.cor-rot{margin:14px 0 6px;font-size:12.5px;color:var(--mu)}.cor-graus{display:flex;flex-wrap:wrap;gap:0 24px}
+.junto{white-space:nowrap}
+/* botão só de texto sozinho na linha: a letra começa junto com os quadros */
+button.solto{margin-left:-14px}.evo-botoes{flex-wrap:nowrap}

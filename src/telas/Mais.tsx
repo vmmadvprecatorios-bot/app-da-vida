@@ -10,7 +10,7 @@ import { CORES, GRUPOS_CORES } from '../cores'
 import { gravar, sair, useDados } from '../dados'
 import { ligarMovimento, temMovimento, trocarTema } from '../movimento'
 import { criarSenha, falta } from '../senha'
-import { aparenciaSalva, escolherAparencia, escolherTema, escuro, guardarMetais, largarPrevia, metaisSalvos, useAparencia, useTema, verCor, type Aparencia } from '../tema'
+import { aparenciaSalva, EFEITOS, escolherAparencia, escolherTema, escuro, guardarMetais, largarPrevia, metaisSalvos, useAparencia, useTema, verCor, type Aparencia } from '../tema'
 import { nomeDe, temFundo, tirarFoto, trocarFoto, trocarFundo, useFoto } from '../perfil'
 import { DentroDeParte, Escolha, Titulo } from '../ui'
 const PARTES = ['perfil', 'preferencias', 'seguranca', 'acessos', 'armazenamento', 'saude'] as const
@@ -58,7 +58,7 @@ function AbasExtras() {
 /** Muda a aparência aqui e guarda na conta (vale no celular e no computador). */
 function useMudar() { const { banco: b } = useDados(); return (m: Partial<Aparencia>) => { escolherAparencia(m); gravar('preferencias', { ...(b.preferencias[0] || {}), ...paraConta(), nome: b.preferencias[0]?.nome ?? null }) } }
 /** O que vai para a conta: sempre o que está salvo, nunca a prévia. */
-const paraConta = () => { const { cor, vidro, letra, metal, fundo, fosco } = aparenciaSalva(); return { id: 1, cor, vidro, letra, metal, fundo, fosco, metal_cores: metaisSalvos() } }
+const paraConta = () => { const { cor, vidro, letra, metal, fundo, fosco, efeito, forca, ritmo } = aparenciaSalva(); return { id: 1, cor, vidro, letra, metal, fundo, fosco, efeito, forca, ritmo, metal_cores: metaisSalvos() } }
 function Letra() {
   const a = useAparencia(), mudar = useMudar()
   return <><Escolha rotulo="Tamanho da letra" valor={a.letra} aoMudar={letra => mudar({ letra })} opcoes={[['pequena', 'Pequena'], ['normal', 'Normal'], ['grande', 'Grande']]} /></>
@@ -80,7 +80,10 @@ function Cores() {
     {a.vidro && <div className="cores-vidro"><h3>Vidro tecnológico</h3><p className="mu">Escolha o fundo e o quanto o vidro deixa aparecer. Vale na hora e acompanha a sua conta.</p><Escolha rotulo="Fundo do vidro" valor={a.fundo} aoMudar={fundo => fundo === 'foto' && !temFundo() ? arq.current?.click() : mudar({ fundo })} opcoes={[['liso', 'Limpo'], ['montanhas', 'Montanhas'], ['grade', 'Grade técnica'], ['foto', 'Minha imagem']]} />
       <input ref={arq} type="file" accept="image/*" hidden onChange={e => { void subir(e.target.files?.[0]); e.target.value = '' }} />
       {a.fundo === 'foto' && <div className="acoes"><button type="button" disabled={vai} onClick={() => arq.current?.click()}>{vai ? 'Guardando a foto' : 'Trocar a imagem'}</button></div>}{msg[1] && <p className={msg[0] ? 'bom' : 'perigo'} role="status">{msg[1]}</p>}
-      <Escolha rotulo="Vidro mais fosco" valor={a.fosco ? 'sim' : 'nao'} aoMudar={x => mudar({ fosco: x === 'sim' })} opcoes={[['nao', 'Vidro normal'], ['sim', 'Vidro mais fosco']]} /></div>}</section>
+      <Escolha rotulo="Vidro mais fosco" valor={a.fosco ? 'sim' : 'nao'} aoMudar={x => mudar({ fosco: x === 'sim' })} opcoes={[['nao', 'Vidro normal'], ['sim', 'Vidro mais fosco']]} />
+      <p className="cor-rot">Fundo animado</p><Escolha rotulo="Fundo animado" valor={a.efeito} aoMudar={efeito => mudar({ efeito })} opcoes={EFEITOS} />
+      {a.efeito !== 'nenhum' && <div className="cor-graus entra"><div><p className="cor-rot">Intensidade</p><Escolha rotulo="Intensidade" valor={String(a.forca)} aoMudar={x => mudar({ forca: +x })} opcoes={[['1', 'Leve'], ['2', 'Média'], ['3', 'Forte']]} /></div><div><p className="cor-rot">Velocidade</p><Escolha rotulo="Velocidade" valor={String(a.ritmo)} aoMudar={x => mudar({ ritmo: +x })} opcoes={[['1', 'Lenta'], ['2', 'Normal'], ['3', 'Rápida']]} /></div></div>}
+      <p className="mu">{a.efeito === 'nenhum' ? 'O fundo fica parado. Ligado, ele usa um pouco mais de bateria no celular.' : 'Usa um pouco mais de bateria no celular. Para sozinho quando o app sai da tela.'}</p></div>}</section>
 }
 function Senha() {
   const [s, setS] = useState(''), [r, setR] = useState(''), [ve, setVe] = useState(false), [vai, setVai] = useState(false), [msg, setMsg] = useState<[boolean, string]>([false, '']), m = s && falta(s) || (r && r !== s ? 'As duas não estão iguais.' : '')

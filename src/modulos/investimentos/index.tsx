@@ -41,7 +41,7 @@ function Carteira({ b, abrir, irPara }: V) {
       {fim.length > 0 && <details className="card"><summary>Encerrados ({fim.length})</summary><div className="in">{fim.map(item)}</div></details>}</div>
     <div><section className="card"><h3>Por classe</h3><Dist total={c.total} itens={classes(b).filter(k => k.meta || c.porClasse.get(k.codigo)).concat(todasClasses(b).filter(k => !k.ativa && c.porClasse.get(k.codigo))).map(k => ({ nome: k.nome, valor: c.porClasse.get(k.codigo) || 0, meta: k.meta }))} />{metas.length > 0 && soma !== 100 && <p className="mu" style={{ marginTop: 12 }}>As metas somam {qtdBr(soma)}%.</p>}</section>
       <section className="card"><h3>Por banco e corretora</h3><Dist total={c.total} itens={[...c.porLugar].map(([id, valor]) => ({ nome: b.inv_instituicoes.find(i => i.id === id)?.nome || 'Sem banco informado', valor, meta: null }))} /></section></div></div>
-    <button type="button" onClick={() => irPara('importar')}>Importar da B3</button>{ajustes}</>
+    <button type="button" className="solto" onClick={() => irPara('importar')}>Importar da B3</button>{ajustes}</>
 }
 function Dist({ itens, total }: { itens: { nome: string; valor: number; meta: number | null }[]; total: number }) {
   const din = useDin(), l = itens.map(i => ({ ...i, p: total ? i.valor / total * 100 : 0 })).sort((x, y) => y.valor - x.valor), max = Math.max(1, ...l.map(i => Math.max(i.p, i.meta || 0))), um = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
@@ -76,7 +76,7 @@ function Proventos({ b, abrir }: V) {
 function Evolucao({ b, abrir }: V) {
   const din = useDin(), l = [...b.inv_patrimonio].sort((x, y) => y.dia.localeCompare(x.dia)), hoje = l.find(p => p.dia === hojeIso()), c = carteira(b)
   return <div className="grade"><section className="card"><div className="row"><div><b className="gde"><Vivo>{din(c.total)}</Vivo></b><p className="mu">{hoje ? `guardado hoje: ${din(hoje.total)}` : 'total de agora'}</p></div></div><Linha rotulo="Patrimônio" formato={n => din(n)} pontos={pontosPatrimonio(b.inv_patrimonio)} /><p className="mu">Aportes e resgates também mudam esta linha.</p>
-    <div className="acoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section>
+    <div className="acoes evo-botoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section>
     {l.length > 0 && <section className="card"><h3>Totais guardados</h3>{l.map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'total', x: p })}><span>{dataBr(p.dia)}</span><b>{din(p.total)}</b></button>)}</section>}</div>
 }
 function Ano({ b }: V) {

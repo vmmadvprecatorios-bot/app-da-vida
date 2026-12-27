@@ -92,7 +92,7 @@ export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nad
   const inteiro = series.every(s => s.valores.every(Number.isInteger)), marcas = inteiro && !Number.isInteger(max / 2) ? [0, 1] : [0, .5, 1]
   const larg = (W - E - D) / n, bw = Math.max(3, Math.min(26, (larg * (larg < 14 ? .9 : .72) - (series.length - 1) * (larg < 14 ? 1 : 2)) / series.length)), y = (v: number) => T + (H - T - B) * (1 - Math.max(0, v) / max)
   const passo = Math.ceil(n / Math.max(4, Math.min(16, Math.floor((W - E) / 44)))), dica = sob === null ? null : baldes[sob]
-  return <section className="card painel-graf"><div className="row"><h3>{titulo}</h3>{series.length > 1 && <div className="painel-legenda">{series.map((s, i) => <span key={s.nome}><i className={'s' + i} />{s.nome}</span>)}</div>}</div>
+  return <section className="card painel-graf"><div className="row"><h3>{titulo}</h3>{series.length > 1 && tem && <div className="painel-legenda">{series.map((s, i) => <span key={s.nome}><i className={'s' + i} />{s.nome}</span>)}</div>}</div>
     {!tem ? <p className={'mu' + (teve.current ? ' painel-lugar' : '')}>{vazio}</p> : <>
       <div className="painel-svg" ref={caixa} onPointerLeave={() => setSob(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titulo}: ${series.map((s, i) => `${s.nome} ${formato(total[i])} no total`).join('; ')}`}>
