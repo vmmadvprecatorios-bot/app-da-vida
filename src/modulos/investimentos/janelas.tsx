@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { apagar, gravar, novoId, useDados, type Banco } from '../../dados'
 import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, Linha } from '../../ui'
 import { classes, conferir, controlePadrao, ehPadrao, hojeIso, nomeAtivo, nomeClasse, NOME_OP, NOME_PROV, posicao, qtdBr, r2, resumir, todasClasses, type Ativo, type Classe, type Instituicao, type Movimento, type Operacao, type Patrimonio, type Preco, type Provento, type TipoOp, type TipoProvento } from './contas'
+import { temPrecoAuto } from './cotacoes'
+import { JanelaChave, quandoPreco } from './PrecosAuto'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, useOculto, usarClasse, usarLugar } from './partes'
 
-export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio }
+export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'chave' }
 type P<T> = { j: Extract<Jan, { t: T }>; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }
 export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }) {
   switch (j.t) {
@@ -16,6 +18,7 @@ export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Ja
     case 'provento': return <EditarProvento j={j} {...r} />
     case 'classe': return <EditarClasse j={j} {...r} />
     case 'lugar': return <EditarLugar j={j} {...r} />
+    case 'chave': return <JanelaChave voltar={r.voltar} />
     case 'total': return <EditarTotal j={j} {...r} />
   }
 }
@@ -30,14 +33,14 @@ function VerAtivo({ j, abrir, voltar }: P<'ativo'>) {
   const ops = desc(b.inv_operacoes.filter(o => o.ativo_id === a.id)), movs = desc(b.inv_movimentos.filter(o => o.ativo_id === a.id)), precos = desc(b.inv_precos.filter(o => o.ativo_id === a.id)), provs = desc(b.inv_proventos.filter(o => o.ativo_id === a.id))
   return <Janela titulo={nomeAtivo(a)} aoFechar={voltar}>
     <p className="mu">{[a.ticker && a.nome !== a.ticker && a.nome, nomeClasse(b, a.classe), nomeLugar(b, a.instituicao_id), a.taxa, a.vencimento && 'vence em ' + dataBr(a.vencimento)].filter(Boolean).join(' · ')}</p>{a.obs && <p>{a.obs}</p>}
-    <div className="row"><div><b className="gde">{din(r.atual)}</b><p className="mu">{r.preco ? `${cotas ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}` : cotas ? 'sem preço: vale o que foi pago' : 'pelos lançamentos'}</p></div>
+    <div className="row"><div><b className="gde">{din(r.atual)}</b><p className="mu">{r.preco ? r.preco.origem === 'auto' && r.preco.hora ? `automático, ${r.preco.fonte}, ${quandoPreco(r.preco.hora)}` : `${cotas ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}${temPrecoAuto(a) ? ', digitado' : ''}` : cotas ? 'sem preço: vale o que foi pago' : 'pelos lançamentos'}</p></div>
       <div className="investimentos-num"><b className={r.ganho ? r.ganho > 0 ? 'bom' : 'perigo' : ''}>{r.ganho === null ? 'Sem aporte lançado' : din(r.ganho, true)}</b>{r.ganho !== null && r.base > 0 && <p className="mu">{pct(r.ganho / r.base)}</p>}</div></div>
     {r.pos ? <p className="mu">Quantidade {q(r.pos.qtd)} · preço médio {din(r.pos.pm)} · custo {din(r.custo)}{r.realizado ? <> · vendas {din(r.realizado, true)}</> : null}</p> : r.ganho !== null && <p className="mu">Aplicado {din(r.base)} · ainda aplicado {din(r.custo)}</p>}
     {r.proventos > 0 && <p className="mu">Proventos recebidos: {din(r.proventos)}</p>}
     <div className="acoes investimentos-botoes"><button type="button" onClick={() => abrir(cotas ? { t: 'op', a } : { t: 'mov', a })}>{cotas ? 'Compra ou venda' : 'Aporte ou resgate'}</button><button type="button" onClick={() => abrir({ t: 'preco', a })}>{cotas ? 'Preço de hoje' : 'Saldo de hoje'}</button><button type="button" onClick={() => abrir({ t: 'provento', a })}>Provento</button><button type="button" onClick={() => abrir({ t: 'editar', a })}>Editar o ativo</button></div>
     {cotas ? <Lista titulo="Operações" vazio="Nenhuma ainda. Comece pela compra.">{ops.map(o => <button type="button" className="item" key={o.id} onClick={() => abrir({ t: 'op', a, x: o })}><span>{NOME_OP[o.tipo]}<small>{dataBr(o.dia)}{o.obs && ' · ' + o.obs}</small></span><span className="investimentos-num">{o.fator ? o.tipo === 'desdobramento' ? `1 para ${qtdBr(o.fator)}` : `${qtdBr(o.fator)} para 1` : <><b>{din(r2(o.quantidade! * o.preco!))}</b><small>{q(o.quantidade!)} × {din(o.preco!)}</small></>}</span></button>)}</Lista>
       : <Lista titulo="Aportes e resgates" vazio="Nenhum ainda. Sem o aporte, não dá para saber quanto rendeu.">{movs.map(m => <button type="button" className="item" key={m.id} onClick={() => abrir({ t: 'mov', a, x: m })}><span>{m.tipo === 'aporte' ? 'Aporte' : 'Resgate'}<small>{dataBr(m.dia)}{m.obs && ' · ' + m.obs}</small></span><b>{din(m.valor)}</b></button>)}</Lista>}
-    <Lista titulo={cotas ? 'Preços guardados' : 'Saldos guardados'} vazio="Nenhum ainda.">{precos.length > 1 && <Linha rotulo={cotas ? 'Preço' : 'Saldo'} formato={n => din(n)} pontos={[...precos].reverse().map(p => ({ x: dataBr(p.dia), y: p.valor }))} />}{precos.slice(0, 12).map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'preco', a, x: p })}><span>{dataBr(p.dia)}</span><b>{din(p.valor)}</b></button>)}{precos.length > 12 && <details><summary>Ver os {precos.length - 12} mais antigos</summary>{precos.slice(12).map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'preco', a, x: p })}><span>{dataBr(p.dia)}</span><b>{din(p.valor)}</b></button>)}</details>}</Lista>
+    <Lista titulo={cotas ? 'Preços guardados' : 'Saldos guardados'} vazio="Nenhum ainda.">{precos.length > 1 && <Linha rotulo={cotas ? 'Preço' : 'Saldo'} formato={n => din(n)} pontos={[...precos].reverse().map(p => ({ x: dataBr(p.dia), y: p.valor }))} />}{precos.slice(0, 12).map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'preco', a, x: p })}><span>{dataBr(p.dia)}{p.origem === 'auto' && <small>automático</small>}</span><b>{din(p.valor)}</b></button>)}{precos.length > 12 && <details><summary>Ver os {precos.length - 12} mais antigos</summary>{precos.slice(12).map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'preco', a, x: p })}><span>{dataBr(p.dia)}{p.origem === 'auto' && <small>automático</small>}</span><b>{din(p.valor)}</b></button>)}</details>}</Lista>
     {provs.length > 0 && <Lista titulo="Proventos" vazio="">{provs.map(p => <button type="button" className="item" key={p.id} onClick={() => abrir({ t: 'provento', a, x: p })}><span>{NOME_PROV[p.tipo]}<small>{dataBr(p.dia)}</small></span><b>{din(p.valor)}</b></button>)}</Lista>}
   </Janela>
 }
@@ -46,7 +49,7 @@ const Lista = ({ titulo, vazio, children }: { titulo: string; vazio: string; chi
 
 function EditarAtivo({ j, voltar, fecharTudo, abrir }: P<'editar'>) {
   const { banco: b } = useDados(), a = j.a, [erro, setErro] = useState(''), [mudouTipo, setMudouTipo] = useState(false)
-  const [f, setF] = useState(() => ({ ticker: a?.ticker || '', nome: a ? a.nome : '', classe: a?.classe || classes(b)[0]?.codigo || 'outros', controle: a?.controle || controlePadrao(classes(b)[0]?.codigo || 'outros'), lugar: nomeLugar(b, a?.instituicao_id), vencimento: a?.vencimento || '', taxa: a?.taxa || '', obs: a?.obs || '' }))
+  const [f, setF] = useState(() => ({ ticker: a?.ticker || '', nome: a ? a.nome : '', classe: a?.classe || classes(b)[0]?.codigo || 'outros', controle: a?.controle || controlePadrao(classes(b)[0]?.codigo || 'outros'), lugar: nomeLugar(b, a?.instituicao_id), vencimento: a?.vencimento || '', taxa: a?.taxa || '', obs: a?.obs || '', manter: a?.preco_auto === false }))
   const [i, setI] = useState({ qtd: null as number | null, pago: null as number | null, dia: hojeIso(), hoje: null as number | null })
   const cotas = f.controle === 'cotas', temLanc = !!a && (b.inv_operacoes.some(o => o.ativo_id === a.id) || b.inv_movimentos.some(o => o.ativo_id === a.id) || b.inv_precos.some(o => o.ativo_id === a.id))
   const tk = f.ticker.trim().toUpperCase(), igual = tk ? b.inv_ativos.find(x => x.id !== a?.id && x.ticker?.toUpperCase() === tk) : undefined, lista = classes(b), opcoes = lista.some(c => c.codigo === f.classe) ? lista : todasClasses(b).filter(c => c.ativa || c.codigo === f.classe)
@@ -58,7 +61,7 @@ function EditarAtivo({ j, voltar, fecharTudo, abrir }: P<'editar'>) {
     if (!a && cotas && (i.qtd || i.pago !== null) && !(i.qtd && i.pago !== null)) return setErro('Para começar com a posição, preencha a quantidade e o preço médio pago.')
     if (!a && (i.qtd || i.pago)) { const d = diaRuim(i.dia); if (d) return setErro(d) }
     usarClasse(b, f.classe)
-    const n: Ativo = { id: a?.id || novoId(), nome, ticker: tk || null, classe: f.classe, controle: f.controle, instituicao_id: usarLugar(b, f.lugar), vencimento: f.vencimento || null, taxa: f.taxa.trim() || null, obs: f.obs.trim() || null }
+    const n: Ativo = { id: a?.id || novoId(), nome, ticker: tk || null, classe: f.classe, controle: f.controle, instituicao_id: usarLugar(b, f.lugar), vencimento: f.vencimento || null, taxa: f.taxa.trim() || null, obs: f.obs.trim() || null, ...(f.manter || a?.preco_auto !== undefined ? { preco_auto: !f.manter } : {}) }
     gravar('inv_ativos', n)
     if (!a) {
       const nb: Banco = { ...b, inv_ativos: [...b.inv_ativos, n] }
@@ -75,6 +78,7 @@ function EditarAtivo({ j, voltar, fecharTudo, abrir }: P<'editar'>) {
     <div className={cotas ? 'campos' : ''}>{cotas && <Campo rotulo="Código"><input value={f.ticker} maxLength={30} autoCapitalize="characters" placeholder="Ex.: ABCD3" onChange={e => setF({ ...f, ticker: e.target.value })} /></Campo>}<Campo rotulo="Nome"><input value={f.nome} maxLength={200} placeholder={cotas ? 'Opcional' : 'Ex.: CDB do banco'} onChange={e => setF({ ...f, nome: e.target.value })} /></Campo></div>
     <Lugar b={b} valor={f.lugar} aoMudar={lugar => setF({ ...f, lugar })} />
     {(!cotas || f.vencimento || f.taxa) && <div className="campos"><Campo rotulo="Vencimento"><Dia livre valor={f.vencimento} aoMudar={vencimento => setF({ ...f, vencimento })} /></Campo><Campo rotulo="Taxa"><input value={f.taxa} maxLength={60} placeholder="Ex.: 110% do CDI" onChange={e => setF({ ...f, taxa: e.target.value })} /></Campo></div>}
+    {temPrecoAuto({ controle: f.controle, classe: f.classe, ticker: tk }) && <label className="investimentos-ck"><input type="checkbox" checked={f.manter} onChange={e => setF({ ...f, manter: e.target.checked })} /><span>Manter o preço que eu digito<small>O preço automático não mexe neste ativo.</small></span></label>}
     {!a && <><h3 style={{ marginTop: 18 }}>O que já tem <span className="mu">(opcional)</span></h3><div className="campos">
       {cotas && <Campo rotulo="Quantidade"><Casas valor={i.qtd} aoMudar={qtd => setI({ ...i, qtd })} /></Campo>}
       <Campo rotulo={cotas ? 'Preço médio pago' : 'Quanto aplicou'}>{cotas ? <Casas valor={i.pago} aoMudar={pago => setI({ ...i, pago })} dica="Ex.: 28,50" /> : <Dinheiro valor={i.pago} aoMudar={pago => setI({ ...i, pago })} />}</Campo>

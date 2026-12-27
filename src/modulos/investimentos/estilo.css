@@ -10,3 +10,5 @@
 @media(max-width:760px){.investimentos-abas .escolha button{padding:6px 8px}}
 .investimentos-ano label b{line-height:36px}
 @media(min-width:960px){.investimentos-guardar{bottom:16px}}
+
+.investimentos-auto .warn p,.investimentos-tab~.warn p{overflow-wrap:anywhere}.investimentos-passos{padding-left:22px;margin:12px 0;display:grid;gap:10px}.investimentos-passos a{color:var(--ac2);display:inline-block;padding:13px 4px;margin:-13px -4px}

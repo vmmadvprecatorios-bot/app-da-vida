@@ -60,7 +60,7 @@ async function roteiroCheio({ p, parte, db, ok, ir, foto, rede, recarregar }) {
   await p.click('text="Aporte ou resgate"'); await p.click('dialog >> text="Resgate"'); await p.getByLabel('Valor', { exact: true }).fill('900000'); await p.click('text="Guardar"'); await quer('resgate maior que o saldo avisa', 'maior que o saldo', jan); await p.click('[aria-label=Fechar]'); await p.click('text="Sair sem guardar"')
   await p.locator('dialog .item', { hasText: '24/12/2026' }).first().click(); await p.click('dialog >> text="Apagar"'); await p.click('text="Toque de novo para confirmar"'); await espera(); ok('aporte apagado', db.inv_movimentos.length === 1); await p.click('[aria-label=Fechar]')
   // atualizar preços, sem internet
-  await p.click('text="Atualizar preços"'); await cabe('preços'); ok('o mais antigo vem primeiro', limpo(await p.innerText('.investimentos-preco >> nth=0')).startsWith('INVT3')); rede.cair = true
+  await p.click('text="Digitar preços"'); await cabe('preços'); ok('o mais antigo vem primeiro', limpo(await p.innerText('.investimentos-preco >> nth=0')).startsWith('INVT3')); rede.cair = true
   await p.getByLabel('Preço de INVT3').fill('13'); await p.getByLabel('Saldo de Conta corrente').fill('200000'); await foto('precos'); await p.click('text="Guardar 2"'); await quer('avisa que guardou', '2 atualizados'); ok('ainda não foi para o banco', db.inv_precos.length === 6); rede.cair = false; await recarregar(); await espera()
   ok('preços subiram quando a internet voltou', db.inv_precos.some(x => x.valor === 13 && x.dia === '2026-12-24') && db.inv_precos.some(x => x.valor === 2000)); ok('histórico continua', db.inv_precos.length === 8)
   // 90 x 13 = 1.170 + 2.100 + 5.600 + 1.481,40 + 2.000 = 12.351,40
