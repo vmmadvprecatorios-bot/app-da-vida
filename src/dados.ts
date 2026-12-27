@@ -98,7 +98,7 @@ async function enviar() {
   if (enviando || !fila.length) return
   enviando = true
   let recusa = '', parou: { message: string; code?: string } | undefined
-  const presos = new Set<string>(), grupo = (t: string) => /^(ag|fin|inv|cmp|ir|orc)_/.exec(t)?.[1] || 'base'
+  const presos = new Set<string>(), grupo = (t: string) => /^(ag|fin|inv|cmp|ir|orc|mer)_/.exec(t)?.[1] || 'base'
   try {
     // o banco recusou uma anotação: só a aba dela espera (a ordem importa); as outras seguem
     for (let p; (p = fila.find(x => !presos.has(grupo(x.t)))); ) {

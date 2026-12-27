@@ -12,21 +12,21 @@ export const quandoPreco = (s: string) => `${new Date(s).toLocaleDateString('pt-
 export function PrecosAuto({ abrirChave }: { abrirChave: () => void }) {
   const { banco: b } = useDados(), ids = daCarteira(b), { busca: d, buscando, falha, aviso } = useCotacoes()
   if (!ids.length || (!d && !falha)) return null
-  const itens = (d?.itens || []).filter(i => ids.includes(i.id)), daFonte = (i: { erro: string | null }) => !!d?.erro && /fonte falhou/.test(i.erro || ''), certos = itens.filter(i => i.hora && (!i.erro || daFonte(i))), ruins = itens.filter(i => i.erro && !daFonte(i)), novo = itens.flatMap(i => i.hora || []).sort().at(-1), nome = (id: string) => { const a = b.inv_ativos.find(x => x.id === id); return a ? nomeAtivo(a) : 'Ativo' }
-  if (d && !d.tem_chave) return <section className="card investimentos-auto"><h3>Preços automáticos</h3><p className="mu">{d.dono ? 'Desligados. Com uma chave grátis da brapi.dev, o app busca sozinho o preço de ações, FIIs, ETFs e BDRs.' : 'Desligados. Quem cuida do app pode ligar, de graça.'}</p>{d.dono && <div className="acoes"><button type="button" className="pri" onClick={abrirChave}>Ligar preços automáticos</button></div>}</section>
+  const itens = (d?.itens || []).filter(i => ids.includes(i.id)), certos = itens.filter(i => i.hora && !i.erro), ruins = itens.filter(i => i.erro), fontes = [...new Set(certos.flatMap(i => i.fonte || []))].join(' e '), novo = itens.flatMap(i => i.hora || []).sort().at(-1), nome = (id: string) => { const a = b.inv_ativos.find(x => x.id === id); return a ? nomeAtivo(a) : 'Ativo' }
   return <section className="card investimentos-auto"><h3>Preços automáticos</h3>
-    <p className="mu" role="status">{buscando ? 'Buscando os preços…' : d ? <>{certos.length} de {ids.length} com preço{novo && <>, o mais novo de {quandoPreco(novo)}</>}. Fonte: {d.fonte}, com uns 30 minutos de atraso.</> : 'Ainda sem resposta.'}</p>
+    <p className="mu" role="status">{buscando ? 'Buscando os preços…' : d ? <>{certos.length} de {ids.length} com preço{novo && <>, o mais novo de {quandoPreco(novo)}</>}. Fonte: {fontes || d.fonte}.{/B3/.test(fontes || d.fonte) && ' Os preços da bolsa têm atraso de até 15 minutos.'}</> : 'Ainda sem resposta.'}</p>
     {aviso && !buscando && <p className="mu">{aviso}</p>}
     {!buscando && (falha || d?.erro || ruins.length > 0) && <div className="warn" role="alert">{falha && <p>{falha}</p>}{d?.erro && !falha && <p>{d.erro} Valem os últimos preços guardados.{d.pausa_ate && ` Nova tentativa a partir de ${quandoPreco(d.pausa_ate)}.`}</p>}
       {ruins.slice(0, 6).map(i => <p key={i.id}><b>{nome(i.id)}</b>: {i.erro}.</p>)}{ruins.length > 6 && <p>E mais {ruins.length - 6}.</p>}{ruins.length > 0 && <p>Digite o preço desses em Digitar preços.</p>}</div>}
-    <div className="acoes"><button type="button" className="pri" disabled={buscando} onClick={() => void buscarPrecos(true)}>Atualizar preços agora</button>{d?.dono && <button type="button" onClick={abrirChave}>Chave</button>}</div></section>
+    <div className="acoes"><button type="button" className="pri" disabled={buscando} onClick={() => void buscarPrecos(true)}>Atualizar preços agora</button>{d?.dono && <button type="button" onClick={abrirChave}>Fonte de reserva</button>}</div></section>
 }
 
 export function JanelaChave({ voltar }: { voltar: () => void }) {
   const { busca: d } = useCotacoes(), [chave, setChave] = useState(''), [erro, setErro] = useState(''), [vai, setVai] = useState(false)
   const mandar = async (k: string) => { setVai(true); const e = await gravarChave(k); setVai(false); if (e) return setErro(e); voltar(); void buscarPrecos(true) }
   const guardar = () => { if (vai) return; const k = chave.trim(); if (!k) return setErro('Cole a chave antes de guardar.'); void mandar(k) }
-  return <Janela titulo="Chave dos preços" aoFechar={voltar}>
+  return <Janela titulo="Fonte de reserva" aoFechar={voltar}>
+    <p>Os preços já vêm sozinhos da B3 e não precisam de chave. Esta é uma reserva, opcional: com uma chave grátis da brapi.dev, o app usa os preços de lá quando a B3 falhar.</p>
     {d?.tem_chave && <p>Chave guardada, termina em <b>{d.fim}</b>. Consultas neste mês: {d.pedidos_mes}.</p>}
     <ol className="investimentos-passos"><li>Abra <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener noreferrer">brapi.dev</a> e crie a conta no plano gratuito. Não precisa de cartão.</li><li>No painel do site, copie o token. É ele que chamamos de chave.</li><li>Cole aqui e toque em Guardar.</li></ol>
     <Campo rotulo={d?.tem_chave ? 'Nova chave' : 'Chave'}><input type="password" autoComplete="off" value={chave} maxLength={200} onChange={e => { setErro(''); setChave(e.target.value) }} /></Campo>

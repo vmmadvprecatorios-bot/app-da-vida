@@ -5,7 +5,7 @@ const { abrir } = require('./simulado.cjs'), rico = process.env.RICO ? require(p
 
 const MB = 1024 ** 2, resp = (banco, arq) => ({ agora: '2026-12-24T21:00:00Z', banco_bytes: banco * MB, arquivos_bytes: arq * MB, meus_arquivos_bytes: 3 * MB, meus_arquivos: 2, linhas: { treino_dias: 31, dia_marcas: 400, fin_lancamentos: 12, ag_eventos: 3 }, conta: { criada_em: '2026-12-20T10:00:00Z', ultimo_login: '2026-12-24T20:00:00Z', jeitos: ['email', 'google'] }, limites: { plano: 'gratuito', banco_mb: 500, arquivos_mb: 1024 } })
 const pessoa = (ordem, nome, eu, b, a) => ({ ordem, nome, eu, sem_acesso: false, banco_bytes: b * MB, anotacoes: ordem * 100, arquivos_bytes: a * MB, arquivos: 3, fotos: 2 })
-const TELAS = ['painel', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'imposto', 'mais']
+const TELAS = ['painel', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'imposto', 'mais']
 const medir = () => {
   const fora = '.cor-nome,.cor-metal,.item,.ck,.mod,.avatar,summary,nav *,.cal *,.agenda-ev,.eu-menu *,[role=option],.campo-busca,.busca *', sai = []
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden' }

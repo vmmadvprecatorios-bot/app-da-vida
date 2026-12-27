@@ -14,7 +14,7 @@ import { Busca } from './Busca'
 import { escolherTema, useTema } from './tema'
 import { versaoNova } from './versao'
 
-const GRUPOS: [string, string[]][] = [['Início', ['painel']], ['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao', 'ciclo']], ['Dinheiro', ['financas', 'investimentos', 'imposto']]]
+const GRUPOS: [string, string[]][] = [['Início', ['painel']], ['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao', 'ciclo']], ['Dinheiro', ['financas', 'investimentos', 'mercado', 'imposto']]]
 const postos = GRUPOS.flatMap(g => g[1])
 const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && !['mais', 'acessos', 'saude'].includes(a.id) && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
 const Icone = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
