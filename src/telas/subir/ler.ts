@@ -6,14 +6,15 @@ export const MAX = 15 * 1024 * 1024, ACEITA = '.pdf,.xlsx,.docx,.csv,.txt,.tsv,i
 export class SemTexto extends Error { }
 const limpa = (s: string) => s.replace(/[\u0000-\u0008\u000b-\u001f\u200b-\u200f\u2028-\u202e\ufeff]/g, '').replace(/[\s\u00a0]+/g, ' ').trim()
 
-export async function lerArquivo(f: File): Promise<Linha[]> {
+/** `exato`: planilha de dinheiro. Datas inteiras (dia/mês/ano), números com até 8 casas e linhas escondidas por filtro também. */
+export async function lerArquivo(f: File, exato = false): Promise<Linha[]> {
   if (f.size > MAX) throw new Error(`O arquivo tem ${Math.ceil(f.size / 1048576)} MB e o limite é 15 MB.`)
   if (!f.size) throw new Error('O arquivo está vazio.')
   if (f.type.startsWith('image/') || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name)) throw new SemTexto('É uma foto: o app ainda não lê fotos sozinho.')
   const b = new Uint8Array(await f.arrayBuffer()), ini = String.fromCharCode(...b.subarray(0, 8)), ext = f.name.split('.').pop()!.toLowerCase()
   let l: Linha[]
   if (ini.includes('%PDF') || ext === 'pdf') l = await pdf(b)
-  else if (ini.startsWith('PK')) l = await office(b)
+  else if (ini.startsWith('PK')) l = await office(b, exato)
   else if (ini.startsWith('\xd0\xcf\x11\xe0')) throw new Error('Este arquivo do Office tem senha ou é do formato antigo (.xls, .doc). Abra no Excel ou no Word, salve como .xlsx ou .docx sem senha e escolha de novo.')
   else if (['xlsx', 'docx'].includes(ext)) throw new Error('O arquivo está com defeito: não abre como planilha nem como documento do Word.')
   else if (['csv', 'txt', 'tsv', 'md', 'text'].includes(ext) || f.type.startsWith('text/')) l = lerTexto(decodificar(b), ext === 'csv')
@@ -21,7 +22,9 @@ export async function lerArquivo(f: File): Promise<Linha[]> {
   if (!l.length) throw new Error('O arquivo abriu, mas não tem texto nenhum.')
   return l
 }
-const decodificar = (b: Uint8Array) => {
+/** Mensagem do erro de leitura; se o leitor ainda não está no aparelho, diz o que fazer. */
+export const motivoLeitura = (e: unknown) => /dynamically imported|Importing a module/i.test((e as Error).message) ? 'O leitor de arquivos ainda não está neste aparelho. Ligue a internet e tente de novo, ou cole o texto.' : (e as Error).message
+export const decodificar = (b: Uint8Array) => {
   if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b)
   let t: string; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b) } catch { t = new TextDecoder('windows-1252').decode(b) }
   if (t.slice(0, 2000).includes('\0')) throw new Error('O arquivo não é de texto.')
@@ -48,14 +51,14 @@ export function lerTexto(t: string, csv = false): Linha[] {
   })
 }
 
-async function office(b: Uint8Array): Promise<Linha[]> {
+async function office(b: Uint8Array, exato: boolean): Promise<Linha[]> {
   const { unzipSync, strFromU8 } = await import('fflate')
   let z: Record<string, Uint8Array>, total = 0
   try { z = unzipSync(b, { filter: a => { if (!/^(xl|word)\/.*\.(xml|rels)$/.test(a.name) || /theme|drawing|media|embeddings/.test(a.name)) return false; total += a.originalSize; if (total > 8e7) throw new Error('grande'); return true } }) }
   catch (e) { throw new Error((e as Error).message === 'grande' ? 'O arquivo é grande demais por dentro para ler no aparelho.' : 'O arquivo está com defeito e não abre. Baixe de novo ou salve outra cópia.') }
   const xml = (n: string) => { if (!z[n]) return null; const s = strFromU8(z[n]); if (s.includes('<!DOCTYPE')) throw new Error('O arquivo tem um conteúdo que o app não abre por segurança.'); const d = new DOMParser().parseFromString(s, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('O arquivo está com defeito e não abre.'); return d }
   if (z['word/document.xml']) return word(xml('word/document.xml')!)
-  if (z['xl/workbook.xml']) return excel(xml, Object.keys(z))
+  if (z['xl/workbook.xml']) return excel(xml, Object.keys(z), exato)
   throw new Error('O arquivo não é do Excel (.xlsx) nem do Word (.docx).')
 }
 const todos = (e: Document | Element, n: string) => [...e.getElementsByTagNameNS('*', n)]
@@ -70,7 +73,7 @@ function word(d: Document): Linha[] {
     else if (['body', 'sdt', 'sdtContent', 'ins'].includes(f.localName)) anda(f) } }
   anda(d.documentElement); return r
 }
-function excel(xml: (n: string) => Document | null, nomes: string[]): Linha[] {
+function excel(xml: (n: string) => Document | null, nomes: string[], exato: boolean): Linha[] {
   const si = xml('xl/sharedStrings.xml'), txt = (e: Element) => todos(e, 't').filter(t => t.parentElement?.localName !== 'rPh').map(t => t.textContent).join(''), partes = si ? todos(si, 'si').map(txt) : []
   // o Excel transforma "8-12" (repetições) em data: volta a ser "8-12"; hora continua hora
   const st = xml('xl/styles.xml'), fmt = new Map(st ? todos(st, 'numFmt').map(n => [n.getAttribute('numFmtId'), (n.getAttribute('formatCode') || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')]) : []), xfs = st ? todos(todos(st, 'cellXfs')[0] || st, 'xf').map(x => x.getAttribute('numFmtId') || '0') : []
@@ -78,6 +81,7 @@ function excel(xml: (n: string) => Document | null, nomes: string[]): Linha[] {
   const valor = (c: Element) => { const v = todos(c, 'v')[0]?.textContent ?? '', t = c.getAttribute('t')
     if (t === 's') return partes[+v] ?? ''; if (t === 'inlineStr') return txt(c); if (t === 'str') return v; if (t === 'b' || t === 'e' || v === '') return ''
     const n = Number(v), k = tipo(c.getAttribute('s'))
+    if (exato) return t === 'd' || !Number.isFinite(n) ? v : k === 'data' && n >= 1 ? new Date(Math.round((n - 25569) * 864e5)).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : String(+n.toFixed(8)).replace('.', ',')
     if (k === 'data' && n >= 1) { const d = new Date(Math.round((n - 25569) * 864e5)); return `${d.getUTCDate()}-${d.getUTCMonth() + 1}` }
     if (k === 'hora' || k === 'data') { const m = Math.round(n % 1 * 1440); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
     return k === 'pct' ? `${+(n * 100).toFixed(2)}%`.replace('.', ',') : String(+n.toFixed(4)).replace('.', ',') }
@@ -86,7 +90,7 @@ function excel(xml: (n: string) => Document | null, nomes: string[]): Linha[] {
   abas.forEach((s, i) => {
     const d = xml(alvo.get(s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')) || soltas[i] || ''); if (!d) return
     r.push({ c: [limpa(s.getAttribute('name') || '')], aba: true })
-    for (const row of todos(d, 'row')) { if (row.getAttribute('hidden') === '1') continue
+    for (const row of todos(d, 'row')) { if (!exato && row.getAttribute('hidden') === '1') continue
       const c: string[] = []; for (const cel of todos(row, 'c')) { let col = 0; for (const ch of (cel.getAttribute('r') || '').replace(/\d/g, '')) col = col * 26 + ch.charCodeAt(0) - 64; col = col ? col - 1 : c.length; if (col > 60) continue; while (c.length < col) c.push(''); c[col] = valor(cel).split('\n').map(limpa).filter(Boolean).join('\n') }
       if (c.some(Boolean)) r.push({ c }) }
   })
