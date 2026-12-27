@@ -15,3 +15,5 @@
 /* a página é mostrada um pouco reduzida: 49 vira 44 de verdade */
 @media(max-width:760px),(pointer:coarse){.investimentos-imp :is(button,summary,select,textarea,input:not([type=checkbox])){min-height:49px}}
 .investimentos-imp .investimentos-guardar{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+
+.investimentos-auto .warn p,.investimentos-tab~.warn p{overflow-wrap:anywhere}.investimentos-passos{padding-left:22px;margin:12px 0;display:grid;gap:10px}.investimentos-passos a{color:var(--ac2);display:inline-block;padding:13px 4px;margin:-13px -4px}

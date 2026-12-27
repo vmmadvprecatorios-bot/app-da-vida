@@ -37,7 +37,7 @@ export function usarLugar(b: Banco, nome: string): string | null {
 }
 /** Guarda preços e, se algum for de hoje, o total do dia. `b` já com o que acabou de ser gravado. */
 export function guardarPrecos(b: Banco, novos: Preco[]) {
-  novos.forEach(p => gravar('inv_precos', p))
+  novos.forEach(p => gravar('inv_precos', { ...p, origem: 'mao', fonte: null, hora: null }))
   if (novos.some(p => p.dia === hojeIso())) guardarTotal({ ...b, inv_precos: [...b.inv_precos.filter(p => !novos.some(n => n.ativo_id === p.ativo_id && n.dia === p.dia)), ...novos] })
 }
 export const guardarTotal = (b: Banco) => gravar('inv_patrimonio', { dia: hojeIso(), total: carteira(b).total })

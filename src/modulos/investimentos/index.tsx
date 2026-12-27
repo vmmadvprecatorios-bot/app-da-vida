@@ -8,6 +8,8 @@ import { Barras, dataBr, Dinheiro, Escolha, Linha, Titulo, Vazio } from '../../u
 import { carteira, classes, diasEntre, doAno, hojeIso, LIMITE_DIAS, MESES, nomeAtivo, nomeClasse, NOME_PROV, pontosPatrimonio, qtdBr, r2, todasClasses, type Resumo } from './contas'
 import { Importar } from './Importar'
 import { Janelas, pct, type Jan } from './janelas'
+import { Indices, PrecosAuto } from './PrecosAuto'
+import { usePrecosSozinhos } from './cotacoes'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, guardarTotal, Olho, useDin, useOculto } from './partes'
 import { useLembrado } from '../../volta'
 import './estilo.css'
@@ -19,6 +21,7 @@ const venceu = (r: Resumo) => { const d = diasEntre(hojeIso(), r.a.vencimento!);
 
 function Tela() {
   const { banco: b } = useDados(), [vista, setVista] = useLembrado<Vista>('investimentos:parte', noComputador() ? 'painel' : 'carteira', ['painel', 'carteira', 'proventos', 'evolucao', 'imposto']), [pilha, setPilha] = useState<Jan[]>([])
+  usePrecosSozinhos()
   const irPara = (v: Vista) => { setVista(v); scrollTo(0, 0) }, abrir = (j: Jan) => setPilha(p => [...p, j]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, abrir, irPara }, j = pilha.at(-1)
   return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['painel', 'Painel'], ['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>
@@ -34,8 +37,8 @@ function Carteira({ b, abrir, irPara }: V) {
   const metas = classes(b).filter(k => k.meta), soma = r2(metas.reduce((s, k) => s + k.meta!, 0)), item = (r: Resumo) => { const velho = r.idade !== null && r.idade > LIMITE_DIAS; return <button type="button" className="item" key={r.a.id} onClick={() => abrir({ t: 'ativo', id: r.a.id })}><span>{nomeAtivo(r.a)}<small>{r.pos ? r.pos.qtd ? `${oculto ? '••••' : qtdBr(r.pos.qtd)} · PM ${din(r.pos.pm)}` : r.semLancamento ? 'Falta lançar a compra' : `Vendas ${din(r.realizado, true)}` : [r.a.nome === nomeAtivo(r.a) ? '' : r.a.nome, r.a.taxa, r.a.vencimento && venceu(r)].filter(Boolean).join(' · ') || (r.semLancamento ? 'Falta o saldo' : 'Saldo')}</small>{velho && <small><span className="tag investimentos-aviso">{r.preco ? `${r.pos ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}` : 'sem preço'}</span></small>}</span><span className="investimentos-num"><b>{din(r.atual)}</b>{r.ganho !== null && r.aberto && <small><span className={r.ganho > 0 ? 'bom' : r.ganho < 0 ? 'perigo' : ''}>{din(r.ganho, true)}{r.base > 0 && ` (${pct(r.ganho / r.base)})`}</span></small>}</span></button> }
   return <><section className="card hero"><p className="mu">Patrimônio</p><b className="gde"><Vivo>{din(c.total)}</Vivo></b><p>{c.ganho < 0 ? 'Perdeu' : 'Rendeu'} {din(Math.abs(c.ganho))}{c.base > 0 && ` (${pct(c.ganho / c.base)})`} no que está na carteira</p>
     <p className="mu">Vendas {din(c.realizado, true)} · Proventos {din(c.proventos)} · Ao todo {din(r2(c.ganho + c.realizado + c.proventos), true)}</p><p className="mu">{ultimo ? `Preço mais antigo em uso: ${dataBr(ultimo)}` : 'Sem preços: vale o que foi pago'}</p></section>
-    <div className="investimentos-botoes"><button type="button" onClick={() => irPara('precos')}>Atualizar preços</button><button type="button" onClick={() => abrir({ t: 'editar' })}>Novo ativo</button></div>
-    <Avisos c={c} />
+    <div className="investimentos-botoes"><button type="button" onClick={() => irPara('precos')}>Digitar preços</button><button type="button" onClick={() => abrir({ t: 'editar' })}>Novo ativo</button></div>
+    <Avisos c={c} /><PrecosAuto abrirChave={() => abrir({ t: 'chave' })} />
     <div className="grade"><div>{todasClasses(b).map(k => { const l = abertos.filter(r => r.a.classe === k.codigo); return l.length > 0 && <section className="card" key={k.codigo}><div className="row"><h3>{k.nome}</h3><span className="mu">{din(c.porClasse.get(k.codigo) || 0)}</span></div>{l.map(item)}</section> })}
       {novos.length > 0 && <section className="card"><h3>Para completar</h3>{novos.map(item)}</section>}
       {fim.length > 0 && <details className="card"><summary>Encerrados ({fim.length})</summary><div className="in">{fim.map(item)}</div></details>}</div>
@@ -58,9 +61,9 @@ function Precos({ b, irPara }: V) {
   const quantos = l.filter(r => (n[r.a.id] ?? null) !== null).length, por = (id: string, v: number | null) => { setMsg(''); setN(x => ({ ...x, [id]: v })) }
   const [ordem] = useState(() => l.map(r => r.a.id))
   const guardar = () => { const d = diaRuim(dia); if (d) return setErro(d); setErro(''); guardarPrecos(b, l.flatMap(r => { const v = n[r.a.id] ?? null; return v === null ? [] : [{ ativo_id: r.a.id, dia, valor: v }] })); setN({}); setMsg(`${quantos} ${quantos === 1 ? 'atualizado' : 'atualizados'}${dia === hojeIso() ? '. O total de hoje também ficou guardado' : ''}.`) }
-  return <><Titulo acao={<button type="button" onClick={() => irPara('carteira')}>Voltar</button>}>Atualizar preços</Titulo><p className="mu">Escreva só o que mudou. Os mais antigos vêm primeiro.</p>
+  return <><Titulo acao={<button type="button" onClick={() => irPara('carteira')}>Voltar</button>}>Digitar preços</Titulo><p className="mu">Escreva só o que mudou. Os mais antigos vêm primeiro. O que digitar vale mais que o preço automático do mesmo dia.</p>
     <section className="card"><label className="row"><span>Preços do dia</span><span style={{ width: 170 }}><Dia rotulo="Dia dos preços" valor={dia} aoMudar={setDia} /></span></label></section>
-    {l.length ? <section className="card">{ordem.flatMap(id => l.filter(r => r.a.id === id)).map(r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS, ant = r.preco?.valor; return <div className="investimentos-preco" key={r.a.id}><span>{nomeAtivo(r.a)}<small className={velho ? 'tag investimentos-aviso' : 'mu'} style={velho ? { display: 'inline-block' } : undefined}>{r.preco ? `${din(ant!)} em ${dataBr(r.preco.dia)}` : 'nunca informado'}</small></span>
+    {l.length ? <section className="card">{ordem.flatMap(id => l.filter(r => r.a.id === id)).map(r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS, ant = r.preco?.valor; return <div className="investimentos-preco" key={r.a.id}><span>{nomeAtivo(r.a)}<small className={velho ? 'tag investimentos-aviso' : 'mu'} style={velho ? { display: 'inline-block' } : undefined}>{r.preco ? `${din(ant!)} em ${dataBr(r.preco.dia)}${r.preco.origem === 'auto' ? ', automático' : ''}` : 'nunca informado'}</small></span>
       <span>{r.pos ? <Casas rotulo={`Preço de ${nomeAtivo(r.a)}`} dica="Preço" valor={n[r.a.id] ?? null} aoMudar={v => por(r.a.id, v)} /> : <Dinheiro rotulo={`Saldo de ${nomeAtivo(r.a)}`} valor={n[r.a.id] ?? null} aoMudar={v => por(r.a.id, v)} />}</span></div> })}</section> : <Vazio>Cadastre o primeiro ativo na Carteira.</Vazio>}
     <Erro>{erro}</Erro>{msg && <p className="card bom" role="status">{msg}</p>}{l.length > 0 && <button type="button" className="pri salvar investimentos-guardar" data-guarda disabled={!quantos} onClick={guardar}>{quantos ? `Guardar ${quantos}` : 'Guardar'}</button>}</>
 }
@@ -76,7 +79,7 @@ function Proventos({ b, abrir }: V) {
 function Evolucao({ b, abrir }: V) {
   const din = useDin(), l = [...b.inv_patrimonio].sort((x, y) => y.dia.localeCompare(x.dia)), hoje = l.find(p => p.dia === hojeIso()), c = carteira(b)
   return <div className="grade"><section className="card"><div className="row"><div><b className="gde"><Vivo>{din(c.total)}</Vivo></b><p className="mu">{hoje ? `guardado hoje: ${din(hoje.total)}` : 'total de agora'}</p></div></div><Linha rotulo="Patrimônio" formato={n => din(n)} pontos={pontosPatrimonio(b.inv_patrimonio)} /><p className="mu">Aportes e resgates também mudam esta linha.</p>
-    <div className="acoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" className="evo-antigo" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section>
+    <div className="acoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" className="evo-antigo" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section><Indices />
     {l.length > 0 && <section className="card"><h3>Totais guardados</h3>{l.map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'total', x: p })}><span>{dataBr(p.dia)}</span><b>{din(p.total)}</b></button>)}</section>}</div>
 }
 function Ano({ b }: V) {

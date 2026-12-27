@@ -4,11 +4,11 @@ import { deIso } from '../../ui'
 
 export type Classe = { codigo: string; nome: string; meta: number | null; ordem: number; ativa: boolean }
 export type Instituicao = { id: string; nome: string }
-export type Ativo = { id: string; nome: string; ticker: string | null; classe: string; controle: 'cotas' | 'saldo'; instituicao_id: string | null; vencimento: string | null; taxa: string | null; obs: string | null }
+export type Ativo = { id: string; nome: string; ticker: string | null; classe: string; controle: 'cotas' | 'saldo'; instituicao_id: string | null; vencimento: string | null; taxa: string | null; obs: string | null; /** falso: só vale o preço digitado */ preco_auto?: boolean }
 export type TipoOp = 'compra' | 'venda' | 'bonificacao' | 'desdobramento' | 'grupamento'
 export type Operacao = { id: string; ativo_id: string; dia: string; tipo: TipoOp; quantidade: number | null; preco: number | null; custos: number; fator: number | null; instituicao_id: string | null; obs: string | null }
 export type Movimento = { id: string; ativo_id: string; dia: string; tipo: 'aporte' | 'resgate'; valor: number; obs: string | null }
-export type Preco = { ativo_id: string; dia: string; valor: number }
+export type Preco = { ativo_id: string; dia: string; valor: number; origem?: 'mao' | 'auto'; fonte?: string | null; hora?: string | null }
 export type TipoProvento = 'dividendo' | 'jcp' | 'rendimento' | 'juros' | 'outros'
 export type Provento = { id: string; ativo_id: string; dia: string; tipo: TipoProvento; valor: number; obs: string | null }
 export type Patrimonio = { dia: string; total: number }
