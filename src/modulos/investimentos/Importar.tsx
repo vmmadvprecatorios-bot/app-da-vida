@@ -25,9 +25,9 @@ async function abrirArquivo(f: File, hoje: string) {
 /** Que planilha é e onde está cada coluna. Já vem preenchido; só abre sozinho quando há dúvida. */
 function Colunas({ t, aoMudar }: { t: Tabela; aoMudar: (t: Tabela) => void }) {
   const cols = t.linhas[0]
-  return <><Escolha rotulo="Planilha" valor={t.tipo} aoMudar={x => aoMudar({ ...t, tipo: x, mapa: casar(x, t.cab ? cols : []) })} opcoes={NOMES} /><p className="mu">{DIZ[t.tipo]} {linhasTxt(quantas(t))}.</p>
-    <h3 style={{ marginTop: 14 }}>Confira as colunas</h3><div className="campos">{COLUNAS[t.tipo].map(c => <Campo rotulo={c.nome} key={c.id}><select value={t.mapa[c.id] ?? -1} onChange={e => aoMudar({ ...t, mapa: { ...t.mapa, [c.id]: Number(e.target.value) } })}><option value={-1}>{c.precisa ? 'Escolha' : 'Não tem'}</option>{cols.map((x, i) => <option key={i} value={i}>{t.cab ? x || `Coluna ${i + 1}` : `Coluna ${i + 1}: ${x}`}</option>)}</select></Campo>)}</div>
-    <label className="investimentos-ck"><input type="checkbox" checked={t.cab} onChange={e => aoMudar({ ...t, cab: e.target.checked })} /><span>A primeira linha são os títulos</span></label></>
+  return <>{t.certo ? <p className="mu">Planilha reconhecida: {nomeTipo(t.tipo)}. {DIZ[t.tipo]} Não precisa mudar nada aqui.</p> : <><Escolha rotulo="Planilha" valor={t.tipo} aoMudar={x => aoMudar({ ...t, tipo: x, mapa: casar(x, t.cab ? cols : []) })} opcoes={NOMES} /><p className="mu">{DIZ[t.tipo]} {linhasTxt(quantas(t))}.</p></>}
+    <h3 style={{ marginTop: 14 }}>{t.certo ? 'Colunas encontradas' : 'Confira as colunas'}</h3><div className="campos">{COLUNAS[t.tipo].map(c => <Campo rotulo={c.nome} key={c.id}><select value={t.mapa[c.id] ?? -1} onChange={e => aoMudar({ ...t, mapa: { ...t.mapa, [c.id]: Number(e.target.value) } })}><option value={-1}>{c.precisa ? 'Escolha' : 'Não tem'}</option>{cols.map((x, i) => <option key={i} value={i}>{t.cab ? x || `Coluna ${i + 1}` : `Coluna ${i + 1}: ${x}`}</option>)}</select></Campo>)}</div>
+    {!t.certo && <label className="investimentos-ck"><input type="checkbox" checked={t.cab} onChange={e => aoMudar({ ...t, cab: e.target.checked })} /><span>A primeira linha são os títulos</span></label>}</>
 }
 export function Importar({ sair }: { sair: () => void }) {
   const { banco: b } = useDados(), din = useDin(), entrada = useRef<HTMLInputElement>(null), [texto, setTexto] = useState(''), [tabelas, setTabelas] = useState<Tabela[]>([]), [lidos, setLidos] = useState<Lido[]>([]), [lendo, setLendo] = useState(''), [sobre, setSobre] = useState(false), [falta, setFalta] = useState<string[]>([])
