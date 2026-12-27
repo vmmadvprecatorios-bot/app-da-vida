@@ -2,6 +2,7 @@ import type { Banco } from '../../dados'
 import { novoId } from '../../dados'
 import { conferir, nomeAtivo, posicao, qtdBr, r2, type Ativo, type Operacao, type Preco, type Provento, type TipoProvento } from './contas'
 
+import { trocarMarcados } from './previstos'
 import type { Linha } from '../../telas/subir/ler'
 
 export type Tipo = 'negociacao' | 'movimentacao' | 'posicao'
@@ -176,6 +177,8 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
     it.prov = { id: novoId(), ativo_id: a.id, dia: d, tipo: tp, valor: r2(val), obs: null }; it.estado = repetida(chavePr(it.prov)) ? 'igual' : 'novo'
   } }
   ordem.filter(t => t.tipo !== 'posicao').forEach(movimentos)
+  // o que foi marcado à mão como recebido é trocado pela linha da planilha, sem duplicar
+  trocarMarcados(b.inv_proventos, itens)
 
   // venda maior que a posição na data não entra
   for (const id of new Set(itens.flatMap(i => i.op?.tipo === 'venda' && vale(i) ? [i.op.ativo_id] : []))) for (;;) {

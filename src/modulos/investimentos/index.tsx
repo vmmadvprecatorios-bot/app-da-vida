@@ -4,14 +4,16 @@ import { noComputador } from '../../painel'
 import { useState } from 'react'
 import type { Modulo } from '../../abas'
 import { atualizar, rebaixar, sb, useDados, type Banco } from '../../dados'
-import { Barras, Campo, dataBr, Dinheiro, Escolha, Linha, Titulo, Vazio } from '../../ui'
-import { carteira, classes, diasEntre, doAno, hojeIso, LIMITE_DIAS, MESES, nomeAtivo, nomeClasse, NOME_PROV, pontosPatrimonio, qtdBr, r2, todasClasses, type Resumo } from './contas'
+import { Campo, dataBr, Dinheiro, Escolha, Linha, Titulo, Vazio } from '../../ui'
+import { carteira, classes, diasEntre, doAno, hojeIso, LIMITE_DIAS, nomeAtivo, nomeClasse, NOME_PROV, pontosPatrimonio, qtdBr, r2, todasClasses, type Resumo } from './contas'
 import { Importar } from './Importar'
 import { Janelas, pct, type Jan } from './janelas'
 import { Indices, PrecosAuto } from './PrecosAuto'
 import { usePrecosSozinhos } from './cotacoes'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, guardarTotal, Olho, useDin, useOculto } from './partes'
 import { useLembrado } from '../../volta'
+import { Proventos } from './Proventos'
+import { useAnunciosSozinhos } from './anuncios'
 import './estilo.css'
 
 type Vista = 'painel' | 'carteira' | 'proventos' | 'evolucao' | 'imposto' | 'precos' | 'importar'
@@ -22,6 +24,7 @@ const venceu = (r: Resumo) => { const d = diasEntre(hojeIso(), r.a.vencimento!);
 function Tela() {
   const { banco: b } = useDados(), [vista, setVista] = useLembrado<Vista>('investimentos:parte', noComputador() ? 'painel' : 'carteira', ['painel', 'carteira', 'proventos', 'evolucao', 'imposto']), [pilha, setPilha] = useState<Jan[]>([])
   usePrecosSozinhos()
+  useAnunciosSozinhos()
   const irPara = (v: Vista) => { setVista(v); scrollTo(0, 0) }, abrir = (j: Jan) => setPilha(p => [...p, j]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, abrir, irPara }, j = pilha.at(-1)
   return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['painel', 'Painel'], ['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>
@@ -85,13 +88,6 @@ function Precos({ b, irPara }: V) {
 }
 const Anos = ({ ano, aoMudar }: { ano: number; aoMudar: (n: number) => void }) => <div className="dia investimentos-ano"><button type="button" aria-label="Ano anterior" onClick={() => aoMudar(ano - 1)}>‹</button><label><b>{ano}</b></label><button type="button" aria-label="Próximo ano" disabled={ano >= new Date().getFullYear()} onClick={() => aoMudar(ano + 1)}>›</button></div>
 
-function Proventos({ b, abrir }: V) {
-  const din = useDin(), [ano, setAno] = useState(new Date().getFullYear()), l = b.inv_proventos.filter(p => p.dia.startsWith(ano + '-')).sort((x, y) => y.dia.localeCompare(x.dia)), soma = (f: (p: typeof l[number]) => boolean) => r2(l.filter(f).reduce((s, p) => s + p.valor, 0)), nome = (id: string) => { const a = b.inv_ativos.find(x => x.id === id); return a ? nomeAtivo(a) : 'Ativo apagado' }
-  return <><Anos ano={ano} aoMudar={setAno} /><section className="card row"><div><b className="gde"><Vivo>{din(soma(() => true))}</Vivo></b><p className="mu">recebidos em {ano}</p></div><button type="button" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></section>
-    {!l.length ? <Vazio>{b.inv_ativos.length ? 'Nenhum provento neste ano. Lance o que caiu na conta ou importe a Movimentação da B3.' : 'Cadastre o ativo na Carteira antes de lançar um provento.'}</Vazio> : <div className="grade"><section className="card"><h3 style={{ marginBottom: 12 }}>Por mês</h3><Barras formato={n => din(n)} itens={MESES.map((m, i) => ({ nome: m, valor: soma(p => Number(p.dia.slice(5, 7)) === i + 1) })).filter(x => x.valor)} /></section>
-      <section className="card"><h3 style={{ marginBottom: 12 }}>Por ativo</h3><Barras formato={n => din(n)} itens={[...new Set(l.map(p => p.ativo_id))].map(id => ({ nome: nome(id), valor: soma(p => p.ativo_id === id) })).sort((x, y) => y.valor - x.valor)} /></section>
-      <section className="card"><h3>Lançamentos</h3>{l.map(p => <button type="button" className="item" key={p.id} onClick={() => abrir({ t: 'provento', x: p })}><span>{nome(p.ativo_id)}<small>{NOME_PROV[p.tipo]} · {dataBr(p.dia)}</small></span><b>{din(p.valor)}</b></button>)}</section></div>}</>
-}
 function Evolucao({ b, abrir }: V) {
   const din = useDin(), l = [...b.inv_patrimonio].sort((x, y) => y.dia.localeCompare(x.dia)), hoje = l.find(p => p.dia === hojeIso()), c = carteira(b)
   return <div className="grade"><section className="card"><div className="row"><div><b className="gde"><Vivo>{din(c.total)}</Vivo></b><p className="mu">{hoje ? `guardado hoje: ${din(hoje.total)}` : 'total de agora'}</p></div></div><Linha rotulo="Patrimônio" formato={n => din(n)} pontos={pontosPatrimonio(b.inv_patrimonio)} /><p className="mu">Aportes e resgates também mudam esta linha.</p>
@@ -118,6 +114,7 @@ function Hoje({ ir }: { ir: (id: string) => void }) {
 }
 export const modulo: Modulo = {
   aba: { id: 'investimentos', nome: 'Investimentos', icone: 'M4 20h16M6 16v-4M11 16V8M16 16v-6M5 8l5-4 4 3 5-4', tela: Tela, ordem: 50, resumo: 'Bancos, investimentos e ações' },
-  tabelas: { inv_classes: { chave: ['codigo'], ordem: ['ordem', 'codigo'] }, inv_instituicoes: { ordem: ['nome', 'id'] }, inv_ativos: { ordem: ['nome', 'id'] }, inv_operacoes: { ordem: ['dia', 'id'] }, inv_movimentos: { ordem: ['dia', 'id'] }, inv_precos: { chave: ['ativo_id', 'dia'], ordem: ['dia', 'ativo_id'] }, inv_proventos: { ordem: ['dia', 'id'] }, inv_patrimonio: { chave: ['dia'], ordem: ['dia'] } },
+  tabelas: { inv_classes: { chave: ['codigo'], ordem: ['ordem', 'codigo'] }, inv_instituicoes: { ordem: ['nome', 'id'] }, inv_ativos: { ordem: ['nome', 'id'] }, inv_operacoes: { ordem: ['dia', 'id'] }, inv_movimentos: { ordem: ['dia', 'id'] }, inv_precos: { chave: ['ativo_id', 'dia'], ordem: ['dia', 'ativo_id'] }, inv_proventos: { ordem: ['dia', 'id'] }, inv_patrimonio: { chave: ['dia'], ordem: ['dia'] },
+    inv_empresas: { chave: ['codigo'], ordem: ['codigo'] }, inv_anunciados: { chave: ['codigo', 'tipo', 'data_com', 'pagamento', 'valor_cota', 'aprovado_em'], ordem: ['codigo', 'data_com', 'tipo', 'pagamento', 'valor_cota', 'aprovado_em'] }, inv_anuncios_marcas: { chave: ['codigo', 'tipo', 'pagamento'], ordem: ['pagamento', 'codigo', 'tipo'] } },
   hoje: Hoje,
 }
