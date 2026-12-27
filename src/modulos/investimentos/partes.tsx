@@ -1,3 +1,4 @@
+import { nomeDoLugar } from './planilha'
 import { useState, useSyncExternalStore } from 'react'
 import { gravar, novoId, type Banco } from '../../dados'
 import { reais } from '../../ui'
@@ -32,7 +33,7 @@ export function usarClasse(b: Banco, codigo: string) { if (!b.inv_classes.some(c
 /** Acha o banco ou a corretora pelo nome; se não existir, cria. */
 export function usarLugar(b: Banco, nome: string): string | null {
   const n = nome.trim().slice(0, 120); if (!n) return null
-  const x = b.inv_instituicoes.find(i => i.nome.toLowerCase() === n.toLowerCase()); if (x) return x.id
+  const x = b.inv_instituicoes.find(i => i.nome.toLowerCase() === n.toLowerCase()) || b.inv_instituicoes.find(i => nomeDoLugar(i.nome).toLowerCase() === nomeDoLugar(n).toLowerCase()); if (x) return x.id
   const id = novoId(); gravar('inv_instituicoes', { id, nome: n }); return id
 }
 /** Guarda preços e, se algum for de hoje, o total do dia. `b` já com o que acabou de ser gravado. */

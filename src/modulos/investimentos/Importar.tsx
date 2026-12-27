@@ -91,7 +91,7 @@ export function Importar({ sair }: { sair: () => void }) {
     }
     const precos = new Map<string, Preco>()
     for (const [k, i] of r.entram.entries()) {
-      if (i.op) { const casa = nb.inv_ativos.find(a => a.id === i.op!.ativo_id)?.instituicao_id, l = lugar(i.lugar), o = { ...i.op, preco: i.op.preco, instituicao_id: l === casa ? null : l }; gravar('inv_operacoes', o); nb.inv_operacoes.push(o) }
+      if (i.op) { const casa = nb.inv_ativos.find(a => a.id === i.op!.ativo_id)?.instituicao_id, l = lugar(i.lugar), o = { ...i.op, preco: i.op.preco, instituicao_id: l === casa || i.op.tipo === 'ajuste' ? null : l }; gravar('inv_operacoes', o); nb.inv_operacoes.push(o) }
       if (i.prov) gravar('inv_proventos', i.prov)
       if (i.preco) precos.set(i.preco.ativo_id, i.preco)
       if (k % 25 === 24) { setMsg(`Guardando ${k + 1} de ${r.entram.length}…`); await new Promise(f => setTimeout(f)) }
