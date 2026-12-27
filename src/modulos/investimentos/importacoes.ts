@@ -26,7 +26,7 @@ export function montar(b: Banco, r: Analise, classe: Record<string, string>, arq
   const precos = new Map<string, Preco>(), iguais = new Map<string, Preco>(), casa = new Map(nb.inv_ativos.map(a => [a.id, a.instituicao_id]))
   for (const i of r.entram) {
     if (i.op) { const l = lugar(i.lugar), o: Operacao = { ...i.op, instituicao_id: l === casa.get(i.op.ativo_id) || i.op.tipo === 'ajuste' ? null : l, lote: imp0 }; poe('inv_operacoes', o); nb.inv_operacoes.push(o) }
-    if (i.prov) { const p: Provento = { ...i.prov, lote: imp0 }; poe('inv_proventos', p); nb.inv_proventos.push(p) }
+    if (i.prov) { const p: Provento = { ...i.prov, lote: imp0 }, k = nb.inv_proventos.findIndex(x => x.id === p.id); poe('inv_proventos', p); if (k < 0) nb.inv_proventos.push(p); else { (fez.trocou ||= []).push(nb.inv_proventos[k]); nb.inv_proventos[k] = p } }
     if (i.preco) precos.set(i.preco.ativo_id + i.preco.dia, i.preco)
   }
   // a Posição diz onde o papel está hoje: se as compras foram em outro lugar, ele mudou de corretora
@@ -58,6 +58,8 @@ export function desfazer(b: Banco, imp: Importacao) {
     // outra importação também trazia esta linha: ela fica, e passa a ser de lá
     const dono = outras[tem.findIndex(s => s.has(curto(x.id)))]; if (dono) { const n = { ...x, lote: dono.id }; volta.push({ t, linha: n }); ficam++; return [n] }
     if (x.era && !x.era.startsWith('pos:')) editadas++
+    // o que a pessoa tinha marcado à mão como recebido volta como estava
+    const velho = t === 'inv_proventos' && imp.fez.trocou?.find(p => p.id === x.id); if (velho) { volta.push({ t, linha: velho }); return [velho as T] }
     sai.push({ t, linha: x, apagar: true }); return []
   })
   const nb: Banco = { ...b, inv_operacoes: separa('inv_operacoes', b.inv_operacoes), inv_proventos: separa('inv_proventos', b.inv_proventos), inv_precos: [...b.inv_precos], inv_ativos: [...b.inv_ativos] }

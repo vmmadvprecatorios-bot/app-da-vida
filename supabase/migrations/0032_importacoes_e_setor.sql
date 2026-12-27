@@ -12,13 +12,14 @@ alter table public.inv_operacoes add column lote uuid, add column era text check
 alter table public.inv_proventos add column lote uuid, add column era text check(length(era)<=200);
 -- setor escolhido à mão; nulo: vale o da bolsa
 alter table public.inv_ativos add column setor text check(length(setor) between 1 and 60);
--- Recomeçar do zero apaga também a lista de importações.
+-- Recomeçar do zero apaga também a lista de importações. Parte da versão da 0035: esta migração entra no banco depois da 0033, 0034 e 0035.
 create or replace function public.inv_recomecar(p_confirma text) returns int language plpgsql security invoker set search_path='' as $$
 declare v_uid uuid:=auth.uid(); n int;
 begin
   if v_uid is null then raise exception 'Entre no app de novo.' using errcode='42501'; end if;
   if p_confirma is distinct from 'APAGAR' then raise exception 'Falta confirmar.'; end if;
   select count(*) into n from public.inv_ativos where user_id=v_uid;
+  delete from public.inv_anuncios_marcas where user_id=v_uid;
   delete from public.inv_operacoes where user_id=v_uid; delete from public.inv_movimentos where user_id=v_uid; delete from public.inv_precos where user_id=v_uid;
   delete from public.inv_proventos where user_id=v_uid; delete from public.inv_patrimonio where user_id=v_uid; delete from public.inv_ativos where user_id=v_uid; delete from public.inv_instituicoes where user_id=v_uid;
   delete from public.inv_importacoes where user_id=v_uid;

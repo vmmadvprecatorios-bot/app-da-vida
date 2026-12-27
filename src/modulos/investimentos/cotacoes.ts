@@ -3,7 +3,7 @@ import { bancoAgora, rebaixar, sb, useDados, type Banco } from '../../dados'
 import { carteira, hojeIso, type Ativo } from './contas'
 import { guardarTotal } from './partes'
 /** Preços automáticos e índices: quem busca é o banco (a tela só fala com ele). Aqui fica o resultado da última busca. */
-export type ItemPreco = { id: string; codigo: string; hora: string | null; em: string | null; erro: string | null }
+export type ItemPreco = { id: string; codigo: string; hora: string | null; em: string | null; erro: string | null; fonte?: string | null }
 export type Busca = { fonte: string; tem_chave: boolean; dono: boolean; fim: string | null; erro: string | null; pausa_ate: string | null; pedidos_mes: number; ocupado: boolean; buscou: number; faltam: number; mudou: boolean; itens: ItemPreco[] }
 export type Indice = { serie: number; ultimo: string | null; buscado_em: string | null; erro: string | null; ano: number | null; meses12: number | null }
 type Estado = { busca: Busca | null; buscando: boolean; falha: string; aviso: string; indices: Indice[] | null; falhaIndices: string }
@@ -16,7 +16,13 @@ export const erroDe = (e: { message: string; code?: string }) => /fetch|network|
 
 /** Mesmo formato que o banco aceita: 4 letras ou números e 1 ou 2 algarismos (o F do fracionário sai). */
 export const codigoBolsa = (t: string | null | undefined) => /^([A-Z][A-Z0-9]{3}\d{1,2}B?)F?$/.exec((t || '').trim().toUpperCase())?.[1] || null
-export const temPrecoAuto = (a: Pick<Ativo, 'controle' | 'classe' | 'ticker'>) => a.controle === 'cotas' && a.classe !== 'cripto' && !!codigoBolsa(a.ticker)
+/** Moedas com preço em reais na fonte. A lista de verdade é a do banco (confere todo dia); aqui fica a última que ele mandou. */
+const KM = 'vida-moedas', SEMENTE = ['BTC', 'USDT', 'ETH', 'SOL', 'XRP', 'BNB', 'USDC', 'DOGE', 'ADA', 'LINK', 'LTC', 'AVAX', 'SHIB', 'PEPE', 'NEAR', 'RENDER', 'POL', 'SUI']
+export const moedas = (): string[] => { try { const l = JSON.parse(localStorage.getItem(KM) || ''); return Array.isArray(l) && l.length ? l : SEMENTE } catch { return SEMENTE } }
+export const guardarMoedas = (l: string[]) => { try { if (l.length) localStorage.setItem(KM, JSON.stringify(l)) } catch { /* sem espaço: vale a lista de antes */ } }
+/** "BTC", "btcbrl" ou "BTC-BRL" viram BTC. */
+export const codigoMoeda = (t: string | null | undefined) => { const c = (t || '').trim().toUpperCase().replace(/[-/ ]?BRL$/, ''); return moedas().includes(c) ? c : null }
+export const temPrecoAuto = (a: Pick<Ativo, 'controle' | 'classe' | 'ticker'>) => a.controle === 'cotas' && !!(a.classe === 'cripto' ? codigoMoeda(a.ticker) : codigoBolsa(a.ticker))
 export const daCarteira = (b: Banco) => carteira(b).itens.filter(r => r.aberto && temPrecoAuto(r.a) && r.a.preco_auto !== false).map(r => r.a.id).sort()
 
 export async function buscarPrecos(agora = false) {
@@ -25,7 +31,7 @@ export async function buscarPrecos(agora = false) {
   mudar({ buscando: true, falha: '', aviso: '' })
   let falha = '', mudou = false, buscou = 0, ultima: Busca | null = null
   try {
-    // o plano grátis dá um ativo por consulta: o banco traz alguns por vez, até acabar
+    // cada ativo é uma consulta: o banco traz alguns por vez, até acabar
     for (let i = 0, falta = Infinity; i < 30; i++) {
       const { data, error } = await sb.rpc('inv_precos_atualizar', { p_ativos: ids, p_agora: agora })
       if (error) { falha = erroDe(error); break }
@@ -38,7 +44,7 @@ export async function buscarPrecos(agora = false) {
     }
   } catch (e) { falha = erroDe(e as Error) }
   if (mudou && bancoAgora().inv_precos.some(p => p.dia === hojeIso() && p.origem === 'auto')) guardarTotal(bancoAgora())
-  mudar({ buscando: false, falha, aviso: agora && ultima && !falha && !ultima.erro && ultima.tem_chave ? buscou ? 'Busca feita agora.' : 'Já estão com o último preço disponível. A fonte só é consultada de novo depois de 30 minutos, com a bolsa aberta.' : '' })
+  mudar({ buscando: false, falha, aviso: agora && ultima && !falha && !ultima.erro ? buscou ? 'Busca feita agora.' : 'Já estão com o último preço disponível. Cada ativo é consultado no máximo uma vez por minuto, com a bolsa aberta.' : '' })
 }
 /** Ao abrir Investimentos (e a cada 30 minutos com a tela aberta) pede a busca; o banco decide se já está na hora. */
 export function usePrecosSozinhos() {

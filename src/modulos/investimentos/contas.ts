@@ -15,6 +15,8 @@ export type Patrimonio = { dia: string; total: number }
 /** Uma importação da B3 e o que ela mexeu fora das linhas que trouxe (para poder desfazer). */
 export type Importacao = { id: string; em: string; arquivos: string[]; linhas: number; fez: Feito }
 export type Feito = {
+  /** proventos marcados à mão como recebidos que a planilha trocou: voltam ao desfazer */
+  trocou?: Provento[]
   /** ativos e bancos criados por ela */ ativos?: string[]; lugares?: string[]
   /** preços: ativo, dia, valor posto e o que havia antes */ precos?: [string, string, number, number | null][]
   /** cadastro que estava em branco e ela preencheu: o que foi posto */ completou?: { id: string; vencimento?: string; instituicao_id?: string }[]

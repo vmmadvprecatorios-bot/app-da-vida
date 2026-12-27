@@ -1,0 +1,37 @@
+/* SINO, como no SAGA: botão de 36 px (34 no celular), número vermelho no canto e a lista embaixo da barra. */
+.sino{position:relative;display:grid;flex:none}
+.topo .sino-bt{position:relative;width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16)}
+.topo .sino-bt svg{width:17px;height:17px}.topo .sino-bt::after{content:"";position:absolute;inset:-6px -3px}
+.sino-n{position:absolute;right:-5px;top:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;display:grid;place-items:center;background:#b8434a;color:#fff;font-size:10px;font-weight:600;line-height:1;font-variant-numeric:lining-nums tabular-nums;box-sizing:border-box}
+.sino-lista{position:absolute;right:0;top:calc(100% + 10px);width:360px;max-height:min(480px,70vh);overflow:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;background:linear-gradient(var(--card2),var(--card2)),var(--bg);color:var(--tx);border:1px solid color-mix(in srgb,var(--ac2) 14%,var(--ln));box-shadow:0 14px 34px rgba(0,0,0,.28);opacity:0;visibility:hidden}
+.sino-lista.aberto{opacity:1;visibility:visible}
+.sino-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:0 4px 0 8px}.sino-cab>span{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.topo .sino-cab button,.topo .sino-mais{width:auto;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--ac2);font-size:12px;font-weight:500}
+.topo .sino-mais{display:block;width:100%;margin-top:4px}
+.sino-lista ul{list-style:none;margin:0;padding:0}.sino-lista li{display:flex;align-items:stretch}.sino-lista li+li{border-top:1px solid color-mix(in srgb,var(--tx) 7%,transparent)}
+.topo .sino-item{flex:1;width:auto;min-width:0;display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:9px 4px 9px 8px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font-weight:400;line-height:1.35}
+.sino-item>i{flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;background:var(--ac2)}.lido .sino-item>i{background:none}
+.sino-item>span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.sino-item b{font-size:12.5px;font-weight:600}.sino-item span>span:not(.so-leitor){font-size:12.5px}.sino-item small{font-size:11px;color:var(--mu)}
+.lido .sino-item b{font-weight:500}.lido .sino-item>span{color:var(--mu)}
+.topo .sino-x{flex:none;align-self:center;width:36px;min-height:36px;padding:0;border:0;border-radius:8px;background:none;color:var(--mu);font-size:18px;line-height:1}
+@media(hover:hover){.topo :is(.sino-item,.sino-x,.sino-mais,.sino-cab button):hover{background:color-mix(in srgb,var(--ac2) 10%,transparent)}}
+.sino-lista :is(button):focus-visible{outline-offset:-2px}
+.sino-nada{margin:0;padding:12px 12px 16px;color:var(--mu);font-size:13px;text-align:center}
+@media(pointer:coarse){.topo :is(.sino-cab button,.sino-x,.sino-mais){min-height:44px}.topo .sino-x{width:44px}}
+[data-mov=sim] .sino-lista{transform-origin:top right;transform:translateY(-8px) scale(.98);transition:opacity .2s,transform .24s var(--cv),visibility .2s}[data-mov=sim] .sino-lista.aberto{transform:none}
+[data-mov=sim] .sino-n{animation:sino-n .32s var(--cv)}@keyframes sino-n{from{transform:scale(.4)}}
+/* chegou um aviso com o app aberto */
+.chegou{position:fixed;inset:calc(var(--topo-h) + 10px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) auto auto;margin:0;width:min(340px,calc(100vw - 16px));padding:4px;box-sizing:border-box;border-radius:14px;border:1px solid color-mix(in srgb,var(--ac2) 32%,var(--ln));background:linear-gradient(var(--card2),var(--card2)),var(--bg);color:var(--tx);box-shadow:0 14px 34px rgba(0,0,0,.28);opacity:0;visibility:hidden}
+.chegou:popover-open{display:flex;align-items:center}.chegou.vem{opacity:1;visibility:visible}
+.topo .chegou-vai{flex:1;width:auto;min-width:0;display:grid;gap:2px;min-height:44px;padding:8px 6px 8px 12px;border:0;border-radius:10px;background:none;color:inherit;text-align:left;font-weight:400;line-height:1.35;overflow-wrap:anywhere}.chegou-vai b{font-size:13px;font-weight:600}.chegou-vai span{font-size:12.5px;color:var(--mu)}.chegou-vai span:empty{display:none}
+.topo .chegou-x{flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--mu);font-size:18px;line-height:1}
+[data-mov=sim] .chegou{transform:translateY(-12px);transition:opacity .26s var(--cv),transform .26s var(--cv),visibility .26s}[data-mov=sim] .chegou.vem{transform:none;animation:chegou .3s var(--cv)}@keyframes chegou{from{opacity:0;transform:translateY(-12px)}}
+/* Ajustes: avisos neste aparelho */
+.avisos-ap .item>div{display:grid;gap:2px;min-width:0;flex:1}.avisos-ap .item>button{flex:none}.avisos-ap h3{margin-top:16px}.avisos-ap>.opcao{border-bottom:0}.avisos-ap .opcao>button{margin-left:auto}
+.avisos-passos{padding:12px 14px;margin:0 0 12px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);line-height:1.5}.avisos-passos p{margin:0}.avisos-passos ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+@media(max-width:760px){.topo .sino-bt{width:34px;height:34px;min-height:34px;border-color:color-mix(in srgb,var(--barra-tx) 16%,transparent);background:color-mix(in srgb,var(--barra-tx) 5%,transparent)}.topo .sino-bt svg{width:16px;height:16px}
+  .sino-lista{position:fixed;top:calc(var(--topo-h) + env(safe-area-inset-top) + 6px);left:8px;right:8px;width:auto;max-height:min(560px,72vh)}
+  .chegou{inset:calc(var(--topo-h) + 8px + env(safe-area-inset-top)) 8px auto 8px;width:auto}
+  .avisos-ap .opcao{align-items:flex-start}}
+/* tela de 320 px com a letra Grande: o escudo sai para caber tudo (o Painel continua no menu) */
+@media(max-width:350px){[data-letra=grande] .topo .marca{display:none}[data-letra=grande] .topo .busca{margin-left:auto}}

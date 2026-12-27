@@ -1,0 +1,26 @@
+.mercado-sit{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between}.mercado-sit p{margin:0}.mercado-sit>div{min-width:0}
+.mercado-luz{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mu);margin-right:8px}.mercado-luz.on{background:var(--bom)}
+[data-mov=sim] .mercado-luz.on{animation:mercado-luz 2.4s ease-in-out infinite}@keyframes mercado-luz{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--bom) 26%,transparent)}}
+.mercado-var{white-space:nowrap;font-weight:600;font-variant-numeric:lining-nums tabular-nums}.mercado-var i{font-style:normal;font-size:.72em;margin-right:4px}.mercado-var.sobe{color:var(--bom)}.mercado-var.cai{color:var(--perigo)}
+.mercado-preco{font-weight:600;white-space:nowrap;border-radius:8px;padding:1px 6px;margin:0 -6px;font-variant-numeric:lining-nums tabular-nums}
+.mercado-linha,.mercado-cab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:10px 0;min-height:60px}
+.mercado-linha:last-child{border-bottom:0}.mercado-linha .cod{min-width:0}.mercado-linha .cod small{display:block;color:var(--mu);overflow-wrap:anywhere}.mercado-linha .val{text-align:right;display:grid;justify-items:end}
+.mercado-linha .ex{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 12px;color:var(--mu);font-size:13px;font-variant-numeric:lining-nums tabular-nums}.mercado-cab{display:none}
+.mercado-linha .ex.ruim{color:var(--warn)}
+.mercado-topo2{display:grid;gap:0 24px;grid-template-columns:1fr 1fr}.mercado-topo2 h4{margin:10px 0 4px;font-size:14px;font-weight:600}.mercado-topo2 button{display:grid;grid-template-columns:1fr;justify-items:start;width:100%;text-align:left;padding:4px 0;border-radius:8px;gap:0}
+.mercado-graf{margin:10px 0}.mercado-curva{touch-action:pan-y;cursor:crosshair}.mercado-curva svg{display:block;width:100%;stroke:var(--ac2)}.mercado-curva polygon{fill:var(--soft);stroke:none}.mercado-curva polyline{stroke-width:2}.mercado-curva .ini{stroke:var(--mu);stroke-dasharray:3 5;stroke-width:1}.mercado-curva .mira{stroke:var(--mu);stroke-width:1}.mercado-curva circle{fill:var(--ac2);stroke:none}
+.mercado-leitura{min-height:32px}.mercado-eixo{font-size:13px;gap:8px}.mercado-eixo>:nth-child(2){text-align:center}.mercado-espera{min-height:200px;display:grid;place-items:center}
+.mercado-grande{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.mercado-grande .mercado-preco{font-size:30px}
+.mercado-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:12px 0;font-variant-numeric:lining-nums tabular-nums}.mercado-num span{display:block;font-size:13px;color:var(--mu)}.mercado-num b{font-weight:600;overflow-wrap:anywhere}
+.mercado-al{border-bottom:1px solid var(--ln);padding:12px 0}.mercado-al:last-child{border-bottom:0;padding-bottom:0}.mercado-al .row{align-items:start}.mercado-al .row>div{min-width:0;overflow-wrap:anywhere}.mercado-al.off b{color:var(--mu)}
+.mercado-liga{flex:none;border-color:var(--ln);min-width:104px}.mercado-liga[aria-pressed=true]{background:var(--soft);border-color:var(--ac2)}
+.mercado-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.comeco .mercado-chips,.mercado-chips:has(+.pri){justify-content:center;margin-bottom:4px}.mercado-chips button{border-color:var(--ln)}
+.mercado-novo{border-color:var(--ac2)}
+.mercado-num.dois{grid-template-columns:repeat(2,minmax(0,1fr))}.mercado-num b{font-size:15px}.mercado-linha .tag{margin-left:8px;font-weight:400}
+@media(min-width:960px){
+  .mercado-dois{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(260px,1fr);gap:0 var(--vao,16px);align-items:start}.mercado-dois.so1{grid-template-columns:minmax(0,1fr)}
+  .mercado-linha,.mercado-cab{grid-template-columns:minmax(0,1.7fr) repeat(5,minmax(0,1fr)) minmax(0,.9fr);min-height:48px;padding:6px 8px}.mercado-cab{display:grid;min-height:34px;color:var(--mu);font-size:13px}.mercado-cab span:not(:first-child),.mercado-linha .ex span{text-align:right}
+  .mercado-linha .val,.mercado-linha .ex:not(.ruim){display:contents}.mercado-linha .val>*{text-align:right;justify-self:end}.mercado-linha .ex em{display:none}.mercado-linha .ex span{font-size:14px}.mercado-linha .ex.ruim{grid-column:auto/-1}
+  .mercado-linha .mercado-preco{margin:0 -6px 0 0}
+}
+.mercado-linha .ex em{font-style:normal}
