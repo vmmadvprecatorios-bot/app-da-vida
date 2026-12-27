@@ -116,5 +116,5 @@ function Rendimentos({ r, din, abertos, trocar }: P) {
 
 function Conferir({ r, abertos, trocar, abrir }: P) {
   return <>{r.conferir.length ? r.conferir.map(([id, nome, dica, l]) => <Bloco key={id} id={'c:' + id} abertos={abertos} trocar={trocar} titulo={nome} dica={dica} valor={l.length}>{l.map(a => <button type="button" className="item" key={a.id} onClick={() => abrir({ t: 'ativo', id: a.id })}><span>{nomeAtivo(a)}{a.ticker && a.ticker !== a.nome && <small>{a.nome}</small>}</span><span aria-hidden="true">›</span></button>)}</Bloco>) : <Vazio>Nada pendente no que foi lançado em {r.ano}.</Vazio>}
-    <section className="card"><h3>Não entra aqui</h3><p className="mu">Futuros, opções, aluguel de ações e investimentos fora do Brasil. Se o senhor tiver, separe à parte para o contador.</p></section></>
+    <section className="card"><h3>Não entra aqui</h3><p className="mu">Futuros, opções, aluguel de ações e investimentos fora do Brasil. Se houver, separe à parte para o contador.</p></section></>
 }
