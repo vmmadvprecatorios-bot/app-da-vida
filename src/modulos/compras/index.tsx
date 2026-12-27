@@ -109,7 +109,7 @@ function EditarItem({ b, item, ultimo, aoFechar }: { b: Banco; item: Item; ultim
 function NovaLista({ b, aoCriar }: { b: Banco; aoCriar: (id: string) => void }) {
   const [n, setN] = useState(''), tem = new Set(b.cmp_listas.map(l => chave(l.nome))), criar = (nome: string) => { if (nome.trim() && !tem.has(chave(nome))) aoCriar(novaLista(b, nome).id) }, livres = SUGERIDAS.filter(s => !tem.has(chave(s)))
   return <form onSubmit={e => { e.preventDefault(); criar(n) }}>{livres.length > 0 && <div className="compras-chips">{livres.map(s => <button type="button" key={s} onClick={() => criar(s)}>{s}</button>)}</div>}
-    <div className="compras-linha"><input aria-label="Nome da nova lista" placeholder="Outro nome" maxLength={40} value={n} onChange={e => setN(e.target.value)} /><button disabled={!n.trim() || tem.has(chave(n))}>Criar</button></div>{n.trim() && tem.has(chave(n)) && <p className="mu">Já existe uma lista com esse nome.</p>}</form>
+    <div className="compras-linha"><input aria-label="Nome da nova lista" placeholder="Outro nome" maxLength={40} value={n} onChange={e => setN(e.target.value)} /><button className="salvar" disabled={!n.trim() || tem.has(chave(n))}>Criar</button></div>{n.trim() && tem.has(chave(n)) && <p className="mu">Já existe uma lista com esse nome.</p>}</form>
 }
 function LinhaLista({ b, l }: { b: Banco; l: Lista }) {
   const [n, setN] = useState(l.nome)
@@ -121,7 +121,7 @@ function Fixos({ b, lista, aoFechar }: { b: Banco; lista: Lista; aoFechar: () =>
   const [t, setT] = useState(''), f = b.cmp_produtos.filter(p => p.fixo_lista_id === lista.id).sort((x, y) => x.nome.localeCompare(y.nome))
   const por = () => { for (const parte of dividir(t)) { const q = lerItem(parte); if (q) guardarProduto({ ...q, chave: chave(q.nome), secao: produto(b, q.nome)?.secao ?? null, fixo_lista_id: lista.id }) } setT('') }
   return <Janela titulo={`Itens de sempre: ${lista.nome}`} aoFechar={aoFechar}><p className="mu">O que se compra sempre. Na lista, um toque traz todos.</p>
-    <form className="compras-linha" onSubmit={e => { e.preventDefault(); por() }}><input aria-label="Novo item de sempre" placeholder="Leite 6, café" value={t} onChange={e => setT(e.target.value)} /><button disabled={!t.trim()}>Pôr</button></form>
+    <form className="compras-linha" onSubmit={e => { e.preventDefault(); por() }}><input aria-label="Novo item de sempre" placeholder="Leite 6, café" value={t} onChange={e => setT(e.target.value)} /><button className="salvar" disabled={!t.trim()}>Pôr</button></form>
     {f.map(p => <div className="compras-linha" key={p.chave}><span>{p.nome}{p.qtd !== null && ` · ${quantidade(p)}`}</span><button aria-label={`Tirar ${p.nome} dos de sempre`} onClick={() => guardarProduto({ ...p, fixo_lista_id: null })}>Tirar</button></div>)}</Janela>
 }
 function Secoes({ b, aoFechar }: { b: Banco; aoFechar: () => void }) {
@@ -141,9 +141,9 @@ function Historico({ b, aoFechar, aoRepetir }: { b: Banco; aoFechar: () => void;
   const [qual, setQual] = useState(''), [item, setItem] = useState(''), [quantas, setQuantas] = useState(30), h = historico(b), c = h.find(x => x.id === qual), itens = c ? itensDa(b, c.id) : [], i = itens.find(x => x.id === item)
   const valor = (x: Compra): ReactNode => x.total ? reais(x.total) : 'sem preço'
   if (c && i) return <EditarComprado key={i.id} i={i} aoVoltar={() => setItem('')} aoFechar={aoFechar} aoGuardar={n => { gravar('cmp_compra_itens', n); refazerTotal(b, c, itens.map(x => x.id === n.id ? n : x)) }} aoApagar={() => { apagar('cmp_compra_itens', i); refazerTotal(b, c, itens.filter(x => x !== i)) }} />
-  if (c) return <Janela key={c.id} titulo={c.lista_nome} aoFechar={aoFechar}><button onClick={() => setQual('')}>‹ Todas as compras</button>
+  if (c) return <Janela key={c.id} titulo={c.lista_nome} aoFechar={aoFechar}><div className="acoes compras-volta"><button onClick={() => setQual('')}>‹ Todas as compras</button></div>
     <div className="campos"><Campo rotulo="Data"><input type="date" max={hoje()} value={c.data} onChange={e => { if (e.target.value) guardarCompra(b, { ...c, data: e.target.value }) }} /></Campo><Campo rotulo="Total pago"><Dinheiro valor={c.total || null} aoMudar={t => guardarCompra(b, { ...c, total: t ?? soma(itens) / 100, total_digitado: t !== null })} /></Campo></div>
-    {c.total_digitado && Math.round(c.total * 100) !== soma(itens) && <div className="row mu"><span>Os itens somam {real(soma(itens))}.</span><button onClick={() => guardarCompra(b, { ...c, total: soma(itens) / 100, total_digitado: false })}>Usar a soma</button></div>}
+    {itens.length > 0 && c.total_digitado && Math.round(c.total * 100) !== soma(itens) && <div className="row mu"><span>Os itens somam {real(soma(itens))}.</span><button onClick={() => guardarCompra(b, { ...c, total: soma(itens) / 100, total_digitado: false })}>Usar a soma</button></div>}
     {itens.map(x => { const t = totalLinha(x); return <button className="item" key={x.id} onClick={() => setItem(x.id)}><span>{x.nome}{x.qtd !== null && <small>{quantidade(x)}</small>}</span><span>{t === null ? <span className="mu">sem preço</span> : real(t)}</span></button> })}
     {(lancada(b, c) || (c.total > 0 && !impedida(b, c.data))) && <label className="orc-repete"><input type="checkbox" checked={lancada(b, c)} onChange={e => e.target.checked ? lancar(b, c) : tirar(b, c)} /><span>Lançada nas Finanças<small className="mu compras-nota">{!lancada(b, c) ? 'Marque para esta compra entrar no mês.' : impedida(b, c.data) ? `${impedida(b, c.data)} O lançamento ficou como estava.` : 'Mudar o total ou a data aqui muda lá também.'}</small></span></label>}
     <div className="acoes"><button className="pri" disabled={!itens.length} onClick={() => aoRepetir(c)}>Repetir esta compra</button><Apagar aoConfirmar={() => { apagarCompra(b, c); setQual('') }}>Apagar a compra</Apagar></div></Janela>
@@ -153,7 +153,7 @@ function Historico({ b, aoFechar, aoRepetir }: { b: Banco; aoFechar: () => void;
 }
 function EditarComprado({ i, aoVoltar, aoFechar, aoGuardar, aoApagar }: { i: CompraItem; aoVoltar: () => void; aoFechar: () => void; aoGuardar: (i: CompraItem) => void; aoApagar: () => void }) {
   const [v, setV] = useState<ComPreco>(limpo(i))
-  return <Janela titulo={i.nome} aoFechar={aoFechar}><button onClick={aoVoltar}>‹ Voltar à compra</button><form onSubmit={e => { e.preventDefault(); const n = limpo(v); if (n.nome) { aoGuardar({ ...i, ...n }); aoVoltar() } }}><Campos id="compras-preco-h" v={v} aoMudar={setV} /><div className="acoes"><button className="pri salvar">Guardar</button><Apagar aoConfirmar={() => { aoApagar(); aoVoltar() }}>Tirar da compra</Apagar></div></form></Janela>
+  return <Janela titulo={i.nome} aoFechar={aoFechar}><div className="acoes compras-volta"><button onClick={aoVoltar}>‹ Voltar à compra</button></div><form onSubmit={e => { e.preventDefault(); const n = limpo(v); if (n.nome) { aoGuardar({ ...i, ...n }); aoVoltar() } }}><Campos id="compras-preco-h" v={v} aoMudar={setV} /><div className="acoes"><button className="pri salvar">Guardar</button><Apagar aoConfirmar={() => { aoApagar(); aoVoltar() }}>Tirar da compra</Apagar></div></form></Janela>
 }
 
 function NoHoje({ ir }: { ir: (id: string) => void }) {

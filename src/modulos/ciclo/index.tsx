@@ -25,7 +25,7 @@ function Ciclo() {
     {a ? <section className="card ciclo-hero entra"><div className="ciclo-dia"><small className="mu">Dia do ciclo</small><b>{a.dia}</b></div>
       <div className="ciclo-fase"><span className={'tag ciclo-tag ciclo-' + a.fase.split(' ')[0].normalize('NFD').replace(/[^\w]/g, '').toLowerCase()}>{a.fase}</span><p>{a.dica}</p></div></section>
       : <div className="card"><p>Para começar, marque o 1º dia da última menstruação.</p><p className="mu">Se não souber a data certa, use uma estimativa e troque depois.</p></div>}
-    <div className="acoes"><button className="pri" onClick={comecou} disabled={l.some(x => x.dia === hoje)}>{l.some(x => x.dia === hoje) ? 'Registrado hoje' : 'A menstruação começou hoje'}</button><button onClick={() => setJanela('novo')}>Foi em outro dia</button></div>
+    <div className="acoes"><button className="pri salvar" onClick={comecou} disabled={l.some(x => x.dia === hoje)}>{l.some(x => x.dia === hoje) ? 'Registrado hoje' : 'A menstruação começou hoje'}</button><button onClick={() => setJanela('novo')}>Foi em outro dia</button></div>
     {a && <div className="painel-nums"><div className="card"><small>Próxima prevista</small><b>{dataBr(a.proxima).slice(0, 5)}</b><small className="mu">{quando(a.faltam)}</small></div>
       <div className="card"><small>Duração média</small><b>{m.dias} dias</b><small className="mu">{m.pelo ? `pela média de ${m.pelo} ciclo${m.pelo > 1 ? 's' : ''}` : 'duração padrão'}</small></div>
       <div className="card"><small>Ovulação provável</small><b>{dataBr(a.ovulacao).slice(0, 5)}</b><small className="mu">estimativa</small></div>

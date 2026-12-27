@@ -71,8 +71,8 @@ export function JanelaTipos({ aoFechar }: { aoFechar: () => void }) {
   const tirar = (t: AgTipo) => { b.ag_eventos.filter(e => e.tipo_id === t.id).forEach(e => gravar('ag_eventos', { ...e, tipo_id: null })); apagar('ag_tipos', t) }
   const criar = (e: FormEvent) => { e.preventDefault(); if (!novo.trim()) return; gravar('ag_tipos', { id: novoId(), nome: novo.trim(), cor: 'azul', ordem: Math.max(-1, ...tipos.map(t => t.ordem)) + 1 }); setNovo('') }
   return <Janela titulo="Tipos e cores" aoFechar={aoFechar}>
-    {tipos.length ? tipos.map(t => <LinhaTipo key={t.id} t={t} tirar={() => tirar(t)} />) : <><p className="mu">Nenhum tipo ainda.</p><button type="button" onClick={criarSugestoes}>Usar os tipos sugeridos</button></>}
-    <form className="agenda-linha" onSubmit={criar}><input aria-label="Novo tipo" placeholder="Novo tipo" maxLength={60} value={novo} onChange={e => setNovo(e.target.value)} /><button disabled={!novo.trim()}>Criar</button></form><p className="mu">Apagar um tipo não apaga os compromissos.</p></Janela>
+    {tipos.length ? tipos.map(t => <LinhaTipo key={t.id} t={t} tirar={() => tirar(t)} />) : <><p className="mu">Nenhum tipo ainda.</p><div className="acoes"><button type="button" onClick={criarSugestoes}>Usar os tipos sugeridos</button></div></>}
+    <form className="agenda-linha" onSubmit={criar}><input aria-label="Novo tipo" placeholder="Novo tipo" maxLength={60} value={novo} onChange={e => setNovo(e.target.value)} /><button className="salvar" disabled={!novo.trim()}>Criar</button></form><p className="mu">Apagar um tipo não apaga os compromissos.</p></Janela>
 }
 function LinhaTipo({ t, tirar }: { t: AgTipo; tirar: () => void }) {
   const [n, setN] = useState(t.nome)
@@ -83,7 +83,7 @@ export function NovoLembrete({ hoje }: { hoje: string }) {
   const [t, setT] = useState(''), [dia, setDia] = useState(''), [hora, setHora] = useState('')
   return <form className="card" onSubmit={e => { e.preventDefault(); if (!t.trim()) return; gravar('ag_lembretes', { id: novoId(), texto: t.trim(), dia: dia || (hora ? hoje : null), hora: hora || null, feito_em: null }); setT(''); setDia(''); setHora('') }}>
     <input aria-label="Novo lembrete" placeholder="Me lembra de…" maxLength={500} value={t} onChange={e => setT(e.target.value)} />
-    <div className="agenda-campos3"><label className="mu">Dia (opcional)<input type="date" value={dia} onChange={e => setDia(e.target.value)} /></label><label className="mu">Hora (opcional)<input type="time" value={hora} onChange={e => setHora(e.target.value)} /></label><button className="pri" disabled={!t.trim()}>Lembrar</button></div></form>
+    <div className="agenda-campos3"><label className="mu"><span>Dia (opcional)</span><input type="date" value={dia} onChange={e => setDia(e.target.value)} /></label><label className="mu"><span>Hora (opcional)</span><input type="time" value={hora} onChange={e => setHora(e.target.value)} /></label><button className="pri salvar" disabled={!t.trim()}>Lembrar</button></div></form>
 }
 export function FormLembrete({ l, hoje, aoFechar }: { l: Lembrete; hoje: string; aoFechar: () => void }) {
   const [t, setT] = useState(l.texto), [dia, setDia] = useState(l.dia || ''), [hora, setHora] = useState(l.hora || '')
