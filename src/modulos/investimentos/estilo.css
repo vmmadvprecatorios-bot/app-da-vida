@@ -10,3 +10,8 @@
 @media(max-width:760px){.investimentos-abas .escolha button{padding:6px 8px}}
 .investimentos-ano label b{line-height:36px}
 @media(min-width:960px){.investimentos-guardar{bottom:16px}}
+.investimentos-solte{border-style:dashed}.investimentos-solte.sobre{border-color:var(--ac2);background:var(--soft)}.investimentos-pc{display:none}@media(hover:hover) and (min-width:960px){.investimentos-pc{display:inline}}
+.investimentos-nome{min-width:0;overflow-wrap:anywhere;flex:1}.investimentos-aba{border-top:1px solid var(--ln)}.investimentos-aba summary{padding:8px 0;min-height:48px}.investimentos-aba[open]{padding-bottom:12px}.investimentos-aba summary>span:first-child{min-width:0;overflow-wrap:anywhere}.investimentos-aba summary>.mu{white-space:nowrap}.investimentos-aba summary>span:first-child::before{content:"▸ ";color:var(--ac2)}.investimentos-aba[open]>summary>span:first-child::before{content:"▾ "}.investimentos-avisos{margin-top:10px;font-size:14px}
+/* a página é mostrada um pouco reduzida: 49 vira 44 de verdade */
+@media(max-width:760px),(pointer:coarse){.investimentos-imp :is(button,summary,select,textarea,input:not([type=checkbox])){min-height:49px}}
+.investimentos-imp .investimentos-guardar{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}

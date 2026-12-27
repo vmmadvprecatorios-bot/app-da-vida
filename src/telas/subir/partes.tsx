@@ -3,7 +3,7 @@ import { abrirArquivo } from '../../arquivos'
 import { useDados } from '../../dados'
 import { Apagar, Campo, dataBr } from '../../ui'
 import { apagarPlano, guardarOriginal, novoPlano, type Plano } from './guardar'
-import { ACEITA, lerArquivo, lerTexto, SemTexto, type Linha } from './ler'
+import { ACEITA, lerArquivo, lerTexto, motivoLeitura, SemTexto, type Linha } from './ler'
 import './subir.css'
 export const semExt = (n: string) => n.replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 80)
 /** Botão que abre o arquivo guardado e mostra o motivo se não abrir. */
@@ -22,7 +22,7 @@ export function Escolher({ tipo, exemplo, aoLer }: { tipo: 'treino' | 'dieta'; e
   const escolher = async (f: File) => {
     setAviso(''); setArq(null); setSoArq(false); setOcupado('Lendo o arquivo...')
     try { const l = await lerArquivo(f), m = aoLer(l, f); if (m) { setAviso(m); setArq(f); setTexto(l.filter(x => !x.aba).map(x => x.c.filter(Boolean).join(' ')).join('\n').slice(0, 20000)) } }
-    catch (e) { const s = e instanceof SemTexto; setAviso(/dynamically imported|Importing a module/i.test((e as Error).message) ? 'O leitor de arquivos ainda não está neste aparelho. Ligue a internet e tente de novo, ou cole o texto.' : (e as Error).message); if (s) { setArq(f); setSoArq(true) } }
+    catch (e) { const s = e instanceof SemTexto; setAviso(motivoLeitura(e)); if (s) { setArq(f); setSoArq(true) } }
     setOcupado('')
   }
   const ler = () => { if (!texto.trim()) return setAviso('Cole ou escreva o texto primeiro.'); try { const m = aoLer(lerTexto(texto), arq); setAviso(m || '') } catch (e) { setAviso((e as Error).message) } }
