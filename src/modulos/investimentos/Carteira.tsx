@@ -118,7 +118,7 @@ function Recomecar({ b }: { b: Banco }) {
     try { await atualizar(); const { error } = await sb.rpc('inv_recomecar', { p_confirma: 'APAGAR' }); if (error) throw error } catch (e) { setErro('Nada foi apagado: ' + ((e as Error)?.message || 'erro desconhecido') + '. Tente de novo.'); return setIndo(false) }
     try { await rebaixar(['inv_ativos', 'inv_operacoes', 'inv_movimentos', 'inv_precos', 'inv_proventos', 'inv_patrimonio', 'inv_instituicoes', 'inv_anuncios_marcas', 'inv_importacoes']) } catch { setErro('Tudo foi apagado, mas a tela não atualizou. Toque em Atualizar, no alto.'); setIndo(false) }
   }
-  return <section className="investimentos-recomecar"><div className="row"><h3>Apagar tudo e recomeçar</h3>{!abre && <button type="button" className="perigo" onClick={() => setAbre(true)}>Apagar tudo</button>}</div>
+  return <section className="investimentos-recomecar"><div className="row"><h3>Recomeçar do zero</h3>{!abre && <button type="button" className="perigo" onClick={() => setAbre(true)}>Apagar tudo</button>}</div>
     <p className="mu">Tira todos os seus investimentos de uma vez, para importar de novo. As classes e as metas ficam.</p>
     {abre && <><p>Vão sair {n(b.inv_ativos.length, 'ativo', 'ativos')}, {n(b.inv_operacoes.length + b.inv_movimentos.length, 'lançamento', 'lançamentos')} e {n(b.inv_proventos.length, 'provento', 'proventos')}. Não dá para desfazer.</p>
       <Campo rotulo="Para confirmar, escreva APAGAR"><input value={txt} autoCapitalize="characters" autoComplete="off" onChange={e => { setTxt(e.target.value); setErro('') }} /></Campo><Erro>{erro}</Erro>
