@@ -66,3 +66,4 @@ let ruim = 0; const conta = (m, f) => { try { f(); console.log('OK     [carteira
   conta('contas da carteira grande em menos de 400 ms', () => { const b = { ...G, inv_operacoes: [...G.inv_operacoes], inv_proventos: [...G.inv_proventos] }, t = Date.now(); X.carteira(b); X.porInstituicao(b); X.fatos(b); X.mensal(b); X.comparar(b, b.inv_indices); const d = Date.now() - t; console.log('       ' + d + ' ms'); assert(d < 400) })
   if (ruim) process.exitCode = 1
 })()
+process.on('exit', c => { if (!c) console.log('TUDO CERTO') })
