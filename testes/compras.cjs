@@ -24,7 +24,7 @@ abrir({ prints: process.env.PRINTS, tabelas: { ...vazias, cmp_compras: [{ id: C,
   const jan = p.locator('dialog'), it = nome => p.locator('.compras-it', { hasText: nome }), acha = n => db.cmp_itens.find(i => i.nome === n), aviso = () => p.locator('.compras-aviso span').innerText(), largura = async n => ok(n + ': cabe na largura', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.jan')].every(j => j.scrollWidth <= j.clientWidth)))
   await p.clock.resume?.()
   await ir('hoje'); ok('Hoje sem pendência não mostra', !await p.locator('main h2:text-is("Compras")').count())
-  await ir('compras'); await foto('vazia'); await p.click('text="Mercado"'); await calma(); ok('cria a lista', db.cmp_listas[0]?.nome === 'Mercado')
+  await ir('compras'); await foto('vazia'); await p.click('main >> text="Mercado"'); await calma(); ok('cria a lista', db.cmp_listas[0]?.nome === 'Mercado')
   await por('2 kg de arroz, leite 6, ovos, pão'); ok('quatro itens de uma vez', db.cmp_itens.length === 4 && acha('Arroz').qtd === 2 && acha('Arroz').unidade === 'kg' && acha('Ovos').qtd === null, await aviso())
   await por('1 kg de arroz'); ok('soma o repetido e avisa', db.cmp_itens.length === 4 && acha('Arroz').qtd === 3 && /já estava/.test(await aviso()), await aviso())
   await por('ovo'); ok('repetido sem quantidade só avisa', db.cmp_itens.length === 4 && acha('Ovos').qtd === null && /já estava/.test(await aviso()), await aviso())
