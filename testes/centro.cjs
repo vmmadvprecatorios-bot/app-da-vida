@@ -7,7 +7,7 @@ const MB = 1024 ** 2, resp = (banco, arq) => ({ agora: '2026-12-24T21:00:00Z', b
 const pessoa = (ordem, nome, eu, b, a) => ({ ordem, nome, eu, sem_acesso: false, banco_bytes: b * MB, anotacoes: ordem * 100, arquivos_bytes: a * MB, arquivos: 3, fotos: 2 })
 const TELAS = ['painel', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'imposto', 'mais']
 const medir = () => {
-  const fora = '.item,.ck,.mod,.avatar,summary,nav *,.cal *,.agenda-ev,.eu-menu *,[role=option],.campo-busca,.busca *', sai = []
+  const fora = '.cor-nome,.cor-metal,.item,.ck,.mod,.avatar,summary,nav *,.cal *,.agenda-ev,.eu-menu *,[role=option],.campo-busca,.busca *', sai = []
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden' }
   for (const b of document.querySelectorAll('button,a.btn')) {
     if (b.matches(fora) || !vis(b) || !b.innerText.trim() || b.querySelector('svg,img,small,p,div')) continue

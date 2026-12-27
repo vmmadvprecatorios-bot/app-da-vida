@@ -12,7 +12,7 @@ const aplicar = () => { document.documentElement.dataset.tema = escuro() ? 'escu
 mq.addEventListener('change', aplicar); aplicar()
 export const escolherTema = (t: Escolha) => { escolha = t; try { localStorage.setItem('vida-tema', t) } catch { /* sem espaço: vale só agora */ } aplicar() }
 export const useTema = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${escolha}|${escuro()}`).split('|') as [Escolha, string]
-export type Aparencia = { cor: string; vidro: boolean; letra: 'pequena' | 'normal' | 'grande'; metal: boolean; fundo: 'montanhas' | 'grade' | 'liso' | 'foto'; fosco: boolean; efeito: string; forca: number; ritmo: number }
+export type Aparencia = { cor: string; vidro: boolean; letra: 'pequena' | 'normal' | 'grande'; metal: boolean; fundo: 'montanhas' | 'cidade' | 'grade' | 'liso' | 'foto'; veu: 'nenhum' | 'leve' | 'forte'; fosco: boolean; efeito: string; forca: number; ritmo: number }
 const sn = (b: boolean) => b ? 'sim' : 'nao'
 /** Fundo animado do Vidro (os efeitos do SAGA). Nasce parado; o desenho só é baixado por quem liga. */
 export const EFEITOS = [['nenhum', 'Parado'], ['brasas', 'Brasas de neon'], ['rede', 'Rede de dados'], ['circuito', 'Circuito de luz'], ['chuva', 'Chuva de código'], ['estrelas', 'Viagem pelas estrelas'], ['galaxia', 'Galáxia'], ['constelacao', 'Constelações']] as const
@@ -21,12 +21,12 @@ const guardado = (k: string) => { try { return localStorage.getItem(k) } catch {
 let anim = { efeito: efeitoOk(guardado('vida-efeito')), forca: grau(guardado('vida-forca')), ritmo: grau(guardado('vida-ritmo')) }
 const animado = () => anim
 const animar = () => { raiz.dataset.efeito = anim.efeito; raiz.dataset.forca = String(anim.forca); raiz.dataset.ritmo = String(anim.ritmo); if (anim.efeito !== 'nenhum') void import('./fundo-animado').catch(e => console.error('Fundo animado indisponível', e)) }
-const doHtml = (): Aparencia => { const d = raiz.dataset; return { cor: d.cor || 'azul', vidro: d.vidro !== 'nao', letra: (d.letra as Aparencia['letra']) || 'normal', metal: d.metal === 'sim', fundo: (d.fundo as Aparencia['fundo']) || 'montanhas', fosco: d.fosco === 'sim', ...animado() } }
+const doHtml = (): Aparencia => { const d = raiz.dataset; return { cor: d.cor || 'azul', vidro: d.vidro !== 'nao', letra: (d.letra as Aparencia['letra']) || 'normal', metal: d.metal === 'sim', fundo: (d.fundo as Aparencia['fundo']) || 'montanhas', veu: (d.veu as Aparencia['veu']) || 'nenhum', fosco: d.fosco === 'sim', ...animado() } }
 // Como no SAGA: tocar numa cor só mostra a prévia nesta tela; ela vale mesmo depois de "Salvar cor do tema". O metalizado é de cada cor.
 let salva = doHtml(), previa: { cor: string; vidro: boolean } | null = null
 let metais: string[] = (() => { try { const l = JSON.parse(localStorage.getItem('vida-metal-cores') || 'null'); if (Array.isArray(l)) return l.filter(x => typeof x === 'string') } catch { /* guardado estragado: começa vazio */ } return salva.metal ? [salva.cor] : [] })()
 const lembra = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
-const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset; d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(metais.includes(a.cor)); d.fundo = a.fundo; d.fosco = sn(a.fosco); animar(); pintarTopo(); ouvintes.forEach(f => f()) }
+const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset; d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(metais.includes(a.cor)); d.fundo = a.fundo; d.veu = a.veu; d.fosco = sn(a.fosco); animar(); pintarTopo(); ouvintes.forEach(f => f()) }
 /** O que está guardado (sem a prévia). */
 export const aparenciaSalva = () => salva
 export const metaisSalvos = () => metais
@@ -34,7 +34,7 @@ export const metaisSalvos = () => metais
 export function escolherAparencia(m: Partial<Aparencia>) {
   const a = { ...salva, ...m }; if ((a.letra as string) === 'maior') a.letra = 'grande'
   a.cor = CORES.some(x => x.id === a.cor) ? a.cor : 'azul'; a.metal = metais.includes(a.cor); a.efeito = efeitoOk(a.efeito); a.forca = grau(a.forca); a.ritmo = grau(a.ritmo); anim = { efeito: a.efeito, forca: a.forca, ritmo: a.ritmo }; salva = a; if (m.cor !== undefined || m.vidro !== undefined) previa = null
-  lembra('vida-cor', a.cor); lembra('vida-vidro', sn(a.vidro)); lembra('vida-letra', a.letra); lembra('vida-metal', sn(a.metal)); lembra('vida-fundo', a.fundo); lembra('vida-fosco', sn(a.fosco)); lembra('vida-efeito', a.efeito); lembra('vida-forca', String(a.forca)); lembra('vida-ritmo', String(a.ritmo)); mostra()
+  lembra('vida-cor', a.cor); lembra('vida-vidro', sn(a.vidro)); lembra('vida-letra', a.letra); lembra('vida-metal', sn(a.metal)); lembra('vida-fundo', a.fundo); lembra('vida-veu', a.veu); lembra('vida-fosco', sn(a.fosco)); lembra('vida-efeito', a.efeito); lembra('vida-forca', String(a.forca)); lembra('vida-ritmo', String(a.ritmo)); mostra()
 }
 export function verCor(cor: string, vidro: boolean) { previa = cor === salva.cor && vidro === salva.vidro ? null : { cor, vidro }; mostra() }
 export function largarPrevia() { if (previa) { previa = null; mostra() } }

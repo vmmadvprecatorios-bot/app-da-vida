@@ -3,7 +3,7 @@ const { abrir } = require('./simulado.cjs')
 abrir({ prints: process.env.PRINTS }, async ({ p, db, ok, ir, foto, largo, parte }) => {
   if (!largo) await p.click('#botao-menu')
   ok('sem ligar: a aba não aparece no menu', !(await p.locator('nav a[href="#ciclo"]').count())); if (!largo) await p.keyboard.press('Escape')
-  await ir('mais:preferencias'); await p.getByRole('button', { name: 'Mostrar Ciclo', exact: true }).click(); await p.waitForTimeout(300)
+  await ir('mais:preferencias'); await p.getByRole('group', { name: 'Partes das preferências' }).getByRole('button', { name: 'Tela', exact: true }).click(); await p.waitForTimeout(200); await p.getByRole('button', { name: 'Mostrar Ciclo', exact: true }).click(); await p.waitForTimeout(300)
   ok('ligar guarda na conta', db.preferencias[0].ciclo === true)
   await p.evaluate(() => { location.hash = 'ciclo' }); await p.locator('main h1', { hasText: 'Meu ciclo' }).waitFor(); ok('a aba aparece no menu', await p.locator('nav a[href="#ciclo"]').count() === 1)
   await p.getByRole('button', { name: 'Foi em outro dia' }).click(); await p.locator('dialog input[type=date], dialog .saga-cal-vis').first().waitFor()

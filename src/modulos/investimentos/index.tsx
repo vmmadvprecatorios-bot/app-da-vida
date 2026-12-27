@@ -76,7 +76,7 @@ function Proventos({ b, abrir }: V) {
 function Evolucao({ b, abrir }: V) {
   const din = useDin(), l = [...b.inv_patrimonio].sort((x, y) => y.dia.localeCompare(x.dia)), hoje = l.find(p => p.dia === hojeIso()), c = carteira(b)
   return <div className="grade"><section className="card"><div className="row"><div><b className="gde"><Vivo>{din(c.total)}</Vivo></b><p className="mu">{hoje ? `guardado hoje: ${din(hoje.total)}` : 'total de agora'}</p></div></div><Linha rotulo="Patrimônio" formato={n => din(n)} pontos={pontosPatrimonio(b.inv_patrimonio)} /><p className="mu">Aportes e resgates também mudam esta linha.</p>
-    <div className="acoes evo-botoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section>
+    <div className="acoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" className="evo-antigo" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section>
     {l.length > 0 && <section className="card"><h3>Totais guardados</h3>{l.map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'total', x: p })}><span>{dataBr(p.dia)}</span><b>{din(p.total)}</b></button>)}</section>}</div>
 }
 function Ano({ b }: V) {

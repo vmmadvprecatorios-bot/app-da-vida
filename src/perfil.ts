@@ -8,7 +8,7 @@ const lugar = () => sb.storage.from('arquivos'), caminho = () => `${uid}/perfil/
 const texto = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('Não consegui ler a foto.')); r.readAsDataURL(b) })
 export const useFoto = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => foto)
 sb.auth.onAuthStateChange((ev, s) => {
-  if (ev === 'SIGNED_OUT') { Object.keys(localStorage).filter(k => k.startsWith(K) || k === 'vida-fundo-img' || k === 'vida-marca-fundo').forEach(k => localStorage.removeItem(k)); document.documentElement.style.removeProperty('--foto'); uid = foto = ''; ouvintes.forEach(x => x()); return }
+  if (ev === 'SIGNED_OUT') { minis.clear(); Object.keys(localStorage).filter(k => k.startsWith(K) || k === 'vida-fundo-img' || k === 'vida-marca-fundo').forEach(k => localStorage.removeItem(k)); document.documentElement.style.removeProperty('--foto'); uid = foto = ''; ouvintes.forEach(x => x()); return }
   if (!s || s.user.id === uid) return
   nomeConta = String(s.user.user_metadata?.full_name || s.user.user_metadata?.name || '').trim().split(/\s+/)[0] || ''
   uid = s.user.id; foto = localStorage.getItem(K + uid) || ''; ouvintes.forEach(x => x()); setTimeout(() => void buscarFoto(), 0)
@@ -38,28 +38,45 @@ export async function trocarFoto(f: File, corte?: { x: number; y: number; z: num
 }
 export async function tirarFoto() { const { error } = await lugar().remove([caminho()]); if (error) throw new Error(`A foto não foi tirada: ${error.message}`); por('') }
 
-// Foto de fundo do vidro: a mesma ideia da foto do perfil (lugar privado + cópia neste aparelho, posta antes do 1º desenho).
-const caminhoFundo = () => `${uid}/perfil/fundo.jpg`
+// Imagens de fundo do vidro (como os papéis de parede do SAGA): até 20 na galeria da pessoa, no lugar privado; a que está em uso tem uma cópia neste aparelho, posta antes do 1º desenho.
+export const MAX_FUNDOS = 20
+export type Fundo = { cam: string; url: string }
+const pastaF = () => `${uid}/perfil/fundos`, miniDe = (cam: string) => cam.replace('/fundos/', '/fundos-mini/'), marcar = (m: string) => { try { localStorage.setItem('vida-marca-fundo', m) } catch { /* baixa de novo na próxima */ } }
 const porFundo = (f: string) => { const h = document.documentElement; if (f) h.style.setProperty('--foto', `url("${f}")`); else h.style.removeProperty('--foto'); try { if (f) localStorage.setItem('vida-fundo-img', f); else localStorage.removeItem('vida-fundo-img') } catch { /* foto grande demais para guardar aqui: vale até fechar */ } ouvintes.forEach(x => x()) }
 export const temFundo = () => !!document.documentElement.style.getPropertyValue('--foto')
-export async function buscarFundo() {
-  const dono = uid; if (!dono) return; const { data } = await lugar().list(`${dono}/perfil`, { limit: 5 }); if (dono !== uid || !Array.isArray(data)) return
-  const a = data.find(x => x.name === 'fundo.jpg'), marca = a?.updated_at || ''
-  if (!a) return; if (temFundo() && localStorage.getItem('vida-marca-fundo') === marca) return
-  const { data: b } = await lugar().download(caminhoFundo()); if (!b || dono !== uid) return
-  porFundo(await texto(b)); try { localStorage.setItem('vida-marca-fundo', marca) } catch { /* baixa de novo na próxima */ }
+/** Traz a imagem em uso (escolhida em outro aparelho, por exemplo). */
+export async function buscarFundo(cam?: string | null) {
+  const dono = uid, alvo = cam || `${uid}/perfil/fundo.jpg`; if (!dono || (temFundo() && localStorage.getItem('vida-marca-fundo') === alvo)) return
+  const { data: b } = await lugar().download(alvo); if (!b || dono !== uid) return
+  porFundo(await texto(b)); marcar(alvo)
 }
-export async function trocarFundo(f: File) {
+async function diminuir(f: Blob, lado: number, q: number) {
   const url = URL.createObjectURL(f)
   try {
-    const i = new Image(); i.src = url; await i.decode().catch(() => { throw new Error('Não consegui ler essa foto. Tente em JPG ou PNG.') })
-    const k = Math.min(1, 1920 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k)
-    c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height)
-    const b = await new Promise<Blob>((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('Não consegui preparar a foto.')), 'image/jpeg', .8))
-    const { error } = await lugar().upload(caminhoFundo(), b, { contentType: 'image/jpeg', upsert: true, cacheControl: '0' })
-    if (error) throw new Error(`A foto não foi guardada: ${error.message}`)
-    localStorage.removeItem('vida-marca-fundo'); porFundo(await texto(b))
+    const i = new Image(); i.src = url; await i.decode().catch(() => { throw new Error('Não consegui ler essa imagem. Tente em JPG ou PNG.') })
+    const k = Math.min(1, lado / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height)
+    return await new Promise<Blob>((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('Não consegui preparar a imagem.')), 'image/jpeg', q))
   } finally { URL.revokeObjectURL(url) }
+}
+const minis = new Map<string, string>()
+const sobe = async (cam: string, b: Blob) => { const { error } = await lugar().upload(cam, b, { contentType: 'image/jpeg', upsert: true }); if (error) throw new Error(`A imagem não foi guardada: ${error.message}`) }
+/** Guarda na galeria e devolve o caminho. A imagem grande já fica em uso neste aparelho. */
+export async function subirFundo(f: Blob, nome = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`) {
+  const cam = `${pastaF()}/${nome}.jpg`, g = await diminuir(f, 1920, .8), m = await diminuir(f, 360, .72)
+  await sobe(cam, g); await sobe(miniDe(cam), m); minis.set(cam, await texto(m)); porFundo(await texto(g)); marcar(cam); return cam
+}
+export async function usarFundo(cam: string) { const { data: b, error } = await lugar().download(cam); if (!b) throw new Error(`A imagem não abriu: ${error?.message || 'sem resposta'}`); porFundo(await texto(b)); marcar(cam) }
+export async function tirarFundo(cam: string) { const { error } = await lugar().remove([cam, miniDe(cam)]); if (error) throw new Error(`A imagem não foi tirada: ${error.message}`); if (localStorage.getItem('vida-marca-fundo') === cam) { porFundo(''); localStorage.removeItem('vida-marca-fundo') } }
+/** As imagens da pessoa, da mais nova para a mais antiga. A imagem única de antes entra sozinha na galeria (`antiga` diz onde ficou). */
+export async function listarFundos(): Promise<{ lista: Fundo[]; antiga?: string }> {
+  let antiga: string | undefined
+  const { data: p } = await lugar().list(`${uid}/perfil`, { limit: 20 }), velha = `${uid}/perfil/fundo.jpg`
+  if (p?.some(x => x.name === 'fundo.jpg')) { const { data: b } = await lugar().download(velha); if (b) { const cam = `${pastaF()}/0-de-antes.jpg`; await sobe(miniDe(cam), await diminuir(b, 360, .72)); await sobe(cam, b); if (localStorage.getItem('vida-marca-fundo') === velha || temFundo()) marcar(cam); await lugar().remove([velha]); antiga = cam } }
+  const { data, error } = await lugar().list(pastaF(), { limit: 60, sortBy: { column: 'name', order: 'desc' } }); if (error) throw new Error(error.message)
+  const cams = (data || []).filter(x => /\.jpg$/.test(x.name)).map(x => `${pastaF()}/${x.name}`); if (!cams.length) return { lista: [], antiga }
+  // as miniaturas vêm por dentro (a trava de segurança da página não abre imagem de fora) e ficam lembradas enquanto o app está aberto
+  const lista = await Promise.all(cams.map(async cam => { if (!minis.has(cam)) { const { data: b } = await lugar().download(miniDe(cam)); if (b) minis.set(cam, await texto(b)) } return { cam, url: minis.get(cam) || '' } }))
+  return { lista, antiga }
 }
 
 /** Como o app chama a pessoa: o que ela escreveu em Ajustes, senão o primeiro nome da conta do Google. */
