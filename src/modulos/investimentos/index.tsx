@@ -5,8 +5,9 @@ import { useState } from 'react'
 import type { Modulo } from '../../abas'
 import { atualizar, rebaixar, sb, useDados, type Banco } from '../../dados'
 import { Barras, Campo, dataBr, Dinheiro, Escolha, Linha, Titulo, Vazio } from '../../ui'
-import { carteira, classes, diasEntre, doAno, hojeIso, LIMITE_DIAS, MESES, nomeAtivo, nomeClasse, NOME_PROV, pontosPatrimonio, qtdBr, r2, todasClasses, type Resumo } from './contas'
+import { carteira, classes, diasEntre, hojeIso, LIMITE_DIAS, MESES, nomeAtivo, NOME_PROV, pontosPatrimonio, qtdBr, r2, todasClasses, type Resumo } from './contas'
 import { Importar } from './Importar'
+import { ImpostoAno } from './ImpostoAno'
 import { Janelas, pct, type Jan } from './janelas'
 import { Indices, PrecosAuto } from './PrecosAuto'
 import { usePrecosSozinhos } from './cotacoes'
@@ -25,7 +26,7 @@ function Tela() {
   const irPara = (v: Vista) => { setVista(v); scrollTo(0, 0) }, abrir = (j: Jan) => setPilha(p => [...p, j]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, abrir, irPara }, j = pilha.at(-1)
   return <>{vista === 'precos' ? <Precos {...v} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={irPara} opcoes={[['painel', 'Painel'], ['carteira', 'Carteira'], ['proventos', 'Proventos'], ['evolucao', 'Evolução'], ['imposto', 'Imposto']]} /></div>
-    {vista === 'painel' ? <PainelInvest b={b} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'proventos' ? <Proventos {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : <Ano {...v} />}</>}
+    {vista === 'painel' ? <PainelInvest b={b} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'proventos' ? <Proventos {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : <ImpostoAno b={b} abrir={abrir} />}</>}
     {j && <Janelas key={pilha.length + j.t} j={j} abrir={abrir} voltar={voltar} fecharTudo={() => setPilha([])} />}</>
 }
 
@@ -97,19 +98,6 @@ function Evolucao({ b, abrir }: V) {
   return <div className="grade"><section className="card"><div className="row"><div><b className="gde"><Vivo>{din(c.total)}</Vivo></b><p className="mu">{hoje ? `guardado hoje: ${din(hoje.total)}` : 'total de agora'}</p></div></div><Linha rotulo="Patrimônio" formato={n => din(n)} pontos={pontosPatrimonio(b.inv_patrimonio)} /><p className="mu">Aportes e resgates também mudam esta linha.</p>
     <div className="acoes"><button type="button" className="pri salvar" disabled={!b.inv_ativos.length} onClick={() => guardarTotal(b)}>Guardar o total de hoje</button><button type="button" className="evo-antigo" onClick={() => abrir({ t: 'total' })}>Total antigo</button></div></section><Indices />
     {l.length > 0 && <section className="card"><h3>Totais guardados</h3>{l.map(p => <button type="button" className="item" key={p.dia} onClick={() => abrir({ t: 'total', x: p })}><span>{dataBr(p.dia)}</span><b>{din(p.total)}</b></button>)}</section>}</div>
-}
-function Ano({ b }: V) {
-  const din = useDin(), oculto = useOculto(), agora = new Date().getFullYear(), [ano, setAno] = useState(agora), [copiou, setCopiou] = useState(''), r = doAno(b, ano), n = (x: number) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }), q = (x?: number) => x === undefined ? '' : oculto ? '•••• · ' : qtdBr(x) + ' · '
-  const copiar = async () => {
-    const t = [[`Posição em 31/12/${ano} pelo custo`], ['Ativo', 'Nome', 'Classe', 'Banco ou corretora', `Quantidade em 31/12/${ano}`, 'Preço médio', `Custo em 31/12/${ano - 1}`, `Custo em 31/12/${ano}`], ...r.bens.map(x => [nomeAtivo(x.a), x.a.nome, nomeClasse(b, x.a.classe), b.inv_instituicoes.find(i => i.id === x.a.instituicao_id)?.nome || '', x.agora.pos ? x.agora.pos.qtd.toFixed(8).replace(/\.?0+$/, '').replace('.', ',') : '', x.agora.pos ? n(r2(x.agora.pos.pm)) : '', n(x.antes.custo), n(x.agora.custo)]), [], ['Proventos por tipo'], ...r.tipos.map(t => [NOME_PROV[t.tipo], n(t.valor)]), [], ['Vendas por mês'], ['Mês', 'Vendido em ações', 'Resultado em ações', 'Vendido nas outras classes', 'Resultado nas outras classes'], ...r.meses.map(m => [m.nome, n(m.acoes), n(m.resAcoes), n(m.outros), n(m.resOutros)])].map(l => l.map(c => c.replace(/[\t\n]/g, ' ')).join('\t')).join('\n')
-    try { await navigator.clipboard.writeText(t); setCopiou('Copiado. Cole no Excel.') } catch { setCopiou('O navegador não deixou copiar.') }
-  }
-  const cor = (v: number) => v > 0 ? 'bom' : v < 0 ? 'perigo' : undefined
-  return <><Anos ano={ano} aoMudar={a => { setAno(a); setCopiou('') }} /><p className="mu">Só organiza os números: não calcula imposto. Confira com os informes dos bancos e com o contador.</p>
-    <div className="grade"><section className="card"><h3>Posição em 31/12 pelo custo</h3>{ano === agora && <p className="mu">O ano não acabou: por enquanto, a posição de hoje.</p>}{r.bens.length ? <table className="investimentos-tab"><thead><tr><th>Ativo</th><th>31/12/{ano - 1}</th><th>31/12/{ano}</th></tr></thead><tbody>{r.bens.map(x => <tr key={x.a.id}><td>{nomeAtivo(x.a)}<small>{x.agora.pos ? <>{q(x.agora.pos.qtd)}{x.agora.pos.semCusto ? 'falta o que foi pago' : <>PM {din(r2(x.agora.pos.pm))}</>}</> : x.agora.ganho === null ? x.agora.preco ? `saldo de ${dataBr(x.agora.preco.dia)}` : 'saldo' : 'aplicado menos resgatado'}</small></td><td>{x.agora.ganho === null && x.antes.semLancamento ? 'sem saldo' : din(x.antes.custo)}</td><td>{din(x.agora.custo)}</td></tr>)}<tr><td>Total</td><td>{din(r2(r.bens.reduce((s, x) => s + x.antes.custo, 0)))}</td><td><b>{din(r2(r.bens.reduce((s, x) => s + x.agora.custo, 0)))}</b></td></tr></tbody></table> : <p className="mu">Nada na carteira neste ano.</p>}</section>
-      <section className="card"><h3>Proventos por tipo</h3>{r.tipos.length ? <table className="investimentos-tab"><tbody>{r.tipos.map(t => <tr key={t.tipo}><td>{NOME_PROV[t.tipo]}</td><td>{din(t.valor)}</td></tr>)}<tr><td>Total</td><td><b>{din(r.totalProv)}</b></td></tr></tbody></table> : <p className="mu">Nenhum provento neste ano.</p>}</section>
-      <section className="card"><h3>Vendas por mês</h3>{r.meses.length ? <><table className="investimentos-tab"><thead><tr><th>Mês</th><th>Vendido</th><th>Resultado</th></tr></thead><tbody>{r.meses.flatMap(m => [m.l.some(v => v.a.classe === 'acoes') && <tr key={m.nome + 'a'}><td>{m.nome}<small>ações{m.mesmoDia && ' · com compra no mesmo dia'}</small></td><td>{din(m.acoes)}</td><td className={cor(m.resAcoes)}>{din(m.resAcoes, true)}</td></tr>, m.l.some(v => v.a.classe !== 'acoes') && <tr key={m.nome + 'o'}><td>{m.nome}<small>outras classes{m.mesmoDia && ' · com compra no mesmo dia'}</small></td><td>{din(m.outros)}</td><td className={cor(m.resOutros)}>{din(m.resOutros, true)}</td></tr>])}</tbody></table>{r.meses.some(m => m.mesmoDia) && <p className="mu">Compra e venda no mesmo dia (day trade) não são separadas aqui.</p>}</> : <p className="mu">Nenhuma venda neste ano.</p>}</section></div>
-    <div className="acoes"><button type="button" onClick={() => void copiar()}>Copiar para o Excel</button></div>{copiou && <p className="mu" role="status">{copiou}</p>}</>
 }
 function Hoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), c = carteira(b)

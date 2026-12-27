@@ -1,0 +1,22 @@
+.investimentos-ir-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.investimentos-ir-nums button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;min-height:92px;padding:14px 14px 12px;text-align:left;white-space:normal;background:var(--card);border:1px solid var(--ln);border-radius:16px;color:inherit;font-weight:400;container-type:inline-size}
+.investimentos-ir-nums :is(small,span){font-size:13px;line-height:1.3;color:var(--mu)}.investimentos-ir-nums b{font-size:clamp(13px,11cqi,24px);font-weight:600;line-height:1.25;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+@media(min-width:960px){.investimentos-ir-nums{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.investimentos-ir details.card{margin:10px 0}.investimentos-ir summary{min-height:56px}.investimentos-ir summary>span:first-child{min-width:0;flex:1;overflow-wrap:anywhere}.investimentos-ir summary small{display:block;color:var(--mu);font-size:13px;font-weight:400}
+.investimentos-ir summary>b{flex:none;font-weight:600;font-variant-numeric:lining-nums tabular-nums;text-align:right}
+.investimentos-ir summary::after{content:"";width:7px;height:7px;flex:none;border:solid var(--mu);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 4px 0 2px;transition:transform .24s var(--cv)}.investimentos-ir details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.investimentos-ir details details summary{padding:8px 0;min-height:48px}
+.investimentos-ir-bem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}
+.investimentos-ir-bem>button:first-child{border:0;background:none;padding:6px 0;text-align:left;white-space:normal;color:inherit;font-weight:500;min-width:0;overflow-wrap:anywhere;display:block}.investimentos-ir-bem>button:first-child small{display:block;color:var(--mu);font-weight:400}
+.investimentos-ir-bem dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}.investimentos-ir-bem dt{font-size:13px;color:var(--mu)}.investimentos-ir-bem dd{margin:0;font-variant-numeric:lining-nums tabular-nums}
+@media(min-width:960px){.investimentos-ir-bem{grid-template-columns:minmax(0,1fr) 340px 160px}.investimentos-ir-bem dl{grid-column:2;grid-row:1}.investimentos-ir-bem :is(dt,dd){text-align:right}.investimentos-ir-bem>button:last-child{grid-column:3}}
+.investimentos-ir-busca{margin:12px 0}.investimentos-ir-busca input{width:100%}
+.investimentos-ir-linha{list-style:none;margin:16px 0;padding:0 0 0 22px;position:relative}.investimentos-ir-linha::before{content:"";position:absolute;left:6px;top:14px;bottom:14px;width:2px;background:var(--ln)}
+.investimentos-ir-linha li{position:relative}.investimentos-ir-linha li::before{content:"";position:absolute;left:-21px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--card2);border:2px solid var(--mu);z-index:1}.investimentos-ir-linha li.tem::before{background:var(--ac2);border-color:var(--ac2)}.investimentos-ir-linha li.pode::before{background:var(--warn);border-color:var(--warn)}
+.investimentos-ir-vazio{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;color:var(--mu);font-size:15px}
+.investimentos-ir-grupo{padding:12px 0;border-top:1px solid var(--ln)}.investimentos-ir-grupo:first-child{border-top:0;padding-top:0}.investimentos-ir-grupo p{margin:6px 0;font-size:14.5px}
+.investimentos-ir .tag{display:inline-block;white-space:normal}.investimentos-ir summary .tag{white-space:nowrap;margin:2px 0}.investimentos-ir .tag.investimentos-ir-pode{color:var(--warn);background:var(--wbg)}
+.investimentos-ir-regras li{margin:8px 0}.investimentos-ir-regras{padding-left:20px;margin:0}
+.investimentos-ir .item>b{flex:none;font-variant-numeric:lining-nums tabular-nums}
+@media(max-width:760px),(pointer:coarse){.investimentos-ir :is(button,summary,input){min-height:49px}}
+@media print{main:has(.investimentos-folha) :is(.titulo,.investimentos-abas,.investimentos-ir>:not(.investimentos-folha)){display:none!important}.investimentos-folha details{display:block}}
