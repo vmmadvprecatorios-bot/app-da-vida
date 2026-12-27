@@ -37,6 +37,8 @@ export function escolherAparencia(m: Partial<Aparencia>) {
   lembra('vida-cor', a.cor); lembra('vida-vidro', sn(a.vidro)); lembra('vida-letra', a.letra); lembra('vida-metal', sn(a.metal)); lembra('vida-fundo', a.fundo); lembra('vida-veu', a.veu); lembra('vida-fosco', sn(a.fosco)); lembra('vida-efeito', a.efeito); lembra('vida-forca', String(a.forca)); lembra('vida-ritmo', String(a.ritmo)); mostra()
 }
 export function verCor(cor: string, vidro: boolean) { previa = cor === salva.cor && vidro === salva.vidro ? null : { cor, vidro }; mostra() }
+/** A cor que está só em prévia (null: nenhuma). */
+export const previaAtual = () => previa
 export function largarPrevia() { if (previa) { previa = null; mostra() } }
 export function guardarMetais(l: string[]) { metais = [...new Set(l)]; lembra('vida-metal-cores', JSON.stringify(metais)); salva = { ...salva, metal: metais.includes(salva.cor) }; lembra('vida-metal', sn(salva.metal)); mostra() }
 export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify([doHtml(), previa, metais])); return { ...doHtml(), previa: !!previa, metais } }

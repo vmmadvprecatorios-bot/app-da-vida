@@ -5,7 +5,7 @@ import { gravar, useDados, type Preferencia } from '../dados'
 import { ligarCiclo } from '../modulos/ciclo'
 import { ligarMovimento, temMovimento, trocarTema } from '../movimento'
 import { listarFundos, MAX_FUNDOS, subirFundo, temFundo, tirarFundo, usarFundo, type Fundo } from '../perfil'
-import { aparenciaSalva, EFEITOS, escolherAparencia, escolherTema, escuro, guardarMetais, largarPrevia, metaisSalvos, useAparencia, useTema, verCor, type Aparencia } from '../tema'
+import { aparenciaSalva, EFEITOS, escolherAparencia, escolherTema, escuro, guardarMetais, largarPrevia, metaisSalvos, previaAtual, useAparencia, useTema, verCor, type Aparencia } from '../tema'
 import { Escolha } from '../ui'
 import { useLembrado } from '../volta'
 /** Uma linha de escolha, como no SAGA: o nome e a explicação de um lado, a escolha do outro. */
@@ -14,7 +14,9 @@ type Aba = 'aparencia' | 'vidro' | 'tela'
 /** Preferências em abas, como no SAGA: Aparência, Vidro (quando a cor está na versão vidro) e Tela. */
 export function Preferencias() {
   const [tema] = useTema(), [mov, setMov] = useState(temMovimento), a = useAparencia(), mudar = useMudar(), { banco: b } = useDados(), [aba, setAba] = useLembrado<Aba>('mais:prefs', 'aparencia', ['aparencia', 'vidro', 'tela']), v = aba === 'vidro' && !a.vidro ? 'aparencia' : aba, ciclo = !!b.preferencias[0]?.ciclo
-  useEffect(() => largarPrevia, [])
+  // escolheu uma cor e saiu da tela: a escolha vale (só o Cancelar desfaz)
+  const guarda = useRef(mudar); guarda.current = mudar
+  useEffect(() => () => { const x = previaAtual(); if (x) guarda.current({ cor: x.cor, vidro: x.vidro }) }, [])
   return <><Escolha rotulo="Partes das preferências" valor={v} aoMudar={setAba} opcoes={[['aparencia', 'Aparência'], ...(a.vidro ? [['vidro', 'Vidro'] as [Aba, string]] : []), ['tela', 'Tela']]} />
     <section className="card cores" key={v}>{v === 'aparencia' ? <><Opcao t="Tema" s="Também dá para trocar no sol e na lua, no alto da tela."><Escolha rotulo="Aparência" valor={tema} aoMudar={x => { const claro = x === 'claro' || (x === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(x); else trocarTema(claro, () => escolherTema(x)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /></Opcao>
         <Opcao t="Tamanho da letra" s="O app inteiro acompanha. Vale no celular e no computador."><Escolha rotulo="Tamanho da letra" valor={a.letra} aoMudar={letra => mudar({ letra })} opcoes={[['pequena', 'Pequena'], ['normal', 'Normal'], ['grande', 'Grande']]} /></Opcao><div className="opcao-larga"><Cores /></div></>
@@ -29,13 +31,13 @@ export const paraConta = () => { const { cor, vidro, letra, metal, fundo, veu, f
 function Cores() {
   const a = useAparencia(), mudar = useMudar(), [versao, setVersao] = useState<Record<string, boolean>>({})
   const ver = (cor: string, vidro: boolean) => { setVersao(v => ({ ...v, [cor]: vidro })); verCor(cor, vidro) }
-  const metal = (cor: string) => { const l = metaisSalvos(); guardarMetais(l.includes(cor) ? l.filter(x => x !== cor) : [...l, cor]); mudar({}) }
-  return <><h3>Cor do tema</h3><p className="mu">Toque numa cor para ver como fica e depois em "Salvar cor do tema". O claro e o escuro continuam no sol e na lua.</p>
+  const metal = (cor: string, vidro: boolean) => { const l = metaisSalvos(); if (!l.includes(cor)) ver(cor, vidro); guardarMetais(l.includes(cor) ? l.filter(x => x !== cor) : [...l, cor]); mudar({}) }
+  return <><h3>Cor do tema</h3><p className="mu">Toque numa cor para ver como fica. Ela vale ao salvar ou ao sair desta tela; "Cancelar" volta para a de antes. O Metalizado é de cada cor.</p>
     {GRUPOS_CORES.map(g => <div key={g} role="group" aria-label={g}><p className="cores-grupo">{g}</p><div className="cores-lista">{CORES.filter(c => c.grupo === g).map(c => { const usa = c.id === a.cor, vidro = usa ? a.vidro : versao[c.id] ?? (c.id === aparenciaSalva().cor ? aparenciaSalva().vidro : g === 'Tecnológicos'), brilho = a.metais.includes(c.id)
       return <div key={c.id} className={'cor-op' + (usa ? ' usa' : '')}>{c.id === 'azul' && <span className="cor-padrao">Padrão do app</span>}<span className="cor-amostra" aria-hidden="true">{AMOSTRAS[c.id][vidro ? 1 : 0].map((x, i) => <i key={i} style={{ background: x }} />)}</span>
         <button type="button" className="cor-nome" aria-pressed={usa} onClick={() => ver(c.id, vidro)}>{c.nome}</button>
         <span className="cor-versao" role="group" aria-label={`Versão da cor ${c.nome}`}><i className={vidro ? 'dir' : undefined} />{[false, true].map(v => <button type="button" key={String(v)} aria-label={`${c.nome}: ${v ? 'Vidro' : 'Normal'}`} aria-pressed={vidro === v} onClick={() => ver(c.id, v)}>{v ? 'Vidro' : 'Normal'}</button>)}</span>
-        <button type="button" className="cor-metal" role="switch" aria-checked={brilho} aria-label={`${c.nome}: Metalizado`} onClick={() => metal(c.id)}><i />Metalizado</button></div> })}</div></div>)}
+        <button type="button" className="cor-metal" role="switch" aria-checked={brilho} aria-label={`${c.nome}: Metalizado`} onClick={() => metal(c.id, vidro)}><i />Metalizado</button></div> })}</div></div>)}
     <div className={'cor-salvar' + (a.previa ? ' mostra' : '')} inert={!a.previa}><span className="mu">Prévia: a cor ainda não foi salva.</span><div><button type="button" className="salvar" onClick={() => mudar({ cor: a.cor, vidro: a.vidro })}>Salvar cor do tema</button><button type="button" onClick={() => { setVersao({}); largarPrevia() }}>Cancelar</button></div></div>
   </>
 }
