@@ -1,6 +1,6 @@
 import type { Banco } from '../../dados'
 import { novoId } from '../../dados'
-import { conferir, nomeAtivo, posicao, qtdBr, r2, type Ativo, type Operacao, type Preco, type Provento, type TipoProvento } from './contas'
+import { chaveOp, chaveProv, comoVeio, conferir, nomeAtivo, posicao, POSICAO_INICIAL, qtdBr, r2, type Ativo, type Importacao, type Operacao, type Preco, type Provento, type TipoProvento } from './contas'
 
 import type { Linha } from '../../telas/subir/ler'
 
@@ -12,7 +12,7 @@ export const COLUNAS: Record<Tipo, Coluna[]> = {
   movimentacao: [C('dia', 'Data', [/^data/], true), C('tipo', 'Movimentação', [/^movimenta/, /^tipo/, /^evento/], true), C('ativo', 'Produto', [/^produto/, /^codigo/, /^ativo/, /^ticker/], true), C('valor', 'Valor da operação', [/^valor da op/, /^valor liq/, /^valor/], true), C('qtd', 'Quantidade', [/^quantidade$/, /^qtd/, /^quant/]), C('sentido', 'Entrada ou saída', [/^entrada/]), C('lugar', 'Banco ou corretora', [/^institui/, /^corretora/, /^banco/])],
   posicao: [C('ativo', 'Código ou nome do ativo', [/^codigo de neg/, /^ticker/, /^produto/, /^ativo/, /^codigo/], true), C('cod', 'Código do título', [/^codigo$/, /^codigo do/]), C('nome', 'Nome por extenso', [/^produto/, /^nome/, /^emissor/]), C('qtd', 'Quantidade', [/^quantidade$/, /^qtd/, /^quant/]), C('preco', 'Preço de hoje', [/^preco de fech/, /^preco atual/, /^cotacao/]), C('valor', 'Valor atualizado', [/^valor atualizado$/, /^valor atualizado curva/, /^valor liq/, /^valor atualizado/, /^valor bruto/, /^saldo/, /^valor$/]), C('pm', 'Preço médio pago (se houver)', [/^preco medio/, /^pm$/]), C('venc', 'Vencimento', [/^vencimento/]), C('lugar', 'Banco ou corretora', [/^institui/, /^corretora/, /^banco/])],
 }
-const limpo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+export const limpo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 /** Texto colado do Excel (tabulação) ou CSV (ponto e vírgula ou vírgula), com aspas. */
 export function ler(texto: string): string[][] {
   const t = texto.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'), prim = t.split('\n').find(l => l.trim()) || '', sep = prim.includes('\t') ? '\t' : prim.includes(';') ? ';' : ','
@@ -107,7 +107,7 @@ export function abrirPlanilha(arquivo: string, linhas: Linha[], hoje: string) {
   }
   return { tabelas, avisos }
 }
-export type Item = { n: number; estado: 'novo' | 'igual' | 'fora'; titulo: string; texto: string; valor: number | null; motivo: string; op?: Operacao; prov?: Provento; preco?: Preco; lugar: string; atencao?: boolean; completa?: { vencimento?: string; lugar?: string } }
+export type Item = { n: number; estado: 'novo' | 'igual' | 'fora'; titulo: string; texto: string; valor: number | null; motivo: string; op?: Operacao; prov?: Provento; preco?: Preco; lugar: string; atencao?: boolean; completa?: { vencimento?: string; lugar?: string }; /** muda algo que já estava no app (preço, quantidade certa, cadastro) */ atualiza?: boolean; /** linha do app que é esta mesma */ de?: string }
 const provento = (t: string): TipoProvento | null => /transferid|estorno|cancel/.test(t) ? null : /^dividendo/.test(t) ? 'dividendo' : /^juros sobre (o )?capital|^jcp/.test(t) ? 'jcp' : /^rendimento/.test(t) ? 'rendimento' : /^(pagamento de )?juros/.test(t) ? 'juros' : null
 
 const MUDA = /desdobr|grupam|bonifica|cisao|incorpora|fracao|subscri|conversao|atualizacao|fusao|permuta/, DINHEIRO = /amortiza|restituicao|reembolso|leilao|resgate|vencimento/
@@ -124,19 +124,23 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
   for (const t of ordem) { const c = t.tipo === 'posicao' && classeDaAba(t.aba); if (c) for (const l of linhasDe(t)) { const x = separar(v(t, l, 'ativo')), nm = separar(v(t, l, 'nome')).nome; if (x.ticker) sabe.set(x.ticker, { classe: c === 'fundos' ? 'fii' : c, nome: nm || x.nome }) } }
   const temCotas = sabe.size > 0, porCodigo = new Map<string, Ativo>(), porNome = new Map<string, Ativo>(), porTitulo = new Map<string, Ativo>(), indice = (a: Ativo) => { const rf = a.controle === 'saldo' && codigoRF(a.nome); if (rf && !porTitulo.has(rf)) porTitulo.set(rf, a); if (a.ticker) { const k = a.ticker.toUpperCase(); if (!porCodigo.has(k)) porCodigo.set(k, a); if (!porNome.has(limpo(k))) porNome.set(limpo(k), a) } if (!porNome.has(limpo(a.nome))) porNome.set(limpo(a.nome), a) }
   b.inv_ativos.forEach(indice)
+  // ativo renomeado depois de importado: a planilha continua com o nome de antes
+  const vivos = new Map(b.inv_ativos.map(a => [a.id, a])), nomesAntes = new Map(b.inv_importacoes?.flatMap(i => i.fez.nomes || []).map(([k, id]) => [k, vivos.get(id)] as const))
+  const deAntes = (k: string) => nomesAntes.get(limpo(k))
   const achar = (s: string, nome: string, venc: string | null, daAba: string | null = null, recibo = false) => {
     const saldo = daAba === 'renda_fixa' || daAba === 'tesouro'; let x: { ticker: string | null; nome: string }; x = saldo ? { ticker: null, nome: s.trim() } : separar(s); if (x.ticker && VIROU[x.ticker] && sabe.has(VIROU[x.ticker])) x.ticker = VIROU[x.ticker]
     if (x.ticker && /^[A-Z][A-Z0-9]{3}1[2-5]$/.test(x.ticker) && recibo) { const base = x.ticker.slice(0, 4) + '11'; if (porCodigo.has(base) || sabe.has(base)) x.ticker = base }
     const rf = x.ticker ? null : codigoRF(s), nm = nome && nome !== s && !saldo ? separar(nome).nome : x.nome, a = x.ticker ? porCodigo.get(x.ticker) : rf && porTitulo.get(rf) || porNome.get(limpo(nm))
+    if (!a && deAntes(x.ticker || nm)) return deAntes(x.ticker || nm)!
     if (a) return a
     const k = x.ticker ? sabe.get(x.ticker) : undefined, titulo = k && nm === x.ticker ? k.nome : nm
     const n: Ativo = { id: novoId(), nome: titulo, ticker: x.ticker, classe: saldo ? daAba! : k?.classe || (daAba === 'fundos' && !x.ticker ? 'fundos' : classeDe(x.ticker, titulo)), controle: x.ticker ? 'cotas' : 'saldo', instituicao_id: null, vencimento: venc, taxa: null, obs: null }
     novos.push(n); indice(n); return n
   }
   // repetidas: a mesma linha só entra se houver mais delas NESTA planilha do que no app e nas planilhas anteriores
-  const jaTem = new Map<string, number>(), chaveOp = (o: Operacao) => ['o', o.ativo_id, o.dia, o.tipo, o.quantidade, o.preco].join('|'), chavePr = (p: Provento) => ['p', p.ativo_id, p.dia, p.tipo, p.valor].join('|')
-  for (const k of [...b.inv_operacoes.map(chaveOp), ...b.inv_proventos.map(chavePr)]) jaTem.set(k, (jaTem.get(k) || 0) + 1)
-  const contar = () => { const aqui = new Map<string, number>(); return (k: string) => { const q = (aqui.get(k) || 0) + 1; aqui.set(k, q); if (q <= (jaTem.get(k) || 0)) return true; jaTem.set(k, q); return false } }
+  const jaTem = new Map<string, string[]>()
+  for (const [x, agora] of [...b.inv_operacoes.map(o => [o, chaveOp(o)] as const), ...b.inv_proventos.map(p => [p, chaveProv(p)] as const)]) { const [k, vezes] = comoVeio(x.era, agora), g = jaTem.get(k) || []; for (let i = 0; i < vezes; i++) g.push(x.id); jaTem.set(k, g) }
+  const contar = () => { const aqui = new Map<string, number>(); return (it: Item, k: string, id: string) => { const q = aqui.get(k) || 0, g = jaTem.get(k) || []; aqui.set(k, q + 1); if (q < g.length) { it.de = g[q]; it.estado = 'igual' } else { jaTem.set(k, [...g, id]); it.estado = 'novo' } } }
   const vale = (i: Item) => i.estado === 'novo' && !fora.has(i.n), mudou = new Map<string, string>()
 
   const mudancas: { it: Item; cota: string; d: string }[] = []
@@ -154,7 +158,7 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
       const a = achar(cod, '', null); it.titulo = nomeAtivo(a)
       if (a.controle === 'saldo') { it.motivo = 'Este ativo é acompanhado por saldo: lance o aporte ou o resgate'; continue }
       it.op = { id: novoId(), ativo_id: a.id, dia: d, tipo: tp, quantidade: Number(q.toFixed(8)), preco: Number(p.toFixed(8)), custos: Math.abs(valorDe(v(t, l, 'custos')) || 0), fator: null, instituicao_id: null, obs: null }
-      it.texto = `${tp === 'compra' ? 'Compra' : 'Venda'} de ${qtdBr(q)} em ${br(d)}`; it.valor = r2(q * p); it.estado = repetida(chaveOp(it.op)) ? 'igual' : 'novo'; continue
+      it.texto = `${tp === 'compra' ? 'Compra' : 'Venda'} de ${qtdBr(q)} em ${br(d)}`; it.valor = r2(q * p); repetida(it, chaveOp(it.op), it.op.id); continue
     }
     const tp = provento(tp0), val = valorDe(v(t, l, 'valor')), cota = separar(cod).ticker
     it.texto = `${v(t, l, 'tipo')} em ${br(d)}`
@@ -173,7 +177,7 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
     if (/^deb/.test(limpo(v(t, l, 'sentido')))) { it.motivo = 'É uma saída, não um recebimento'; continue }
     if (!val || val < 0) { it.motivo = 'Sem valor'; continue }
     const a = achar(cod, '', null, null, true); it.titulo = nomeAtivo(a); it.valor = r2(val)
-    it.prov = { id: novoId(), ativo_id: a.id, dia: d, tipo: tp, valor: r2(val), obs: null }; it.estado = repetida(chavePr(it.prov)) ? 'igual' : 'novo'
+    it.prov = { id: novoId(), ativo_id: a.id, dia: d, tipo: tp, valor: r2(val), obs: null }; repetida(it, chaveProv(it.prov), it.prov.id)
   } }
   ordem.filter(t => t.tipo !== 'posicao').forEach(movimentos)
 
@@ -206,7 +210,7 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
     it.preco = { ativo_id: a.id, dia: t.dia, valor: a.controle === 'saldo' ? r2(usa + (antes?.preco!.valor || 0)) : Number(usa.toFixed(8)) }; it.valor = a.controle === 'saldo' ? r2(usa) : it.preco.valor
     it.texto = a.controle === 'saldo' ? `saldo em ${br(t.dia)}${venc ? ` · vence em ${br(venc)}` : ''}` : `preço em ${br(t.dia)}`
     if (antes) it.motivo = 'Somado com a outra linha do mesmo título'
-    if (a.controle === 'cotas' && qtd && !opsDe.has(a.id)) { if (pm !== null && pm >= 0) { it.op = { id: novoId(), ativo_id: a.id, dia: t.dia, tipo: 'compra', quantidade: qtd, preco: pm, custos: 0, fator: null, instituicao_id: null, obs: 'Posição inicial da planilha' }; it.texto = `preço, e posição inicial de ${qtdBr(qtd)}` } }
+    if (a.controle === 'cotas' && qtd && !opsDe.has(a.id)) { if (pm !== null && pm >= 0) { it.op = { id: novoId(), ativo_id: a.id, dia: t.dia, tipo: 'compra', quantidade: qtd, preco: pm, custos: 0, fator: null, instituicao_id: null, obs: POSICAO_INICIAL }; it.texto = `preço, e posição inicial de ${qtdBr(qtd)}` } }
     else if (daAba === 'etf' && a.classe === 'fii') it.motivo = 'Na planilha é ETF e no app está como FII: corrija a classe no ativo'
     it.estado = 'novo'; daPosicao.push({ it, a, qtd, venc, k: kd + t.arquivo })
   } }
@@ -220,6 +224,7 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
     const c: Item['completa'] = velho ? { ...!a.vencimento && g[0].venc && { vencimento: g[0].venc }, ...!a.instituicao_id && lugares.size === 1 && g[0].it.lugar && { lugar: g[0].it.lugar } } : {}
     if (c!.vencimento || c!.lugar) { g[0].it.completa = c; g[0].it.texto += ` · completa ${[c!.vencimento && 'o vencimento', c!.lugar && 'o banco ou corretora'].filter(Boolean).join(' e ')}` }
     else if (igual && !g.some(x => x.it.op)) for (const x of g) x.it.estado = 'igual'
+    if (velho) for (const x of g) x.it.atualiza = true
   }
   // tem compra no app e não está na Posição do mesmo banco ou corretora: já saiu da carteira
   const ultimo = ordem.filter(t => t.tipo === 'posicao' && t.linhas.length > 1).map(t => t.dia).sort().at(-1), na = new Set(daPosicao.map(x => x.a.id)), casas = new Set(daPosicao.map(x => limpo(x.it.lugar)))
@@ -228,6 +233,21 @@ export function analisar(b: Banco, tabelas: Tabela[], fora: Set<number>) {
     if (!a || na.has(id) || !tem || !novos.includes(a) && !casas.has(limpo(nomeDoLugar(casa)))) continue
     itens.push({ n: n++, estado: 'novo', titulo: nomeAtivo(a), texto: `não está na Posição de ${br(ultimo)}: sai da carteira (tinha ${qtdBr(tem)})`, valor: null, motivo: '', lugar: '', op: ajuste(id, ultimo, 0) })
   }
-  const usados = new Set(itens.filter(vale).flatMap(i => [i.op?.ativo_id, i.prov?.ativo_id, i.preco?.ativo_id]))
-  return { itens, novos: novos.filter(a => usados.has(a.id)), entram: itens.filter(vale) }
+  // sem Posição agora, vale a última que já foi importada: a ordem em que os arquivos chegam não muda o resultado
+  const antiga = ultimaPosicao(b.inv_importacoes || [])
+  if (antiga && !ordem.some(t => t.tipo === 'posicao')) {
+    const { dia } = antiga.fez.posicao!, mexidos = new Set(itens.flatMap(i => i.op && vale(i) && i.op.dia <= dia ? [i.op.ativo_id] : []))
+    for (const id of mexidos) { const a = [...novos, ...b.inv_ativos].find(x => x.id === id)!, certa = quantidadeCerta(b, antiga, a, opsDe.get(id) || [], novos.includes(a)); if (certa === null) continue
+      itens.push({ n: n++, estado: 'novo', titulo: nomeAtivo(a), texto: certa ? `quantidade acertada pela Posição de ${br(dia)}, que já está no app: ${qtdBr(certa)}` : `não está na Posição de ${br(dia)}, que já está no app: sai da carteira`, valor: null, motivo: '', lugar: '', atualiza: true, op: { ...ajuste(id, dia, certa), era: 'pos:' + antiga.id } }) }
+  }
+  const usados = new Set(itens.filter(vale).flatMap(i => [i.op?.ativo_id, i.prov?.ativo_id, i.preco?.ativo_id])), q: Record<string, number> = {}
+  for (const x of daPosicao) if (x.a.controle === 'cotas' && x.qtd && x.it.preco!.dia === ultimo && !fora.has(x.it.n)) q[x.a.id] = Number(((q[x.a.id] || 0) + x.qtd).toFixed(8))
+  return { itens, novos: novos.filter(a => usados.has(a.id)), entram: itens.filter(vale), posicao: ultimo ? { dia: ultimo, casas: temCotas ? [...casas] : [], q } : undefined }
+}
+export const ultimaPosicao = (l: Importacao[]) => l.filter(i => i.fez.posicao).sort((x, y) => x.fez.posicao!.dia.localeCompare(y.fez.posicao!.dia) || x.em.localeCompare(y.em)).at(-1)
+/** Quantidade que a Posição já importada diz para o ativo, se for diferente da que as operações dão; nulo se está certa ou se a Posição não fala dele. */
+export function quantidadeCerta(b: Banco, i: Importacao, a: Ativo, ops: Operacao[], novo = false): number | null {
+  const { dia, casas, q } = i.fez.posicao!, tem = posicao(ops, dia).qtd, casa = b.inv_instituicoes.find(x => x.id === a.instituicao_id)?.nome || ''
+  if (!(a.id in q) && (!casas.length || !novo && !casas.includes(limpo(nomeDoLugar(casa))))) return null
+  return Math.abs((q[a.id] || 0) - tem) > 1e-6 ? q[a.id] || 0 : null
 }

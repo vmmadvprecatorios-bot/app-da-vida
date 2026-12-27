@@ -8,6 +8,8 @@ import { carteira, hojeIso, todasClasses, type Preco } from './contas'
 const K = 'vida-inv-oculto', ouvintes = new Set<() => void>()
 export const useOculto = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => localStorage.getItem(K) === '1')
 export const useDin = () => { const o = useOculto(); return (n: number, sinal?: boolean) => o ? 'R$\u00a0••••' : (sinal && n > 0 ? '+' : '') + reais(n) }
+/** Valor encurtado para o eixo e o meio dos gráficos: "12,3 mil". */
+export const useCurto = () => { const o = useOculto(); return (n: number) => { if (o) return '••••'; const a = Math.abs(n), s = n < 0 ? '-' : ''; return a >= 1e6 ? `${s}R$ ${(a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : a >= 1000 ? `${s}R$ ${(a / 1000).toLocaleString('pt-BR', { maximumFractionDigits: a >= 1e5 ? 0 : 1 })} mil` : `${s}R$ ${a.toLocaleString('pt-BR', { maximumFractionDigits: a < 10 ? 2 : 0 })}` } }
 export function Olho() {
   const o = useOculto()
   return <button type="button" className="investimentos-olho" aria-label={o ? 'Mostrar os valores' : 'Esconder os valores'} aria-pressed={o} onClick={() => { localStorage.setItem(K, o ? '0' : '1'); ouvintes.forEach(f => f()) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z' + (o ? 'M4 4l16 16' : '')} /></svg></button>

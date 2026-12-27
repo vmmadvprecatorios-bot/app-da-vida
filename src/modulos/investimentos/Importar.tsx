@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { gravar, useDados, type Banco } from '../../dados'
+import { useDados } from '../../dados'
 import { decodificar, lerArquivo, MAX, motivoLeitura, type Linha } from '../../telas/subir/ler'
 import { Campo, Escolha, Titulo } from '../../ui'
-import { classes, controlePadrao, hojeIso, nomeAtivo, type Preco } from './contas'
-import { Dia, diaRuim, Erro, guardarPrecos, useDin, usarClasse, usarLugar } from './partes'
+import { classes, controlePadrao, hojeIso, nomeAtivo } from './contas'
+import { Dia, diaRuim, Erro, useDin } from './partes'
+import { executar, montar } from './importacoes'
 import { abrirPlanilha, analisar, casar, COLUNAS, ESPERADO, ler, reconhecer, temCabecalho, type Item, type Tabela, type Tipo } from './planilha'
 
 const NOMES: [Tipo, string][] = [['negociacao', 'Negociação'], ['movimentacao', 'Movimentação'], ['posicao', 'Posição']], nomeTipo = (t: Tipo) => NOMES.find(n => n[0] === t)![1]
 const DIZ: Record<Tipo, string> = { negociacao: 'Compras e vendas.', movimentacao: 'Dividendos, JCP, rendimentos e juros recebidos.', posicao: 'Preço ou saldo de cada ativo no dia da planilha.' }
 const quantas = (t: Tabela) => t.linhas.length - (t.cab ? 1 : 0), linhasTxt = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'linha' : 'linhas'}`
+const contar = (r: ReturnType<typeof analisar>) => { const muda = r.entram.filter(i => i.atualiza).length; return { novas: r.entram.length - muda, muda, iguais: r.itens.filter(i => i.estado === 'igual').length } }
+const resumo = (r: ReturnType<typeof analisar>) => { const c = contar(r), n = (x: number, um: string, l: string) => `${x.toLocaleString('pt-BR')} ${x === 1 ? um : l}`; return `${n(c.novas, 'nova', 'novas')}, ${n(c.muda, 'atualizada', 'atualizadas')} e ${n(c.iguais, 'já estava aqui', 'já estavam aqui')}.` }
 type Lido = { nome: string; igual: string; avisos: string[]; erro?: boolean }
 let conta = 0
 
@@ -78,36 +81,20 @@ export function Importar({ sair }: { sair: () => void }) {
   const gravarTudo = async () => {
     if (!r || indo) return
     setIndo(true)
-    const nb: Banco = { ...b, inv_ativos: [...b.inv_ativos], inv_operacoes: [...b.inv_operacoes], inv_instituicoes: [...b.inv_instituicoes], inv_classes: [...b.inv_classes] }
-    const lugar = (n: string) => { const id = usarLugar(nb, n); if (id && !nb.inv_instituicoes.some(i => i.id === id)) nb.inv_instituicoes.push({ id, nome: n.trim().slice(0, 120) }); return id }
-    for (const a of r.novos) {
-      const c = classe[chave(a)] || a.classe; if (!nb.inv_classes.some(x => x.codigo === c)) { usarClasse(nb, c); nb.inv_classes.push(classes(b).find(x => x.codigo === c)!) }
-      const n = { ...a, nome: a.nome.slice(0, 200), classe: c, instituicao_id: lugar(r.entram.find(i => (i.op || i.prov || i.preco)!.ativo_id === a.id)?.lugar || '') }
-      gravar('inv_ativos', n); nb.inv_ativos.push(n)
-    }
-    for (const i of r.entram) if (i.completa) {
-      const k = nb.inv_ativos.findIndex(a => a.id === i.preco!.ativo_id), a = { ...nb.inv_ativos[k], ...i.completa.vencimento && { vencimento: i.completa.vencimento }, ...i.completa.lugar && { instituicao_id: lugar(i.completa.lugar) } }
-      gravar('inv_ativos', a); nb.inv_ativos[k] = a
-    }
-    const precos = new Map<string, Preco>()
-    for (const [k, i] of r.entram.entries()) {
-      if (i.op) { const casa = nb.inv_ativos.find(a => a.id === i.op!.ativo_id)?.instituicao_id, l = lugar(i.lugar), o = { ...i.op, preco: i.op.preco, instituicao_id: l === casa || i.op.tipo === 'ajuste' ? null : l }; gravar('inv_operacoes', o); nb.inv_operacoes.push(o) }
-      if (i.prov) gravar('inv_proventos', i.prov)
-      if (i.preco) precos.set(i.preco.ativo_id, i.preco)
-      if (k % 25 === 24) { setMsg(`Guardando ${k + 1} de ${r.entram.length}…`); await new Promise(f => setTimeout(f)) }
-    }
-    if (precos.size) guardarPrecos(nb, [...precos.values()])
+    // a anotação da importação vai primeiro: se o aparelho desligar no meio, ainda dá para desfazer o que já entrou
+    const m = montar(b, r, classe, lidos.filter(l => !l.erro).map(l => l.nome)); await executar(m.passos, (f, t) => setMsg(`Guardando ${f} de ${t}…`))
     setFalta(r.itens.filter(i => i.atencao).map(i => `${i.titulo}: ${i.texto}`))
-    setMsg(`Pronto: ${r.entram.length} ${r.entram.length === 1 ? 'linha guardada' : 'linhas guardadas'}${r.novos.length ? ` e ${r.novos.length} ${r.novos.length === 1 ? 'ativo novo' : 'ativos novos'}` : ''}.`); setIndo(false); setTexto(''); setTabelas([]); setLidos([]); setClasse({}); setPasso(1); setFora(new Set()); scrollTo(0, 0)
+    setMsg(`Pronto: ${r.entram.length} ${r.entram.length === 1 ? 'linha guardada' : 'linhas guardadas'}${r.novos.length ? ` e ${r.novos.length} ${r.novos.length === 1 ? 'ativo novo' : 'ativos novos'}` : ''}. ${resumo(r)} Para voltar atrás: Carteira, em Importações.`); setIndo(false); setTexto(''); setTabelas([]); setLidos([]); setClasse({}); setPasso(1); setFora(new Set()); scrollTo(0, 0)
   }
   const grupo = (e: string) => r!.itens.filter(i => i.estado === e && !i.atencao), voltar = <button type="button" onClick={passo === 2 ? () => setPasso(1) : sair}>Voltar</button>
   if (passo === 2 && r) {
     const atencao = r.itens.filter(i => i.atencao), porMotivo = new Map<string, Item[]>(); for (const i of grupo('fora')) porMotivo.set(i.motivo, [...porMotivo.get(i.motivo) || [], i])
     const linha = (i: Item, so?: boolean) => <div className="item" key={i.n}><span>{i.titulo}<small>{[!i.motivo.startsWith('Venda de') && i.texto, !so && i.motivo].filter(Boolean).join(' · ')}</small></span></div>
     return <div className="investimentos-imp"><Titulo acao={voltar}>Conferir</Titulo><p className="mu">Nada foi guardado ainda. Desmarque o que não quiser.</p>
+    <div className="painel-nums investimentos-conta">{(() => { const c = contar(r); return ([['Novas', c.novas, 'entram agora'], ['Atualizadas', c.muda, 'preço, quantidade ou cadastro'], ['Já estavam aqui', c.iguais, 'não entram de novo']] as const).map(x => <section className="card" key={x[0]}><span className="mu">{x[0]}</span><b>{x[1].toLocaleString('pt-BR')}</b><small className="mu">{x[2]}</small></section>) })()}</div>
     {atencao.length > 0 && <section className="warn"><b>{atencao.length === 1 ? 'Uma linha ficou de fora e precisa ser lançada à mão' : `${atencao.length} linhas ficaram de fora e precisam ser lançadas à mão`}</b>{atencao.map(i => <p key={i.n}>{i.titulo}, {i.texto}{i.valor ? `, ${din(i.valor)}` : ''}. {i.motivo}.</p>)}</section>}
     {r.novos.length > 0 && <section className="card"><h3>Ativos novos</h3><p className="mu">Confira a classe de cada um.</p>{r.novos.map(a => <div className="row" key={chave(a)} style={{ marginTop: 10 }}><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{nomeAtivo(a)}{a.ticker && a.nome !== a.ticker && <small className="mu" style={{ display: 'block' }}>{a.nome}</small>}</span><select aria-label={`Classe de ${nomeAtivo(a)}`} style={{ width: 170, flex: 'none' }} value={classe[chave(a)] || a.classe} onChange={e => setClasse({ ...classe, [chave(a)]: e.target.value })}>{classes(b).filter(c => c.codigo.length > 20 || controlePadrao(c.codigo) === a.controle || c.codigo === 'outros').map(c => <option key={c.codigo} value={c.codigo}>{c.nome}</option>)}</select></div>)}</section>}
-    <section className="card"><h3>Vão entrar ({r.entram.length})</h3>{grupo('novo').map(i => <label className="investimentos-ck" key={i.n}><input type="checkbox" checked={!fora.has(i.n)} onChange={() => { const s = new Set(fora); if (!s.delete(i.n)) s.add(i.n); setFora(s) }} /><span>{i.titulo}<small>{i.texto}{i.motivo && <> · {i.motivo}</>}</small></span><b>{i.valor !== null && din(i.valor)}</b></label>)}{!grupo('novo').length && <p className="mu">Nenhuma linha nova.</p>}</section>
+    <section className="card"><h3>Vão entrar ({r.entram.length})</h3>{grupo('novo').map(i => <label className="investimentos-ck" key={i.n}><input type="checkbox" checked={!fora.has(i.n)} onChange={() => { const s = new Set(fora); if (!s.delete(i.n)) s.add(i.n); setFora(s) }} /><span>{i.titulo}<small>{i.texto}{i.motivo && <> · {i.motivo}</>}{i.atualiza && <> · atualiza o que já estava aqui</>}</small></span><b>{i.valor !== null && din(i.valor)}</b></label>)}{!grupo('novo').length && <p className="mu">Nenhuma linha nova.</p>}</section>
     {porMotivo.size > 0 && <section className="card"><h3>Ficam de fora ({grupo('fora').length})</h3>{[...porMotivo].map(([m, l]) => l.length < 4 ? l.map(i => linha(i)) : <details className="investimentos-aba" key={m}><summary><span>{m} ({l.length})</span></summary>{l.map(i => linha(i, true))}</details>)}</section>}
     {grupo('igual').length > 0 && <p className="mu">{grupo('igual').length === 1 ? 'Uma linha já está' : grupo('igual').length + ' linhas já estão'} no app e não {grupo('igual').length === 1 ? 'entra' : 'entram'} de novo.</p>}
     {msg && <p role="status">{msg}</p>}<button type="button" className="pri salvar investimentos-guardar" disabled={!r.entram.length || indo} onClick={() => void gravarTudo()}>Guardar {r.entram.length} {r.entram.length === 1 ? 'linha' : 'linhas'}</button></div>

@@ -1,0 +1,46 @@
+import { useMemo, useState } from 'react'
+import { baixar } from '../financas/guardar'
+import { dataBr, Vazio } from '../../ui'
+import { Numeros } from '../../painel'
+import { hojeIso, nomeAtivo, nomeLugar, qtdBr, TODAS } from './contas'
+import type { V } from './Carteira'
+import type { Jan } from './janelas'
+import { fatos, fimDoMes, mesLongo, somaDe, type Fato } from './linhas'
+import { SEM_BUSCA } from './onde'
+import { useDin, useOculto } from './partes'
+import { iso } from '../../regras'
+
+const TIPOS: [string, string, (f: Fato) => boolean][] = [[TODAS, 'Tudo', () => true], ['compra', 'O que comprei', f => f.grupo === 'compra'], ['venda', 'O que vendi', f => f.grupo === 'venda'], ['lucro', 'Vendas com lucro', f => (f.resultado || 0) > 0], ['prejuizo', 'Vendas com prejuízo', f => (f.resultado || 0) < 0], ['provento', 'Todos os proventos', f => f.grupo === 'provento'], ['dividendo', 'Dividendos', f => f.tipo === 'dividendo'], ['jcp', 'JCP', f => f.tipo === 'jcp'], ['rendimento', 'Rendimentos', f => f.tipo === 'rendimento'], ['juros', 'Juros', f => f.tipo === 'juros'], ['outro', 'Desdobramentos e ajustes', f => f.grupo === 'outro']]
+const atras = (meses: number) => { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth() - meses, d.getDate() + 1)) }
+/** "6m", "12m", "2026", "2026-05" ou "dia_dia" viram um intervalo. */
+export function intervalo(q: string): [string, string, string] {
+  if (q === TODAS) return ['', '9999', 'desde o começo']; if (/^\d+m$/.test(q)) return [atras(parseInt(q)), hojeIso(), `últimos ${parseInt(q)} meses`]
+  if (/^\d{4}$/.test(q)) return [q + '-01-01', q + '-12-31', 'em ' + q]; if (/^\d{4}-\d\d$/.test(q)) return [q + '-01', fimDoMes(q), 'em ' + mesLongo(q)]
+  const [a, z] = q.split('_'); return a && z ? [a, z, a === z ? 'em ' + dataBr(a) : `de ${dataBr(a)} a ${dataBr(z)}`] : ['', '9999', 'desde o começo']
+}
+export const janelaDe = (f: Fato): Jan => f.op ? { t: 'op', a: f.a, x: f.op } : f.mov ? { t: 'mov', a: f.a, x: f.mov } : { t: 'provento', a: f.a, x: f.prov }
+const DE_CADA_VEZ = 40
+/** Tudo o que aconteceu, de todos os ativos: o que comprei, vendi, lucro, prejuízo e proventos. */
+export function Extrato({ b, onde, trocar, abrir }: V) {
+  const din = useDin(), oculto = useOculto(), ex = onde.ex, todos = useMemo(() => fatos(b), [b]), [quantos, setQuantos] = useState(DE_CADA_VEZ), por = (p: Partial<typeof ex>) => { setQuantos(DE_CADA_VEZ); trocar({ ex: { ...ex, ...p } }) }
+  const [de, ate, nomeQ] = intervalo(ex.quando), l = useMemo(() => { const t = TIPOS.find(x => x[0] === ex.tipo)?.[2] || TIPOS[0][2]; return todos.filter(f => f.dia >= de && f.dia <= ate && (ex.ativo === TODAS || f.a.id === ex.ativo) && t(f)) }, [todos, ex.tipo, de, ate, ex.ativo]), s = useMemo(() => somaDe(l), [l])
+  const anos = useMemo(() => [...new Set(todos.map(f => f.dia.slice(0, 4)))].sort().reverse(), [todos]), ativos = useMemo(() => [...new Set(todos.map(f => f.a))].sort((x, y) => nomeAtivo(x).localeCompare(nomeAtivo(y))), [todos]), solto = ex.quando !== TODAS && !/^\d+m$|^\d{4}$/.test(ex.quando), ligado = JSON.stringify(ex) !== JSON.stringify(SEM_BUSCA)
+  const visiveis = l.slice(0, quantos), meses = [...new Set(visiveis.map(f => f.dia.slice(0, 7)))]
+  const csv = () => { const n = (x: number | null | undefined, c = 2) => x === null || x === undefined ? '' : x.toLocaleString('pt-BR', { useGrouping: false, minimumFractionDigits: Math.min(2, c), maximumFractionDigits: c }), t = (x: string) => { const y = /^[=+\-@\t]/.test(x) ? "'" + x : x; return /[;"\n]/.test(y) ? `"${y.replace(/"/g, '""')}"` : y }
+    baixar(`investimentos-extrato-${hojeIso()}.csv`, '\ufeff' + [['Data', 'Ativo', 'Nome', 'O que foi', 'Quantidade', 'Preço', 'Valor', 'Lucro ou prejuízo da venda', 'Instituição', 'Observação'], ...l.map(f => [dataBr(f.dia), t(nomeAtivo(f.a)), t(f.a.nome), f.nome, n(f.quantidade, 8), n(f.preco, 8), n(f.valor), f.resultado === null ? 'falta o que foi pago' : n(f.resultado), t(nomeLugar(b, f.op?.instituicao_id || f.a.instituicao_id)), t((f.op || f.mov || f.prov)!.obs || '')])].map(x => x.join(';')).join('\r\n')) }
+  if (!todos.length) return <Vazio>Nenhuma compra, venda ou provento com o filtro de agora.</Vazio>
+  return <><div className="investimentos-filtro segundo" role="group" aria-label="O que mostrar"><label><span>O que</span><select value={ex.tipo} onChange={e => por({ tipo: e.target.value })}>{TIPOS.map(t => <option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
+    <label><span>Período</span><select value={ex.quando} onChange={e => por({ quando: e.target.value })}><option value={TODAS}>Tudo</option><option value="6m">Últimos 6 meses</option><option value="12m">Últimos 12 meses</option>{anos.map(a => <option key={a}>{a}</option>)}{solto && <option value={ex.quando}>{nomeQ.replace(/^./, c => c.toUpperCase())}</option>}</select></label>
+    <label><span>Ativo</span><select value={ativos.some(a => a.id === ex.ativo) ? ex.ativo : TODAS} onChange={e => por({ ativo: e.target.value })}><option value={TODAS}>Todos</option>{ativos.map(a => <option key={a.id} value={a.id}>{nomeAtivo(a)}</option>)}</select></label>{ligado && <button type="button" onClick={() => por(SEM_BUSCA)}>Limpar</button>}</div>
+    <Numeros itens={[{ rotulo: 'Comprado', valor: din(s.comprado), dif: { texto: nomeQ } }, { rotulo: 'Vendido', valor: din(s.vendido), dif: { texto: nomeQ } }, { rotulo: 'Lucro ou prejuízo das vendas', valor: din(s.resultado, true), dif: { texto: s.semResultado ? `${s.semResultado} ${s.semResultado === 1 ? 'venda fora' : 'vendas fora'}: falta o que foi pago` : nomeQ } }, { rotulo: 'Proventos', valor: din(s.proventos), dif: { texto: s.proventos ? `dividendos ${din(s.dividendo)}, JCP ${din(s.jcp)}` : nomeQ } }]} />
+    <section className="card investimentos-extrato"><div className="row"><h3>{l.length.toLocaleString('pt-BR')} {l.length === 1 ? 'linha' : 'linhas'}</h3><button type="button" disabled={!l.length || oculto} title={oculto ? 'Mostre os valores no olho, no alto, para baixar' : undefined} onClick={csv}>Baixar em CSV</button></div>{!l.length && <p className="mu">Nada {nomeQ} com essa escolha.</p>}
+      {meses.map(m => <div key={m}><h4 className="hist-mes">{mesLongo(m)}</h4>{visiveis.filter(f => f.dia.startsWith(m)).map(f => <LinhaFato key={f.id} f={f} comAtivo abrir={() => abrir(janelaDe(f))} />)}</div>)}
+      {l.length > quantos && <button type="button" className="investimentos-mais" onClick={() => setQuantos(quantos + DE_CADA_VEZ * 2)}>Mostrar mais ({(l.length - quantos).toLocaleString('pt-BR')} restantes)</button>}</section></>
+}
+/** Uma linha do que aconteceu, com o lucro da venda e como o ativo ficou depois. */
+export function LinhaFato({ f, comAtivo, abrir }: { f: Fato; comAtivo?: boolean; abrir: () => void }) {
+  const din = useDin(), oculto = useOculto(), q = (n: number) => oculto ? '••••' : qtdBr(n), p = f.passo, o = f.op
+  const conta = o ? o.fator ? o.tipo === 'desdobramento' ? `1 para ${qtdBr(o.fator)}` : `${qtdBr(o.fator)} para 1` : o.tipo === 'ajuste' ? '' : `${q(o.quantidade!)} × ${din(o.preco!)}` : ''
+  return <button type="button" className={'item investimentos-fato ' + f.grupo} onClick={abrir}><span><i aria-hidden="true" />{comAtivo ? nomeAtivo(f.a) : f.nome}<small>{[comAtivo ? f.nome : '', dataBr(f.dia), conta, !comAtivo && (o || f.mov || f.prov)?.obs].filter(Boolean).join(' · ')}</small>{!comAtivo && p && <small>{p.qtd ? <>Ficou com {q(p.qtd)}{p.semCusto ? ', falta o que foi pago' : `, preço médio ${din(p.custo / p.qtd)}`}</> : 'Saiu da carteira'}</small>}</span>
+    <span className="investimentos-num"><b>{f.valor !== null ? din(f.valor) : o?.tipo === 'ajuste' ? o.quantidade ? `fica com ${q(o.quantidade)}` : 'saiu da carteira' : ''}</b>{f.resultado !== undefined && <small className={f.resultado ? f.resultado > 0 ? 'bom' : 'perigo' : undefined}>{f.resultado === null ? 'falta o que foi pago' : `${f.resultado < 0 ? 'prejuízo' : 'lucro'} ${din(Math.abs(f.resultado))}`}</small>}</span></button>
+}
