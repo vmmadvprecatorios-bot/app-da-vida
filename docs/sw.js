@@ -8,3 +8,12 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return
 if(e.request.mode==='navigate')e.respondWith(fetch(e.request.url,{cache:'no-cache'}).then(r=>{if(r.ok){const k=r.clone();e.waitUntil(guarda(k))}return r}).catch(()=>caches.match('./')))
 else if(u.pathname.endsWith('/tema.js')||u.pathname.includes('/assets/'))e.respondWith(caches.match(e.request).then(m=>m||fetch(e.request).then(r=>{if(r.ok){const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(e.request,k)))}return r}).catch(x=>{if(u.pathname.endsWith('/tema.js'))return caches.match('./tema.js');throw x})))})
+// Aviso no aparelho: mostra a notificação mesmo com o app fechado e, se ele estiver aberto, manda conferir o sino na hora.
+const janelas=()=>self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.filter(c=>c.url.startsWith(self.registration.scope)))
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()||{}}catch(x){}
+e.waitUntil(Promise.all([self.registration.showNotification(String(d.titulo||'App da Vida').slice(0,80),{body:String(d.texto??(d.titulo?'':'Há um aviso novo.')).slice(0,240),icon:'./icone-192.png',lang:'pt-BR',tag:String(d.aviso||'vida'),data:{aviso:String(d.aviso||''),destino:String(d.destino||'')}}),
+janelas().then(l=>l.forEach(c=>c.postMessage({vida:'aviso'})))]))})
+// Tocou nela: abre a tela do aviso (na janela do app que já estiver aberta, ou numa nova). Nunca um endereço de fora.
+self.addEventListener('notificationclick',e=>{e.notification.close();const {aviso='',destino=''}=e.notification.data||{}
+e.waitUntil(janelas().then(l=>{const c=l.find(x=>x.visibilityState==='visible')||l[0];if(c){c.postMessage({vida:'abrir',aviso,destino});return c.focus().catch(()=>{})}
+return self.clients.openWindow('./?'+new URLSearchParams({aviso,destino}))}))})

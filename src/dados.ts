@@ -29,7 +29,9 @@ const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: [
 const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'], desafios: ['semana', 'id'], conquistas: ['treinos', 'id'], dia_notas: ['dia'] }
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
-export type DefTabela = { chave?: string[]; ordem: string[] }
+/** so: a linha nasce no banco e o app só muda estas colunas (ex.: avisos: lido e apagado). */
+export type DefTabela = { chave?: string[]; ordem: string[]; so?: string[] }
+const SO: Record<string, string[]> = {}
 
 type Pendente = { t: Tabela; linha: Record<string, unknown>; apagar?: boolean }
 type Estado = { banco: Banco; pronto: boolean; pendentes: number; erro: string; lido_em: number; enviado_em: number }
@@ -38,7 +40,7 @@ let fila: Pendente[] = [], uid = '', enviando = false
 const ouvintes = new Set<() => void>()
 const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: fila.length }; ouvintes.forEach(f => f()) }
 /** Módulos: diz a chave (além do dono) e a ordem de cada tabela. Sem chave, vale o id. */
-export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave } mudar({ banco: { ...vazio(), ...estado.banco } }) }
+export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave; if (d.so) SO[t] = d.so } mudar({ banco: { ...vazio(), ...estado.banco } }) }
 export const meuId = () => uid
 export const bancoAgora = () => estado.banco
 /** Tabelas que podem ser de outra pessoa que liberou (finanças mês a mês): a linha leva o dono dela. */
@@ -77,7 +79,7 @@ export async function carregar(s: Session) {
   dispatchEvent(new Event('vida-carregou'))
 }
 /** Lê de novo só estas tabelas (o banco mudou algo por conta própria, ex.: abriu um mês). */
-export async function rebaixar(ts: Tabela[]) { const dono = uid, l = await Promise.all(ts.map(async t => [t, await baixar(t)] as const)); if (uid !== dono) return; mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(l) } as Banco) }); guardar() }
+export async function rebaixar(ts: Tabela[]) { const dono = uid, l = await Promise.all(ts.map(async t => [t, await baixar(t)] as const)); if (uid !== dono) return; const b = fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(l) } as Banco); if (ts.every(t => JSON.stringify(b[t]) === JSON.stringify(estado.banco[t]))) return; mudar({ banco: b }); guardar() }
 /** Botão Atualizar: manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). */
 export async function atualizar() { const { data } = await sb.auth.getSession(); if (data.session) { await carregar(data.session); dispatchEvent(new Event('vida-atualizar')) } }
 /** Cria ou altera uma linha: aparece na hora, fica guardada no aparelho e vai para o banco. Mande a linha inteira. */
@@ -98,12 +100,13 @@ async function enviar() {
   if (enviando || !fila.length) return
   enviando = true
   let recusa = '', parou: { message: string; code?: string } | undefined
-  const presos = new Set<string>(), grupo = (t: string) => /^(ag|fin|inv|cmp|ir|orc)_/.exec(t)?.[1] || 'base'
+  const presos = new Set<string>(), grupo = (t: string) => /^(?:(ag|fin|inv|cmp|ir|orc)_|(avisos)$)/.exec(t)?.slice(1).find(Boolean) || 'base'
   try {
     // o banco recusou uma anotação: só a aba dela espera (a ordem importa); as outras seguem
     for (let p; (p = fila.find(x => !presos.has(grupo(x.t)))); ) {
-      const quem = uid, dono = donoDa(p), chaves = CHAVE[p.t] || ['id']
-      const { error } = p.apagar ? await sb.from(p.t).delete().match({ user_id: dono, ...Object.fromEntries(chaves.map(c => [c, p.linha[c]])) })
+      const quem = uid, dono = donoDa(p), chaves = CHAVE[p.t] || ['id'], esta = { user_id: dono, ...Object.fromEntries(chaves.map(c => [c, p.linha[c]])) }
+      const { error } = p.apagar ? await sb.from(p.t).delete().match(esta)
+        : SO[p.t] ? await sb.from(p.t).update(Object.fromEntries(SO[p.t].map(c => [c, p.linha[c]]))).match(esta)
         : await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
       if (uid !== quem) return
       // 22 e 23 = o valor não é aceito: tentar de novo não resolve e travaria o resto da fila
@@ -117,8 +120,11 @@ async function enviar() {
 }
 addEventListener('online', () => void enviar())
 setInterval(() => void enviar(), 30000)
+/** O que fazer com a conta ainda aberta, antes de sair (ex.: desligar os avisos deste aparelho). Nunca segura a saída por mais de 4 segundos. */
+export const antesDeSair: (() => Promise<unknown>)[] = []
 export async function sair() {
   if (fila.length && !confirm('Há marcações que ainda não foram para o banco. Sair agora apaga essas marcações deste aparelho. Sair mesmo assim?')) return
+  await Promise.race([Promise.allSettled(antesDeSair.map(f => f())), new Promise(r => setTimeout(r, 4000))])
   localStorage.removeItem('vida-banco-' + uid); localStorage.removeItem('vida-fila-' + uid); localStorage.removeItem('vida-dono'); fila = []; uid = ''; mudar({ banco: vazio(), pronto: false, erro: '' })
   await sb.auth.signOut({ scope: 'local' })
 }
