@@ -92,9 +92,9 @@ function Vendas({ r, din, oculto, abertos, trocar, abrir }: P) {
       <li>Ações: o lucro é isento quando as vendas de ações do mês somam até 20 mil reais. Acima disso, 15% sobre o lucro do mês (Lei 11.033, de 2004).</li>
       <li>FII: 20%, sem isenção por valor vendido. Prejuízo de FII só abate lucro de FII (Receita Federal).</li>
       <li>ETF e BDR não entram na isenção das ações (Receita Federal). ETF de renda fixa tem regra própria.</li>
-      <li>Compra e venda no mesmo dia (day trade): 20%, sem isenção e com conta separada. O app só avisa.</li>
+      <li>Compra e venda no mesmo dia (day trade): 20%, sem isenção e com conta separada. O app só avisa. A venda desse dia entra na soma dos 20 mil do mês; confira com o contador.</li>
       <li>O DARF vence no último dia útil do mês seguinte ao do lucro (Receita Federal).</li>
-      <li>O prejuízo de cada grupo é guardado desde a primeira venda lançada no app. Lucro de mês isento não gasta esse prejuízo. Se dá para juntar o de um grupo com o de outro, confira com o contador.</li>
+      <li>O prejuízo de cada grupo é guardado desde a primeira venda lançada no app. Lucro de mês isento não gasta esse prejuízo (confira com o contador). Se dá para juntar o de um grupo com o de outro, confira com o contador.</li>
       <li>Cripto e outros ativos: confira com o contador.</li>
       <li>Venda em ativo com ajuste de quantidade tem resultado aproximado. O imposto já descontado pela corretora não é tirado da conta.</li>
       <li>Futuros e opções não entram. Resgate de renda fixa, Tesouro e fundos também não: veja no informe.</li></ul></Bloco></>
