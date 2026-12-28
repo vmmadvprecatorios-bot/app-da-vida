@@ -11,7 +11,7 @@ import { ImportarCripto } from './ImportarCripto'
 import { opcoesDeSetor, setorDe, tipoRF, TIPOS_RF } from './setores'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, usePreco, usarClasse, usarLugar } from './partes'
 
-export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'cripto'; a?: Ativo; x?: Operacao } | { t: 'importar-cripto' } | { t: 'chave' } | { t: 'ligar' }
+export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'cripto'; a?: Ativo; x?: Operacao; /** já escolhida, ex.: pelo Mercado */ moeda?: string } | { t: 'importar-cripto' } | { t: 'chave' } | { t: 'ligar' }
 type P<T> = { j: Extract<Jan, { t: T }>; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }
 export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }) {
   switch (j.t) {
@@ -23,7 +23,7 @@ export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Ja
     case 'provento': return <EditarProvento j={j} {...r} />
     case 'classe': return <EditarClasse j={j} {...r} />
     case 'lugar': return <EditarLugar j={j} {...r} />
-    case 'cripto': return <JanelaCripto a={j.a} x={j.x} voltar={r.voltar} abrir={r.abrir} />
+    case 'cripto': return <JanelaCripto a={j.a} x={j.x} moeda={j.moeda} voltar={r.voltar} abrir={r.abrir} />
     case 'importar-cripto': return <ImportarCripto voltar={r.voltar} />
     case 'ligar': return <JanelaLigacoes voltar={r.voltar} />
     case 'chave': return <JanelaChave voltar={r.voltar} />

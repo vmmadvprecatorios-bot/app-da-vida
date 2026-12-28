@@ -31,9 +31,9 @@ function Onde({ rotulo, valor, aoMudar, opcoes, dica }: { rotulo: string; valor:
 }
 const SEM = 'sem'
 /** Compra, venda, transferência e rendimento de uma moeda, tudo na mesma janela. */
-export function JanelaCripto({ a: de, x: cru, voltar, abrir }: { a?: Ativo; x?: Operacao; voltar: () => void; abrir: (j: Jan) => void }) {
+export function JanelaCripto({ a: de, x: cru, moeda = '', voltar, abrir }: { a?: Ativo; x?: Operacao; moeda?: string; voltar: () => void; abrir: (j: Jan) => void }) {
   const { banco: b } = useDados(), din = useDin(), preco = usePreco(), oculto = useOculto(), x = cru && (b.inv_operacoes.find(o => o.id === cru.id) || cru), a0 = de && (b.inv_ativos.find(z => z.id === de.id) || de), q = (n: number) => oculto ? '••••' : qtdBr(n)
-  const [cod, setCod] = useState(() => a0 ? codigoMoeda(a0.ticker) || a0.ticker || a0.nome : ''), a = a0 || (cod ? daMoeda(b.inv_ativos, cod) : undefined), [erro, setErro] = useState('')
+  const [cod, setCod] = useState(() => a0 ? codigoMoeda(a0.ticker) || a0.ticker || a0.nome : moeda), a = a0 || (cod ? daMoeda(b.inv_ativos, cod) : undefined), [erro, setErro] = useState('')
   const [f, setF] = useState(() => { const taxa = x?.tipo === 'transferencia' ? Number((x.quantidade! - (x.chegou ?? x.quantidade!)).toFixed(8)) : null; return { tipo: (x?.tipo || 'compra') as Tipo, dia: x?.dia || hojeIso(), qtd: x?.quantidade ?? null, total: x && x.tipo !== 'transferencia' ? x.valor ?? r2(x.quantidade! * x.preco!) : null, preco: x?.preco ?? null, /** o último que a pessoa escreveu manda; o outro é calculado */ manda: (x && x.valor == null ? 'preco' : 'total') as 'total' | 'preco', taxa: x?.custos || null, rede: taxa || null, onde: x ? x.instituicao_id || a0?.instituicao_id || SEM : '', para: x?.tipo === 'transferencia' ? x.destino_id || a0?.instituicao_id || SEM : '', obs: x?.obs || '' } })
   const sai = f.tipo === 'venda' || f.tipo === 'transferencia', negocio = f.tipo === 'compra' || f.tipo === 'venda', minhas = [...new Set(b.inv_ativos.filter(z => ehDaCripto(z) && posDe(b, z.id).qtd > 0).map(z => codigoMoeda(z.ticker) || z.ticker || z.nome))], conhecida = codigoMoeda(cod)
   useMercado('cripto', conhecida ? [conhecida] : cod ? [] : moedas().slice(0, 60), !!conhecida || !cod); const agora = usePrecos().cripto.itens[conhecida || '']

@@ -14,6 +14,7 @@ import { Grafico, valorDe } from './Grafico'
 import { Juros } from './Juros'
 import { Mundo } from './Mundo'
 import { Destaques } from './Destaques'
+import { DIGITAIS, Digital, ligarDolar } from './Digital'
 import { atualizar, daLista, posses, precoDe, useMercado, type Alarme, type Cotacao, type Mercado, type Posse } from './dados'
 import { frase, nomeDe, NOMES, Pisca, preco, quando, useEscolhido, Var } from './partes'
 
@@ -29,14 +30,17 @@ function Tela() {
 }
 
 function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Posse>; abrir: (j: Jan) => void }) {
-  const l = daLista(b, m, tem), [guardado, setSel] = useEscolhido(m), sel = guardado && (guardado === 'IBOV' && m === 'bolsa' || l.includes(guardado)) ? guardado : m === 'bolsa' ? 'IBOV' : l[0] || 'BTC', e = useMercado(m, sel === 'IBOV' || l.includes(sel) ? l : [...l, sel]), r = e.r, q = (c: string) => e.itens[c] as Cotacao | undefined
-  const ibov = q('IBOV'), alto = useRef<HTMLElement>(null)
+  const l = daLista(b, m, tem), [guardado, setSel] = useEscolhido(m), sel = guardado && (guardado === 'IBOV' && m === 'bolsa' || m === 'cripto' && DIGITAIS.includes(guardado) || l.includes(guardado)) ? guardado : m === 'bolsa' ? 'IBOV' : l[0] || 'BTC', e = useMercado(m, m === 'cripto' ? [...l, sel, ...DIGITAIS] : sel === 'IBOV' || l.includes(sel) ? l : [...l, sel]), r = e.r, q = (c: string) => e.itens[c] as Cotacao | undefined
+  const ibov = q('IBOV'), alto = useRef<HTMLElement>(null), [vez, setVez] = useState(0)
   // o ativo tocado vai para o destaque; se ele não está à vista, a tela sobe até lá
   const ver = (c: string) => { setSel(c); const r = alto.current?.getBoundingClientRect(); if (r && (r.top < 56 || r.top > innerHeight / 2)) alto.current!.scrollIntoView({ block: 'start', behavior: temMovimento() ? 'smooth' : 'auto' }) }
+  // o gráfico lê as comparações guardadas ao nascer: só renasce quando o dólar entrou agora
+  const comDolar = (c: string) => { const r = ligarDolar(); if (r === 'cheio') return false; if (r === 'ligou') setVez(vez + 1); ver(c); return true }
   const extremos = l.length > 1
   return <>
-    <section className="card mercado-destaque" ref={alto} aria-label="Ativo em destaque"><Grafico mercado={m} codigo={sel} altura={360} acompanha={false} pm={(t => t && !t.semCusto && t.qtd ? t.custo / t.qtd : null)(tem.get(sel))} /><Lado m={m} c={sel} x={q(sel)} b={b} tem={tem.get(sel)} alarme={(a, r) => abrir({ t: 'alarme', a, r })} /></section>
+    <section className="card mercado-destaque" ref={alto} aria-label="Ativo em destaque"><Grafico key={vez} mercado={m} codigo={sel} altura={360} acompanha={false} pm={(t => t && !t.semCusto && t.qtd ? t.custo / t.qtd : null)(tem.get(sel))} /><Lado m={m} c={sel} x={q(sel)} b={b} tem={tem.get(sel)} alarme={(a, r) => abrir({ t: 'alarme', a, r })} /></section>
     {(e.falha || r?.erro) && <p className="warn" role="alert">{e.falha || <>{r!.erro} Valem os últimos preços que vieram, com a hora de cada um.{r!.pausa_ate && ` Nova tentativa a partir de ${quando(r!.pausa_ate)}.`}</>}</p>}
+    {m === 'cripto' && <Digital itens={e.itens} tem={tem} sel={sel} ver={ver} comparar={comDolar} alarme={r => abrir({ t: 'alarme', r })} />}
     {!l.length ? <Comeco titulo={m === 'bolsa' ? 'Acompanhe os seus ativos' : 'Acompanhe as criptomoedas'} texto={m === 'bolsa' ? 'O que for lançado em Investimentos aparece aqui sozinho. Também dá para incluir qualquer ação, FII, ETF ou BDR pelo código.' : 'Escolha as moedas que quer ver. O que estiver na classe Cripto de Investimentos aparece aqui sozinho.'}>
         {m === 'cripto' ? <div className="mercado-chips">{moedas().filter(c => c in NOMES).slice(0, 6).map(c => <button type="button" key={c} onClick={() => incluir(b, m, c, false)}>+ {NOMES[c]}</button>)}</div> : null}<button type="button" className="pri" onClick={() => abrir({ t: 'mais', m })}>{m === 'bolsa' ? 'Incluir um ativo' : 'Ver todas as moedas'}</button></Comeco>
       : <div className={'mercado-dois' + (extremos ? '' : ' so1')}><section className="card"><div className="row"><h3>{m === 'bolsa' ? 'Ativos que acompanho' : 'Moedas que acompanho'}</h3><button type="button" onClick={() => abrir({ t: 'mais', m })}>Incluir</button></div>
