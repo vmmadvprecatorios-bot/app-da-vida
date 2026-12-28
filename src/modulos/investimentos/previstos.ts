@@ -5,15 +5,18 @@ import { diasEntre, posicao, r2, type Ativo, type Operacao, type Provento, type 
 export type TipoAnuncio = 'dividendo' | 'jcp' | 'rendimento' | 'amortizacao' | 'outros'
 export type Empresa = { codigo: string; nome: string; setor: string | null; subsetor: string | null; segmento: string | null; isin?: string | null; atualizado_em: string }
 /** Dado público da B3. data_com: último dia com direito. valor_cota: bruto, por ação ou cota. */
-export type Anunciado = { codigo: string; tipo: TipoAnuncio; data_com: string; pagamento: string | null; valor_cota: number; aprovado_em: string | null }
+export type Anunciado = { codigo: string; tipo: TipoAnuncio; data_com: string; pagamento: string | null; valor_cota: number; aprovado_em: string | null
+  /** 1º pregão sem direito */ data_ex?: string | null; /** veio da lista antiga da B3, sem o dia do pagamento */ historico?: boolean | null; /** fechamento na data com direito */ preco_com?: number | null }
 export type MarcaAnuncio = { codigo: string; tipo: TipoAnuncio; pagamento: string; situacao: 'nao_era' | 'certo' }
 declare module '../../dados' { interface Banco { inv_empresas: Empresa[]; inv_anunciados: Anunciado[]; inv_anuncios_marcas: MarcaAnuncio[] } }
 
 export const NOME_ANUNCIO: Record<TipoAnuncio, string> = { dividendo: 'Dividendo', jcp: 'JCP', rendimento: 'Rendimento', amortizacao: 'Amortização', outros: 'Outros' }
 /** Provento criado pelo botão "Recebi": a planilha da B3, quando vier, troca este pelo valor de verdade em vez de somar. */
 export const MARCA = 'Marcado como recebido pelo anúncio da B3'
-/** Imposto na fonte do JCP: 17,5% no que é pago desde 01/01/2026 (Lei Complementar 224/2025); antes, 15%. */
-export const taxaJcp = (pagamento: string | null) => pagamento && pagamento < '2026-01-01' ? .15 : .175
+/** Imposto na fonte do JCP, pela data do pagamento. Mudou a lei? Acrescente uma linha no alto. */
+export const REGRAS_JCP = [{ desde: '2026-01-01', taxa: .175, lei: 'Lei Complementar 224, de 2025' }, { desde: '1996-01-01', taxa: .15, lei: 'Lei 9.249, de 1995' }]
+export const regraJcp = (pagamento: string | null) => REGRAS_JCP.find(r => !pagamento || pagamento >= r.desde) || REGRAS_JCP.at(-1)!
+export const taxaJcp = (pagamento: string | null) => regraJcp(pagamento).taxa
 /** Mesmo formato que o banco aceita (o F do fracionário sai). */
 export const codigoDe = (a: Pick<Ativo, 'ticker' | 'controle' | 'classe'>) => a.controle !== 'cotas' || a.classe === 'cripto' ? null : /^([A-Z][A-Z0-9]{3}\d{1,2}B?)F?$/.exec((a.ticker || '').trim().toUpperCase())?.[1] || null
 const ehBdr = (cod: string) => /^.{4}3[1-9]$/.test(cod)
@@ -24,7 +27,7 @@ export type Estado = 'futuro' | 'receber' | 'falta' | 'diferente' | 'recebido' |
 export type Previsto = { id: string; a: Ativo; codigo: string; tipo: TipoAnuncio; pagamento: string | null; data_com: string; partes: Parcela[]; bruto: number; /** bruto, ou líquido do imposto no JCP */ valor: number
   /** vazio: conta certa; senão, por que é preciso conferir */ duvida: string; estado: Estado; lancados: Provento[]; lancado: number }
 
-const agrupar = <T,>(l: T[], k: (x: T) => string) => { const m = new Map<string, T[]>(); for (const x of l) { const c = k(x), g = m.get(c); if (g) g.push(x); else m.set(c, [x]) } return m }
+export const agrupar = <T,>(l: T[], k: (x: T) => string) => { const m = new Map<string, T[]>(); for (const x of l) { const c = k(x), g = m.get(c); if (g) g.push(x); else m.set(c, [x]) } return m }
 /** Quantas a pessoa tinha no fim do dia com direito. A posição acertada depois por "ajuste" deixa a conta antiga incerta. */
 export function tinha(ops: Operacao[], dia: string, hoje: string): { qtd: number; duvida: string } {
   const qtd = posicao(ops, dia < hoje ? dia : hoje).qtd, depois = ops.filter(o => o.tipo === 'ajuste' && o.dia > dia).sort((x, y) => x.dia.localeCompare(y.dia))[0]
@@ -36,7 +39,7 @@ export const bate = (p: Pick<Previsto, 'tipo' | 'bruto'>, v: number) => (p.tipo 
 const ANTES = 3, DEPOIS = 12, noPrazo = (pagamento: string, dia: string) => { const d = diasEntre(pagamento, dia); return d >= -ANTES && d <= DEPOIS }
 
 export function previstos(b: Banco, hoje: string): Previsto[] {
-  const anuncios = agrupar(b.inv_anunciados || [], x => x.codigo), ops = agrupar(b.inv_operacoes, o => o.ativo_id), provs = agrupar(b.inv_proventos, p => p.ativo_id), marcas = new Map((b.inv_anuncios_marcas || []).map(m => [`${m.codigo}|${m.tipo}|${m.pagamento}`, m.situacao])), saida: Previsto[] = []
+  const anuncios = agrupar((b.inv_anunciados || []).filter(x => !x.historico), x => x.codigo), ops = agrupar(b.inv_operacoes, o => o.ativo_id), provs = agrupar(b.inv_proventos, p => p.ativo_id), marcas = new Map((b.inv_anuncios_marcas || []).map(m => [`${m.codigo}|${m.tipo}|${m.pagamento}`, m.situacao])), saida: Previsto[] = []
   for (const a of b.inv_ativos) {
     const codigo = codigoDe(a), minhas = ops.get(a.id), l = codigo && minhas && anuncios.get(codigo); if (!l) continue
     const grupos = new Map<string, Previsto>(), pos = new Map<string, ReturnType<typeof tinha>>()

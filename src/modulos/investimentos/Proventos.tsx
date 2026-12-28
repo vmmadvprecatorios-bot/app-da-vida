@@ -1,37 +1,38 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { apagar, gravar, novoId, type Banco } from '../../dados'
 import { Colunas, comparar, Grade, Numeros, type Balde } from '../../painel'
 import { Rosca, topo } from '../../rosca'
 import { dataBr, Escolha, Vazio } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
-import { useAnuncios } from './anuncios'
-import { diasEntre, hojeIso, MESES, nomeAtivo, nomeClasse, NOME_PROV, qtdBr, r2, type Provento, type TipoProvento } from './contas'
+import { Agenda } from './Agenda'
+import { AgendaAtivo } from './AgendaAtivo'
+import { AgendaMapa } from './AgendaMapa'
+import { Partes } from './AgendaPartes'
+import { QUAIS, serve, type Qual } from './agenda'
+import { hojeIso, MESES, nomeAtivo, nomeClasse, NOME_PROV, qtdBr, r2, type Provento, type TipoProvento } from './contas'
 import type { Jan } from './janelas'
 import { useDin, useOculto } from './partes'
 import { codigoDe, NOME_ANUNCIO, pagoPor, paraLancar, previstos, type Previsto } from './previstos'
 import './proventos.css'
+import './agenda-proventos.css'
 
 type P = { b: Banco; abrir: (j: Jan) => void }
 type Din = ReturnType<typeof useDin>
 const soma = (l: { valor: number }[]) => r2(l.reduce((s, p) => s + p.valor, 0))
-const curto = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`, mesLongo = (m: string) => `${MESES[+m.slice(5, 7) - 1].toLowerCase()} de ${m.slice(0, 4)}`
+const mesLongo = (m: string) => `${MESES[+m.slice(5, 7) - 1].toLowerCase()} de ${m.slice(0, 4)}`
 /** Volta n meses do dia (31/03 menos 1 = fim de fevereiro). */
 const voltaMeses = (d: string, n: number) => { const a = +d.slice(0, 4), m = +d.slice(5, 7) - 1 - n, dia = +d.slice(8), x = new Date(Date.UTC(a, m, 1)), fim = new Date(Date.UTC(a, m + 1, 0)).getUTCDate(); x.setUTCDate(Math.min(dia, fim)); return x.toISOString().slice(0, 10) }
 const balde = (m: string): Balde => ({ de: m + '-01', ate: m + '-31', curto: MESES[+m.slice(5) - 1].slice(0, 3).toLowerCase(), longo: mesLongo(m) })
-const quando = (d: string, hoje: string) => { const n = diasEntre(hoje, d); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias` }
-const dataHora = (s: string) => { const d = new Date(s); return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}` }
 
-/** Lista comprida em partes: mostra as primeiras e o resto a pedido. */
-function Partes<T>({ itens, de, children }: { itens: T[]; de: number; children: (x: T) => ReactNode }) {
-  const [n, setN] = useState(de), falta = itens.length - n
-  return <>{itens.slice(0, n).map(children)}{(falta > 0 || n > de) && <div className="acoes proventos-mais">{falta > 0 && <button type="button" onClick={() => setN(n + de)}>Mostrar mais {Math.min(de, falta)} de {falta.toLocaleString('pt-BR')}</button>}{n > de && <button type="button" onClick={() => setN(de)}>Mostrar menos</button>}</div>}</>
-}
+type Visao = 'agenda' | 'mapa' | 'recebidos' | 'ativo'
+const VISOES: [Visao, string][] = [['agenda', 'Agenda'], ['mapa', 'Mapa'], ['recebidos', 'Recebidos'], ['ativo', 'Por ativo']]
 
 export function Proventos({ b, abrir }: P) {
   const din = useDin(), oculto = useOculto(), hoje = hojeIso()
+  const [visao, setVisao] = useLembrado<Visao>('investimentos:proventos-visao', 'agenda', VISOES.map(v => v[0])), [qual, setQual] = useLembrado<Qual>('investimentos:proventos-tipo', 'tudo', QUAIS.map(q => q[0]))
   const provs = useMemo(() => [...b.inv_proventos].sort((x, y) => y.dia.localeCompare(x.dia) || y.valor - x.valor), [b.inv_proventos])
-  const prev = useMemo(() => previstos(b, hoje), [b, hoje])
+  const lancados = useMemo(() => provs.filter(x => serve(qual, x.tipo)), [provs, qual]), prev = useMemo(() => previstos(b, hoje), [b, hoje])
   const entre = (de: string, ate = hoje) => soma(provs.filter(p => p.dia >= de && p.dia <= ate)), umAno = voltaMeses(hoje, 12), mes = entre(hoje.slice(0, 7) + '-01'), ano = entre(hoje.slice(0, 4) + '-01-01'), doze = r2(entre(umAno) - entre(umAno, umAno))
   const receber = prev.filter(g => g.estado === 'receber' && g.tipo !== 'amortizacao'), futuro = prev.filter(g => g.estado === 'futuro' && g.tipo !== 'amortizacao'), antes = voltaMeses(hoje, 1), passado = voltaMeses(hoje, 24)
   const dif = (a: number, z: number, nome: string) => oculto ? undefined : comparar(a, z, nome, true)
@@ -40,33 +41,13 @@ export function Proventos({ b, abrir }: P) {
     { rotulo: 'Recebido neste ano', valor: din(ano), dif: dif(ano, entre(voltaMeses(hoje, 12).slice(0, 4) + '-01-01', umAno), 'o ano anterior') },
     { rotulo: 'Em 12 meses', valor: din(doze), dif: oculto || !doze ? undefined : dif(doze, r2(entre(passado, umAno) - entre(passado, passado)), 'o período anterior') || { texto: `${din(r2(doze / 12))} por mês, em média` } },
     { rotulo: 'A receber', valor: din(r2(receber.reduce((s, g) => s + g.valor, 0))), dif: { texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' } }]} />
-    <div className="acoes proventos-topo"><button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
-    {!b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
-      <Receber b={b} l={prev} hoje={hoje} din={din} oculto={oculto} />
-      <Conferir l={prev} abrir={abrir} din={din} oculto={oculto} />
-      {!provs.length ? <Vazio>Nenhum provento lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3.</Vazio> : <Recebidos b={b} provs={provs} abrir={abrir} din={din} oculto={oculto} hoje={hoje} />}</>}</>
+    <div className="proventos-topo"><Escolha rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} /><Escolha quieto rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} /><button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
+    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
+      <Conferir l={prev.filter(g => serve(qual, g.tipo))} abrir={abrir} din={din} oculto={oculto} />
+      {!lancados.length ? <Vazio>{provs.length ? 'Nenhum provento deste tipo lançado.' : 'Nenhum provento lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3.'}</Vazio> : <Recebidos b={b} provs={lancados} abrir={abrir} din={din} oculto={oculto} hoje={hoje} />}</>}</>
 }
 
 const conta = (g: Previsto, din: Din, oculto: boolean) => g.partes.map(p => oculto ? 'Quantidade escondida' : `${qtdBr(p.qtd)} × ${p.x.valor_cota.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 6 })}`).join(' + ') + (g.tipo === 'jcp' ? ` = ${din(g.bruto)} bruto` : '')
-
-/** Linha do tempo do que vem pela frente e o estado da busca na B3. */
-function Receber({ b, l, hoje, din, oculto }: { b: Banco; l: Previsto[]; hoje: string; din: Din; oculto: boolean }) {
-  const { busca, buscando, falha } = useAnuncios(), vem = l.filter(g => g.estado === 'receber' || g.estado === 'futuro'), datas = [...new Set(vem.map(g => g.pagamento || ''))].sort((x, y) => (x || '9').localeCompare(y || '9'))
-  const temCodigo = b.inv_ativos.some(a => codigoDe(a)), meus = new Set(b.inv_ativos.map(codigoDe)), itens = (busca?.itens || []).filter(i => meus.has(i.codigo)), ruins = itens.filter(i => i.erro), em = itens.flatMap(i => i.em || []).sort().at(-1), jcp = vem.some(g => g.tipo === 'jcp'), devolve = vem.some(g => g.tipo === 'amortizacao')
-  return <section className="card proventos-receber"><h3>A receber</h3>
-    {!vem.length && <p className="mu">{!temCodigo ? 'Os próximos pagamentos aparecem para ações, FIIs, ETFs e BDRs com código da bolsa.' : buscando ? 'Procurando os anúncios na B3…' : 'Nenhum pagamento anunciado agora para o que está na carteira.'}</p>}
-    <Partes itens={datas} de={5}>{d => { const g = vem.filter(x => (x.pagamento || '') === d).sort((x, y) => y.valor - x.valor), t = r2(g.filter(x => x.tipo !== 'amortizacao').reduce((s, x) => s + x.valor, 0)); return <div className="proventos-data" key={d}>
-      <div className="proventos-dia">{d ? <><b>{d.slice(8)}</b><span>{MESES[+d.slice(5, 7) - 1].slice(0, 3).toLowerCase()}</span><small>{d.slice(0, 4)}</small></> : <span>sem data</span>}</div>
-      <div className="proventos-corpo"><div className="row"><span className="mu">{d ? quando(d, hoje) : 'A empresa ainda não marcou o dia'}</span>{g.length > 1 && t > 0 && <b>{din(t)}</b>}</div>
-        <Partes itens={g} de={5}>{x => <div className="proventos-linha" key={x.id}><span><b>{nomeAtivo(x.a)}</b> <span className="mu">{NOME_ANUNCIO[x.tipo]}</span><small>{conta(x, din, oculto)}{x.estado !== 'futuro' && ` · tinha em ${dataBr(x.data_com)}`}</small>
-          {x.estado === 'futuro' && <small><span className="tag investimentos-aviso">Para receber, precisa ter até {x.data_com === hoje ? 'o fim do dia de hoje' : curto(x.data_com)}</span></small>}
-          {x.duvida && <small><span className="tag">Conferir</span> {x.duvida}</small>}</span><b className="investimentos-num">{din(x.valor)}</b></div>}</Partes></div></div> }}</Partes>
-    {jcp && <p className="mu">JCP já sem o imposto na fonte, de 17,5% (Lei Complementar 224, de 2025). Rendimentos pagos por empresas também podem ter imposto: aqui aparecem brutos.</p>}
-    {devolve && <p className="mu">Amortização é devolução do que foi aplicado: não entra no total a receber.</p>}
-    {temCodigo && <p className="mu" role="status">{buscando ? 'Conferindo os anúncios na B3…' : em ? `Fonte: B3, conferida em ${dataHora(em)}.` : b.inv_anunciados?.length ? 'Fonte: B3.' : ''}</p>}
-    {!buscando && (falha || busca?.erro || ruins.length > 0) && <div className="warn" role="alert">{falha && <p>{falha}</p>}{busca?.erro && <p>A busca parou: {busca.erro}. Valem os anúncios já guardados.{busca.pausa_ate && ` Nova tentativa a partir de ${dataHora(busca.pausa_ate)}.`}</p>}
-      {!busca?.erro && ruins.length > 0 && <details><summary>{ruins.length === 1 ? '1 código ficou' : `${ruins.length} códigos ficaram`} sem resposta da B3</summary>{ruins.slice(0, 12).map(i => <p key={i.codigo}><b>{i.codigo}</b>: {i.erro}.</p>)}{ruins.length > 12 && <p>E mais {ruins.length - 12}.</p>}<p>O app tenta de novo sozinho.</p></details>}</div>}</section>
-}
 
 type Filtro = 'falta' | 'diferente' | 'recebido' | 'nao_era'
 /** O que a B3 anunciou e já pagou x o que foi lançado. */
