@@ -11,16 +11,18 @@ import { codigoBolsa, moedas } from '../investimentos/cotacoes'
 import { Erro, Olho, useDin, useOculto } from '../investimentos/partes'
 import { Alarmes, FormAlarme, type Rascunho } from './Alarmes'
 import { Grafico, valorDe } from './Grafico'
+import { Juros } from './Juros'
+import { Mundo } from './Mundo'
 import { atualizar, daLista, posses, precoDe, useMercado, type Alarme, type Cotacao, type Mercado, type Posse } from './dados'
-import { frase, nomeDe, NOMES, Pisca, preco, quando, Var } from './partes'
+import { frase, nomeDe, NOMES, Pisca, preco, quando, useEscolhido, Var } from './partes'
 
-type Parte = Mercado | 'alarmes'
+type Parte = Mercado | 'juros' | 'alarmes'
 type Jan = { t: 'mais'; m: Mercado } | { t: 'alarme'; a?: Alarme; r?: Rascunho } | null
 function Tela() {
-  const [parte, setParte] = useLembrado<Parte>('mercado:parte', 'bolsa', ['bolsa', 'cripto', 'alarmes']), [jan, setJan] = useState<Jan>(null), { banco: b } = useDados(), tem = useMemo(() => posses(b), [b]), fechar = () => setJan(null)
-  return <><Titulo sub="Preços da bolsa e de criptomoedas" acao={<Olho />}>Mercado</Titulo>
-    <Escolha rotulo="Parte do Mercado" opcoes={[['bolsa', 'Bolsa'], ['cripto', 'Cripto'], ['alarmes', 'Alarmes']]} valor={parte} aoMudar={setParte} />
-    {parte === 'alarmes' ? <Alarmes novo={() => setJan({ t: 'alarme' })} editar={a => setJan({ t: 'alarme', a })} /> : <Lista key={parte} m={parte} b={b} tem={tem[parte]} abrir={setJan} />}
+  const [parte, setParte] = useLembrado<Parte>('mercado:parte', 'bolsa', ['bolsa', 'cripto', 'mundo', 'juros', 'alarmes']), [jan, setJan] = useState<Jan>(null), { banco: b } = useDados(), tem = useMemo(() => posses(b), [b]), fechar = () => setJan(null)
+  return <><Titulo sub="Bolsa, criptomoedas, moedas, commodities e juros" acao={<Olho />}>Mercado</Titulo>
+    <Escolha rotulo="Parte do Mercado" opcoes={[['bolsa', 'Bolsa'], ['cripto', 'Cripto'], ['mundo', 'Mundo'], ['juros', 'Juros'], ['alarmes', 'Alarmes']]} valor={parte} aoMudar={setParte} />
+    {parte === 'alarmes' ? <Alarmes novo={() => setJan({ t: 'alarme' })} editar={a => setJan({ t: 'alarme', a })} /> : parte === 'mundo' ? <Mundo alarme={(a, r) => setJan({ t: 'alarme', a, r })} /> : parte === 'juros' ? <Juros alarme={r => setJan({ t: 'alarme', r })} /> : <Lista key={parte} m={parte} b={b} tem={tem[parte]} abrir={setJan} />}
     {jan?.t === 'mais' && <Incluir m={jan.m} b={b} tem={tem[jan.m]} aoFechar={fechar} />}
     {jan?.t === 'alarme' && <FormAlarme a={jan.a} r={jan.r} b={b} tem={tem} aoFechar={fechar} />}</>
 }
@@ -81,12 +83,7 @@ function Lado({ m, c, x, b, tem, alarme }: { m: Mercado; c: string; x?: Cotacao;
     {als.length > 0 && <><h3>Alarmes de {c}</h3>{als.map(a => <button type="button" className="item" key={a.id} onClick={() => alarme(a)}><span>Quando {frase(a)}<small>{a.ligado ? 'ligado' : 'desligado'}</small></span><span aria-hidden="true">›</span></button>)}</>}
     {indice ? <p className="mu">Toque num ativo da lista para ver o gráfico dele aqui.</p> : <div className="acoes"><button type="button" className="pri" onClick={() => alarme(undefined, { mercado: m, codigo: c })}>Criar alarme</button>{naLista && <button type="button" onClick={() => tirar(b, m, c, !!tem)}>Tirar da lista</button>}</div>}</div>
 }
-/** O último ativo escolhido em cada mercado, lembrado neste aparelho. */
-function useEscolhido(m: Mercado) {
-  const k = 'vida-mercado-' + m, [c, setC] = useState<string | null>(() => { try { return localStorage.getItem(k) } catch { return null } })
-  return [c, (x: string) => { try { localStorage.setItem(k, x) } catch { /* sem espaço: vale só agora */ } setC(x) }] as const
-}
 export const modulo: Modulo = {
-  aba: { id: 'mercado', nome: 'Mercado', icone: 'M7 4v3M7 15v4M5 7h4v8H5zM17 5v4M17 16v3M15 9h4v7h-4z', tela: Tela, ordem: 51, resumo: 'Bolsa, cripto e alarmes de preço' },
+  aba: { id: 'mercado', nome: 'Mercado', icone: 'M7 4v3M7 15v4M5 7h4v8H5zM17 5v4M17 16v3M15 9h4v7h-4z', tela: Tela, ordem: 51, resumo: 'Bolsa, cripto, mundo, juros e alarmes de preço' },
   tabelas: { mer_lista: { chave: ['mercado', 'codigo'], ordem: ['mercado', 'codigo'] }, mer_alarmes: { ordem: ['criado_em', 'id'] }, mer_disparos: { ordem: ['em', 'id'] } },
 }

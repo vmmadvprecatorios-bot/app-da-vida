@@ -3,7 +3,7 @@ import { bancoAgora, rebaixar, sb, type Banco } from '../../dados'
 import { carteira } from '../investimentos/contas'
 import { codigoBolsa, codigoMoeda, erroDe, guardarMoedas } from '../investimentos/cotacoes'
 
-export type Mercado = 'bolsa' | 'cripto'
+export type Mercado = 'bolsa' | 'cripto' | 'mundo'
 /** mostra falso: um ativo da carteira que a pessoa tirou desta lista. */
 export type NaLista = { mercado: Mercado; codigo: string; mostra: boolean; ordem: number }
 export type Condicao = 'subir' | 'cair' | 'variar'
@@ -13,20 +13,20 @@ export type Disparo = { id: string; alarme_id: string; em: string; mercado: Merc
 declare module '../../dados' { interface Banco { mer_lista: NaLista[]; mer_alarmes: Alarme[]; mer_disparos: Disparo[] } }
 
 export type Cotacao = { codigo: string; nome: string | null; preco: number | null; variacao: number | null; abertura: number | null; minima: number | null; maxima: number | null; dia: string | null; hora: string | null; em: string | null; fonte: string | null; erro: string | null }
-type Resposta = { agora: string; aberto: boolean; sem_pregao: boolean; abre: string; fim: string; hoje: string; erro: string | null; pausa_ate: string | null; ocupado: boolean; faltam: number; pares: string[] | null; disparo: string | null; itens: Cotacao[] }
+type Resposta = { agora: string; aberto: boolean; sem_pregao: boolean; abre: string; fim: string; hoje: string; erro: string | null; pausa_ate: string | null; ocupado: boolean; faltam: number; pares: string[] | null; disparo: string | null; /** códigos do mundo que saíram do catálogo */ fora?: string[] | null; itens: Cotacao[] }
 type Lado = { itens: Record<string, Cotacao>; r: Resposta | null; falha: string; buscando: boolean }
 type Estado = Record<Mercado, Lado>
 // Último preço que veio, também para abrir sem internet (só preço de mercado: nada da pessoa)
 const K = 'vida-mercado', limpo = (): Lado => ({ itens: {}, r: null, falha: '', buscando: false })
-const doAparelho = (): Estado => { try { const x = JSON.parse(localStorage.getItem(K) || '') as Record<Mercado, Lado['itens']>; return { bolsa: { ...limpo(), itens: x.bolsa || {} }, cripto: { ...limpo(), itens: x.cripto || {} } } } catch { return { bolsa: limpo(), cripto: limpo() } } }
+const doAparelho = (): Estado => { try { const x = JSON.parse(localStorage.getItem(K) || '') as Record<Mercado, Lado['itens']>; return { bolsa: { ...limpo(), itens: x.bolsa || {} }, cripto: { ...limpo(), itens: x.cripto || {} }, mundo: { ...limpo(), itens: x.mundo || {} } } } catch { return { bolsa: limpo(), cripto: limpo(), mundo: limpo() } } }
 let estado = doAparelho()
 const ouvintes = new Set<() => void>(), mudar = (m: Mercado, p: Partial<Lado>) => { estado = { ...estado, [m]: { ...estado[m], ...p } }; ouvintes.forEach(f => f()) }
-sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); estado = { bolsa: limpo(), cripto: limpo() }; ouvintes.forEach(f => f()) } })
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); estado = { bolsa: limpo(), cripto: limpo(), mundo: limpo() }; ouvintes.forEach(f => f()) } })
 export const usePrecos = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 export const precoDe = (m: Mercado, c: string): Cotacao | undefined => estado[m].itens[c]
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-/** Pede ao banco os últimos preços. Quem fala com a B3 e com a Binance é ele, no máximo uma vez por minuto por código (cripto: 9 segundos). */
+/** Pede ao banco os últimos preços. Quem fala com as fontes é ele, no máximo uma vez por minuto por código (cripto: 9 segundos; mundo: 5 minutos). */
 export async function atualizar(m: Mercado, codigos: string[]) {
   if (estado[m].buscando) return
   mudar(m, { buscando: true }); let falha = ''
@@ -43,11 +43,11 @@ export async function atualizar(m: Mercado, codigos: string[]) {
       if (!r.faltam) break
       await espera(300)
     }
-    try { localStorage.setItem(K, JSON.stringify({ bolsa: estado.bolsa.itens, cripto: estado.cripto.itens })) } catch { /* sem espaço: vale só agora */ }
+    try { localStorage.setItem(K, JSON.stringify({ bolsa: estado.bolsa.itens, cripto: estado.cripto.itens, mundo: estado.mundo.itens })) } catch { /* sem espaço: vale só agora */ }
   } catch (e) { falha = erroDe(e as Error) }
   mudar(m, { buscando: false, falha })
 }
-/** Com a tela à vista: bolsa a cada 30 segundos no pregão (fechada, 1 minuto, só para perceber a abertura), cripto a cada 12. Aba escondida: nada. */
+/** Com a tela à vista: bolsa a cada 30 segundos no pregão (fechada, 1 minuto, só para perceber a abertura), cripto a cada 12, mundo a cada minuto. Aba escondida: nada. */
 export function useMercado(m: Mercado, codigos: string[], ligado = true) {
   const k = [...new Set(codigos)].sort().join()
   useEffect(() => {
@@ -58,7 +58,7 @@ export function useMercado(m: Mercado, codigos: string[], ligado = true) {
       clearTimeout(t); if (document.visibilityState !== 'visible') return
       indo = true; while (estado[m].buscando) await espera(100)
       if (vivo) await atualizar(m, k ? k.split(',') : []); indo = false
-      if (vivo) t = window.setTimeout(() => void passo(), m === 'cripto' ? 12000 : estado.bolsa.r?.aberto ? 30000 : 60000)
+      if (vivo) t = window.setTimeout(() => void passo(), m === 'cripto' ? 12000 : m === 'bolsa' && estado.bolsa.r?.aberto ? 30000 : 60000)
     }
     const f = () => void passo(); f(); document.addEventListener('visibilitychange', f); addEventListener('vida-atualizar', f)
     return () => { vivo = false; clearTimeout(t); document.removeEventListener('visibilitychange', f); removeEventListener('vida-atualizar', f) }
@@ -69,7 +69,7 @@ export function useMercado(m: Mercado, codigos: string[], ligado = true) {
 export type Posse = { qtd: number; custo: number; semCusto: boolean }
 /** O que a pessoa tem na carteira de Investimentos, por código. */
 export function posses(b: Banco): Record<Mercado, Map<string, Posse>> {
-  const r = { bolsa: new Map<string, Posse>(), cripto: new Map<string, Posse>() }
+  const r = { bolsa: new Map<string, Posse>(), cripto: new Map<string, Posse>(), mundo: new Map<string, Posse>() }
   for (const x of carteira(b).itens) {
     if (!x.aberto || x.a.controle !== 'cotas' || !x.pos) continue
     const m: Mercado = x.a.classe === 'cripto' ? 'cripto' : 'bolsa', c = m === 'cripto' ? codigoMoeda(x.a.ticker) : codigoBolsa(x.a.ticker); if (!c) continue

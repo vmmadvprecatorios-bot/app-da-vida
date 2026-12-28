@@ -21,3 +21,11 @@
   .mercado-linha .mercado-preco{margin:0 -6px 0 0}
 }
 .mercado-linha .ex em{font-style:normal}
+/* Mundo e Juros */
+@media(max-width:959px){.mercado-linha .ex .nada{display:none}}.mercado-mundo>.row{min-height:44px}.mercado-pe{font-size:13px;margin-top:12px}
+.mercado-conv-campos{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:0 10px;align-items:end}.mercado-conv-campos .campo:first-child{grid-column:1/-1}.mercado-conv-campos>button{min-height:44px;padding:0;margin-bottom:var(--mercado-pe-campo,12px);border-color:var(--ln)}
+.mercado-conv-da{font-size:26px;font-weight:600;margin:6px 0 2px;font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.mercado-curva{cursor:pointer;touch-action:pan-y}.painel-svg.mercado-curva svg .agora{fill:none;stroke:var(--ac2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.painel-svg.mercado-curva svg .antes{fill:none;stroke:var(--mu);stroke-width:1.5;stroke-dasharray:6 4}.painel-svg.mercado-curva svg .fio{stroke:var(--mu);stroke-width:1}
+.painel-svg.mercado-curva svg .ponto{fill:var(--ac2);stroke:var(--card2,var(--card));stroke-width:2}.painel-svg.mercado-curva svg .ponto.sel{stroke:var(--tx);stroke-width:2}
+.painel-legenda .mercado-curva-i,.painel-dica .mercado-curva-i{width:14px;height:0;border-radius:0;border-top:2px dashed var(--mu)}.mercado-curva-diz{margin:10px 0 0}
+.mercado-di{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,1fr));gap:4px 8px;align-items:center;width:100%;text-align:right;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:6px 8px;min-height:48px;font-size:14px;font-variant-numeric:lining-nums tabular-nums}.mercado-di>:first-child{text-align:left}.mercado-di small{display:block;color:var(--mu)}.mercado-di-cab{min-height:32px;color:var(--mu);font-size:13px}.mercado-di:last-child{border-bottom:0}
