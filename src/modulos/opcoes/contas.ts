@@ -69,29 +69,44 @@ export type Onde = 'dentro' | 'no' | 'fora'
 /** Dentro, no ou fora do dinheiro. "No": a menos de meio por cento do preço do ativo. */
 export const ondeEsta = (tipo: Tipo, s: number, k: number): Onde => Math.abs(k / s - 1) < .005 ? 'no' : noExercicio(tipo, s, k) > 0 ? 'dentro' : 'fora'
 
-// ---- estratégia: até 4 pernas, todas do mesmo ativo e do mesmo vencimento
-export type Perna = { tipo: Tipo | 'acao'; lado: 'compra' | 'venda'; qtd: number; preco: number; k: number; vol: number | null }
+// ---- estratégia: até 4 pernas do mesmo ativo. Quando há dois vencimentos, a conta é feita no dia do PRIMEIRO: a perna mais longa ainda vale o que o modelo der (estimativa)
+/** resta: anos entre o primeiro vencimento da operação e o desta perna (sem nada: vence no primeiro). */
+export type Perna = { tipo: Tipo | 'acao'; lado: 'compra' | 'venda'; qtd: number; preco: number; k: number; vol: number | null; resta?: number }
 const sinal = (p: Perna) => (p.lado === 'compra' ? 1 : -1) * p.qtd
-/** Quanto sobra (ou falta) no vencimento se o ativo terminar em s, já com o que se pagou e recebeu. */
-export const noVencimento = (l: Perna[], s: number) => l.reduce((t, p) => t + sinal(p) * ((p.tipo === 'acao' ? s : noExercicio(p.tipo, s, p.k)) - p.preco), 0)
+/** Alguma perna vence depois das outras: o resultado é estimativa do modelo, não conta fechada. */
+export const doisPrazos = (l: Perna[]) => l.some(p => p.tipo !== 'acao' && !!p.resta)
+/** Quanto vale uma perna, por ação, faltando t anos para o primeiro vencimento. A ação zerada fica com o limite do modelo. */
+const vale = (p: Perna, s: number, t: number, r: number) => { const z = t + (p.resta || 0); return p.tipo === 'acao' ? s : z <= 0 ? noExercicio(p.tipo, s, p.k) : s <= 0 ? p.tipo === 'put' ? p.k * Math.exp(-r * z) : 0 : preco(p.tipo, s, p.k, z, r, p.vol!) }
+/** Quanto sobra (ou falta) no primeiro vencimento se o ativo estiver em s, já com o que se pagou e recebeu. r só importa com dois vencimentos. */
+export const noVencimento = (l: Perna[], s: number, r = 0) => l.reduce((x, p) => x + sinal(p) * (vale(p, s, 0, r) - p.preco), 0)
 /** Quanto daria desmontando agora, pelo modelo, com o ativo em s. */
-export const agora = (l: Perna[], s: number, t: number, r: number) => l.some(p => p.tipo !== 'acao' && p.vol === null) ? null : l.reduce((x, p) => x + sinal(p) * ((p.tipo === 'acao' ? s : preco(p.tipo, s, p.k, t, r, p.vol!)) - p.preco), 0)
+export const agora = (l: Perna[], s: number, t: number, r: number) => l.some(p => p.tipo !== 'acao' && p.vol === null) ? null : l.reduce((x, p) => x + sinal(p) * (vale(p, s, t, r) - p.preco), 0)
 export type Resumo = { custo: number; lucro: number; perda: number; empates: number[]; descoberta: number; caixa: number; ganhaAcima: boolean }
-/** lucro e perda: Infinity quando não têm limite. custo: positivo = paga para montar; negativo = recebe. descoberta: opções de compra vendidas sem ação nem outra compra que cubra. caixa: dinheiro para comprar as ações das opções de venda vendidas. */
-export function resumo(l: Perna[]): Resumo {
-  const de = (t: Perna['tipo']) => l.filter(p => p.tipo === t).reduce((s, p) => s + sinal(p), 0), inclina = de('acao') + de('call'), nos = [0, ...new Set(l.filter(p => p.tipo !== 'acao').map(p => p.k))].sort((a, b) => a - b), y = nos.map(s => noVencimento(l, s)), z = (n: number) => Math.abs(n) < 1e-7 ? 0 : n, empates: number[] = []
-  const por = (x: number) => { if (x > 0 && !empates.some(e => Math.abs(e - x) < 1e-6)) empates.push(x) }
-  // o resultado é uma linha quebrada: só muda de direção nos preços de exercício
-  for (let i = 0; i + 1 < nos.length; i++) { const a = z(y[i]), b = z(y[i + 1]); if (a * b < 0) por(nos[i] + (nos[i + 1] - nos[i]) * a / (a - b)); else if (!a !== !b) por(a ? nos[i + 1] : nos[i]) }
-  const u = nos.at(-1)!, yu = z(y.at(-1)!); if (inclina && yu * inclina < 0) por(u - yu / inclina); else if (inclina && !yu) por(u)
-  // vendidas de compra que passam das ações e das compras que protegem
-  const caixa = l.filter(p => p.tipo === 'put').reduce((s, p) => s + sinal(p) * p.k, 0)
-  return { custo: l.reduce((s, p) => s + sinal(p) * p.preco, 0), lucro: inclina > 0 ? Infinity : Math.max(...y), perda: inclina < 0 ? Infinity : Math.max(0, -Math.min(...y)), empates: empates.sort((a, b) => a - b), descoberta: Math.max(0, -inclina), caixa: de('put') < 0 ? Math.max(0, -caixa) : 0, ganhaAcima: inclina > 0 || (!inclina && yu > 0) }
+/** Ações ou opções de compra vendidas que nada cobre. Uma call comprada só cobre se vence junto ou depois da vendida; a ação cobre qualquer uma. */
+function semCobertura(l: Perna[]) {
+  const cobre = l.filter(p => p.lado === 'compra' && p.tipo !== 'put').map(p => ({ q: p.qtd, ate: p.tipo === 'acao' ? Infinity : p.resta || 0 })).sort((a, b) => a.ate - b.ate); let falta = 0
+  // a vendida que vence por último escolhe primeiro: é a mais difícil de cobrir
+  for (const v of l.filter(p => p.lado === 'venda' && p.tipo !== 'put').map(p => ({ q: p.qtd, ate: p.tipo === 'acao' ? 0 : p.resta || 0 })).sort((a, b) => b.ate - a.ate)) { let q = v.q; for (const c of cobre) if (c.ate >= v.ate - 1e-9) { const n = Math.min(q, c.q); c.q -= n; q -= n } falta += q }
+  return falta
 }
-/** Chance aproximada de terminar no lucro: soma os trechos em que o resultado é positivo. */
+/** lucro e perda: Infinity quando não têm limite. custo: positivo = paga para montar; negativo = recebe. descoberta: ações e opções de compra vendidas sem ação nem outra compra que cubra. caixa: dinheiro para comprar as ações das opções de venda vendidas. */
+export function resumo(l: Perna[], r = 0): Resumo {
+  const de = (t: Perna['tipo']) => l.filter(p => p.tipo === t).reduce((s, p) => s + sinal(p), 0), inclina = de('acao') + de('call'), dois = doisPrazos(l), ks = [...new Set(l.filter(p => p.tipo !== 'acao').map(p => p.k))].sort((a, b) => a - b), z = (n: number) => Math.abs(n) < 1e-7 ? 0 : n, empates: number[] = [], f = (s: number) => noVencimento(l, s, r)
+  // com um vencimento só, o resultado é uma linha quebrada que muda de direção nos exercícios. Com dois, é uma curva: olha de perto em muitos preços, até longe dos exercícios
+  const longe = (ks.at(-1) || 1) * 8, nos = dois ? [...new Set([0, ...ks, ...Array.from({ length: 1200 }, (_, i) => ks.at(-1)! * 3 * (i + 1) / 1200), longe])].sort((a, b) => a - b) : [0, ...ks], y = nos.map(f)
+  const por = (x: number) => { if (x > 0 && !empates.some(e => Math.abs(e - x) < 1e-6)) empates.push(x) }
+  for (let i = 0; i + 1 < nos.length; i++) { const a = z(y[i]), b = z(y[i + 1])
+    if (a * b < 0) { if (!dois) por(nos[i] + (nos[i + 1] - nos[i]) * a / (a - b)); else { let p = nos[i], q = nos[i + 1]; for (let j = 0; j < 60; j++) { const m = (p + q) / 2; if (f(m) * a > 0) p = m; else q = m } por((p + q) / 2) } }
+    else if (!a !== !b) por(a ? nos[i + 1] : nos[i]) }
+  const u = nos.at(-1)!, yu = z(y.at(-1)!); if (inclina && yu * inclina < 0) por(u - yu / inclina); else if (inclina && !yu) por(u)
+  // vendidas de compra que passam das ações e das compras que protegem: a perda não tem fim, mesmo quando a conta no primeiro vencimento ainda parece fechada
+  const descoberta = semCobertura(l), puts = de('put') + Math.max(0, -de('acao')), caixa = l.filter(p => p.tipo === 'put').reduce((s, p) => s + sinal(p) * p.k, 0)
+  return { custo: l.reduce((s, p) => s + sinal(p) * p.preco, 0), lucro: inclina > 0 ? Infinity : Math.max(...y), perda: inclina < 0 || descoberta > 0 ? Infinity : Math.max(0, -Math.min(...y)), empates: empates.sort((a, b) => a - b), descoberta, caixa: puts < 0 ? Math.max(0, -caixa) : 0, ganhaAcima: inclina > 0 || (!inclina && yu > 0) }
+}
+/** Chance aproximada de estar no lucro no primeiro vencimento: soma os trechos em que o resultado é positivo. */
 export function chanceDeLucro(l: Perna[], s: number, t: number, r: number, v: number) {
-  const e = resumo(l).empates, lim = [0, ...e, Infinity]; let c = 0
-  for (let i = 0; i + 1 < lim.length; i++) { const a = lim[i], b = lim[i + 1], meio = b === Infinity ? Math.max(a, ...l.map(p => p.k), s) * 2 + 1 : (a + b) / 2; if (noVencimento(l, meio) > 1e-7) c += chanceAcima(a, s, t, r, v) - (b === Infinity ? 0 : chanceAcima(b, s, t, r, v)) }
+  const e = resumo(l, r).empates, lim = [0, ...e, Infinity]; let c = 0
+  for (let i = 0; i + 1 < lim.length; i++) { const a = lim[i], b = lim[i + 1], meio = b === Infinity ? Math.max(a, ...l.map(p => p.k), s) * 2 + 1 : (a + b) / 2; if (noVencimento(l, meio, r) > 1e-7) c += chanceAcima(a, s, t, r, v) - (b === Infinity ? 0 : chanceAcima(b, s, t, r, v)) }
   return Math.min(1, Math.max(0, c))
 }
 /** Volatilidade para quem não tem negócio: a da opção mais próxima do mesmo vencimento, entre as duas vizinhas. */
