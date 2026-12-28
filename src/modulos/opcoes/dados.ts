@@ -13,9 +13,9 @@ declare module '../../dados' { interface Banco { op_posicoes: Posicao[] } }
 type LinhaGrade = [string, 'C' | 'V', 'A' | 'E', number, number | null, number | null, number | null, string | null]
 export type Grade = { acao: string; vencimentos: { dia: string; mensal: boolean }[]; tem: boolean | null; vencimento: string | null; series: LinhaGrade[]; base: number | null; base_dia: string | null; em: string | null; erro: string | null; pausa_ate: string | null; ocupado: boolean; aberto: boolean; hoje: string; selic: number | null }
 export type Negocio = { codigo: string; preco: number | null; dia: string | null; hora: string | null; erro: string | null }
-type Estado = { grades: Record<string, Grade>; negocios: Record<string, Negocio>; sem: string[]; falha: Record<string, string>; buscando: Record<string, boolean>; falhaB3: string }
+type Estado = { grades: Record<string, Grade>; negocios: Record<string, Negocio>; sem: string[]; falha: Record<string, string>; buscando: Record<string, boolean>; falhaB3: string; /** contratos em aberto por série (B3, um pregão ou mais de atraso); nulo: a ação não está no radar */ abertos: Record<string, { dia: string; mapa: Record<string, number> } | null>; falhaAbertos: string }
 // As últimas grades vistas ficam no aparelho (só dado de mercado) para abrir sem internet
-const K = 'vida-opcoes', limpo = (): Estado => ({ grades: {}, negocios: {}, sem: [], falha: {}, buscando: {}, falhaB3: '' })
+const K = 'vida-opcoes', limpo = (): Estado => ({ grades: {}, negocios: {}, sem: [], falha: {}, buscando: {}, falhaB3: '', abertos: {}, falhaAbertos: '' })
 let estado: Estado = (() => { try { return { ...limpo(), ...JSON.parse(localStorage.getItem(K) || '{}') } } catch { return limpo() } })()
 const ouvintes = new Set<() => void>(), mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach(f => f()) }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); localStorage.removeItem(KA); mudar(limpo()) } })
@@ -69,12 +69,19 @@ export async function cotar(codigos: string[]) {
   cotando = false; mudar({ falhaB3 }); guardar()
 }
 /** Repete enquanto a tela está à vista: a grade de 15 em 15 minutos, os negócios de 5 em 5. Escondida: nada. */
-function useRepete(f: () => void, chaves: string, ms: number) {
+export function useRepete(f: () => void, chaves: string, ms: number) {
   useEffect(() => { let t = 0; const passo = () => { clearTimeout(t); if (document.visibilityState !== 'visible') return; f(); t = window.setTimeout(passo, ms) }; passo(); document.addEventListener('visibilitychange', passo); addEventListener('vida-atualizar', passo); return () => { clearTimeout(t); document.removeEventListener('visibilitychange', passo); removeEventListener('vida-atualizar', passo) } }, [chaves])
 }
 export const useNegocios = (codigos: string[]) => useRepete(() => void cotar(codigos), codigos.join(), 5 * 6e4)
 export const useGrades = (l: { acao: string; venc: string | null }[]) => useRepete(() => { void (async () => { for (const x of l) await buscarGrade(x.acao, x.venc) })() }, l.map(x => chave(x.acao, x.venc)).join(), 15.2 * 6e4)
 
+/** Contratos em aberto da grade que está na tela: mudam uma vez por dia, então uma leitura por ação e vencimento basta. */
+export function useAbertos(acao: string, venc: string | null) {
+  const e = useOpcoes(), k = chave(acao, venc)
+  useEffect(() => { if (!acao || !venc || estado.abertos[k] !== undefined) return
+    void (async () => { try { const { data, error } = await sb.rpc('op_em_aberto', { p_acao: acao, p_vencimento: venc }); mudar(error ? { falhaAbertos: erroDe(error) } : { falhaAbertos: '', abertos: { ...estado.abertos, [k]: data as Estado['abertos'][string] } }) } catch (x) { mudar({ falhaAbertos: erroDe(x as Error) }) } })() }, [k])
+  return { aberto: e.abertos[k] || null, falha: e.falhaAbertos }
+}
 /** Uma opção pronta para a tela: preço que vale (B3 do dia ou o último pregão da fonte), volatilidade e gregas. */
 export type Opcao = Serie & { negocios: number | null; volume: number | null; dia: string | null; hora: string | null; g: Gregas | null; /** sem negócio que sirva para a conta: usa a volatilidade das vizinhas */ volEstimada: boolean }
 export type Vista = { grade: Grade | undefined; opcoes: Opcao[]; s: number | null; sDia: string | null; sHora: string | null; t: number; du: number; r: number; taxaVelha: boolean; hoje: string; ultimo: string | null; buscando: boolean; falha: string }
