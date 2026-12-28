@@ -1,3 +1,4 @@
+import { JanelaLigacoes } from './Ligacoes'
 import { useEffect, useState } from 'react'
 import { apagar, gravar, novoId, useDados, type Banco } from '../../dados'
 import { Apagar, Campo, Dinheiro, Escolha, Janela } from '../../ui'
@@ -8,7 +9,7 @@ import { VerAtivo } from './Ativo'
 import { opcoesDeSetor, setorDe, tipoRF, TIPOS_RF } from './setores'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, usarClasse, usarLugar } from './partes'
 
-export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'chave' }
+export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'chave' } | { t: 'ligar' }
 type P<T> = { j: Extract<Jan, { t: T }>; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }
 export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }) {
   switch (j.t) {
@@ -20,6 +21,7 @@ export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Ja
     case 'provento': return <EditarProvento j={j} {...r} />
     case 'classe': return <EditarClasse j={j} {...r} />
     case 'lugar': return <EditarLugar j={j} {...r} />
+    case 'ligar': return <JanelaLigacoes voltar={r.voltar} />
     case 'chave': return <JanelaChave voltar={r.voltar} />
     case 'total': return <EditarTotal j={j} {...r} />
   }
