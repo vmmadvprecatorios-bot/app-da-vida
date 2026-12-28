@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { sb, useDados } from '../../dados'
+import { guardada, sb, useDados } from '../../dados'
 import { itensDoSaga, lerIcs, type Item } from './contas'
 /** Agenda do SAGA: só leitura. O banco busca o texto do link; aqui fica uma cópia no aparelho para abrir sem internet (some ao sair da conta). */
 export type LinkSaga = { id: number; link: string }
@@ -12,10 +12,13 @@ const ouvintes = new Set<() => void>(), avisar = () => { estado = { copia, busca
 /** Só o fim do link: serve para saber se a cópia é do link de agora, sem guardar o link outra vez. */
 export const pontaDe = (l: string) => l.slice(-4)
 const por = (c: Copia) => { copia = c; if (uid) try { localStorage.setItem(PRE + uid, JSON.stringify(c)) } catch { copia = { ...c, erro: c.erro || 'Este aparelho está sem espaço para guardar a cópia da agenda do SAGA.' } } avisar() }
+const abrirDe = (id: string) => { uid = id; try { copia = { ...NADA, ...JSON.parse(localStorage.getItem(PRE + id) || '{}') } } catch { copia = NADA } avisar() }
+// a tela já abre com o login guardado: sem isto, a 1ª busca terminava sem dono e era descartada
+if (guardada) abrirDe(guardada.user.id)
 sb.auth.onAuthStateChange((ev, s) => {
   if (ev === 'SIGNED_OUT') { Object.keys(localStorage).filter(k => k.startsWith(PRE)).forEach(k => localStorage.removeItem(k)); uid = ''; linkAtual = ''; vista = 0; copia = NADA; avisar(); return }
   if (!s || s.user.id === uid) return
-  uid = s.user.id; try { copia = { ...NADA, ...JSON.parse(localStorage.getItem(PRE + uid) || '{}') } } catch { copia = NADA } avisar()
+  abrirDe(s.user.id)
 })
 addEventListener('vida-atualizar', () => void buscarSaga())
 export async function buscarSaga() {
