@@ -1,6 +1,7 @@
 // No celular, tudo o que se toca tem altura e largura de dedo, e todo botão e campo tem nome para o leitor de tela.
 const { abrir } = require('./simulado.cjs'), rico = require('./dados/inventados.cjs').tabelas
 const T = { painel: [''], hoje: [''], treino: [''], dieta: [''], evolucao: ['Painel', 'Dias', 'Histórico', 'Cargas', 'Medidas', 'Desafios'], agenda: ['Painel', 'Agenda', 'Rotina', 'Lembretes'], mercado: ['Bolsa', 'Cripto', 'Alarmes'], financas: ['Painel', 'Mês', 'A pagar', 'Faturas', 'Ano'], compras: ['Lista', 'Gastos'], investimentos: ['Painel', 'Carteira', 'Extrato', 'Proventos', 'Evolução', 'Imposto'], imposto: [''], mais: ['Meu perfil', 'Preferências', 'Segurança'] }
+T.opcoes = ['Grade', 'Simular', 'Minhas opções', 'Aprender']
 abrir({ tabelas: rico, casos: ['celular-claro'] }, async ({ p, ok, ir, parte }) => { const v = new Map()
   for (const t in T) { await ir(t); for (const a of T[t]) { if (a) await parte(a); await p.waitForTimeout(120)
     for (const x of await p.evaluate(() => { const o = [], n = e => (e.getAttribute('aria-label') || e.innerText || e.placeholder || e.className + '').trim().replace(/\s+/g, ' ').slice(0, 34), ids = {}
