@@ -7,3 +7,4 @@ dist
 seed*.sql
 dados*.json
 .vercel
+__pycache__

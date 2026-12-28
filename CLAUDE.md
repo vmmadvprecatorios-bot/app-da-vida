@@ -1,0 +1,33 @@
+# App da Vida: instruções para o Claude
+
+Aplicativo pessoal do dono deste repositório, separado do sistema do escritório. Escreva em português do Brasil, simples, sem termo técnico, **um passo por vez**. O tratamento e os dados pessoais estão só na página de continuidade, que é privada.
+
+## Ao começar uma conversa
+1. Leia a página de continuidade (ferramenta Artifact, `action: "read"`, ou `read_artifact`): https://claude.ai/artifact/AT1Jct2Sf9sb1pLCbsjmJB
+   Comece pelo quadro **"Estado agora"** e por **"Próximos passos"**. O histórico detalhado fica fechado, no fim.
+2. Leia `GUIA_MODULOS.md` antes de mexer em qualquer tela.
+3. Diga onde paramos e qual é o próximo passo, e siga.
+
+## Ao fim de cada etapa, e quando ele disser "vou encerrar" ou parecido
+- Leia a versão no ar da página e atualize: "Estado agora" (curto, troque o que mudou), "Próximos passos" e uma linha no "Registro de sessões". Detalhe técnico vai para o histórico.
+- Mudou uma regra do projeto? Atualize também este arquivo.
+
+## Regras que valem sempre
+- **Repositório PÚBLICO:** nunca pôr nome de pessoa, e-mail, saldo, carteira, treino, saúde, chave ou senha. Dado de teste é sempre inventado.
+- **O sistema do escritório (`saga-adv-web`) é referência de estética, SÓ LEITURA.** Nunca gravar no banco dele nem mexer no repositório dele.
+- Banco: só o projeto pessoal (o endereço está em `.env.production`). Toda tabela com RLS só do dono; anon sem acesso; segredo só no cofre do banco. O CSP não se afrouxa: quem busca dado de fora é o banco, não o navegador.
+- Nada pago sem o OK do dono. O app nunca executa ordem de investimento.
+- Senha, código e login de banco nunca passam pela conversa. Tudo que precisar entrar num site: entregar um prompt pronto para a extensão do navegador, um por vez; o login é ele quem faz.
+- Dados do ciclo são só de quem registra: não consultar nem mostrar.
+- Trabalho em partes: use ajudantes em paralelo, cada um num worktree e num ramo `mod/<nome>` (regras em `ferramentas/REGRAS_AJUDANTES.md`). O principal confere, junta, publica e só então avisa.
+
+## Estética e movimento
+- Tudo igual ao sistema do escritório: menu, barra, janelas, botões, letras, movimento. Simetria e alinhamento em todas as telas; menus suspensos quando há muitas opções; nada de faixa ou bloco cheio de cor.
+- Quadros lado a lado têm a mesma altura e a mesma largura; o que tem mais informação rola por dentro.
+- F5, troca de tela, de período ou de filtro: menu e barra parados, só a informação muda, sem piscar.
+- Textos do app neutros (mais de uma pessoa usa), sem travessão. Erro sempre à vista, com o motivo.
+
+## Como trabalhar
+- `npm install`, `npm run build` (confere os tipos e grava em `docs/`). Um teste: `node testes/<nome>.cjs`. Bateria inteira: `bash ferramentas/testes.sh` (4 a 5 minutos; rode em segundo plano).
+- Banco: `cd ferramentas && python3 -c "from banco import sql; print(sql('select 1'))"`. A chave de acesso é posta pelo ambiente da conversa; não fica aqui. Migração nova: ensaiar com `begin; ... rollback;`, aplicar numa transação e só depois publicar o app que a usa.
+- Publicar: `npm run build`, bateria certa, commit em português na `main` (com `docs/`), push, e conferir no site se o nome do arquivo `index-*.js` é o novo.

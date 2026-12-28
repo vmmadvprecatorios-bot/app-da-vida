@@ -1,0 +1,13 @@
+# Regras para todos os ajudantes (App da Vida)
+- App pessoal (React 19 + TS + Vite + Supabase). Leia GUIA_MODULOS.md, src/ui.tsx, src/painel.tsx, src/dados.ts, testes/simulado.cjs e o módulo que vai mexer antes de escrever.
+- Trabalhe SÓ no seu worktree e no seu ramo. Não faça push, não commite docs/, não toque no worktree dos outros nem em a pasta principal. O repositório do sistema do escritório é referência de estética, SÓ LEITURA.
+- Banco: NÃO aplique nada e NÃO leia dados de pessoas. A migração é escrita no arquivo; quem aplica é o principal, depois de revisar. A única consulta permitida ao banco de verdade é testar fonte pública de preço: `cd ferramentas && python3 -c "from banco import sql; print(sql(\"select status,left(content,500) from extensions.http_get('https://...')\"))"` (só select de http_get, nunca outra coisa, nunca imprimir chave).
+- Repositório público: nenhum dado pessoal, nome de pessoa, saldo ou carteira de verdade. Teste sempre com dados inventados.
+- Nada pago, nenhum serviço externo novo chamado pelo navegador: o CSP não muda. Quem busca fora é o banco (extensions.http), como em supabase/migrations/0030_precos_automaticos.sql.
+- Toda tabela com RLS desde o começo: cada pessoa só vê o dela. Função que muda dados confere auth.uid(). anon sem acesso.
+- Texto em português do Brasil, simples, sem termo técnico, sem travessão. Erro sempre à vista com o motivo em português.
+- Visual igual ao resto do app: componentes de src/ui.tsx e src/painel.tsx, variáveis do tema, claro e escuro, Normal e Vidro. Celular primeiro (toque de 44 px, nada rola para o lado na página), computador aproveitando a largura. Simetria e alinhamento. Menus suspensos onde houver muitas opções. Troca de opção com o destaque deslizando e só a informação mudando, sem piscar; números e gráficos com movimento (Vivo), respeitando a chave de movimento.
+- Gravar sempre por `gravar`/`apagar` de src/dados.ts, funciona sem internet.
+- Testes: Playwright com testes/simulado.cjs. Escreva um teste novo da sua parte e rode os que têm a ver (no máximo 1 processo de teste ao mesmo tempo: a máquina tem 4 núcleos e há outros ajudantes). Veja prints no claro e no escuro, celular e computador, e corrija o que estiver feio.
+- No fim: commit no seu ramo, mensagem em português, terminando com as linhas de autoria que o principal passar.
+- Relatório final curto: o que ficou pronto, o que não foi confirmado, o que o principal precisa fazer.
