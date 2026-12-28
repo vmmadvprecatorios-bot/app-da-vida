@@ -25,6 +25,25 @@ const estreito = matchMedia('(max-width:760px)'), raiz = document.documentElemen
 const lembrar = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
 const fechadosDe = (): string[] => { try { return JSON.parse(localStorage.getItem('vida-menu-grupos') || '[]') } catch { return [] } }
 
+/** Menu recolhido no computador: abre por cima com o mouse em cima e fecha assim que ele sai, mesmo depois de um clique (o foco do clique não segura).
+ *  No teclado, abre enquanto o Tab está dentro. No toque, o 1º toque num título de grupo só abre; tocar num item ou fora fecha. */
+function useEspia() {
+  const [espia, setEspia] = useState(false)
+  useEffect(() => {
+    let relogio = 0, alvo = false, tab = false, dedo = false, engole = false
+    const dentro = (e: Event) => !!(e.target as Element | null)?.closest?.('#menu'), por = (v: boolean, ms = 0) => { if (v === alvo) return; alvo = v; clearTimeout(relogio); relogio = window.setTimeout(() => setEspia(v), ms) }
+    const passa = (e: PointerEvent) => { if (e.pointerType !== 'touch') por(dentro(e), 60) }, saiu = (e: PointerEvent) => { if (e.pointerType !== 'touch') por(false, 60) }
+    const arrasta = (e: Event) => por(dentro(e), 60)
+    const aperta = (e: PointerEvent) => { tab = engole = false; dedo = e.pointerType === 'touch'; if (!dentro(e)) por(false); else if (dedo && (e.target as Element).closest('.grupo')) { engole = !alvo && !estreito.matches && raiz.dataset.menu === 'curto'; por(true) } }
+    const clica = (e: Event) => { if (engole) { engole = false; e.preventDefault(); e.stopPropagation() } else if (dedo && dentro(e) && (e.target as Element).closest('a')) por(false) }
+    const tecla = (e: KeyboardEvent) => { tab = e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey }, foco = (e: FocusEvent) => { if (tab) por(dentro(e)) }
+    const d = document, r = raiz
+    d.addEventListener('pointerover', passa); r.addEventListener('pointerleave', saiu); d.addEventListener('pointerdown', aperta, true); d.addEventListener('click', clica, true); d.addEventListener('dragenter', arrasta); d.addEventListener('keydown', tecla, true); d.addEventListener('focusin', foco)
+    return () => { clearTimeout(relogio); d.removeEventListener('pointerover', passa); r.removeEventListener('pointerleave', saiu); d.removeEventListener('pointerdown', aperta, true); d.removeEventListener('click', clica, true); d.removeEventListener('dragenter', arrasta); d.removeEventListener('keydown', tecla, true); d.removeEventListener('focusin', foco) }
+  }, [])
+  return espia
+}
+
 export function Moldura({ aba, nome, email }: { aba: string; nome: string; email: string }) {
   const { banco } = useDados()
   const [aberto, setAberto] = useState(false), [curto, setCurto] = useState(raiz.dataset.menu === 'curto'), [cel, setCel] = useState(estreito.matches), [fechados, setFechados] = useState(fechadosDe), [toque, setToque] = useState<number | null>(null)
@@ -32,14 +51,14 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   useEffect(() => { setAberto(false) }, [aba])
   useEffect(() => { void conferirDono() }, [email])
   useEffect(() => { raiz.classList.toggle('menu-aberto', aberto); if (!aberto) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); document.getElementById('botao-menu')?.focus() } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [aberto])
-  const mexe = useRef(0)
+  const mexe = useRef(0), espia = useEspia()
   const botao = () => { if (cel) return setAberto(!aberto); const c = !curto; raiz.classList.add('menu-mexe'); clearTimeout(mexe.current); mexe.current = window.setTimeout(() => raiz.classList.remove('menu-mexe'), 360); setCurto(c); raiz.dataset.menu = c ? 'curto' : 'largo'; lembrar('vida-menu', c ? 'curto' : 'largo') }
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
   const rotulo = cel ? (aberto ? 'Fechar o menu' : 'Abrir o menu') : curto ? 'Abrir o menu' : 'Recolher o menu'
   return <><header className="topo"><button id="botao-menu" type="button" className="menu-bt" aria-label={rotulo} title={rotulo} aria-expanded={cel ? aberto : !curto} aria-controls="menu" onClick={botao}><i /><i /><i /></button>
       <a className="marca" href="#painel"><img src={ICONE} alt="" width="30" height="30" decoding="sync" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario /><Metais />
     <div className="veu" onClick={() => setAberto(false)} />
-    <nav id="menu" aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
+    <nav id="menu" className={espia ? 'espia' : undefined} aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.map(([n, as]): [string, Aba[]] => [n, as.filter(a => !a.mostrar || a.mostrar(banco))]).filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>
         <div className="itens"><div>{as.map(a => <a key={a.id} href={'#' + a.id} title={a.nome} aria-current={a.id === aba ? 'page' : undefined} onClick={e => { setAberto(false); if (a.id === aba) { e.preventDefault(); limparTela(a.id) } }}><Icone d={a.icone} /><span>{a.nome}</span></a>)}</div></div></section> })}</nav></>
 }
