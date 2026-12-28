@@ -5,7 +5,7 @@ const { abrir } = require('./simulado.cjs'), grande = require('./dados/carteira-
 const ESC = { p: '12m', i: {}, tipo: 'linha', com: ['mundo:CDI', 'mundo:IPCA', 'mundo:USD', 'bolsa:VALE3', 'mundo:SP500'], reais: false }, SO = !!process.env.SO_MEDE
 const LARGOS = [[1280, 720], [1440, 900], [1920, 1080], [2560, 1300]], TOQUES = [[390, 844], [844, 390]]
 abrir({ tabelas, prints: process.env.PRINTS, movimento: 'sim', casos: (process.env.CASOS || 'computador-claro,computador-escuro,celular-claro,celular-escuro').split(',') }, async ({ p, ok, ir, foto, rpc, largo, recarregar }) => {
-  const espera = (ms = 450) => p.waitForTimeout(ms), pedidos = []; for (const k of Object.keys(rpc)) { const f = rpc[k]; if (/^mer_serie/.test(k)) rpc[k] = q => { pedidos.push(k); return f(q) } }
+  const espera = (ms = 1100) => p.waitForTimeout(ms), pedidos = []; for (const k of Object.keys(rpc)) { const f = rpc[k]; if (/^mer_serie/.test(k)) rpc[k] = q => { pedidos.push(k); return f(q) } }
   const entrar = () => p.locator('.mercado-g button[aria-label="Tela cheia"]').last(), sair = () => p.getByRole('button', { name: 'Sair da tela cheia' })
   await p.evaluate(e => localStorage.setItem('vida-grafico', JSON.stringify(e)), ESC); await recarregar(); await ir('mercado'); await espera(1800)
   // do clique até o primeiro quadro com a tela trocada
