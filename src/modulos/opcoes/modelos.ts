@@ -2,16 +2,19 @@ import type { Estilo, Perna, Resumo, Tipo } from './contas'
 // Modelos prontos: cada um escolhe na grade as opções que servem, sempre com o preço de lá. Sem opção que sirva, não monta.
 /** Uma opção da grade já com o preço que vale e a volatilidade. */
 export type Serie = { codigo: string; tipo: Tipo; estilo: Estilo; k: number; preco: number | null; vol: number | null; /** negociada no último pregão */ hoje: boolean }
-export type PernaTela = Perna & { codigo: string | null }
-export type Modelo = { id: string; nome: string; ideia: string; risco: string; montar: (g: Serie[], s: number, qtd: number) => PernaTela[] | null; /** o resumo que o modelo tem de dar (para os testes) */ confere: (r: Resumo) => boolean }
+/** venc: só na perna que vence depois das outras (calendário e diagonal). */
+export type PernaTela = Perna & { codigo: string | null; venc?: string }
+/** A grade do segundo vencimento e quantos anos ele fica depois do primeiro. */
+export type Longe = { serie: Serie[]; resta: number; venc: string }
+export type Modelo = { id: string; nome: string; ideia: string; risco: string; montar: (g: Serie[], s: number, qtd: number, longe?: Longe) => PernaTela[] | null; /** o resumo que o modelo tem de dar (para os testes) */ confere: (r: Resumo) => boolean }
 
 /** A opção com preço mais perto do alvo, preferindo a negociada no dia (a menos que ela fique longe). */
-function perto(g: Serie[], tipo: Tipo, alvo: number, serve: (k: number) => boolean = () => true) {
-  const l = g.filter(x => x.tipo === tipo && x.preco !== null && x.preco > 0 && serve(x.k)).map(x => ({ x, d: Math.abs(x.k - alvo) / alvo + (x.hoje ? 0 : .02) })).sort((a, b) => a.d - b.d)
+export function perto(g: Serie[], tipo: Tipo, alvo: number, serve: (k: number) => boolean = () => true) {
+  const l = g.filter(x => x.tipo === tipo && x.preco !== null && x.preco > 0 && serve(x.k)).map(x => ({ x, d: Math.abs(x.k - alvo) / alvo + (x.hoje ? 0 : .04) })).sort((a, b) => a.d - b.d)
   return l[0]?.x || null
 }
-const p = (x: Serie, lado: Perna['lado'], qtd: number): PernaTela => ({ tipo: x.tipo, lado, qtd, preco: x.preco!, k: x.k, vol: x.vol, codigo: x.codigo })
-const acao = (s: number, qtd: number): PernaTela => ({ tipo: 'acao', lado: 'compra', qtd, preco: s, k: 0, vol: null, codigo: null })
+export const p = (x: Serie, lado: Perna['lado'], qtd: number): PernaTela => ({ tipo: x.tipo, lado, qtd, preco: x.preco!, k: x.k, vol: x.vol, codigo: x.codigo })
+export const acao = (s: number, qtd: number, lado: Perna['lado'] = 'compra'): PernaTela => ({ tipo: 'acao', lado, qtd, preco: s, k: 0, vol: null, codigo: null })
 
 export const MODELOS: Modelo[] = [
   { id: 'call', nome: 'Compra de call', ideia: 'Aposta na alta: paga pouco para ter o direito de comprar a ação pelo preço de exercício.', risco: 'Se a ação não subir o bastante até o vencimento, perde tudo o que pagou.', confere: r => r.lucro === Infinity && r.perda === r.custo,
