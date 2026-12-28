@@ -11,7 +11,7 @@ const medir = () => {
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden' }
   for (const b of document.querySelectorAll('button,a.btn')) {
     if (b.matches(fora) || !vis(b) || !b.innerText.trim() || b.querySelector('svg,img,small,p,div')) continue
-    const g = document.createRange(); g.selectNodeContents(b); const t = g.getBoundingClientRect(), r = b.getBoundingClientRect(), dx = (t.left + t.right - r.left - r.right) / 2, dy = (t.top + t.bottom - r.top - r.bottom) / 2
+    const g = document.createRange(); g.selectNodeContents(b.matches('.proventos-dias>button') ? b.querySelector('span') : b) /* as marquinhas do rodapé do dia não são a palavra */; const t = g.getBoundingClientRect(), r = b.getBoundingClientRect(), dx = (t.left + t.right - r.left - r.right) / 2, dy = (t.top + t.bottom - r.top - r.bottom) / 2
     const s = b.innerText.trim().slice(0, 26), k = b.closest('[class]')?.className || '', pai = b.parentElement.className
     if (Math.abs(dx) > 1 && !(innerWidth > 959 && b.closest('.agenda-mes'))) sai.push(`palavra ${dx.toFixed(1)}px na horizontal: "${s}" .${b.className} em .${pai}`); if (Math.abs(dy) > 1.6 && !b.closest('.agenda-mes')) sai.push(`palavra ${dy.toFixed(1)}px na vertical: "${s}" .${b.className} em .${pai}`)
     const pil = b.getAttribute('aria-pressed') === 'true' && b.parentElement.querySelector(':scope>.pilula')

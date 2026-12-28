@@ -68,7 +68,7 @@ let abriu = false
 export function chegar(tela: HTMLElement) {
   if (!temMovimento()) return
   // quem está na mesma linha aparece junto: um cartão depois do outro, da esquerda para a direita, parecia vir do lado
-  const entra = () => { const l = blocos(tela).map(el => ({ el, y: Math.round(el.getBoundingClientRect().top / 12) })), linhas = [...new Set(l.map(x => x.y))].sort((a, b) => a - b); const as = l.map(({ el, y }) => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 360, delay: Math.min(linhas.indexOf(y), 9) * 28, easing: MOLA, fill: 'backwards' })) 
+  const entra = () => { const l = blocos(tela).map(el => ({ el, y: Math.round(el.getBoundingClientRect().top / 12) })), linhas = [...new Set(l.map(x => x.y))].sort((a, b) => a - b); const as = l.map(({ el, y }) => el.animate(abriu ? [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, offset: .6 }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: abriu ? 360 : 520, delay: Math.min(linhas.indexOf(y), 9) * 28, easing: MOLA, fill: 'backwards' })) 
     // ao abrir o app, o 1º desenho da tela pode demorar: o efeito só começa a contar depois dele, senão passava antes de ser visto
     if (!abriu && !document.hidden) { const toca = () => { clearTimeout(t); as.forEach(a => { if (a.playState === 'paused') a.play() }) }, t = setTimeout(toca, 250); as.forEach(a => a.pause()); requestAnimationFrame(() => requestAnimationFrame(toca)) }
     abriu = true }
