@@ -1,0 +1,102 @@
+import { deIso } from '../../ui'
+import { iso } from '../../regras'
+// Contas das opções: dias úteis da bolsa, Black-Scholes (preço, volatilidade implícita e gregas) e o resultado de uma estratégia.
+// O modelo é o das opções europeias sem dividendo. Nas americanas o resultado é uma aproximação (a tela diz isso).
+export type Tipo = 'call' | 'put'
+export type Estilo = 'americana' | 'europeia'
+
+// ---- dias úteis da bolsa
+/** Domingo de Páscoa (calendário gregoriano). */
+function pascoa(a: number) { const g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11)), j = (a + Math.floor(a / 4) + i + 2 - c + Math.floor(c / 4)) % 7, l = i - j, m = 3 + Math.floor((l + 40) / 44); return new Date(a, m - 1, l + 28 - 31 * Math.floor(m / 4)) }
+const anos = new Map<number, Set<string>>()
+/** Dias de semana sem pregão na B3: feriados nacionais, Carnaval, Sexta-feira Santa, Corpus Christi, 24 e 31 de dezembro. */
+export function semPregao(a: number) {
+  let s = anos.get(a); if (s) return s
+  const p = pascoa(a), d = (n: number) => iso(new Date(a, p.getMonth(), p.getDate() + n))
+  s = new Set([...['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-24', '12-25', '12-31'].map(x => `${a}-${x}`), d(-48), d(-47), d(-2), d(60)]); anos.set(a, s); return s
+}
+export const diaUtil = (dia: string) => { const w = deIso(dia).getDay(); return w > 0 && w < 6 && !semPregao(+dia.slice(0, 4)).has(dia) }
+/** Dias úteis depois de `de` até `ate`, contando o último. Já passou: número negativo. */
+export function diasUteis(de: string, ate: string): number {
+  if (ate < de) return -diasUteis(ate, de)
+  let n = 0; for (const d = deIso(de); ;) { d.setDate(d.getDate() + 1); const x = iso(d); if (x > ate) return n; if (diaUtil(x)) n++ }
+}
+
+// ---- modelo de Black-Scholes. t em anos de 252 dias úteis, r contínua ao ano, v ao ano (0,30 = 30%)
+export const UTEIS_ANO = 252
+/** Taxa que o modelo usa a partir da SELIC de um dia em % (série 11 do Banco Central). */
+export const taxaContinua = (selicDia: number) => UTEIS_ANO * Math.log(1 + selicDia / 100)
+/** Distribuição normal acumulada (erro menor que 1e-14: série perto do zero, fração contínua longe). */
+export function N(x: number) {
+  const z = Math.abs(x); if (z > 38) return x > 0 ? 1 : 0
+  const f = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI); let q: number
+  if (z < 5) { let s = z, t = z; for (let i = 3; Math.abs(t) > 1e-17 && i < 400; i += 2) { t *= z * z / i; s += t } q = .5 - f * s } else { let c = z; for (let i = 60; i > 0; i--) c = z + i / c; q = f / c }
+  return x > 0 ? 1 - q : q
+}
+const densidade = (x: number) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)
+export const noExercicio = (tipo: Tipo, s: number, k: number) => Math.max(0, tipo === 'call' ? s - k : k - s)
+export function preco(tipo: Tipo, s: number, k: number, t: number, r: number, v: number) {
+  if (t <= 0 || v <= 0) return noExercicio(tipo, s, t <= 0 ? k : k * Math.exp(-r * t))
+  const q = v * Math.sqrt(t), d1 = (Math.log(s / k) + (r + v * v / 2) * t) / q, d2 = d1 - q, w = tipo === 'call' ? 1 : -1
+  return w * (s * N(w * d1) - k * Math.exp(-r * t) * N(w * d2))
+}
+/** teta: por dia útil. vega: para 1 ponto a mais de volatilidade (30% para 31%). */
+export type Gregas = { delta: number; gama: number; teta: number; vega: number }
+export function gregas(tipo: Tipo, s: number, k: number, t: number, r: number, v: number): Gregas | null {
+  if (!(t > 0 && v > 0 && s > 0)) return null
+  const raiz = Math.sqrt(t), q = v * raiz, d1 = (Math.log(s / k) + (r + v * v / 2) * t) / q, d2 = d1 - q, w = tipo === 'call' ? 1 : -1, f = densidade(d1)
+  return { delta: w * N(w * d1), gama: f / (s * q), teta: (-s * f * v / (2 * raiz) - w * r * k * Math.exp(-r * t) * N(w * d2)) / UTEIS_ANO, vega: s * f * raiz / 100 }
+}
+/** Volatilidade que faz o modelo dar o preço do negócio. Sem solução (preço fora do que o modelo permite, ou quase sem valor no tempo): nulo. */
+export function volImplicita(tipo: Tipo, premio: number, s: number, k: number, t: number, r: number) {
+  if (!(premio > 0 && s > 0 && t > 0)) return null
+  let a = .01, b = 5; if (premio <= preco(tipo, s, k, t, r, a) + 1e-9 || premio >= preco(tipo, s, k, t, r, b)) return null
+  for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if (preco(tipo, s, k, t, r, m) > premio) b = m; else a = m }
+  const v = (a + b) / 2, g = gregas(tipo, s, k, t, r, v)!
+  // um centavo mudaria a volatilidade em mais de 5 pontos: o número não quer dizer nada
+  return g.vega * 5 < .01 ? null : v
+}
+/** Chance de o preço do ativo terminar acima de x, pelo modelo. */
+export const chanceAcima = (x: number, s: number, t: number, r: number, v: number) => x <= 0 ? 1 : t <= 0 || v <= 0 ? +(s > x) : N((Math.log(s / x) + (r - v * v / 2) * t) / (v * Math.sqrt(t)))
+
+// ---- código da opção: PETRA420 = Petrobras, A = compra que vence em janeiro
+export const FORMA = /^([A-Z][A-Z0-9]{3})([A-X])(\d{1,4})(?:W([1-5])E?)?$/
+export function lerCodigo(c: string): { raiz: string; tipo: Tipo; mes: number; semana: number | null } | null {
+  const m = FORMA.exec(c.trim().toUpperCase()); if (!m) return null
+  const i = m[2].charCodeAt(0) - 65; return { raiz: m[1], tipo: i < 12 ? 'call' : 'put', mes: i % 12 + 1, semana: m[4] ? +m[4] : null }
+}
+export type Onde = 'dentro' | 'no' | 'fora'
+/** Dentro, no ou fora do dinheiro. "No": a menos de meio por cento do preço do ativo. */
+export const ondeEsta = (tipo: Tipo, s: number, k: number): Onde => Math.abs(k / s - 1) < .005 ? 'no' : noExercicio(tipo, s, k) > 0 ? 'dentro' : 'fora'
+
+// ---- estratégia: até 4 pernas, todas do mesmo ativo e do mesmo vencimento
+export type Perna = { tipo: Tipo | 'acao'; lado: 'compra' | 'venda'; qtd: number; preco: number; k: number; vol: number | null }
+const sinal = (p: Perna) => (p.lado === 'compra' ? 1 : -1) * p.qtd
+/** Quanto sobra (ou falta) no vencimento se o ativo terminar em s, já com o que se pagou e recebeu. */
+export const noVencimento = (l: Perna[], s: number) => l.reduce((t, p) => t + sinal(p) * ((p.tipo === 'acao' ? s : noExercicio(p.tipo, s, p.k)) - p.preco), 0)
+/** Quanto daria desmontando agora, pelo modelo, com o ativo em s. */
+export const agora = (l: Perna[], s: number, t: number, r: number) => l.some(p => p.tipo !== 'acao' && p.vol === null) ? null : l.reduce((x, p) => x + sinal(p) * ((p.tipo === 'acao' ? s : preco(p.tipo, s, p.k, t, r, p.vol!)) - p.preco), 0)
+export type Resumo = { custo: number; lucro: number; perda: number; empates: number[]; descoberta: number; caixa: number; ganhaAcima: boolean }
+/** lucro e perda: Infinity quando não têm limite. custo: positivo = paga para montar; negativo = recebe. descoberta: opções de compra vendidas sem ação nem outra compra que cubra. caixa: dinheiro para comprar as ações das opções de venda vendidas. */
+export function resumo(l: Perna[]): Resumo {
+  const de = (t: Perna['tipo']) => l.filter(p => p.tipo === t).reduce((s, p) => s + sinal(p), 0), inclina = de('acao') + de('call'), nos = [0, ...new Set(l.filter(p => p.tipo !== 'acao').map(p => p.k))].sort((a, b) => a - b), y = nos.map(s => noVencimento(l, s)), z = (n: number) => Math.abs(n) < 1e-7 ? 0 : n, empates: number[] = []
+  const por = (x: number) => { if (x > 0 && !empates.some(e => Math.abs(e - x) < 1e-6)) empates.push(x) }
+  // o resultado é uma linha quebrada: só muda de direção nos preços de exercício
+  for (let i = 0; i + 1 < nos.length; i++) { const a = z(y[i]), b = z(y[i + 1]); if (a * b < 0) por(nos[i] + (nos[i + 1] - nos[i]) * a / (a - b)); else if (!a !== !b) por(a ? nos[i + 1] : nos[i]) }
+  const u = nos.at(-1)!, yu = z(y.at(-1)!); if (inclina && yu * inclina < 0) por(u - yu / inclina); else if (inclina && !yu) por(u)
+  // vendidas de compra que passam das ações e das compras que protegem
+  const caixa = l.filter(p => p.tipo === 'put').reduce((s, p) => s + sinal(p) * p.k, 0)
+  return { custo: l.reduce((s, p) => s + sinal(p) * p.preco, 0), lucro: inclina > 0 ? Infinity : Math.max(...y), perda: inclina < 0 ? Infinity : Math.max(0, -Math.min(...y)), empates: empates.sort((a, b) => a - b), descoberta: Math.max(0, -inclina), caixa: de('put') < 0 ? Math.max(0, -caixa) : 0, ganhaAcima: inclina > 0 || (!inclina && yu > 0) }
+}
+/** Chance aproximada de terminar no lucro: soma os trechos em que o resultado é positivo. */
+export function chanceDeLucro(l: Perna[], s: number, t: number, r: number, v: number) {
+  const e = resumo(l).empates, lim = [0, ...e, Infinity]; let c = 0
+  for (let i = 0; i + 1 < lim.length; i++) { const a = lim[i], b = lim[i + 1], meio = b === Infinity ? Math.max(a, ...l.map(p => p.k), s) * 2 + 1 : (a + b) / 2; if (noVencimento(l, meio) > 1e-7) c += chanceAcima(a, s, t, r, v) - (b === Infinity ? 0 : chanceAcima(b, s, t, r, v)) }
+  return Math.min(1, Math.max(0, c))
+}
+/** Volatilidade para quem não tem negócio: a da opção mais próxima do mesmo vencimento, entre as duas vizinhas. */
+export function volVizinha(l: { k: number; vol: number | null }[], k: number) {
+  const c = l.filter((x): x is { k: number; vol: number } => x.vol !== null).sort((a, b) => a.k - b.k); if (!c.length) return null
+  const a = c.filter(x => x.k <= k).at(-1), b = c.find(x => x.k >= k); if (!a || !b) return (a || b)!.vol
+  return b.k === a.k ? a.vol : a.vol + (b.vol - a.vol) * (k - a.k) / (b.k - a.k)
+}
