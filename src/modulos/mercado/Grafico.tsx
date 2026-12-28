@@ -1,7 +1,8 @@
 import './grafico.css'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { flushSync } from 'react-dom'
 import { useDados } from '../../dados'
+import { CURVA, temMovimento } from '../../movimento'
 import { Escolha } from '../../ui'
 import { useDesliza, Vivo } from '../../vivo'
 import { useOculto } from '../investimentos/partes'
@@ -15,7 +16,9 @@ export const valorDe = (c: string) => c === 'IBOV' ? (n: number) => Math.round(n
 const casas = (n: number, de: number, ate = de) => n.toLocaleString('pt-BR', { minimumFractionDigits: de, maximumFractionDigits: ate })
 /** O preço na unidade dele: pontos, % ao ano, dólar ou reais (moeda com 4 casas; iene e peso, que valem centavos, com 6). */
 const naUnidade = (un: string | undefined, moeda: boolean) => (n: number) => un === 'pontos' ? casas(n, n >= 1e4 ? 0 : 2) : un === '%' ? casas(n, 2, 3) + '%' : un === 'USD' ? 'US$\u00a0' + casas(n, 2, n < 20 ? 4 : 2) : moeda ? 'R$\u00a0' + casas(n, 4, n < .1 ? 6 : 4) : preco(n)
-const d = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleDateString('pt-BR', { ...o, timeZone: FUSO }), hora = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: FUSO }).replace(':', 'h')
+// os formatos de data ficam prontos: criar um para cada ponto levava mais de 100 ms a cada desenho (era a demora da tela cheia)
+const prontos = new Map<string, Intl.DateTimeFormat>(), d = (t: number, o: Intl.DateTimeFormatOptions) => { const k = JSON.stringify(o); let f = prontos.get(k); if (!f) prontos.set(k, f = new Intl.DateTimeFormat('pt-BR', { ...o, timeZone: FUSO })); return f.format(t) }
+const hora = (t: number) => d(t, { hour: '2-digit', minute: '2-digit' }).replace(':', 'h')
 const mesDe = (t: number) => d(t, { month: 'short' }).replace('.', '')
 /** O momento por extenso, na dica e na tabela. */
 const momento = (t: number, i: Intervalo) => emMinutos(i) ? `${d(t, { day: '2-digit', month: '2-digit' })} ${hora(t)}` : i === 'mes' ? d(t, { month: 'long', year: 'numeric' }) : (i === 'semana' ? 'Semana de ' : '') + d(t, { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -30,7 +33,7 @@ const ultimoDe = (v: (number | null)[]) => v.filter(z => z !== null).at(-1) ?? n
 type Lado = ReturnType<typeof useMercado>
 /** Gráfico de um ativo em destaque: período, intervalo, linha ou velas, comparação e tela cheia. pm: preço médio da pessoa. acompanha: ele mesmo pede os preços (fora da tela Mercado, onde a lista já pede). */
 export function Grafico({ mercado: m, codigo: c, altura = 320, pm = null, acompanha = true, nome, acao }: { mercado: Praca; codigo: string; altura?: number; pm?: number | null; acompanha?: boolean; nome?: string; acao?: ReactNode }) {
-  const lado = useMercado(m as Mercado, [c], acompanha && m !== 'mundo') || LIMPO, q = lado.itens[c] as Cotacao | undefined, { banco: b } = useDados(), oculto = useOculto(), [e, setE] = useState(lerEscolhas), [cheia, setCheia] = useState(false), [largo, setLargo] = useState(false), caixa = useRef<HTMLDivElement>(null), cat = useCatalogo().l
+  const lado = useMercado(m as Mercado, [c], acompanha && m !== 'mundo') || LIMPO, q = lado.itens[c] as Cotacao | undefined, { banco: b } = useDados(), oculto = useOculto(), [e, setE] = useState(lerEscolhas), [largo, setLargo] = useState(false), caixa = useRef<HTMLDivElement>(null), cat = useCatalogo().l, { cheia, trocar, tela, lugar } = useCheia()
   const p = e.p, i = intervaloDe(e, m), eu = c === 'IBOV' ? 'bolsa:IBOV' : `${m}:${c}`, com = e.com.map(k => k === eu ? '' : k), compara = com.some(Boolean), velas = e.tipo === 'velas' && !compara, [relogio, setRelogio] = useState(0), tique = `${lado.r?.agora || ''} ${relogio}`, mudar = (x: Partial<Escolhas>) => { const n = { ...e, ...x }; guardarEscolhas(n); setE(n) }
   useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') setRelogio(x => x + 1) }, 60000); return () => clearInterval(t) }, [])
   const { s: s0, falha, velha } = useSerie(m, c, p, i, velas, tique), pede = (n: number) => { const k = com[n], [om, oc] = parte(k || ''), usa = k && !naoCabe(k, p); return [usa ? om : m, usa ? oc : null, p, intervaloPerto(usa ? om : m, p, i), false, tique] as const }
@@ -56,7 +59,7 @@ export function Grafico({ mercado: m, codigo: c, altura = 320, pm = null, acompa
   const quais = <><Comparar principal={eu} nome={nomeEu} valor={vari} pp={taxa} etiquetas={etiquetas} com={com} mudar={x => mudar({ com: x, ...x.some(Boolean) ? { tipo: 'linha' } : {} })} meus={meus} largo={largo} />
     <div className="mercado-g-tipos">{temDolar && !velas && <label className="mercado-reais"><input type="checkbox" checked={e.reais} onChange={x => mudar({ reais: x.target.checked })} />Em reais</label>}{temVelas && <Escolha quieto rotulo="Tipo de gráfico" opcoes={[['linha', 'Linha'], ['velas', 'Velas']]} valor={oc} aoMudar={v => mudar({ tipo: v, ...v === 'velas' ? { com: [] } : {} })} />}</div></>
   const corpo = <div className={'mercado-g' + (cheia ? ' cheia' : '') + (largo ? ' largo' : '')} ref={caixa} data-codigo={c}>
-    <div className="mercado-g-topo"><div className="mercado-g-nome"><h3>{c === 'IBOV' ? 'Ibovespa' : c.replace(/^US:/, '')}</h3>{titulo && <small className="mu">{titulo}</small>}</div><div className="mercado-g-botoes">{!cheia && acao}<button type="button" className="mercado-g-icone" aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} onClick={() => setCheia(!cheia)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={cheia ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'} /></svg></button></div></div>
+    <div className="mercado-g-topo"><div className="mercado-g-nome"><h3>{c === 'IBOV' ? 'Ibovespa' : c.replace(/^US:/, '')}</h3>{titulo && <small className="mu">{titulo}</small>}</div><div className="mercado-g-botoes">{!cheia && acao}<button type="button" className="mercado-g-icone" aria-label={cheia ? 'Sair da tela cheia' : 'Tela cheia'} onClick={trocar}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={cheia ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'} /></svg></button></div></div>
     <div className="mercado-g-preco"><Pisca key={c} valor={agora}><Vivo>{agora === null ? '…' : indice ? vari === null ? '…' : pct(vari) : V(agora)}</Vivo></Pisca>{(c === 'IBOV' || unidade === 'pontos' || taxa || indice) && <small className="mu">{taxa ? 'ao ano' : indice ? 'acumulado ' + onde : 'pontos'}</small>}{!indice && <span className="mercado-g-var">{taxa ? <VarTaxa v={vari} /> : <Var v={vari} />} <small className="mu">{vari === null ? '' : onde}</small></span>}</div>
     {m !== 'mundo' || q ? <Situacao m={m as Mercado} r={lado.r} q={q} falha={lado.falha} /> : s?.fonte && !velha && pontos.length > 0 && <p className="mercado-situa mu">{p === 'dia' ? `Último preço de ${quando(new Date(pontos.at(-1)![0]).toISOString())}` : `Até ${momento(pontos.at(-1)![0], iE).toLowerCase()}`}, {s.fonte}.</p>}
     <div className="mercado-g-menus">{largo ? <Escolha quieto rotulo="Período do gráfico" opcoes={OPCOES} valor={p} aoMudar={v => mudar({ p: v })} /> : <label><span>Período</span><select aria-label="Período" value={p} onChange={x => mudar({ p: x.target.value as Periodo })}>{PERIODOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>}
@@ -67,13 +70,48 @@ export function Grafico({ mercado: m, codigo: c, altura = 320, pm = null, acompa
     {erro && <p className="warn" role="alert">{erro}{!velha && pontos.length > 0 && ` Vale o último gráfico que veio${s?.em ? `, de ${quando(s.em)}` : ''}.`}</p>}{!erro && !velha && s?.aviso && <p className="mu mercado-g-pe" role="status">{s.aviso}</p>}{faltou.map(x => <p className="warn" role="alert" key={x}>{x}</p>)}{diz.length > 0 && <p className="mu mercado-g-pe" role="status">{diz.join(' ')}</p>}
     {s?.fonte && !velha && pontos.length > 0 && <p className="mu mercado-g-pe">Gráfico: {s.fonte}{s.fonte === 'Yahoo' && ' (não oficial)'}{s.em && `, buscado ${quando(s.em).includes('/') ? 'em' : 'às'} ${quando(s.em)}`}.{m === 'bolsa' && (s.fonte === 'B3' ? ' Um preço por minuto.' : p !== 'dia' && ' Preços corrigidos por desdobramento e grupamento; os dividendos não são descontados.')}{outros.length > 0 && ` Na comparação, cada linha é contada desde ${p === 'dia' ? 'o fechamento anterior' : 'o começo do período'}, na moeda de cada um${reais && D ? '; o que é em dólar foi passado para reais pelo dólar do mesmo momento' : ''}.${etiquetas.some(x => /CDI|SELIC|IPCA|IGPM|INPC/.test(x.k) && !x.motivo) ? ' Selic, CDI e inflação: acumulado.' : ''}`}</p>}
   </div>
-  return cheia ? <><div className="mercado-g-lugar" style={{ height: altura + 200 }} aria-hidden="true" />{createPortal(<Cheia aoFechar={() => setCheia(false)}>{corpo}</Cheia>, document.body)}</> : corpo
+  // o gráfico fica sempre no mesmo lugar da página: na tela cheia só a janela dele cresce, sem montar nada de novo
+  return <div className="mercado-g-lugar" ref={lugar}><dialog className={'mercado-tela' + (cheia ? ' mercado-cheia' : '')} ref={tela} role={cheia ? undefined : 'presentation'} aria-label={cheia ? 'Gráfico em tela cheia' : undefined} onCancel={e => { if (e.target !== tela.current) return; e.preventDefault(); e.stopPropagation(); if (cheia) trocar() }} onClose={e => { e.stopPropagation(); if (e.target === tela.current && cheia && !tela.current.open) trocar() }}>{corpo}</dialog></div>
 }
-/** A tela inteira para o gráfico (o iPhone não deixa um site pedir a tela cheia dele; aqui é uma janela sem bordas). */
-function Cheia({ children, aoFechar }: { children: ReactNode; aoFechar: () => void }) {
-  const r = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => { const x = r.current!, h = document.documentElement, tinha = h.classList.contains('janela-aberta'); if (!x.open) x.showModal(); h.classList.add('janela-aberta'); return () => { x.close(); if (!tinha) h.classList.remove('janela-aberta') } }, [])
-  return <dialog className="mercado-cheia" aria-label="Gráfico em tela cheia" ref={r} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); e.stopPropagation(); aoFechar() }} onClose={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>{children}</dialog>
+// A volta do celular também sai: a tela cheia é um passo a mais no navegador, tirado quando se sai pelo botão ou pelo Esc.
+let aberta = false, tirando = false
+const passo = () => { history.scrollRestoration = 'manual'; history.pushState({ ...history.state, cheia: true }, '') } // manual: a página fica onde está, sem o navegador rolar
+const tirado = (e: PopStateEvent) => { removeEventListener('popstate', tirado, true); tirando = false; e.stopImmediatePropagation(); history.scrollRestoration = 'auto'; if (aberta) passo() }
+/** A tela inteira para o gráfico: uma janela sem bordas (o iPhone não deixa um site pedir a tela cheia dele). O gráfico cresce do lugar dele e volta para lá. */
+function useCheia() {
+  const [cheia, setCheia] = useState(false), tela = useRef<HTMLDialogElement>(null), lugar = useRef<HTMLDivElement>(null), limpa = useRef<(() => void) | null>(null), acaba = useRef<(() => void) | null>(null)
+  const zoomDe = (x: HTMLElement) => (x as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || x.getBoundingClientRect().width / x.offsetWidth || 1
+  const anda = (clique: number, de: DOMRect, ate: DOMRect, clipe = 'inset(0)') => { const m = tela.current!.animate([{ transformOrigin: '0 0', transform: `translate(${(de.left - ate.left) / zoomDe(tela.current!)}px,${(de.top - ate.top) / zoomDe(tela.current!)}px) scale(${de.width / ate.width},${de.height / ate.height})`, clipPath: 'inset(0)' }, { transformOrigin: '0 0', transform: 'none', clipPath: clipe }], { duration: 190, easing: CURVA }); /* começa já, sem esperar o navegador pintar a tela grande */ m.startTime = Number(document.timeline.currentTime) + performance.now() - clique; return m }
+  const entrar = () => {
+    const clique = performance.now(); acaba.current?.(); const d = tela.current!, l = lugar.current!, h = document.documentElement, de = d.getBoundingClientRect(), tinha = h.classList.contains('janela-aberta'), barra = (innerWidth - h.clientWidth) / zoomDe(h)
+    // a página de trás não se mexe: o lugar do gráfico guarda a altura e o vão da barra de rolagem vira margem
+    l.style.height = de.height / zoomDe(l) + 'px'; h.classList.add('janela-aberta', 'grafico-cheio'); if (barra > 0) h.style.paddingRight = barra + 'px'
+    limpa.current = () => { limpa.current = null; aberta = false; h.classList.remove('grafico-cheio'); if (!tinha) h.classList.remove('janela-aberta'); h.style.paddingRight = '' }
+    d.showModal(); aberta = true; flushSync(() => setCheia(true)); if (temMovimento()) anda(clique, de, d.getBoundingClientRect())
+  }
+  const sair = () => {
+    const clique = performance.now(), d = tela.current!, l = lugar.current!, de = d.getBoundingClientRect(), z = zoomDe(l), move = temMovimento() && d.open
+    limpa.current?.()
+    if (!move) { d.close(); flushSync(() => setCheia(false)); l.style.height = ''; return }
+    // já com o tamanho de sempre, por cima da página, ele encolhe até o lugar dele; no fim só deixa de estar por cima
+    d.classList.add('volta'); d.style.width = l.getBoundingClientRect().width / z + 'px'; flushSync(() => setCheia(false)); d.classList.add('volta')
+    l.style.height = d.getBoundingClientRect().height / z + 'px'; const a = l.getBoundingClientRect(); d.style.left = a.left / z + 'px'; d.style.top = a.top / z + 'px'
+    const j = l.closest('.jan')?.getBoundingClientRect(), topo = document.querySelector('.topo')?.getBoundingClientRect(), cima = j ? j.top : topo && topo.top <= 0 ? topo.bottom : 0, corta = `inset(${Math.max(0, cima - a.top) / z}px 0 ${j ? Math.max(0, a.bottom - j.bottom) / z : 0}px 0)`
+    const fim = () => { if (acaba.current !== fim) return; acaba.current = null; clearTimeout(t); m.cancel(); d.classList.remove('volta'); d.style.cssText = ''; d.close(); l.style.height = '' }, m = anda(clique, de, a, corta), t = window.setTimeout(fim, 320)
+    acaba.current = fim; m.onfinish = fim
+  }
+  const trocar = () => cheia ? sair() : entrar()
+  const agora = useRef(trocar); agora.current = trocar
+  useEffect(() => {
+    if (!cheia) return
+    if (!tirando) passo()
+    let voltou = false
+    const volta = (e: PopStateEvent) => { e.stopImmediatePropagation(); const j = [...tela.current!.querySelectorAll('dialog[open]')].at(-1); if (j) { passo(); j.dispatchEvent(new Event('cancel', { cancelable: true })); return } history.scrollRestoration = 'auto'; voltou = true; agora.current() }
+    addEventListener('popstate', volta, true)
+    return () => { removeEventListener('popstate', volta, true); if (!voltou && !tirando && history.state?.cheia) { tirando = true; addEventListener('popstate', tirado, true); history.back() } }
+  }, [cheia])
+  useLayoutEffect(() => () => { limpa.current?.(); acaba.current?.() }, [])
+  return { cheia, trocar, tela, lugar }
 }
 
 const VarTaxa = ({ v }: { v: number | null }) => v === null ? null : <span className={'mercado-var ' + (v >= .005 ? 'sobe' : v <= -.005 ? 'cai' : '')}><i aria-hidden="true">{v >= .005 ? '▲' : v <= -.005 ? '▼' : ''}</i><Vivo>{comSinal(v, true)}</Vivo></span>
@@ -83,7 +121,7 @@ function Desenho({ pontos, s, p, i, c, nome, V, velas, outros: todos, base, pm, 
   const cx = useRef<HTMLDivElement>(null), [W, setW] = useState(340), [Hc, setHc] = useState(400), [sob, setSob] = useState<number | null>(null), [tabela, setTabela] = useState(false), uid = useId().replace(/\W/g, ''), H = H0 || Hc
   // o que é medido de outro jeito (juros em pontos percentuais, preço em %) vai para o quadro pequeno embaixo: nunca dois eixos no mesmo gráfico
   const outros = todos.filter(o => o.pp === taxa), fora = todos.filter(o => o.pp !== taxa), emPct = (outros.length > 0 || indice) && base !== null, conta = (x: number) => taxa ? x - base! : (x / base! - 1) * 100
-  useLayoutEffect(() => { const x = cx.current!, f = () => { if (x.clientWidth) setW(Math.round(x.clientWidth)); if (!H0 && x.clientHeight) setHc(Math.max(200, Math.round(x.clientHeight))) }; f(); const o = new ResizeObserver(f); o.observe(x); return () => o.disconnect() }, [H0])
+  useLayoutEffect(() => { const x = cx.current!, f = () => { if (x.clientWidth) setW(Math.round(x.clientWidth)); if (!H0 && x.clientHeight) setHc(Math.max(200, Math.round(x.clientHeight))) }; f(); const o = new ResizeObserver(() => flushSync(f)); o.observe(x); return () => o.disconnect() }, [H0])
   const v = useMemo(() => {
     const E = 8, D = 58, PW = W - E - D, n0 = pontos.length, junta = velas ? Math.ceil(n0 / Math.max(10, Math.floor(PW / 5))) : 1, k = agrupar(pontos, junta), n = k.length, val = (x: number) => emPct ? conta(x) : x
     // 1 dia da bolsa: o eixo é o pregão inteiro, das 10h ao fim. Nos outros, um ponto ao lado do outro, sem buraco de noite e fim de semana
@@ -106,7 +144,7 @@ function Desenho({ pontos, s, p, i, c, nome, V, velas, outros: todos, base, pm, 
   return <>
     <div className={'mercado-g-svg painel-svg ' + tom + (velha ? ' velha' : '') + (H0 ? '' : ' livre')} style={H0 ? { height: H } : undefined} ref={cx} aria-busy={velha} onPointerMove={e => { if (!velha) perto(e.clientX) }} onPointerDown={e => { if (!velha) perto(e.clientX) }} onPointerLeave={e => { if (e.pointerType === 'mouse') setSob(null) }} onPointerCancel={() => setSob(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ height: H }} role="application" tabIndex={0} onBlur={() => setSob(null)} aria-label={`Gráfico de ${nome} ${nomeP}, ${tom === 'tom-sobe' ? 'em alta' : tom === 'tom-cai' ? 'em queda' : 'sem variação'}: de ${V(pontos[0][1])} a ${V(ultimo)}, mínima ${V(Math.min(...pontos.map(q => q[3])))}, máxima ${V(Math.max(...pontos.map(q => q[2])))}. Use as setas para andar.`}
-        onKeyDown={e => { const a = { ArrowRight: 1, ArrowLeft: -1, PageDown: 10, PageUp: -10 }[e.key], ponta = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null; if (a || ponta !== null) { e.preventDefault(); setSob(ponta ?? Math.max(0, Math.min(n - 1, sob === null ? a! > 0 ? 0 : n - 1 : js + a!))) } else if (e.key === 'Escape' && sob !== null) { e.stopPropagation(); e.preventDefault(); setSob(null) } }}>
+        onKeyDown={e => { const a = { ArrowRight: 1, ArrowLeft: -1, PageDown: 10, PageUp: -10 }[e.key], ponta = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null; if (a || ponta !== null) { e.preventDefault(); setSob(ponta ?? Math.max(0, Math.min(n - 1, sob === null ? a! > 0 ? 0 : n - 1 : js + a!))) } else if (e.key === 'Escape' && sob !== null && H0) { e.stopPropagation(); e.preventDefault(); setSob(null) } }}>
         <defs><linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="g0" /><stop offset="1" className="g1" /></linearGradient></defs>
         {mt.map(z => <g key={z}><line className="grade-l" x1={E} x2={E + PW} y1={y(frac(z))} y2={y(frac(z))} /><text className="eixo" x={E + PW + 8} y={y(frac(z)) + 4}>{emPct ? curto(+z.toFixed(2)) + (taxa ? '' : '%') : curto(+z.toPrecision(9))}</text></g>)}
         {v.eixo.map(z => <text key={z.x} className="eixo" x={z.x} y={H - 6} textAnchor={z.x < E + 16 ? 'start' : z.x > E + PW - 6 ? 'middle' : 'middle'}>{z.t}</text>)}
