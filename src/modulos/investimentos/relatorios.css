@@ -1,0 +1,21 @@
+.relatorios-cab{gap:10px;align-items:center}.relatorios-cab h3{margin-block:0}
+.relatorios-busca{flex:1 1 260px!important}.relatorios-busca input{width:100%;min-width:0}
+.relatorios-lista{container-type:inline-size;list-style:none;margin:6px 0 0;padding:0}
+.relatorios-doc{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}.relatorios-doc:first-child{border-top:0}
+.relatorios-doc time{font-variant-numeric:lining-nums tabular-nums;line-height:1.3}.relatorios-doc time b{font-weight:600;font-size:14px}.relatorios-doc time small{display:block;color:var(--mu)}
+.relatorios-doc p{margin:0}.relatorios-doc .btn{white-space:nowrap}
+.relatorios-selos{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px}.relatorios-selos b{font-weight:600}.relatorios-selos .tag{padding:1px 9px;font-size:12.5px}
+.relatorios-titulo{margin-top:3px!important;line-height:1.4;overflow-wrap:anywhere}
+.tag.fato{color:var(--warn);background:var(--wbg)}.tag.relatorios-novo{background:none;border:1px solid var(--ac2);color:var(--ac2);font-weight:600}
+.relatorios-avisar{width:100%;margin-top:14px;padding:10px 14px;font-weight:400}.relatorios-avisar small{display:block;margin-top:2px;line-height:1.4}
+.relatorios-ativo{margin-top:22px;border-top:1px solid var(--ln);padding-top:4px}.relatorios-ativo .relatorios-cab .investimentos-h{margin:14px 0 4px}
+/* quadros dos indicadores: mesma largura e mesma altura na fileira, com a fonte sempre no pé */
+.relatorios-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin:12px 0}.relatorios-grupos>.card{margin:0;display:flex;flex-direction:column}.relatorios-grupos h4,.relatorios-h4{margin:0 0 4px;font-size:15px;font-weight:600}.relatorios-grupos dl{margin:0;flex:1}.relatorios-grupos .card>p{margin:10px 0 0;font-size:12.5px;line-height:1.35}
+.relatorios-ind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--ln)}.relatorios-ind:first-child{border-top:0}.relatorios-ind dt{min-width:0}.relatorios-ind dd{margin:0;font-weight:600;font-size:17px;text-align:right;font-variant-numeric:lining-nums tabular-nums}.relatorios-ind small{grid-column:1/-1;color:var(--mu);font-size:13px;line-height:1.35}.relatorios-ind.sem dd{font-weight:400;font-size:14px;color:var(--mu)}
+.relatorios-tab{margin:6px 0 14px}.relatorios-tab caption{text-align:left;color:var(--mu);font-size:13px;line-height:1.4;padding-bottom:4px}.relatorios-tab td,.relatorios-tab td:first-child{white-space:nowrap;overflow-wrap:normal}
+.relatorios-h4{margin-top:12px}
+.relatorios-colunas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,72px);gap:8px;margin:6px 0 10px;justify-content:start;text-align:center;font-variant-numeric:lining-nums tabular-nums}.relatorios-colunas>div{display:grid;gap:4px;min-width:0}.relatorios-colunas b{font-size:12px;font-weight:600}.relatorios-colunas small{font-size:11.5px;color:var(--mu)}.relatorios-colunas span{position:relative;height:110px;border-bottom:1px solid var(--ln)}.relatorios-colunas i{position:absolute;left:14%;right:14%;border-radius:5px;background:var(--ac2)}.relatorios-colunas i.ruim{background:var(--perigo)}
+[data-mov=sim] .relatorios-colunas i{transition:height .5s var(--cv),bottom .5s var(--cv)}
+@container(max-width:560px){.relatorios-doc{grid-template-columns:minmax(0,1fr);gap:6px;align-items:start}.relatorios-doc time{display:flex;gap:8px;align-items:baseline}.relatorios-doc .btn{justify-self:start}}
+@media(max-width:760px){.relatorios-doc .btn{min-height:49px;display:inline-flex;align-items:center}.relatorios-filtro .relatorios-busca{grid-column:1/-1}.relatorios-filtro input{min-height:49px}.relatorios-colunas{grid-auto-columns:minmax(0,1fr);gap:4px}.relatorios-colunas b{font-size:10.5px}.relatorios-colunas small{font-size:10px}.relatorios-tab{font-size:13.5px}.relatorios-tab th{white-space:normal}.relatorios-tab :is(th,td){padding-left:6px}}
+@media(min-width:960px){dialog:has(.relatorios-ativo){width:min(1040px,100%)}}

@@ -17,6 +17,7 @@ import { usePrecosSozinhos } from './cotacoes'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, Olho, useDin, useOculto } from './partes'
 import { ImpostoAno } from './ImpostoAno'
 import { Proventos } from './Proventos'
+import { Relatorios } from './Relatorios'
 import { useAnunciosSozinhos } from './anuncios'
 import './estilo.css'
 
@@ -35,7 +36,7 @@ function Tela() {
   return <>{vista === 'precos' ? <Precos b={todo} abrir={abrir} irPara={irPara} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={x => { trocar({ v: x }); scrollTo(0, 0) }} opcoes={ABAS} /></div>
     {todo.inv_ativos.length > 0 && <Filtro b={todo} onde={onde} trocar={trocar} />}
-    {vista === 'painel' ? <PainelInvest {...v} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'extrato' ? <Extrato {...v} /> : vista === 'proventos' ? <Proventos {...p} /> : vista === 'evolucao' ? <Evolucao {...v} /> : <>{b !== todo && <p className="warn investimentos-so-parte">Com o filtro ligado, estes números são só de uma parte. Para declarar, vale a carteira inteira. <button type="button" onClick={() => trocar({ lugar: TODAS, classe: TODAS })}>Ver tudo</button></p>}<ImpostoAno b={b} abrir={abrir} /></>}</>}
+    {vista === 'painel' ? <PainelInvest {...v} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'extrato' ? <Extrato {...v} /> : vista === 'proventos' ? <Proventos {...p} /> : vista === 'evolucao' ? <Evolucao {...v} /> : vista === 'relatorios' ? <Relatorios b={b} /> : <>{b !== todo && <p className="warn investimentos-so-parte">Com o filtro ligado, estes números são só de uma parte. Para declarar, vale a carteira inteira. <button type="button" onClick={() => trocar({ lugar: TODAS, classe: TODAS })}>Ver tudo</button></p>}<ImpostoAno b={b} abrir={abrir} /></>}</>}
     {j && <Janelas key={pilha.length + j.t} j={j} abrir={abrir} voltar={voltar} fecharTudo={() => setPilha([])} />}</>
 }
 function Precos({ b, irPara }: V) {
@@ -57,6 +58,7 @@ function Hoje({ ir }: { ir: (id: string) => void }) {
 export const modulo: Modulo = {
   aba: { id: 'investimentos', nome: 'Investimentos', icone: 'M4 20h16M6 16v-4M11 16V8M16 16v-6M5 8l5-4 4 3 5-4', tela: Tela, ordem: 50, resumo: 'Bancos, investimentos e ações' },
   tabelas: { inv_classes: { chave: ['codigo'], ordem: ['ordem', 'codigo'] }, inv_instituicoes: { ordem: ['nome', 'id'] }, inv_ativos: { ordem: ['nome', 'id'] }, inv_operacoes: { ordem: ['dia', 'id'] }, inv_movimentos: { ordem: ['dia', 'id'] }, inv_precos: { chave: ['ativo_id', 'dia'], ordem: ['dia', 'ativo_id'] }, inv_proventos: { ordem: ['dia', 'id'] }, inv_patrimonio: { chave: ['dia'], ordem: ['dia'] }, inv_importacoes: { ordem: ['em', 'id'] },
-    inv_empresas: { chave: ['codigo'], ordem: ['codigo'] }, inv_anunciados: { chave: ['codigo', 'tipo', 'data_com', 'pagamento', 'valor_cota', 'aprovado_em'], ordem: ['codigo', 'data_com', 'tipo', 'pagamento', 'valor_cota', 'aprovado_em'] }, inv_anuncios_marcas: { chave: ['codigo', 'tipo', 'pagamento'], ordem: ['pagamento', 'codigo', 'tipo'] } },
+    inv_empresas: { chave: ['codigo'], ordem: ['codigo'] }, inv_anunciados: { chave: ['codigo', 'tipo', 'data_com', 'pagamento', 'valor_cota', 'aprovado_em'], ordem: ['codigo', 'data_com', 'tipo', 'pagamento', 'valor_cota', 'aprovado_em'] }, inv_anuncios_marcas: { chave: ['codigo', 'tipo', 'pagamento'], ordem: ['pagamento', 'codigo', 'tipo'] },
+    inv_relatorios_pref: { ordem: ['id'] } },
   hoje: Hoje,
 }

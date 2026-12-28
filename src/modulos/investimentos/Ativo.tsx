@@ -9,6 +9,7 @@ import { pct, type Jan } from './janelas'
 import { fatosDe, mesCurto, type Fato } from './linhas'
 import { useCurto, useDin, useOculto } from './partes'
 import { quandoPreco } from './PrecosAuto'
+import { RelatoriosDoAtivo } from './Relatorios'
 import { setorDe, tipoRF } from './setores'
 
 const LOTE = 20
@@ -39,5 +40,6 @@ export function VerAtivo({ id, abrir, voltar }: { id: string; abrir: (j: Jan) =>
     {!linhas.length && <p className="mu">{ver === 'tudo' || ver === 'negocios' ? cotas ? 'Nada ainda. Comece pela compra.' : 'Nada ainda. Sem o aporte, não dá para saber quanto rendeu.' : 'Nada ainda.'}</p>}
     {linhas.slice(0, quantos).map(x => x.f ? <LinhaFato key={x.f.id} f={x.f} abrir={() => abrir(janelaDe(x.f!))} /> : <button type="button" className="item investimentos-fato preco" key={'p' + x.dia} onClick={() => abrir({ t: 'preco', a, x: x.p })}><span><i aria-hidden="true" />{cotas ? 'Preço' : 'Saldo'}<small>{dataBr(x.dia)}{x.p!.origem === 'auto' && ' · automático'}</small></span><b>{din(x.p!.valor)}</b></button>)}
     {linhas.length > quantos && <button type="button" className="investimentos-mais" onClick={() => setQuantos(quantos + LOTE * 2)}>Mostrar mais ({linhas.length - quantos} restantes)</button>}
+    {cotas && <RelatoriosDoAtivo a={a} preco={r.preco?.valor ?? null} />}
   </Janela>
 }
