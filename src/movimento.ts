@@ -47,3 +47,30 @@ export function entrarDepois(el: HTMLElement) {
   if (!temMovimento() || el.closest('.card,dialog')) return
   for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,.tm,dialog')) n.animate({ opacity: [.4, 1], transform: ['translateY(4px)', 'none'] }, { duration: 240, easing: CURVA })
 }
+/** A tela chega como no SAGA: cada quadro aparece no próprio lugar, linha por linha de cima para baixo, subindo 10 px. Nada anda para o lado.
+    (lá os cartões também crescem um pouco; aqui não, para as bordas não se mexerem) */
+const MOLA = 'cubic-bezier(.34,1.45,.64,1)'
+const aVista = (el: Element) => { if (el.matches('script,style,dialog')) return false; const c = getComputedStyle(el), r = el.getBoundingClientRect(); return c.visibility !== 'hidden' && c.position !== 'fixed' && r.width > 0 && r.height > 0 }
+const filhos = (el: Element) => [...el.children].filter(aVista)
+function blocos(tela: Element) {
+  const l: Element[] = [], alto = innerHeight
+  const juntar = (el: Element, nivel: number) => {
+    const r = el.getBoundingClientRect(); if (r.top > alto || r.bottom < 0) return // fora da vista: já está lá quando a pessoa rolar
+    const c = getComputedStyle(el), f = filhos(el), quadros = /grid|flex/.test(c.display) && !(/flex/.test(c.display) && /column/.test(c.flexDirection)) && f.length > 1 && f.length <= 12 && f.filter(x => { const q = x.getBoundingClientRect(); return q.height >= 56 && q.width >= 110 }).length > 1
+    if (quadros) l.push(...f.filter(x => { const q = x.getBoundingClientRect(); return q.top <= alto && q.bottom >= 0 }))
+    else if (nivel < 2 && r.height > alto * .45 && f.length > 1) f.forEach(x => juntar(x, nivel + 1))
+    else l.push(el)
+  }
+  let n = filhos(tela); while (n.length === 1 && n[0].children.length) { const f = filhos(n[0]); if (!f.length) break; n = f }
+  n.forEach(x => juntar(x, 0)); return l.slice(0, 24)
+}
+export function chegar(tela: HTMLElement) {
+  if (!temMovimento()) return
+  // quem está na mesma linha aparece junto: um cartão depois do outro, da esquerda para a direita, parecia vir do lado
+  const entra = () => { const l = blocos(tela).map(el => ({ el, y: Math.round(el.getBoundingClientRect().top / 12) })), linhas = [...new Set(l.map(x => x.y))].sort((a, b) => a - b); l.forEach(({ el, y }) => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 360, delay: Math.min(linhas.indexOf(y), 9) * 28, easing: MOLA, fill: 'backwards' })) }
+  void tela.offsetWidth // pede as letras desta tela
+  if (document.fonts?.status !== 'loading') return entra()
+  // as letras ainda estão chegando: o conteúdo espera por elas (no máximo 400 ms) para as palavras não mudarem de tamanho à vista
+  let foi = false; const ja = () => { if (foi) return; foi = true; clearTimeout(t); tela.style.opacity = ''; if (tela.isConnected) entra() }, t = setTimeout(ja, 400)
+  tela.style.opacity = '0'; void document.fonts.ready.then(ja); return ja
+}

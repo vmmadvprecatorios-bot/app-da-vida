@@ -44,6 +44,8 @@ dialog{border:0;padding:0;background:transparent;color:inherit;margin:auto;width
 .menu-bt{display:grid;place-content:center;gap:4px}.menu-bt i{width:20px;height:2px;border-radius:2px;background:currentColor}
 .menu-aberto .menu-bt i:nth-child(1){transform:translateY(6px) rotate(45deg)}.menu-aberto .menu-bt i:nth-child(2){opacity:0}.menu-aberto .menu-bt i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .situacao{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--barra-mu);white-space:nowrap}.situacao i{width:8px;height:8px;border-radius:9px;background:#7fdcb4}.situacao.espera i{background:#f5cf8d}
+/* o aviso guarda o lugar da frase maior: quando ela muda, a busca ao lado não anda */
+.situacao span::after{content:"Tudo guardado";display:block;height:0;overflow:hidden;visibility:hidden}
 nav{position:fixed;z-index:7;top:calc(var(--topo-h,56px) + env(safe-area-inset-top));bottom:0;left:0;width:232px;padding:12px 10px calc(16px + env(safe-area-inset-bottom));overflow:hidden auto;overscroll-behavior:contain;background:var(--menu);color:var(--menu-tx);border-right:1px solid var(--ln);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%)}
 nav .grupo{width:100%;border:0;border-radius:10px;display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:4px 10px;margin-top:6px;font-size:13px;font-weight:600;opacity:.85;white-space:nowrap}nav .grupo svg{width:16px;height:16px;flex:none}nav .fechado .grupo svg{transform:rotate(-90deg)}
 nav .itens{display:grid;grid-template-rows:1fr}nav .itens>div{overflow:hidden;min-height:0}nav .fechado .itens{grid-template-rows:0fr;visibility:hidden}
@@ -70,18 +72,17 @@ nav a[aria-current=page]{background:var(--soft);color:var(--tx);font-weight:600}
 .luz-sai::view-transition-new(root){clip-path:circle(0px at var(--luz-x) var(--luz-y))}.luz-volta::view-transition-new(root){-webkit-mask-image:radial-gradient(circle at var(--luz-x) var(--luz-y),transparent var(--luz-r),#000 calc(var(--luz-r) + 1px));mask-image:radial-gradient(circle at var(--luz-x) var(--luz-y),transparent var(--luz-r),#000 calc(var(--luz-r) + 1px))}
 /* Movimento: curva e tempos do SAGA. Só vale com os efeitos ligados (Ajustes). */
 [data-mov=sim]{--cv:cubic-bezier(.22,.78,.25,1)}
-[data-mov=sim] body{transition:padding-left .3s var(--cv)}[data-mov=sim] nav{transition:width .3s var(--cv),transform .32s var(--cv),visibility .32s,box-shadow .3s}[data-mov=sim] nav :is(span,svg){transition:opacity .2s,transform .28s var(--cv)}[data-mov=sim] nav a{transition:background .2s}[data-mov=sim] nav a::before{transition:transform .3s var(--cv)}[data-mov=sim] nav .itens{transition:grid-template-rows .3s var(--cv),visibility .3s}[data-mov=sim] .veu{transition:opacity .28s,visibility .28s}[data-mov=sim] .menu-bt i{transition:transform .28s var(--cv),opacity .2s}
+/* a coluna do conteúdo só anda quando a pessoa abre ou recolhe o menu; ao carregar a página ela já nasce no lugar */
+[data-mov=sim].menu-mexe body{transition:padding-left .3s var(--cv)}[data-mov=sim] nav{transition:width .3s var(--cv),transform .32s var(--cv),visibility .32s,box-shadow .3s}[data-mov=sim] nav :is(span,svg){transition:opacity .2s,transform .28s var(--cv)}[data-mov=sim] nav a{transition:background .2s}[data-mov=sim] nav a::before{transition:transform .3s var(--cv)}[data-mov=sim] nav .itens{transition:grid-template-rows .3s var(--cv),visibility .3s}[data-mov=sim] .veu{transition:opacity .28s,visibility .28s}[data-mov=sim] .menu-bt i{transition:transform .28s var(--cv),opacity .2s}
 [data-mov=sim] .escolha button{transition:color .24s}
 [data-mov=sim] main{transition:opacity .13s}[data-mov=sim].saindo main{opacity:0}
-[data-mov=sim] :is(.tela,.entra){animation:entra .34s var(--cv)}[data-mov=sim] .tela:not(.pronta) .grade>*{animation:entra .4s var(--cv) backwards}[data-mov=sim] .tela .grade>:nth-child(2){animation-delay:.05s}[data-mov=sim] .tela .grade>:nth-child(n+3){animation-delay:.09s}
-@keyframes entra{from{opacity:0;transform:translateY(12px)}}
 [data-mov=sim] dialog[open] .jan{animation:abre .3s var(--cv)}[data-mov=sim] dialog[open]::backdrop{animation:some .26s reverse}[data-mov=sim] .janela-saindo{animation:fecha .19s ease-in forwards}
 @keyframes abre{from{opacity:0;transform:translateY(18px) scale(.98)}}@keyframes fecha{to{opacity:0;transform:translateY(10px) scale(.985)}}@keyframes some{to{opacity:0}}
 [data-mov=sim] :is(button,.btn,.mod){transition:background .2s,border-color .2s,color .2s,transform .16s var(--cv),opacity .2s}[data-mov=sim] :is(button,.btn,.mod):active:not(:disabled){transform:scale(.97)}
 [data-mov=sim] .ck i{transition:background .2s,border-color .2s}[data-mov=sim] .ck[aria-pressed=true] i,[data-mov=sim] .ok[aria-pressed=true]{animation:pula .32s var(--cv)}@keyframes pula{40%{transform:scale(1.16)}}
-[data-mov=sim] .trilho i{transform-origin:left;animation:cresce .6s var(--cv);transition:width .4s var(--cv)}@keyframes cresce{from{transform:scaleX(0)}}
+[data-mov=sim] .trilho i{animation:surge .6s var(--cv);transition:width .4s var(--cv)}@keyframes surge{from{opacity:0}}
 [data-mov=sim]{interpolate-size:allow-keywords}[data-mov=sim] details::details-content{height:0;overflow:clip;opacity:0;transition:height .3s var(--cv),opacity .24s,content-visibility .3s allow-discrete}[data-mov=sim] details[open]::details-content{height:auto;opacity:1}
-[data-mov=sim] .esqueleto i{animation:pulsa 1.2s ease-in-out infinite alternate}@keyframes pulsa{to{opacity:.55}}
+[data-mov=sim] .esqueleto{animation:surge .3s .26s var(--cv) backwards}[data-mov=sim] .esqueleto i{animation:pulsa 1.2s ease-in-out infinite alternate}@keyframes pulsa{to{opacity:.55}}
 [data-mov=sim] .tema i{transition:transform .42s cubic-bezier(.34,1.45,.64,1)}[data-mov=sim] .girar[aria-busy=true] svg{animation:gira 1s .62s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 [data-mov=sim] .eu-menu{transform-origin:top right;transform:translateY(-8px) scale(.97);transition:opacity .2s,transform .24s var(--cv),visibility .2s}[data-mov=sim] .eu-menu.aberto{transform:none}
 /* Cores: as variáveis de cada uma vêm do cores.css (gerado) */
