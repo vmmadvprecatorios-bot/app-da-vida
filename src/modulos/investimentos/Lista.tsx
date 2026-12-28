@@ -1,9 +1,9 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { dataBr } from '../../ui'
 import type { Banco } from '../../dados'
-import { LIMITE_DIAS, nomeAtivo, nomeLugar, qtdBr, r2, type Resumo } from './contas'
+import { LIMITE_DIAS, nomeAtivo, nomeLugar, precoBr, qtdBr, r2, type Resumo } from './contas'
 import { pct } from './janelas'
-import { useDin, useOculto } from './partes'
+import { useDin, useOculto, usePreco } from './partes'
 import { venceu } from './datas'
 
 const mq = () => matchMedia('(min-width:960px)')
@@ -13,7 +13,7 @@ type Col = { id: string; nome: string; curto?: string; v: (r: Resumo) => number 
 const cor = (n: number | null) => n === null || !n ? undefined : n > 0 ? 'bom' : 'perigo'
 /** Ativos com todas as colunas: tabela no computador; no celular, cada linha abre os detalhes no próprio lugar. */
 export function ListaAtivos({ b, itens, abrir, marcados, marcar, ordemInicial = 'hoje' }: { b: Banco; itens: Resumo[]; abrir: (id: string) => void; marcados?: Set<string>; marcar?: (id: string) => void; ordemInicial?: string }) {
-  const din = useDin(), oculto = useOculto(), largo = useLargo(), [ord, setOrd] = useState<[string, 1 | -1]>([ordemInicial, -1]), n = (x: number, s?: boolean) => oculto ? '••••' : (s && x > 0 ? '+' : '') + x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const din = useDin(), preco = usePreco(), oculto = useOculto(), largo = useLargo(), [ord, setOrd] = useState<[string, 1 | -1]>([ordemInicial, -1]), n = (x: number, s?: boolean) => oculto ? '••••' : (s && x > 0 ? '+' : '') + x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const falta = <span className="mu investimentos-falta">falta o que foi pago</span>, soma = (l: Resumo[], f: (r: Resumo) => number | null) => r2(l.reduce((s, r) => s + (f(r) || 0), 0)), casa = (r: Resumo) => nomeLugar(b, r.a.instituicao_id)
   const vendas = (r: Resumo) => r.pos ? r.pos.vendas.length ? r.pos.vendas.every(v => v.semCusto) ? null : r.realizado : 0 : 0
   const num = (id: string, nome: string, f: (r: Resumo) => number | null, sinal?: boolean, curto?: string, vazio: ReactNode = falta): Col => ({ id, nome, curto, v: f, ver: r => { const x = f(r); return x === null ? vazio : <span className={sinal ? cor(x) : undefined}>{x || id === 'hoje' ? n(x, sinal) : <span className="mu">0</span>}</span> }, total: l => { const x = soma(l, f); return <span className={sinal ? cor(x) : undefined}>{n(x, sinal)}</span> } })
@@ -21,7 +21,7 @@ export function ListaAtivos({ b, itens, abrir, marcados, marcar, ordemInicial = 
     { id: 'nome', nome: 'Ativo', v: r => nomeAtivo(r.a).toLowerCase(), ver: r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS; return <><button type="button" className="investimentos-nomeb" onClick={() => abrir(r.a.id)}>{nomeAtivo(r.a)}</button>{r.a.vencimento ? <small className="mu">{venceu(r)}</small> : null}{velho && <small className="tag investimentos-aviso">{r.preco ? `${r.pos ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}` : 'sem preço'}</small>}</> } },
     { id: 'lugar', nome: 'Instituição', v: r => casa(r).toLowerCase(), ver: r => casa(r) },
     { id: 'qtd', nome: 'Quantidade', curto: 'Quant.', v: r => r.pos ? r.pos.qtd : null, ver: r => r.pos ? oculto ? '••••' : r.pos.qtd ? qtdBr(r.pos.qtd) : <span className="mu">0</span> : <span className="mu">saldo</span> },
-    num('pm', 'Preço médio', r => !r.pos || !r.aberto ? 0 : r.pos.semCusto ? null : r2(r.pos.pm)),
+    { ...num('pm', 'Preço médio', r => !r.pos || !r.aberto ? 0 : r.pos.semCusto ? null : r.pos.pm), ver: r => !r.pos || !r.aberto ? <span className="mu">0</span> : r.pos.semCusto ? falta : oculto ? '••••' : precoBr(r.pos.pm, r.a.classe === 'cripto').replace(/^(-?)R\$\s/, '$1') },
     num('custo', 'Custo', r => !r.aberto ? 0 : r.ganho === null ? null : r.custo), num('hoje', 'Valor hoje', r => r.atual),
     { ...num('ganho', 'Lucro ou prejuízo hoje', r => r.aberto ? r.ganho : 0, true, 'Lucro hoje'), ver: r => !r.aberto ? <span className="mu">0</span> : r.ganho === null ? falta : <span className={cor(r.ganho)}>{n(r.ganho, true)}{r.base > 0 && <small>{pct(r.ganho / r.base)}</small>}</span>, total: l => { const g = soma(l, r => r.aberto ? r.ganho : 0), base = soma(l, r => r.aberto && r.ganho !== null ? r.base : 0); return <span className={cor(g)}>{n(g, true)}{base > 0 && <small>{pct(g / base)}</small>}</span> } },
     num('vendas', 'Lucro ou prejuízo das vendas', vendas, true, 'Lucro das vendas'), num('div', 'Dividendos', r => r.porTipo.dividendo), num('jcp', 'JCP', r => r.porTipo.jcp), num('rend', 'Rendimentos e juros', r => r.porTipo.outros, false, 'Rend. e juros'),
@@ -36,7 +36,7 @@ export function ListaAtivos({ b, itens, abrir, marcados, marcar, ordemInicial = 
     <tfoot><tr>{marcar && <td />}<th scope="row" colSpan={4}>{l.length} {l.length === 1 ? 'ativo' : 'ativos'}</th>{cols.slice(4).map(c => <td key={c.id}>{c.total!(l)}</td>)}</tr></tfoot></table></div>{resto}{nota}</>
   const gt = soma(l, r => r.aberto ? r.ganho : 0), bt = soma(l, r => r.aberto && r.ganho !== null ? r.base : 0)
   return <><label className="investimentos-ordem"><span>Ordenar por</span><select value={ord[0]} onChange={e => setOrd([e.target.value, e.target.value === 'nome' || e.target.value === 'lugar' ? 1 : -1])}>{cols.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select><button type="button" aria-label={ord[1] === 1 ? 'Do menor para o maior: trocar' : 'Do maior para o menor: trocar'} onClick={() => setOrd([ord[0], ord[1] === 1 ? -1 : 1])}>{ord[1] === 1 ? '↑' : '↓'}</button></label>
-    <div className="investimentos-linhas">{vis.map(r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS, cab = <><span>{nomeAtivo(r.a)}<small>{r.semLancamento ? r.pos ? 'Falta lançar a compra' : 'Falta o saldo' : [r.pos && (r.pos.qtd ? `${oculto ? '••••' : qtdBr(r.pos.qtd)} · ${r.pos.semCusto ? 'falta o que foi pago' : `PM ${din(r.pos.pm)}`}` : 'Encerrado'), casa(r), r.a.vencimento && venceu(r)].filter(Boolean).join(' · ')}</small>{velho && <small><span className="tag investimentos-aviso">{r.preco ? `${r.pos ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}` : 'sem preço'}</span></small>}</span>
+    <div className="investimentos-linhas">{vis.map(r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS, cab = <><span>{nomeAtivo(r.a)}<small>{r.semLancamento ? r.pos ? 'Falta lançar a compra' : 'Falta o saldo' : [r.pos && (r.pos.qtd ? `${oculto ? '••••' : qtdBr(r.pos.qtd)} · ${r.pos.semCusto ? 'falta o que foi pago' : `PM ${preco(r.pos.pm, r.a)}`}` : 'Encerrado'), casa(r), r.a.vencimento && venceu(r)].filter(Boolean).join(' · ')}</small>{velho && <small><span className="tag investimentos-aviso">{r.preco ? `${r.pos ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}` : 'sem preço'}</span></small>}</span>
       <span className="investimentos-num"><b>{din(r.atual)}</b>{r.aberto && r.ganho !== null ? <small className={cor(r.ganho)}>{din(r.ganho, true)}{r.base > 0 && ` (${pct(r.ganho / r.base)})`}</small> : !r.aberto && r.resultado !== null ? <small className={cor(r.resultado)}>{din(r.resultado, true)}</small> : null}</span></>
       return marcar ? <label className="investimentos-linha escolhe" key={r.a.id}><input type="checkbox" checked={marcados!.has(r.a.id)} onChange={() => marcar(r.a.id)} />{cab}</label>
         : <details className="investimentos-linha" key={r.a.id} name="ativo"><summary>{cab}</summary><dl>{cols.slice(1).map(c => <div key={c.id}><dt>{c.nome}</dt><dd>{c.ver(r)}</dd></div>)}</dl><button type="button" className="investimentos-abre" onClick={() => abrir(r.a.id)}>Ver tudo de {nomeAtivo(r.a)} ›</button></details> })}

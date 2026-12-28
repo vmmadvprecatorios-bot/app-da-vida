@@ -14,7 +14,8 @@ import { ABAS, useOnde, type Vista } from './onde'
 import { Importar } from './Importar'
 import { Janelas, type Jan } from './janelas'
 import { usePrecosSozinhos } from './cotacoes'
-import { Casas, Dia, diaRuim, Erro, guardarPrecos, Olho, useDin, useOculto } from './partes'
+import { useCriptoAoVivo } from './aovivo'
+import { Casas, Dia, diaRuim, Erro, guardarPrecos, Olho, useDin, useOculto, usePreco } from './partes'
 import { ImpostoAno } from './ImpostoAno'
 import { Proventos } from './Proventos'
 import { useAnunciosSozinhos } from './anuncios'
@@ -25,6 +26,7 @@ type V = { b: Banco; abrir: (j: Jan) => void; irPara: (v: Vista) => void }
 function Tela() {
   const { banco: todo } = useDados(), { onde: guardado, ir, trocar } = useOnde(noComputador() ? 'painel' : 'carteira'), [pilha, setPilha] = useState<Jan[]>([])
   usePrecosSozinhos()
+  useCriptoAoVivo()
   useAnunciosSozinhos()
   // instituição ou classe que não existe mais (apagada, ou tudo recomeçado) volta para "todas"
   const onde = useMemo(() => { const lugar = guardado.lugar === TODAS || guardado.lugar === SEM_LUGAR || todo.inv_instituicoes.some(i => i.id === guardado.lugar) ? guardado.lugar : TODAS, classe = guardado.classe === TODAS || todasClasses(todo).some(c => c.codigo === guardado.classe) ? guardado.classe : TODAS; return lugar === guardado.lugar && classe === guardado.classe ? guardado : { ...guardado, lugar, classe } }, [guardado, todo.inv_instituicoes, todo.inv_classes])
@@ -39,13 +41,13 @@ function Tela() {
     {j && <Janelas key={pilha.length + j.t} j={j} abrir={abrir} voltar={voltar} fecharTudo={() => setPilha([])} />}</>
 }
 function Precos({ b, irPara }: V) {
-  const din = useDin(), [dia, setDia] = useState(hojeIso()), [n, setN] = useState<Record<string, number | null>>({}), [erro, setErro] = useState(''), [msg, setMsg] = useState(''), l = carteira(b).itens.filter(r => r.aberto || r.semLancamento).sort((x, y) => (x.preco?.dia || '').localeCompare(y.preco?.dia || '') || nomeAtivo(x.a).localeCompare(nomeAtivo(y.a)))
+  const din = useDin(), preco = usePreco(), [dia, setDia] = useState(hojeIso()), [n, setN] = useState<Record<string, number | null>>({}), [erro, setErro] = useState(''), [msg, setMsg] = useState(''), l = carteira(b).itens.filter(r => r.aberto || r.semLancamento).sort((x, y) => (x.preco?.dia || '').localeCompare(y.preco?.dia || '') || nomeAtivo(x.a).localeCompare(nomeAtivo(y.a)))
   const quantos = l.filter(r => (n[r.a.id] ?? null) !== null).length, por = (id: string, v: number | null) => { setMsg(''); setN(x => ({ ...x, [id]: v })) }
   const [ordem] = useState(() => l.map(r => r.a.id))
   const guardar = () => { const d = diaRuim(dia); if (d) return setErro(d); setErro(''); guardarPrecos(b, l.flatMap(r => { const v = n[r.a.id] ?? null; return v === null ? [] : [{ ativo_id: r.a.id, dia, valor: v }] })); setN({}); setMsg(`${quantos} ${quantos === 1 ? 'atualizado' : 'atualizados'}${dia === hojeIso() ? '. O total de hoje também ficou guardado' : ''}.`) }
   return <><Titulo acao={<button type="button" onClick={() => irPara('carteira')}>Voltar</button>}>Digitar preços</Titulo><p className="mu">Escreva só o que mudou. Os mais antigos vêm primeiro. O que digitar vale mais que o preço automático do mesmo dia.</p>
     <section className="card"><label className="row"><span>Preços do dia</span><span style={{ width: 170 }}><Dia rotulo="Dia dos preços" valor={dia} aoMudar={setDia} /></span></label></section>
-    {l.length ? <section className="card">{ordem.flatMap(id => l.filter(r => r.a.id === id)).map(r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS, ant = r.preco?.valor; return <div className="investimentos-preco" key={r.a.id}><span>{nomeAtivo(r.a)}<small className={velho ? 'tag investimentos-aviso' : 'mu'} style={velho ? { display: 'inline-block' } : undefined}>{r.preco ? `${din(ant!)} em ${dataBr(r.preco.dia)}${r.preco.origem === 'auto' ? ', automático' : ''}` : 'nunca informado'}</small></span>
+    {l.length ? <section className="card">{ordem.flatMap(id => l.filter(r => r.a.id === id)).map(r => { const velho = r.idade !== null && r.idade > LIMITE_DIAS, ant = r.preco?.valor; return <div className="investimentos-preco" key={r.a.id}><span>{nomeAtivo(r.a)}<small className={velho ? 'tag investimentos-aviso' : 'mu'} style={velho ? { display: 'inline-block' } : undefined}>{r.preco ? `${r.pos ? preco(ant!, r.a) : din(ant!)} em ${dataBr(r.preco.dia)}${r.preco.origem === 'auto' ? ', automático' : ''}` : 'nunca informado'}</small></span>
       <span>{r.pos ? <Casas rotulo={`Preço de ${nomeAtivo(r.a)}`} dica="Preço" valor={n[r.a.id] ?? null} aoMudar={v => por(r.a.id, v)} /> : <Dinheiro rotulo={`Saldo de ${nomeAtivo(r.a)}`} valor={n[r.a.id] ?? null} aoMudar={v => por(r.a.id, v)} />}</span></div> })}</section> : <Vazio>Cadastre o primeiro ativo na Carteira.</Vazio>}
     <Erro>{erro}</Erro>{msg && <p className="card bom" role="status">{msg}</p>}{l.length > 0 && <button type="button" className="pri salvar investimentos-guardar" data-guarda disabled={!quantos} onClick={guardar}>{quantos ? `Guardar ${quantos}` : 'Guardar'}</button>}</>
 }

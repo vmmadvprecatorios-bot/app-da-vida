@@ -7,10 +7,11 @@ import type { V } from './Carteira'
 import type { Jan } from './janelas'
 import { fatos, fimDoMes, mesLongo, somaDe, type Fato } from './linhas'
 import { SEM_BUSCA } from './onde'
-import { useDin, useOculto } from './partes'
+import { ehDaCripto } from './cripto'
+import { useDin, useOculto, usePreco } from './partes'
 import { iso } from '../../regras'
 
-const TIPOS: [string, string, (f: Fato) => boolean][] = [[TODAS, 'Tudo', () => true], ['compra', 'O que comprei', f => f.grupo === 'compra'], ['venda', 'O que vendi', f => f.grupo === 'venda'], ['lucro', 'Vendas com lucro', f => (f.resultado || 0) > 0], ['prejuizo', 'Vendas com prejuízo', f => (f.resultado || 0) < 0], ['provento', 'Todos os proventos', f => f.grupo === 'provento'], ['dividendo', 'Dividendos', f => f.tipo === 'dividendo'], ['jcp', 'JCP', f => f.tipo === 'jcp'], ['rendimento', 'Rendimentos', f => f.tipo === 'rendimento'], ['juros', 'Juros', f => f.tipo === 'juros'], ['outro', 'Desdobramentos e ajustes', f => f.grupo === 'outro']]
+const TIPOS: [string, string, (f: Fato) => boolean][] = [[TODAS, 'Tudo', () => true], ['compra', 'O que comprei', f => f.grupo === 'compra'], ['venda', 'O que vendi', f => f.grupo === 'venda'], ['lucro', 'Vendas com lucro', f => (f.resultado || 0) > 0], ['prejuizo', 'Vendas com prejuízo', f => (f.resultado || 0) < 0], ['provento', 'Todos os proventos', f => f.grupo === 'provento'], ['dividendo', 'Dividendos', f => f.tipo === 'dividendo'], ['jcp', 'JCP', f => f.tipo === 'jcp'], ['rendimento', 'Rendimentos', f => f.tipo === 'rendimento' || f.tipo === 'bonificacao' && f.a.classe === 'cripto'], ['juros', 'Juros', f => f.tipo === 'juros'], ['outro', 'Transferências, desdobramentos e ajustes', f => f.grupo === 'outro']]
 const atras = (meses: number) => { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth() - meses, d.getDate() + 1)) }
 /** "6m", "12m", "2026", "2026-05" ou "dia_dia" viram um intervalo. */
 export function intervalo(q: string): [string, string, string] {
@@ -18,7 +19,7 @@ export function intervalo(q: string): [string, string, string] {
   if (/^\d{4}$/.test(q)) return [q + '-01-01', q + '-12-31', 'em ' + q]; if (/^\d{4}-\d\d$/.test(q)) return [q + '-01', fimDoMes(q), 'em ' + mesLongo(q)]
   const [a, z] = q.split('_'); return a && z ? [a, z, a === z ? 'em ' + dataBr(a) : `de ${dataBr(a)} a ${dataBr(z)}`] : ['', '9999', 'desde o começo']
 }
-export const janelaDe = (f: Fato): Jan => f.op ? { t: 'op', a: f.a, x: f.op } : f.mov ? { t: 'mov', a: f.a, x: f.mov } : { t: 'provento', a: f.a, x: f.prov }
+export const janelaDe = (f: Fato): Jan => f.op && ehDaCripto(f.a, f.op) ? { t: 'cripto', a: f.a, x: f.op } : f.op ? { t: 'op', a: f.a, x: f.op } : f.mov ? { t: 'mov', a: f.a, x: f.mov } : { t: 'provento', a: f.a, x: f.prov }
 const DE_CADA_VEZ = 40
 /** Tudo o que aconteceu, de todos os ativos: o que comprei, vendi, lucro, prejuízo e proventos. */
 export function Extrato({ b, onde, trocar, abrir }: V) {
@@ -39,8 +40,8 @@ export function Extrato({ b, onde, trocar, abrir }: V) {
 }
 /** Uma linha do que aconteceu, com o lucro da venda e como o ativo ficou depois. */
 export function LinhaFato({ f, comAtivo, abrir }: { f: Fato; comAtivo?: boolean; abrir: () => void }) {
-  const din = useDin(), oculto = useOculto(), q = (n: number) => oculto ? '••••' : qtdBr(n), p = f.passo, o = f.op
-  const conta = o ? o.fator ? o.tipo === 'desdobramento' ? `1 para ${qtdBr(o.fator)}` : `${qtdBr(o.fator)} para 1` : o.tipo === 'ajuste' ? '' : `${q(o.quantidade!)} × ${din(o.preco!)}` : ''
-  return <button type="button" className={'item investimentos-fato ' + f.grupo} onClick={abrir}><span><i aria-hidden="true" />{comAtivo ? nomeAtivo(f.a) : f.nome}<small>{[comAtivo ? f.nome : '', dataBr(f.dia), conta, !comAtivo && (o || f.mov || f.prov)?.obs].filter(Boolean).join(' · ')}</small>{!comAtivo && p && <small>{p.qtd ? <>Ficou com {q(p.qtd)}{p.semCusto ? ', falta o que foi pago' : `, preço médio ${din(p.custo / p.qtd)}`}</> : 'Saiu da carteira'}</small>}</span>
+  const din = useDin(), preco = usePreco(), oculto = useOculto(), q = (n: number) => oculto ? '••••' : qtdBr(n), p = f.passo, o = f.op
+  const conta = o ? o.fator ? o.tipo === 'desdobramento' ? `1 para ${qtdBr(o.fator)}` : `${qtdBr(o.fator)} para 1` : o.tipo === 'ajuste' ? '' : o.tipo === 'transferencia' ? `${q(o.quantidade!)} ${f.caminho}${o.chegou! < o.quantidade! ? `, taxa da rede de ${q(Number((o.quantidade! - o.chegou!).toFixed(8)))}` : ''}` : o.preco ? `${q(o.quantidade!)} × ${preco(o.preco, f.a)}` : q(o.quantidade!) : ''
+  return <button type="button" className={'item investimentos-fato ' + f.grupo} onClick={abrir}><span><i aria-hidden="true" />{comAtivo ? nomeAtivo(f.a) : f.nome}<small>{[comAtivo ? f.nome : '', dataBr(f.dia), conta, !comAtivo && (o || f.mov || f.prov)?.obs].filter(Boolean).join(' · ')}</small>{!comAtivo && p && <small>{p.qtd ? <>Ficou com {q(p.qtd)}{p.semCusto ? ', falta o que foi pago' : `, preço médio ${preco(p.custo / p.qtd, f.a)}`}</> : 'Saiu da carteira'}</small>}</span>
     <span className="investimentos-num"><b>{f.valor !== null ? din(f.valor) : o?.tipo === 'ajuste' ? o.quantidade ? `fica com ${q(o.quantidade)}` : 'saiu da carteira' : ''}</b>{f.resultado !== undefined && <small className={f.resultado ? f.resultado > 0 ? 'bom' : 'perigo' : undefined}>{f.resultado === null ? 'falta o que foi pago' : `${f.resultado < 0 ? 'prejuízo' : 'lucro'} ${din(Math.abs(f.resultado))}`}</small>}</span></button>
 }

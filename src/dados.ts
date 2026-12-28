@@ -84,6 +84,8 @@ export async function carregar(s: Session) {
 }
 /** Lê de novo só estas tabelas (o banco mudou algo por conta própria, ex.: abriu um mês). */
 export async function rebaixar(ts: Tabela[]) { const dono = uid, l = await Promise.all(ts.map(async t => [t, await baixar(t)] as const)); if (uid !== dono) return; const b = fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(l) } as Banco); if (ts.every(t => JSON.stringify(b[t]) === JSON.stringify(estado.banco[t]))) return; mudar({ banco: b }); guardar() }
+/** Mostra na hora o que o banco já sabe (preço ao vivo), sem gravar nem pôr na fila. */
+export function mostrar<T extends Tabela>(t: T, linhas: Banco[T][number][]) { if (linhas.length) mudar({ banco: linhas.reduce((b, linha) => aplicar(b, { t, linha: linha as unknown as Record<string, unknown> }), estado.banco) }) }
 /** Botão Atualizar: manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). */
 export async function atualizar() { const { data } = await sb.auth.getSession(); if (data.session) { await carregar(data.session); dispatchEvent(new Event('vida-atualizar')) } }
 /** Cria ou altera uma linha: aparece na hora, fica guardada no aparelho e vai para o banco. Mande a linha inteira. */

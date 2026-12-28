@@ -2,12 +2,13 @@ import { nomeDoLugar } from './planilha'
 import { useState, useSyncExternalStore } from 'react'
 import { gravar, novoId, type Banco } from '../../dados'
 import { reais } from '../../ui'
-import { carteira, hojeIso, todasClasses, type Preco } from './contas'
+import { carteira, hojeIso, precoBr, todasClasses, type Preco } from './contas'
 
 // Olho: esconde os valores, lembrado neste aparelho
 const K = 'vida-inv-oculto', ouvintes = new Set<() => void>()
 export const useOculto = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => localStorage.getItem(K) === '1')
 export const useDin = () => { const o = useOculto(); return (n: number, sinal?: boolean) => o ? 'R$\u00a0••••' : (sinal && n > 0 ? '+' : '') + reais(n) }
+export const usePreco = () => { const o = useOculto(); return (n: number, a?: { classe: string }) => o ? 'R$\u00a0••••' : precoBr(n, a?.classe === 'cripto') }
 /** Valor encurtado para o eixo e o meio dos gráficos: "12,3 mil". */
 export const useCurto = () => { const o = useOculto(); return (n: number) => { if (o) return '••••'; const a = Math.abs(n), s = n < 0 ? '-' : ''; return a >= 1e6 ? `${s}R$ ${(a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : a >= 1000 ? `${s}R$ ${(a / 1000).toLocaleString('pt-BR', { maximumFractionDigits: a >= 1e5 ? 0 : 1 })} mil` : `${s}R$ ${a.toLocaleString('pt-BR', { maximumFractionDigits: a < 10 ? 2 : 0 })}` } }
 export function Olho() {

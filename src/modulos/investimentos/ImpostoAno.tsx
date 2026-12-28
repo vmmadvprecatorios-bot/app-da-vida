@@ -9,8 +9,9 @@ import { MESES, nomeAtivo, qtdBr, r2 } from './contas'
 import { avisos, csvImposto, doImposto, GRUPOS, podeTer, type Bem, type DoImposto, type MesVendas } from './imposto'
 import { Folha } from './ImpostoFolha'
 import type { Jan } from './janelas'
-import { useDin, useOculto } from './partes'
+import { useDin, useOculto, usePreco } from './partes'
 import './ImpostoAno.css'
+import './cripto.css'
 
 type Parte = 'resumo' | 'bens' | 'vendas' | 'rend' | 'conferir'
 const PARTES: [Parte, string][] = [['resumo', 'Resumo'], ['bens', 'Bens'], ['vendas', 'Vendas'], ['rend', 'Rendimentos'], ['conferir', 'Conferir']]
@@ -60,9 +61,9 @@ function Resumo({ r, din, oculto, ir, faltas }: P & { ir: (p: Parte, id?: string
 }
 
 function Bens({ r, din, oculto, abertos, trocar, abrir }: P) {
-  const [busca, setBusca] = useState(''), q = limpo(busca.trim()), acha = (x: Bem) => !q || limpo([x.a.ticker, x.a.nome, x.lugar].join(' ')).includes(q)
+  const preco = usePreco(), [busca, setBusca] = useState(''), q = limpo(busca.trim()), acha = (x: Bem) => !q || limpo([x.a.ticker, x.a.nome, x.lugar].join(' ')).includes(q)
   const valor = (v: number | null, x: Bem) => v === null ? <span className="tag investimentos-aviso">{x.saldo ? 'sem saldo' : 'falta o que foi pago'}</span> : din(v)
-  const linha = (x: Bem) => <div className="investimentos-ir-bem" key={x.a.id}><button type="button" onClick={() => abrir({ t: 'ativo', id: x.a.id })}>{nomeAtivo(x.a)}<small>{[x.a.ticker && x.a.nome !== x.a.ticker && x.a.nome, x.lugar, x.agora.aberto && x.agora.pos ? `${oculto ? '••••' : qtdBr(x.agora.pos.qtd)}${x.custo === null ? '' : ` · PM ${din(r2(x.agora.pos.pm))}`}` : !x.agora.aberto && 'posição zerada', x.saldo && x.agora.preco && `saldo de ${dataBr(x.agora.preco.dia)}, não o que foi aplicado`].filter(Boolean).join(' · ')}</small></button>
+  const linha = (x: Bem) => <div className="investimentos-ir-bem" key={x.a.id}><button type="button" onClick={() => abrir({ t: 'ativo', id: x.a.id })}>{nomeAtivo(x.a)}<small>{[x.a.ticker && x.a.nome !== x.a.ticker && x.a.nome, x.lugar, x.agora.aberto && x.agora.pos ? `${oculto ? '••••' : qtdBr(x.agora.pos.qtd)}${x.custo === null ? '' : ` · PM ${preco(x.agora.pos.pm, x.a)}`}` : !x.agora.aberto && 'posição zerada', x.saldo && x.agora.preco && `saldo de ${dataBr(x.agora.preco.dia)}, não o que foi aplicado`].filter(Boolean).join(' · ')}</small></button>
     <dl><div><dt>31/12/{r.ano - 1}</dt><dd>{valor(x.custoAntes, x)}</dd></div><div><dt>{r.quando}</dt><dd><b>{valor(x.custo, x)}</b></dd></div></dl><Copiar texto={() => x.texto} rotulo={`Copiar o texto de ${nomeAtivo(x.a)}`} /></div>
   const grupos = r.tipos.map(t => ({ ...t, l: t.l.filter(acha) })).filter(t => t.l.length), falta = r.falta.filter(acha)
   if (!r.bens.length) return <Vazio>Nada na carteira neste ano.</Vazio>
@@ -87,6 +88,7 @@ function Vendas({ r, din, oculto, abertos, trocar, abrir }: P) {
         <details><summary>{g.vendas.length === 1 ? 'Ver a venda' : `Ver as ${g.vendas.length} vendas`}</summary>{g.vendas.map(v => <button type="button" className="item" key={v.op.id} onClick={() => abrir({ t: 'ativo', id: v.a.id })}><span>{nomeAtivo(v.a)}<small>{dataBr(v.op.dia)} · {oculto ? '••••' : qtdBr(v.op.quantidade || 0)} por {din(v.bruto)}{v.mesmoDia && ' · com compra no mesmo dia'}{v.ajuste && ' · aproximado'}</small></span><b className={v.resultado === null ? undefined : cor(v.resultado)}>{v.resultado === null ? v.motivo === 'sem compra' ? 'falta a compra' : 'falta o custo' : din(v.resultado, true)}</b></button>)}</details></div>)}</Bloco></li>
   }
   return <>{usados.length > 0 && <section className="card"><h3>Por grupo em {r.ano}</h3>{usados.map(([g, nome]) => { const l = r.meses.map(m => m.grupos.find(x => x.g === g)!), s = (f: (x: typeof l[number]) => number) => r2(l.reduce((t, x) => t + f(x), 0)), meses = l.flatMap((x, i) => podeTer(x) ? [MESES[i].toLowerCase()] : []); return <div className="investimentos-ir-grupo" key={g}><div className="row"><span>{nome}</span><b className={cor(s(x => x.resultado))}>{din(s(x => x.resultado), true)}</b></div><p className="mu">Vendeu {din(s(x => x.vendido))} · lucro {din(s(x => x.lucro))} · prejuízo {din(s(x => x.prejuizo))}</p><p>{g === 'cripto' ? 'Prejuízo em cripto: confira com o contador.' : <>Prejuízo a compensar: <b>{din(r.guardado[g] || 0)}</b></>}</p>{meses.length > 0 && <p><span className="tag investimentos-ir-pode">pode ter imposto em {meses.join(', ')}</span></p>}</div> })}</section>}
+    <CriptoMeses r={r} din={din} />
     <ol className="investimentos-ir-linha" aria-label={`Os 12 meses de ${r.ano}`}>{r.meses.map(mes)}</ol>
     <Bloco id="regras" abertos={abertos} trocar={trocar} titulo="Como estas contas são feitas" dica="regras conferidas em dezembro de 2026"><ul className="investimentos-ir-regras">
       <li>Ações: o lucro é isento quando as vendas de ações do mês somam até 20 mil reais. Acima disso, 15% sobre o lucro do mês (Lei 11.033, de 2004).</li>
@@ -95,9 +97,18 @@ function Vendas({ r, din, oculto, abertos, trocar, abrir }: P) {
       <li>Compra e venda no mesmo dia (day trade): 20%, sem isenção e com conta separada. O app só avisa. A venda desse dia entra na soma dos 20 mil do mês; confira com o contador.</li>
       <li>O DARF vence no último dia útil do mês seguinte ao do lucro (Receita Federal).</li>
       <li>O prejuízo de cada grupo é guardado desde a primeira venda lançada no app. Lucro de mês isento não gasta esse prejuízo (confira com o contador). Se dá para juntar o de um grupo com o de outro, confira com o contador.</li>
-      <li>Cripto e outros ativos: confira com o contador.</li>
+      <li>Cripto: aqui estão só os números, sem misturar com as ações. O limite de isenção do mês, a alíquota e a regra de corretora de fora do Brasil são próprios, e o app não conseguiu confirmar o texto oficial de 2026: confirme com o contador. Transferência entre lugares não é venda. Troca de uma moeda por outra também conta como venda: lance a venda de uma e a compra da outra.</li>
+      <li>Outros ativos: confira com o contador.</li>
       <li>Venda em ativo com ajuste de quantidade tem resultado aproximado. O imposto já descontado pela corretora não é tirado da conta.</li>
       <li>Futuros e opções não entram. Resgate de renda fixa, Tesouro e fundos também não: veja no informe.</li></ul></Bloco></>
+}
+
+/** Cripto à parte: o total vendido em cada mês, com todas as moedas somadas, e o ganho. */
+function CriptoMeses({ r, din }: Pick<P, 'r' | 'din'>) {
+  const l = r.meses.flatMap(m => { const g = m.grupos.find(x => x.g === 'cripto')!; return g.vendas.length ? [{ m, g, moedas: new Set(g.vendas.map(v => v.a.id)).size }] : [] }), s = (f: (x: typeof l[number]) => number) => r2(l.reduce((t, x) => t + f(x), 0)); if (!l.length) return null
+  return <section className="card"><h3>Cripto, mês a mês</h3><p className="mu">Todas as moedas somadas, separadas das ações. O app não diz se há imposto: confirme com o contador.</p>
+    <table className="cripto-meses"><thead><tr><th scope="col">Mês</th><th scope="col">Vendido</th><th scope="col">Ganho</th></tr></thead><tbody>{l.map(({ m, g, moedas }) => <tr key={m.i}><th scope="row">{m.nome}<small>{n(g.vendas.length, 'venda', 'vendas')} de {n(moedas, 'moeda', 'moedas')}</small></th><td>{din(g.vendido)}</td><td className={cor(g.resultado)}>{g.faltam === g.vendas.length ? 'falta o custo' : din(g.resultado, true)}{g.faltam > 0 && g.faltam < g.vendas.length && <small>incompleto: falta o custo de {n(g.faltam, 'venda', 'vendas')}</small>}</td></tr>)}</tbody>
+      <tfoot><tr><th scope="row">No ano</th><td>{din(s(x => x.g.vendido))}</td><td className={cor(s(x => x.g.resultado))}>{din(s(x => x.g.resultado), true)}</td></tr></tfoot></table></section>
 }
 
 function Rendimentos({ r, din, abertos, trocar }: P) {

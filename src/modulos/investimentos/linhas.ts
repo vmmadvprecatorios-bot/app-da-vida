@@ -1,16 +1,15 @@
 import type { Banco } from '../../dados'
 import { deIso } from '../../ui'
 import { iso } from '../../regras'
-import { carteira, doAtivo, hojeIso, nomeAtivo, NOME_OP, NOME_PROV, posDe, r2, type Ativo, type Movimento, type Operacao, type Passo, type Provento, type Resumo } from './contas'
+import { brutoDe, carteira, doAtivo, hojeIso, nomeAtivo, nomeLugar, NOME_OP, NOME_PROV, posDe, r2, type Ativo, type Movimento, type Operacao, type Passo, type Provento, type Resumo } from './contas'
 
 /** Uma linha do extrato: tudo o que aconteceu com um ativo, em um formato só. */
-export type Fato = { id: string; dia: string; a: Ativo; /** compra, venda, aporte... ou o tipo do provento */ tipo: string; nome: string; grupo: 'compra' | 'venda' | 'provento' | 'outro'; valor: number | null; quantidade: number | null; preco: number | null; /** lucro ou prejuízo da venda; nulo quando não se sabe o que foi pago */ resultado?: number | null; passo?: Passo; op?: Operacao; mov?: Movimento; prov?: Provento }
-export const DAS_COTAS = (o: Operacao) => (o.quantidade || 0) * (o.preco || 0)
+export type Fato = { id: string; dia: string; a: Ativo; /** compra, venda, aporte... ou o tipo do provento */ tipo: string; nome: string; grupo: 'compra' | 'venda' | 'provento' | 'outro'; valor: number | null; quantidade: number | null; preco: number | null; /** lucro ou prejuízo da venda; nulo quando não se sabe o que foi pago */ resultado?: number | null; passo?: Passo; op?: Operacao; /** transferência: de onde para onde */ caminho?: string; mov?: Movimento; prov?: Provento }
 export function fatosDe(b: Banco, a: Ativo): Fato[] {
   const l: Fato[] = []
   if (a.controle === 'cotas') for (const p of posDe(b, a.id).passos) {
-    const o = p.op, venda = o.tipo === 'venda', entra = o.tipo === 'compra' || o.tipo === 'bonificacao'
-    l.push({ id: o.id, dia: o.dia, a, tipo: o.tipo, nome: NOME_OP[o.tipo], grupo: venda ? 'venda' : entra ? 'compra' : 'outro', valor: venda ? r2(DAS_COTAS(o) - o.custos) : entra ? r2(DAS_COTAS(o) + o.custos) : null, quantidade: o.quantidade, preco: o.preco, passo: p, op: o, ...(venda ? { resultado: p.venda!.semCusto ? null : p.venda!.resultado } : {}) })
+    const o = p.op, venda = o.tipo === 'venda', rende = o.tipo === 'bonificacao' && a.classe === 'cripto', entra = o.tipo === 'compra' || o.tipo === 'bonificacao' && !rende, casa = (id: string | null | undefined) => nomeLugar(b, id || a.instituicao_id)
+    l.push({ id: o.id, dia: o.dia, a, tipo: o.tipo, nome: rende ? 'Rendimento em moedas' : NOME_OP[o.tipo], grupo: venda ? 'venda' : entra ? 'compra' : 'outro', valor: venda ? r2(brutoDe(o) - o.custos) : entra ? r2(brutoDe(o) + o.custos) : null, quantidade: o.quantidade, preco: o.preco, passo: p, op: o, ...(o.tipo === 'transferencia' ? { caminho: `de ${casa(o.instituicao_id)} para ${casa(o.destino_id)}` } : {}), ...(venda ? { resultado: p.venda!.semCusto ? null : p.venda!.resultado } : {}) })
   }
   else for (const m of doAtivo(b.inv_movimentos, a.id)) l.push({ id: m.id, dia: m.dia, a, tipo: m.tipo, nome: m.tipo === 'aporte' ? 'Aporte' : 'Resgate', grupo: m.tipo === 'aporte' ? 'compra' : 'venda', valor: m.valor, quantidade: null, preco: null, mov: m })
   for (const p of doAtivo(b.inv_proventos, a.id)) l.push({ id: p.id, dia: p.dia, a, tipo: p.tipo, nome: NOME_PROV[p.tipo], grupo: 'provento', valor: p.valor, quantidade: null, preco: null, prov: p })
@@ -75,7 +74,7 @@ export function fatorDe(taxas: Taxa[], serie: number) {
   } }
 }
 /** Dinheiro que entrou (+) e saiu (−) do ativo: compras, vendas e proventos, no dia de cada um. */
-const fluxo = (b: Banco, r: Resumo, hoje: string) => fatosDe(b, r.a).filter(f => f.dia <= hoje && f.valor && f.tipo !== 'bonificacao').map(f => ({ dia: f.dia, valor: f.grupo === 'compra' ? f.valor! : -f.valor! }))
+const fluxo = (b: Banco, r: Resumo, hoje: string) => fatosDe(b, r.a).flatMap(f => f.dia > hoje || f.tipo === 'bonificacao' ? [] : /* numa instituição só, o que chegou ou saiu por transferência vale o custo dele */ f.op?.lado ? [{ dia: f.dia, valor: (f.op.lado === 'entra' ? 1 : -1) * (f.op.levado || 0) }] : f.valor ? [{ dia: f.dia, valor: f.grupo === 'compra' ? f.valor : -f.valor }] : [])
 const conhecido = (r: Resumo) => r.pos ? !r.semLancamento && r.resultado !== null : r.ganho !== null
 export type Comparacao = ReturnType<typeof comparar>
 /** "E se tivesse ido para o CDI": cada compra entra no índice e cada venda e provento sai dele, no mesmo dia e no mesmo valor.
