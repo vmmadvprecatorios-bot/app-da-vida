@@ -28,3 +28,4 @@
 @container(max-width:560px){.orc-tab td{text-align:left}.orc-tab tr{padding:6px 0 12px}.orc-tab tbody tr td{font-weight:600}.orc-tab td::before{font-weight:400}}
 .orc-titulo{padding:0 10px;margin-left:-10px}
 .compras-nota{display:block}dialog .orc-repete{margin:10px 0}.orc-repete input{flex:none}
+.financas-ligado.linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}.financas-ligado.linha>p{margin:0;flex:1 1 200px}.financas-ligado.linha>.card{flex:1 1 100%}

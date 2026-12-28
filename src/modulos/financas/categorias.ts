@@ -17,6 +17,7 @@ const S: [number, string, 'saida' | 'entrada', string][] = [
   [10, 'Compras', 'saida', 'roupa*,sapato*,tenis,shopping,amazon,mercado livre,mercadolivre,shopee,magalu,loja*,presente*'],
   [11, 'Impostos e taxas', 'saida', 'imposto*,taxa*,tarifa*,iof,juros,multa,darf,anuidade,cartorio'],
   [12, 'Outros gastos', 'saida', ''],
+  [13, 'Assinaturas', 'saida', 'assinatura*,google one,icloud,openai,chatgpt,anthropic,apple com bill,microsoft'],
   [21, 'Trabalho', 'entrada', 'salario,honorario*,pro labore,cliente,comissao,adiantamento,decimo terceiro,ferias'],
   [22, 'Aluguel recebido', 'entrada', 'aluguel,inquilino'],
   [23, 'Rendimentos', 'entrada', 'rendimento*,dividendo*,juros,cdb,proventos,rend pago'],

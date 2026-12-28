@@ -12,6 +12,7 @@ import { emAberto, mesDe, somaDia, totais } from './contas'
 import { hojeIso, Rapido } from './Lancar'
 import { Ano, APagar, Faturas, Mes } from './Telas'
 import { Painel } from './Painel'
+import { CartoesLigados } from './CartaoLigado'
 import { noComputador } from '../../painel'
 import './estilo.css'
 type Parte = 'painel' | 'mes' | 'pagar' | 'faturas' | 'ano'
@@ -25,7 +26,7 @@ function Financas() {
 }
 function Minhas() {
   const [parte, setParte] = useLembrado<Parte>('financas:parte', noComputador() ? 'painel' : 'mes', ['painel', 'mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
-  return <><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} />
+  return <><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} /><CartoesLigados />
     <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
     {parte === 'painel' ? <Painel /> : parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
     <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></>
@@ -38,6 +39,6 @@ function Rotina({ ir }: { ir: (id: string) => void }) {
 }
 export const modulo: Modulo = {
   aba: { id: 'financas', nome: 'Finanças', barra: true, ordem: 14, icone: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-3v3M16 13.5h.01', tela: Financas, resumo: 'Gastos, contas, cartões e o ano' },
-  tabelas: { fin_categorias: { ordem: ['ordem', 'id'] }, fin_contas: { ordem: ['ordem', 'id'] }, fin_previstos: { ordem: ['vence', 'id'] }, fin_lancamentos: { ordem: ['dia', 'id'] }, orc_config: { ordem: ['user_id'] }, orc_lancamentos: { ordem: ['mes', 'id'] }, fin_aprendidas: { chave: ['chave', 'tipo'], ordem: ['chave', 'tipo'] } },
+  tabelas: { fin_categorias: { ordem: ['ordem', 'id'] }, fin_contas: { ordem: ['ordem', 'id'] }, fin_previstos: { ordem: ['vence', 'id'] }, fin_lancamentos: { ordem: ['dia', 'id'] }, orc_config: { ordem: ['user_id'] }, orc_lancamentos: { ordem: ['mes', 'id'] }, lig_cartoes: { chave: ['conta'], ordem: ['conta'] }, fin_aprendidas: { chave: ['chave', 'tipo'], ordem: ['chave', 'tipo'] } },
   hoje: NoHoje,
 }
