@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useDados } from '../../dados'
 import { Barras, dataBr, Escolha, Janela } from '../../ui'
 import { diasEntre, doAtivo, hojeIso, nomeAtivo, nomeClasse, nomeLugar, qtdBr, r2, resumir, type Preco } from './contas'
-import { temPrecoAuto } from './cotacoes'
+import { Grafico as GraficoPreco } from '../mercado/Grafico'
+import { codigoBolsa, codigoMoeda, temPrecoAuto } from './cotacoes'
 import { janelaDe, LinhaFato } from './Extrato'
 import { Grafico, type Marca } from './graficos'
 import { pct, type Jan } from './janelas'
@@ -29,6 +30,7 @@ export function VerAtivo({ id, abrir, voltar }: { id: string; abrir: (j: Jan) =>
   const mudar = (v: typeof ver) => { setVer(v); setQuantos(LOTE) }, area = a.classe === 'acoes' || a.classe === 'fii' ? setorDe(b, a) : a.classe === 'renda_fixa' ? tipoRF(a) : ''
   return <Janela titulo={nomeAtivo(a)} aoFechar={voltar}>
     <p className="mu">{[a.ticker && a.nome !== a.ticker && a.nome, nomeClasse(b, a.classe), area, a.instituicao_id && nomeLugar(b, a.instituicao_id), a.taxa, a.vencimento && 'vence em ' + dataBr(a.vencimento)].filter(Boolean).join(' · ')}</p>{a.obs && <p>{a.obs}</p>}
+    {temPrecoAuto(a) && <GraficoPreco mercado={a.classe === 'cripto' ? 'cripto' : 'bolsa'} codigo={(a.classe === 'cripto' ? codigoMoeda(a.ticker) : codigoBolsa(a.ticker))!} altura={230} pm={r.pos && r.pos.qtd && !r.pos.semCusto ? r.pos.pm : null} />}
     <div className="row"><div><b className="gde">{din(r.atual)}</b><p className="mu">{r.preco ? r.preco.origem === 'auto' && r.preco.hora ? `automático, ${r.preco.fonte}, ${quandoPreco(r.preco.hora)}` : `${cotas ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}${temPrecoAuto(a) ? ', digitado' : ''}` : cotas ? 'sem preço: vale o que foi pago' : 'pelos lançamentos'}</p></div>
       <div className="investimentos-num"><b className={cor(r.ganho) || ''}>{r.ganho === null ? cotas ? 'Falta o que foi pago' : 'Sem aporte lançado' : din(r.ganho, true)}</b>{r.ganho !== null && r.base > 0 && <p className="mu">{pct(r.ganho / r.base)}</p>}</div></div>
     {r.pos ? <p className="mu">Quantidade {q(r.pos.qtd)}{r.pos.semCusto || !r.pos.qtd ? null : <> · preço médio {preco(r.pos.pm, a)}{a.classe === 'cripto' && r.preco && <> · agora {preco(r.preco.valor, a)}</>}</>}</p> : r.ganho !== null && <p className="mu">Aplicado {din(r.base)} · ainda aplicado {din(r.custo)}</p>}
