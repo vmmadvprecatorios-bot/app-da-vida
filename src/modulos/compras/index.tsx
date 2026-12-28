@@ -1,3 +1,5 @@
+import { Grade } from '../../painel'
+import { Rola } from '../../rola'
 import { impedida, lancada, lancar, lembrarLancar, querLancar, tirar } from './financas'
 import { Prontas } from './Prontas'
 import { useLembrado } from '../../volta'
@@ -41,10 +43,10 @@ function Compras() {
     <Adicionar key={lista.id} b={b} lista={lista} aoAvisar={setAviso} />
     {aviso && <div className="compras-aviso" role="status"><span>{aviso}</span><button className="x" aria-label="Fechar o aviso" onClick={() => setAviso('')}>×</button></div>}
     {fixosFora.length > 0 && <button onClick={() => setAviso(trazer(b, lista.id, fixosFora))}>Trazer os de sempre ({fixosFora.length})</button>}
-    <div className="grade"><section aria-label="Falta pegar">
+    <section aria-label="Falta pegar">
       {!falta.length && <Vazio>{carrinho.length ? 'Tudo no carrinho.' : `Nada na lista ${lista.nome}. Escreva ou dite acima, por exemplo: 2 kg de arroz, leite 6, ovos.`}</Vazio>}{!falta.length && !carrinho.length && <button className="pri" onClick={() => setAberta('prontas')}>Começar por uma lista pronta</button>}
-      {secoes(b).map(s => { const d = falta.filter(i => secaoDe(b, i.nome) === s.id); return d.length > 0 && <div className="card compras-sec" key={s.id}><h3>{s.nome}</h3>{d.map(linha)}</div> })}
-    </section>{carrinho.length > 0 && <section aria-label="No carrinho"><div className="card compras-sec"><h3>No carrinho</h3>{carrinho.map(linha)}</div></section>}</div>
+      {falta.length > 0 && <Grade>{secoes(b).map(s => { const d = falta.filter(i => secaoDe(b, i.nome) === s.id); return d.length > 0 && <div className="card compras-sec" key={s.id}><h3>{s.nome}</h3><Rola nome={s.nome}>{d.map(linha)}</Rola></div> })}</Grade>}
+    </section>{carrinho.length > 0 && <section aria-label="No carrinho"><div className="card compras-sec"><h3>No carrinho</h3>{carrinho.map(linha)}</div></section>}
     {carrinho.length > 0 && <div className="compras-tot row"><div><b>{real(total)}</b><p className="mu">{carrinho.length} no carrinho{semPreco > 0 && `, ${semPreco} sem preço`}</p>{!!diferenca && <p className={diferenca > 0 ? 'mu' : 'mu bom'}>{real(Math.abs(diferenca))} {diferenca > 0 ? 'a mais' : 'a menos'} que antes</p>}</div><button className="pri" onClick={() => setAberta('fim')}>Finalizar</button></div>}
     <div className="acoes compras-atalhos"><button disabled={!falta.length} onClick={() => void compartilhar()}>Compartilhar</button><button onClick={() => setAberta('historico')}>Compras feitas</button><button onClick={() => setAberta('prontas')}>Listas prontas</button><button onClick={() => setAberta('fixos')}>Itens de sempre</button><button onClick={() => setAberta('secoes')}>Ordem das seções</button></div>
     {aberta === 'listas' && <Janela titulo="Listas" aoFechar={fechar}>{todas.map(l => <LinhaLista key={l.id} b={b} l={l} />)}<h2>Nova lista</h2><NovaLista b={b} aoCriar={id => { abrir(id); fechar() }} /></Janela>}

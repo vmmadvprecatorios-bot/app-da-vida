@@ -1,3 +1,4 @@
+import { Rola } from '../../rola'
 import { queimar } from '../../movimento'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { apagar, gravar, novoId, useDados, type Banco } from '../../dados'
@@ -91,5 +92,5 @@ export function FormLembrete({ l, hoje, aoFechar }: { l: Lembrete; hoje: string;
     <Campo rotulo="O que lembrar"><textarea maxLength={500} value={t} onChange={e => setT(e.target.value)} /></Campo><div className="campos"><Campo rotulo="Dia (opcional)"><input type="date" value={dia} onChange={e => setDia(e.target.value)} /></Campo><Campo rotulo="Hora (opcional)"><input type="time" value={hora} onChange={e => setHora(e.target.value)} /></Campo></div>
     <div className="acoes"><button className="pri salvar" disabled={!t.trim()}>Guardar</button><Apagar aoConfirmar={() => { apagar('ag_lembretes', l); aoFechar() }} /></div></form></Janela>
 }
-export const Bloquinho = ({ titulo, children }: { titulo: ReactNode; children: ReactNode }) => <section><h2>{titulo}</h2><div className="card">{children}</div></section>
+export const Bloquinho = ({ titulo, children }: { titulo: ReactNode; children: ReactNode }) => <section><h2>{titulo}</h2><div className="card"><Rola nome={typeof titulo === 'string' ? titulo : 'Lembretes'}>{children}</Rola></div></section>
 export const pendentesDe = (b: Banco, hoje: string) => b.ag_lembretes.filter(l => !l.feito_em).sort((x, y) => (x.dia || '9999').localeCompare(y.dia || '9999') || (x.hora || '99').localeCompare(y.hora || '99') || x.texto.localeCompare(y.texto)).map(l => ({ l, grupo: !l.dia ? 'sem' as const : l.dia < hoje ? 'atrasado' as const : l.dia === hoje ? 'hoje' as const : 'depois' as const }))
