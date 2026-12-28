@@ -176,7 +176,7 @@ begin
     select * into d from privado.rel_devidos(p_codigos,p_numeros) x where x.raiz||x.passo<>all(v_ja) limit 1; exit when not found;
     v_ja:=v_ja||(d.raiz||d.passo);
     if not pg_try_advisory_xact_lock(hashtext('rel:'||d.raiz)) then v_ocupado:=true; continue; end if;
-    v_novos:=v_novos+privado.rel_passo(d.raiz,d.passo,3000); v_buscou:=v_buscou+1;
+    v_novos:=v_novos+privado.rel_passo(d.raiz,d.passo,case when p_pausa>0 then 8000 else 3000 end); v_buscou:=v_buscou+1;
     if p_pausa>0 then perform pg_sleep(p_pausa); end if;
   end loop;
   return jsonb_build_object('buscou',v_buscou,'novos',v_novos,'ocupado',v_ocupado,'faltam',(select count(*) from privado.rel_devidos(p_codigos,p_numeros)));
