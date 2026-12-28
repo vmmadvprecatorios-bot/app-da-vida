@@ -29,7 +29,7 @@ function Area({ id, titulo, abrir, medidas, children, pe }: { id: string; titulo
 export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), per = usePeriodo('painel'), hoje = iso(new Date()), h = new Date().getHours(), oculto = useOculto(), din = useDin()
   const vai = (id: string, parte = 'painel') => { lembrar(id + ':parte', parte); ir(id) }, quem = nomeDe(b.preferencias[0]?.nome)
-  const curto = (n: number) => Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
+  const curto = (n: number) => Math.abs(n) >= 999950 ? `R$ ${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi` : Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
   // saúde
   const tr = treinosDe(b, per).length, trA = treinosDe(b, per.antes).length, ca = marcasDe(b, per, 'Cardio').length, caA = marcasDe(b, per.antes, 'Cardio').length, vivi = diasVividos(per, primeiroDia(b)).length, viviA = diasVividos(per.antes, primeiroDia(b)).length, di = dietaDe(b, per), diA = dietaDe(b, per.antes)
   const pesos = [...b.pesos].sort((x, y) => x.dia.localeCompare(y.dia)), up = pesos.at(-1), seg = segunda(new Date()), naSemana = daMeta(b, iso(seg), iso(mais(seg, 6))), meta = metaSemana(b, hoje), px = proximo(b)
