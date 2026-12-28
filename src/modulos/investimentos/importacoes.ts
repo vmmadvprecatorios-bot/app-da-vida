@@ -92,7 +92,7 @@ export function desfazer(b: Banco, imp: Importacao) {
   }
   for (const id of imp.fez.lugares || []) {
     const l = b.inv_instituicoes.find(x => x.id === id); if (!l) continue
-    if (nb.inv_ativos.some(a => a.instituicao_id === id && !some.has(a.id)) || nb.inv_operacoes.some(o => o.instituicao_id === id)) { if (outras[0]) { outras[0].fez.lugares = [...outras[0].fez.lugares || [], id]; mudou.add(outras[0]) } } else sai.push({ t: 'inv_instituicoes', linha: l, apagar: true })
+    if (nb.inv_ativos.some(a => a.instituicao_id === id && !some.has(a.id)) || nb.inv_operacoes.some(o => o.instituicao_id === id || o.destino_id === id)) { if (outras[0]) { outras[0].fez.lugares = [...outras[0].fez.lugares || [], id]; mudou.add(outras[0]) } } else sai.push({ t: 'inv_instituicoes', linha: l, apagar: true })
   }
   const T = imp.fez.total, guardado = T && b.inv_patrimonio.find(p => p.dia === T.dia)
   if (T) { for (const o of outras) if (o.em > imp.em && o.fez.total?.dia === T.dia && o.fez.total.antes === T.posto) { o.fez.total.antes = T.antes; mudou.add(o) } }

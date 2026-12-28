@@ -6,10 +6,12 @@ import { chaveOp, chaveProv, classes, conferir, controlePadrao, ehPadrao, hojeIs
 import { temPrecoAuto } from './cotacoes'
 import { JanelaChave } from './PrecosAuto'
 import { VerAtivo } from './Ativo'
+import { JanelaCripto } from './JanelaCripto'
+import { ImportarCripto } from './ImportarCripto'
 import { opcoesDeSetor, setorDe, tipoRF, TIPOS_RF } from './setores'
-import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, usarClasse, usarLugar } from './partes'
+import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, usePreco, usarClasse, usarLugar } from './partes'
 
-export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'chave' } | { t: 'ligar' }
+export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'cripto'; a?: Ativo; x?: Operacao } | { t: 'importar-cripto' } | { t: 'chave' } | { t: 'ligar' }
 type P<T> = { j: Extract<Jan, { t: T }>; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }
 export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Jan) => void; fecharTudo: () => void }) {
   switch (j.t) {
@@ -21,6 +23,8 @@ export function Janelas({ j, ...r }: { j: Jan; voltar: () => void; abrir: (j: Ja
     case 'provento': return <EditarProvento j={j} {...r} />
     case 'classe': return <EditarClasse j={j} {...r} />
     case 'lugar': return <EditarLugar j={j} {...r} />
+    case 'cripto': return <JanelaCripto a={j.a} x={j.x} voltar={r.voltar} abrir={r.abrir} />
+    case 'importar-cripto': return <ImportarCripto voltar={r.voltar} />
     case 'ligar': return <JanelaLigacoes voltar={r.voltar} />
     case 'chave': return <JanelaChave voltar={r.voltar} />
     case 'total': return <EditarTotal j={j} {...r} />
@@ -76,10 +80,10 @@ function EditarAtivo({ j, voltar, fecharTudo, abrir }: P<'editar'>) {
 }
 
 function EditarOp({ j, voltar }: P<'op'>) {
-  const { banco: b } = useDados(), din = useDin(), x = j.x, [erro, setErro] = useState(''), outras = b.inv_operacoes.filter(o => o.ativo_id === j.a.id && o.id !== x?.id)
+  const { banco: b } = useDados(), din = useDin(), preco = usePreco(), x = j.x, [erro, setErro] = useState(''), outras = b.inv_operacoes.filter(o => o.ativo_id === j.a.id && o.id !== x?.id)
   const [f, setF] = useState(() => ({ tipo: x?.tipo || 'compra' as TipoOp, dia: x?.dia || hojeIso(), quantidade: x?.quantidade ?? null, preco: x?.preco ?? null, custos: x?.custos || null, fator: x?.fator ?? null, lugar: nomeLugar(b, x?.instituicao_id), obs: x?.obs || '' }))
   const muda = f.tipo === 'desdobramento' || f.tipo === 'grupamento', bonus = f.tipo === 'bonificacao', certa = f.tipo === 'ajuste', pronto = certa ? f.quantidade !== null && f.quantidade >= 0 : muda ? !!f.fator && f.fator > 1 : !!f.quantidade && (f.preco !== null || bonus)
-  const nova = (): Operacao => ({ id: x?.id || 'nova', ativo_id: j.a.id, dia: f.dia, tipo: f.tipo, quantidade: muda ? null : f.quantidade, preco: muda || certa ? null : f.preco || 0, custos: muda || bonus || certa ? 0 : f.custos || 0, fator: muda ? f.fator : null, instituicao_id: null, obs: f.obs.trim() || null, ...x?.lote && { lote: x.lote, era: x.era || chaveOp(x) } })
+  const nova = (): Operacao => ({ id: x?.id || 'nova', ativo_id: j.a.id, dia: f.dia, tipo: f.tipo, quantidade: muda ? null : f.quantidade, preco: muda || certa ? null : f.preco || 0, custos: muda || bonus || certa ? 0 : f.custos || 0, fator: muda ? f.fator : null, instituicao_id: null, obs: f.obs.trim() || null, ...x?.valor != null && { valor: null }, ...x?.lote && { lote: x.lote, era: x.era || chaveOp(x) } })
   const depois = pronto && f.dia ? posicao([...outras, nova()]) : null, venda = depois?.vendas.find(v => v.op.id === nova().id)
   useEffect(() => setErro(''), [f])
   const guardar = () => {
@@ -89,13 +93,13 @@ function EditarOp({ j, voltar }: P<'op'>) {
     gravar('inv_operacoes', { ...o, instituicao_id: muda ? null : usarLugar(b, f.lugar) }); voltar()
   }
   return <Janela titulo={`${x ? 'Editar' : 'Lançar'} · ${nomeAtivo(j.a)}`} aoFechar={voltar}>
-    <Escolha rotulo="Tipo" valor={f.tipo} aoMudar={tipo => { setErro(''); setF({ ...f, tipo }) }} opcoes={Object.entries(NOME_OP) as [TipoOp, string][]} />
+    <Escolha rotulo="Tipo" valor={f.tipo} aoMudar={tipo => { setErro(''); setF({ ...f, tipo }) }} opcoes={(Object.entries(NOME_OP) as [TipoOp, string][]).filter(o => o[0] !== 'transferencia')} />
     <div className="campos"><Campo rotulo="Data"><Dia valor={f.dia} aoMudar={dia => setF({ ...f, dia })} /></Campo>
       {muda ? <Campo rotulo={f.tipo === 'desdobramento' ? 'Cada 1 vira' : 'Quantas viram 1'}><Casas valor={f.fator} aoMudar={fator => setF({ ...f, fator })} dica="Ex.: 10" /></Campo> : <><Campo rotulo={certa ? 'Quantidade certa' : 'Quantidade'} dica={certa ? 'O que foi pago não muda.' : undefined}><Casas valor={f.quantidade} aoMudar={quantidade => setF({ ...f, quantidade })} /></Campo>
         {!certa && <Campo rotulo={bonus ? 'Custo de cada uma' : 'Preço de cada uma'} dica={bonus ? 'O valor que a empresa informou.' : undefined}><Casas valor={f.preco} aoMudar={preco => setF({ ...f, preco })} dica="Ex.: 28,50" /></Campo>}{!bonus && !certa && <Campo rotulo="Custos (taxas)"><Dinheiro valor={f.custos} aoMudar={custos => setF({ ...f, custos })} /></Campo>}</>}</div>
     {!muda && <Lugar b={b} valor={f.lugar} aoMudar={lugar => setF({ ...f, lugar })} dica="Só se for diferente do cadastrado no ativo." />}
     <Campo rotulo="Observação"><input value={f.obs} maxLength={2000} onChange={e => setF({ ...f, obs: e.target.value })} /></Campo>
-    {depois && !depois.falta && <p className="mu" role="status">{!muda && !certa && <>Total {din(r2((f.quantidade || 0) * (f.preco || 0)) + (f.tipo === 'venda' ? -1 : 1) * (bonus ? 0 : f.custos || 0))}. </>}{venda && <>Resultado da venda {din(venda.resultado, true)}. </>}Fica com {qtdBr(depois.qtd)}{depois.qtd && !depois.semCusto ? <>, preço médio {din(depois.pm)}</> : null}.</p>}
+    {depois && !depois.falta && <p className="mu" role="status">{!muda && !certa && <>Total {din(r2((f.quantidade || 0) * (f.preco || 0)) + (f.tipo === 'venda' ? -1 : 1) * (bonus ? 0 : f.custos || 0))}. </>}{venda && <>Resultado da venda {din(venda.resultado, true)}. </>}Fica com {qtdBr(depois.qtd)}{depois.qtd && !depois.semCusto ? <>, preço médio {preco(depois.pm, j.a)}</> : null}.</p>}
     <Erro>{erro}</Erro><Acoes aoGuardar={guardar}>{x && <Apagar aoConfirmar={() => { const e = conferir(outras); if (e) return setErro(`Sem este lançamento a conta não fecha. ${e} Acerte a venda antes.`); apagar('inv_operacoes', x); voltar() }} />}</Acoes></Janela>
 }
 function EditarMov({ j, voltar }: P<'mov'>) {
@@ -142,7 +146,7 @@ function EditarClasse({ j, voltar }: P<'classe'>) {
 function EditarLugar({ j, voltar }: P<'lugar'>) {
   const { banco: b } = useDados(), x = j.x, [erro, setErro] = useState(''), [nome, setNome] = useState(x?.nome || '')
   const guardar = () => { const n = nome.trim(); if (!n) return setErro('Escreva o nome.'); if (b.inv_instituicoes.some(i => i.id !== x?.id && i.nome.toLowerCase() === n.toLowerCase())) return setErro('Esse nome já está na lista.'); gravar('inv_instituicoes', { id: x?.id || novoId(), nome: n }); voltar() }
-  const tirar = () => { b.inv_ativos.filter(a => a.instituicao_id === x!.id).forEach(a => gravar('inv_ativos', { ...a, instituicao_id: null })); b.inv_operacoes.filter(a => a.instituicao_id === x!.id).forEach(a => gravar('inv_operacoes', { ...a, instituicao_id: null })); apagar('inv_instituicoes', x!); voltar() }
+  const tirar = () => { b.inv_ativos.filter(a => a.instituicao_id === x!.id).forEach(a => gravar('inv_ativos', { ...a, instituicao_id: null })); b.inv_operacoes.filter(a => a.instituicao_id === x!.id || a.destino_id === x!.id).forEach(a => gravar('inv_operacoes', { ...a, ...a.instituicao_id === x!.id && { instituicao_id: null }, ...a.destino_id === x!.id && { destino_id: null } })); apagar('inv_instituicoes', x!); voltar() }
   return <Janela titulo={x ? 'Editar banco ou corretora' : 'Novo banco ou corretora'} aoFechar={voltar}><Campo rotulo="Nome"><input value={nome} maxLength={120} onChange={e => setNome(e.target.value)} /></Campo>{x && <p className="mu">Ao apagar, os ativos continuam na carteira, sem banco ou corretora.</p>}<Erro>{erro}</Erro><Acoes aoGuardar={guardar}>{x && <Apagar aoConfirmar={tirar} />}</Acoes></Janela>
 }
 function EditarTotal({ j, voltar }: P<'total'>) {

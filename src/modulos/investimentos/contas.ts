@@ -5,8 +5,10 @@ import { deIso } from '../../ui'
 export type Classe = { codigo: string; nome: string; meta: number | null; ordem: number; ativa: boolean }
 export type Instituicao = { id: string; nome: string }
 export type Ativo = { id: string; nome: string; ticker: string | null; classe: string; controle: 'cotas' | 'saldo'; instituicao_id: string | null; vencimento: string | null; taxa: string | null; obs: string | null; /** falso: só vale o preço digitado */ preco_auto?: boolean; /** escolhido à mão; sem ele vale o da bolsa */ setor?: string | null }
-export type TipoOp = 'compra' | 'venda' | 'bonificacao' | 'desdobramento' | 'grupamento' | /** põe a quantidade certa sem mexer no custo */ 'ajuste'
-export type Operacao = { id: string; ativo_id: string; dia: string; tipo: TipoOp; quantidade: number | null; preco: number | null; custos: number; fator: number | null; instituicao_id: string | null; obs: string | null; /** importação que trouxe a linha */ lote?: string | null; /** como veio da planilha, se foi editada depois */ era?: string | null }
+export type TipoOp = 'compra' | 'venda' | 'bonificacao' | 'desdobramento' | 'grupamento' | /** põe a quantidade certa sem mexer no custo */ 'ajuste' | /** mudou de lugar: não é venda */ 'transferencia'
+export type Operacao = { id: string; ativo_id: string; dia: string; tipo: TipoOp; quantidade: number | null; preco: number | null; custos: number; fator: number | null; instituicao_id: string | null; obs: string | null; /** importação que trouxe a linha */ lote?: string | null; /** como veio da planilha, se foi editada depois */ era?: string | null
+  /** transferência: para onde foi e quanto chegou (a diferença é a taxa da rede) */ destino_id?: string | null; chegou?: number | null; /** total exato em reais, sem a taxa */ valor?: number | null
+  /** só na conta de um lugar: a metade da transferência que é dele e o custo que foi junto */ lado?: 'sai' | 'entra'; levado?: number; semLevado?: boolean }
 export type Movimento = { id: string; ativo_id: string; dia: string; tipo: 'aporte' | 'resgate'; valor: number; obs: string | null }
 export type Preco = { ativo_id: string; dia: string; valor: number; origem?: 'mao' | 'auto'; fonte?: string | null; hora?: string | null }
 export type TipoProvento = 'dividendo' | 'jcp' | 'rendimento' | 'juros' | 'outros'
@@ -26,7 +28,7 @@ export type Feito = {
   /** total do dia posto por ela */ total?: { dia: string; posto: number; antes: number | null } }
 declare module '../../dados' { interface Banco { inv_classes: Classe[]; inv_instituicoes: Instituicao[]; inv_ativos: Ativo[]; inv_operacoes: Operacao[]; inv_movimentos: Movimento[]; inv_precos: Preco[]; inv_proventos: Provento[]; inv_patrimonio: Patrimonio[]; inv_importacoes: Importacao[] } }
 
-export const NOME_OP: Record<TipoOp, string> = { compra: 'Compra', venda: 'Venda', bonificacao: 'Bonificação', desdobramento: 'Desdobramento', grupamento: 'Grupamento', ajuste: 'Ajuste de quantidade' }
+export const NOME_OP: Record<TipoOp, string> = { compra: 'Compra', venda: 'Venda', bonificacao: 'Bonificação', desdobramento: 'Desdobramento', grupamento: 'Grupamento', ajuste: 'Ajuste de quantidade', transferencia: 'Transferência' }
 export const NOME_PROV: Record<TipoProvento, string> = { dividendo: 'Dividendo', jcp: 'JCP', rendimento: 'Rendimento', juros: 'Juros', outros: 'Outros' }
 /** Sugestões: viram linha no banco quando a pessoa usa ou edita. O 5º valor é como a classe costuma ser acompanhada. */
 const PADRAO = ([['acoes', 'Ações', 'cotas'], ['fii', 'FIIs', 'cotas'], ['etf', 'ETFs', 'cotas'], ['renda_fixa', 'Renda fixa', 'saldo'], ['tesouro', 'Tesouro Direto', 'saldo'], ['fundos', 'Fundos', 'saldo'], ['previdencia', 'Previdência', 'saldo'], ['cripto', 'Cripto', 'cotas'], ['caixa', 'Caixa e conta', 'saldo'], ['outros', 'Outros', 'saldo']] as const)
@@ -42,7 +44,11 @@ export const r2 = (n: number) => (n < 0 ? -1 : 1) * Math.round(Number((Math.abs(
 const r8 = (n: number) => Number(n.toFixed(8))
 export const hojeIso = () => iso(new Date())
 export const diasEntre = (a: string, z: string) => Math.round((deIso(z).getTime() - deIso(a).getTime()) / 864e5)
-const FIM = '9999-12-31', PESO: Record<TipoOp, number> = { desdobramento: 0, grupamento: 0, bonificacao: 1, compra: 2, venda: 3, ajuste: 4 }
+const FIM = '9999-12-31', PESO: Record<TipoOp, number> = { desdobramento: 0, grupamento: 0, bonificacao: 1, compra: 2, transferencia: 2.5, venda: 3, ajuste: 4 }
+/** Total em reais da compra ou da venda, sem a taxa. */
+export const brutoDe = (o: Pick<Operacao, 'quantidade' | 'preco' | 'valor'>) => o.valor ?? r2((o.quantidade || 0) * (o.preco || 0))
+/** Folga da conta: bilhões de moedas com 8 casas passam da precisão do aparelho. */
+const folga = (n: number) => Math.max(1e-9, Math.abs(n) * 1e-13)
 
 /** semCusto: não se sabe quanto foi pago pelo que saiu; o resultado fica em zero e a tela diz que falta. */
 export type Venda = { op: Operacao; bruto: number; resultado: number; mesmoDia: boolean; semCusto: boolean }
@@ -50,7 +56,8 @@ export type Venda = { op: Operacao; bruto: number; resultado: number; mesmoDia: 
 export type Passo = { op: Operacao; qtd: number; custo: number; semCusto: boolean; lugar: Record<string, number>; venda?: Venda }
 export const POSICAO_INICIAL = 'Posição inicial da planilha'
 /** Posição de um ativo por operações. Compra: os custos entram no preço médio. Venda: baixa pelo preço médio, que não muda.
-    No mesmo dia: desdobramento e grupamento, depois bonificação, compra, venda e ajuste. semCusto: há cotas que ninguém disse quanto custaram. sumiu: saiu da carteira sem a venda lançada. */
+    Transferência: a quantidade muda de lugar com o custo dela; só a taxa da rede sai, e o que foi pago continua o mesmo.
+    No mesmo dia: desdobramento e grupamento, depois bonificação, compra, transferência, venda e ajuste. semCusto: há cotas que ninguém disse quanto custaram. sumiu: saiu da carteira sem a venda lançada. */
 export function posicao(ops: Operacao[], ate = FIM) {
   let qtd = 0, custo = 0, comprado = 0, semCusto = false, sumiu = false, falta: { op: Operacao; tinha: number } | null = null
   const vendas: Venda[] = [], passos: Passo[] = [], lugar: Record<string, number> = {}, compras = new Set(ops.flatMap(o => o.tipo === 'compra' ? [o.dia] : []))
@@ -66,14 +73,23 @@ export function posicao(ops: Operacao[], ate = FIM) {
       if (o.instituicao_id && q) { if (!qtd) semCusto = true; for (const k in lugar) delete lugar[k]; lugar[onde] = q } // está tudo lá (papel que mudou de corretora)
       else if (qtd) for (const k in lugar) lugar[k] = r8(lugar[k] * q / qtd); else if (q) { semCusto = true; lugar[onde] = q }
       if (!q && qtd) sumiu = true; qtd = q; if (!q) { custo = 0; semCusto = false; for (const k in lugar) delete lugar[k] }
+    } else if (o.tipo === 'transferencia') {
+      const chegou = o.chegou ?? q, la = o.destino_id || ''
+      if (o.lado === 'entra') { qtd = r8(qtd + chegou); custo += o.levado || 0; if (o.semLevado) semCusto = true; lugar[la] = r8((lugar[la] || 0) + chegou) }
+      else {
+        if (q > qtd + folga(qtd) && !falta) falta = { op: o, tinha: qtd }
+        const pm = qtd ? custo / qtd : 0; lugar[onde] = r8((lugar[onde] || 0) - q)
+        if (o.lado === 'sai') { qtd = Math.max(0, r8(qtd - q)); if (qtd <= folga(q)) qtd = 0; custo = pm * qtd; if (!qtd) semCusto = false }
+        else { qtd = Math.max(0, r8(qtd - (q - chegou))); lugar[la] = r8((lugar[la] || 0) + chegou) }
+      }
     } else if (o.tipo === 'venda') {
-      if (q > qtd + 1e-9 && !falta) falta = { op: o, tinha: qtd }
-      const pm = qtd ? custo / qtd : 0, bruto = r2(q * o.preco!)
-      const sem = semCusto || q > qtd + 1e-9
+      if (q > qtd + folga(qtd) && !falta) falta = { op: o, tinha: qtd }
+      const pm = qtd ? custo / qtd : 0, bruto = brutoDe(o)
+      const sem = semCusto || q > qtd + folga(qtd)
       vendas.push(venda = { op: o, bruto, resultado: sem ? 0 : r2(bruto - o.custos - pm * q), mesmoDia: compras.has(o.dia), semCusto: sem })
-      qtd = Math.max(0, r8(qtd - q)); custo = qtd ? pm * qtd : 0; if (!qtd) semCusto = false; lugar[onde] = r8((lugar[onde] || 0) - q)
+      qtd = Math.max(0, r8(qtd - q)); if (qtd <= folga(q)) qtd = 0; custo = qtd ? pm * qtd : 0; if (!qtd) semCusto = false; lugar[onde] = r8((lugar[onde] || 0) - q)
     } else {
-      const v = r2(q * o.preco!) + o.custos
+      const v = brutoDe(o) + o.custos
       if (inicial(o)) { if (qtd) for (const k in lugar) lugar[k] = r8(lugar[k] * q / qtd); else lugar[onde] = q; qtd = q; custo = v; semCusto = false; passos.push({ op: o, qtd, custo: r2(custo), semCusto, lugar: { ...lugar } }); continue }
       qtd = r8(qtd + q); custo += v; if (o.tipo === 'compra') comprado += v
       lugar[onde] = r8((lugar[onde] || 0) + q)
@@ -85,8 +101,10 @@ export function posicao(ops: Operacao[], ate = FIM) {
 /** Texto do problema se alguma venda ficar maior que a posição daquela data. */
 export function conferir(ops: Operacao[]) {
   const f = posicao(ops).falta
-  return f ? `Venda de ${qtdBr(f.op.quantidade!)} em ${f.op.dia.split('-').reverse().join('/')}: nessa data só havia ${qtdBr(f.tinha)}.` : ''
+  return f ? `${f.op.tipo === 'transferencia' ? 'Transferência' : 'Venda'} de ${qtdBr(f.op.quantidade!)} em ${f.op.dia.split('-').reverse().join('/')}: nessa data só havia ${qtdBr(f.tinha)}.` : ''
 }
+/** Preço de uma cota ou moeda: o que vale menos de um centavo mostra as casas que fazem diferença; em cripto, também o que vale menos de um real. */
+export const precoBr = (n: number, cripto = false) => { const a = Math.abs(n); return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: !a || a >= 1 || !cripto && a >= .01 ? 2 : a < .01 ? 8 : 4 }) }
 export const qtdBr = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 8 })
 
 /** Linhas de cada ativo, separadas uma vez só para cada lista (a lista muda, a separação refaz). */
@@ -107,11 +125,33 @@ export function posDe(b: Banco, id: string) {
 /** Onde o ativo está, no tempo: a instituição de cada operação é a dela, senão a do ativo. Se a conta de alguma não fechar (papel transferido), vale a do ativo. */
 function casas(b: Banco, a: Ativo) {
   const casa = a.instituicao_id || '', pos = a.controle === 'cotas' ? posDe(b, a.id) : null, junta = (l: Record<string, number>) => { const m: Record<string, number> = {}; for (const [k, q] of Object.entries(l)) m[k || casa] = r8((m[k || casa] || 0) + q); return m }
-  if (!pos) return { casa, passos: [] as { op: Operacao; qtd: number; onde: string; l: Record<string, number> }[], todas: [casa] }
+  if (!pos) return { casa, passos: [] as { op: Operacao; qtd: number; onde: string; l: Record<string, number>; /** custo e falta de custo do ativo inteiro */ custo: number; sem: boolean; /** tudo está num lugar só (o ativo mudou de corretora depois) */ junto: boolean }[], todas: [casa] }
   // papel que mudou de corretora: o que veio antes acompanha, para o custo não se perder no caminho
   const foi = pos.passos.reduce((k, p, i) => p.op.tipo === 'ajuste' && p.op.instituicao_id && p.op.quantidade ? i : k, -1), la = pos.passos[foi]?.op.instituicao_id || ''
-  const passos = pos.passos.map((p, i) => i <= foi ? { op: p.op, qtd: p.qtd, onde: la, l: { [la]: p.qtd } as Record<string, number> } : { op: p.op, qtd: p.qtd, onde: p.op.instituicao_id || casa, l: junta(p.lugar) }), ruim = passos.some(p => Object.values(p.l).some(q => q < -1e-9)), todas = [...new Set(passos.flatMap(p => Object.keys(p.l).filter(k => p.l[k])))]
+  const passos = pos.passos.map((p, i) => i <= foi ? { op: p.op, qtd: p.qtd, onde: la, l: { [la]: p.qtd } as Record<string, number>, custo: p.custo, sem: p.semCusto, junto: true } : { op: p.op, qtd: p.qtd, onde: p.op.instituicao_id || casa, l: junta(p.lugar), custo: p.custo, sem: p.semCusto, junto: false }), ruim = passos.some(p => Object.values(p.l).some(q => q < -1e-9)), todas = [...new Set(passos.flatMap(p => Object.keys(p.l).filter(k => p.l[k])))]
   return ruim || !todas.length ? { casa, passos: [], todas: [casa] } : { casa, passos, todas }
+}
+/** Em cada transferência, quanto do que foi pago vai junto: o preço médio de onde ela saiu. */
+function levados(passos: ReturnType<typeof casas>['passos'], casa: string) {
+  const m = new Map<string, { de: string; para: string; levado: number; sem: boolean }>(), c: Record<string, number> = {}, sem: Record<string, boolean> = {}
+  for (const [i, { op: o, onde, l, custo, sem: falta, junto }] of passos.entries()) {
+    if (junto) { c[onde] = custo; sem[onde] = falta; continue }
+    const antes = passos[i - 1]?.l || {}, q = o.quantidade || 0, tinha = antes[onde] || 0, pm = tinha ? (c[onde] || 0) / tinha : 0
+    if (o.tipo === 'compra' || o.tipo === 'bonificacao') c[onde] = (c[onde] || 0) + brutoDe(o) + o.custos
+    else if (o.tipo === 'venda') { c[onde] = pm * (l[onde] || 0); if (!l[onde]) sem[onde] = false }
+    else if (o.tipo === 'ajuste') { for (const k in l) if (l[k] && !antes[k]) sem[k] = true; for (const k in antes) if (!l[k]) { c[k] = 0; sem[k] = false } }
+    else if (o.tipo === 'transferencia') {
+      const para = o.destino_id || casa; if (para === onde) continue
+      const levado = pm * q; m.set(o.id, { de: onde, para, levado, sem: !!sem[onde] }); c[onde] = pm * (l[onde] || 0); c[para] = (c[para] || 0) + levado; if (sem[onde]) sem[para] = true; if (!l[onde]) sem[onde] = false
+    }
+  }
+  return m
+}
+/** Quanto há em cada lugar hoje, e o primeiro dia em que um lugar ficou devendo (saiu de lá mais do que havia). */
+export function porLugar(b: Banco, a: Ativo) {
+  const casa = a.instituicao_id || '', junta = (l: Record<string, number>) => { const m: Record<string, number> = {}; for (const [k, q] of Object.entries(l)) m[k || casa] = r8((m[k || casa] || 0) + q); return m }, passos = posDe(b, a.id).passos.map(p => ({ op: p.op, l: junta(p.lugar) }))
+  const i = passos.findIndex(p => Object.values(p.l).some(q => q < -folga(p.op.quantidade || 0))), k = i < 0 ? '' : Object.keys(passos[i].l).find(x => passos[i].l[x] < -folga(passos[i].op.quantidade || 0))!
+  return { tem: Object.fromEntries(Object.entries(passos.at(-1)?.l || {}).filter(x => x[1] > 0)) as Record<string, number>, falta: i < 0 ? null : { op: passos[i].op, lugar: k, tinha: r8(passos[i].l[k] + (passos[i].op.quantidade || 0)) } }
 }
 /** Parte do ativo que está em cada instituição num dia (soma 1). Vendido: vale a última divisão. */
 function partes(c: ReturnType<typeof casas>, dia: string): [string, number][] {
@@ -131,8 +171,10 @@ export function filtrar(b: Banco, lugar: string, classe: string): Banco {
     if (c && !c.todas.includes(alvo)) continue
     ativos.push(a); movs.push(...doAtivo(b.inv_movimentos, a.id)); precos.push(...doAtivo(b.inv_precos, a.id))
     if (!c || c.todas.length < 2) { ops.push(...minhas); provs.push(...pr); continue }
+    const muda = levados(c.passos, c.casa)
     for (const [i, p] of c.passos.entries()) {
       const q = p.l[alvo] || 0, antes = c.passos[i - 1]?.l[alvo] || 0
+      const t = muda.get(p.op.id); if (t) { if (alvo === t.de || alvo === t.para) ops.push({ ...p.op, lado: alvo === t.de ? 'sai' : 'entra', levado: t.levado, semLevado: t.sem }) } else
       if (p.op.fator) { if (antes) ops.push(p.op) } else if (p.op.tipo === 'ajuste') { if (antes || q) ops.push({ ...p.op, quantidade: q }) } else if (p.onde === alvo) ops.push(p.op)
     }
     for (const p of pr) { const l = partes(c, p.dia), maior = l.reduce((x, y) => y[1] > x[1] ? y : x)[0], eu = l.find(x => x[0] === alvo); if (!eu) continue; const v = alvo === maior ? r2(p.valor - l.reduce((s, x) => x[0] === maior ? s : s + r2(p.valor * x[1]), 0)) : r2(p.valor * eu[1]); if (v) provs.push({ ...p, valor: v }) }

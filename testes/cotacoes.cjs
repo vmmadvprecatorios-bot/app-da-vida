@@ -15,6 +15,7 @@ abrir({ tabelas, prints: process.env.PRINTS }, async ({ p, db, ok, ir, parte, fo
     return { fonte: 'B3 e Binance', tem_chave: tem, dono, fim: tem && dono ? chave.slice(-4) : null, erro: fora || null, pausa_ate: fora ? '2026-12-24T21:45:00Z' : null, pedidos_mes: 7, ocupado: false, buscou: vai ? 2 : 0, faltam: vai && faltam ? faltam-- : 0, mudou: vai,
       itens: q.p_ativos.map(id => ({ id, codigo: 'X', hora: id !== u(8003) ? HORA : null, em: HORA, fonte: id === u(8007) ? 'Binance' : 'B3', erro: !fora && id === u(8003) ? 'a B3 não mostra preço para este código' : null })) } }
   rpc.inv_precos_atualizar = resposta
+  rpc.mer_atualizar = () => null // aqui só a busca que guarda o preço; o preço ao vivo está em cripto-carteira.cjs
   rpc.inv_chave_gravar = q => { if (q.p_chave && q.p_chave.length < 10) return { erro: 'Isso não parece a chave da brapi.dev. Copie de novo, sem espaços.' }; chave = q.p_chave; return { erro: null } }
   rpc.inv_indices_atualizar = () => ({ faltam: 0, itens: [{ serie: 12, ultimo: '2026-12-23', buscado_em: HORA, erro: null, ano: 14.2, meses12: 14.3 }, { serie: 11, ultimo: '2026-12-23', buscado_em: HORA, erro: null, ano: 14.25, meses12: 14.35 }, { serie: 433, ultimo: '2026-11-01', buscado_em: null, erro: 'O Banco Central respondeu com o erro 500.', ano: 4.1, meses12: 4.6 }] })
   // funciona sem chave nenhuma

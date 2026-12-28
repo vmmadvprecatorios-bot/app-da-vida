@@ -1,6 +1,6 @@
 import type { Banco } from '../../dados'
 import { reais } from '../../ui'
-import { hojeIso, MESES, nomeAtivo, nomeClasse, posicao, qtdBr, r2, resumir, type Ativo, type Operacao, type Provento, type Resumo } from './contas'
+import { hojeIso, MESES, nomeAtivo, nomeClasse, posicao, precoBr, qtdBr, r2, resumir, type Ativo, type Operacao, type Provento, type Resumo } from './contas'
 // Imposto dos investimentos: só organiza os números do ano para a declaração. Não diz quanto de imposto pagar.
 // Regras conferidas em 27/12/2026 em textos oficiais (o que não deu para confirmar ficou sem número na tela, com "confira com o contador"):
 //  Lei 11.033/2004, arts. 2º e 3º, texto atualizado da Câmara: 20% no day trade, 15% no resto, ações isentas até R$ 20.000 vendidos no mês, rendimento de FII isento
@@ -34,7 +34,7 @@ function vendasDe(a: Ativo, ops: Operacao[]): VendaAno[] {
   const ajuste = ops.some(o => o.tipo === 'ajuste')
   return posicao(ops).vendas.map(v => {
     const p = posicao(antesDa(ops, v.op)), q = v.op.quantidade || 0, motivo = q > p.qtd + 1e-9 ? 'sem compra' as const : p.semCusto || p.custo <= 0 ? 'sem custo' as const : ''
-    return { a, g: grupoDe(a), op: v.op, bruto: v.bruto, resultado: motivo ? null : v.resultado, motivo, mesmoDia: v.mesmoDia, ajuste }
+    return { a, g: grupoDe(a), op: v.op, bruto: v.bruto, resultado: motivo ? null : v.resultado, motivo, /* day trade é regra da bolsa */ mesmoDia: v.mesmoDia && a.classe !== 'cripto', ajuste }
   })
 }
 const nada = { vendas: [] as VendaAno[], vendido: 0, lucro: 0, prejuizo: 0, resultado: 0, comum: 0, noDia: 0, faltam: 0, dias: 0, ajustes: 0, isento: false, usado: 0, base: 0 }
@@ -68,7 +68,8 @@ export function avisos(m: MesGrupo, i: number, ano: number, din: (n: number) => 
     : m.g === 'fii' ? `Pode ter imposto: FII não tem isenção por valor vendido. A alíquota é de 20% ${sobre}. ${darf}`
       : m.g === 'etf' ? `Pode ter imposto: ETF não entra na isenção das ações. Em ETF de ações, a alíquota é de 15% ${sobre}. ${darf} ETF de renda fixa tem regra própria: confira com o contador.`
         : m.g === 'bdr' ? `Pode ter imposto: BDR não entra na isenção das ações. A alíquota é de 15% ${sobre}. ${darf}`
-          : `Pode ter imposto sobre ${din(m.base)}. A regra depende do ativo: confira com o contador.` })
+          : m.g === 'cripto' ? `Pode ter imposto: no mês, todas as moedas juntas somaram ${din(m.vendido)} em vendas, com ganho de ${din(m.base)}. O app só mostra os números: confirme a regra com o contador.`
+            : `Pode ter imposto sobre ${din(m.base)}. A regra depende do ativo: confira com o contador.` })
   else if (!m.isento && m.comum > 0) l.push({ forte: false, texto: `O lucro foi todo coberto pelo prejuízo guardado (${din(m.usado)}).` })
   if (m.dias) l.push({ forte: m.noDia > 0, texto: `${m.dias === 1 ? 'Uma venda teve' : `${m.dias} vendas tiveram`} compra no mesmo dia (day trade), com resultado de ${din(m.noDia)}. A conta é à parte: ${m.g === 'cripto' || m.g === 'outros' ? 'confira com o contador' : 'alíquota de 20%, sem isenção. Confira com o contador'}.` })
   if (m.faltam) l.push({ forte: true, texto: `Falta o que foi pago em ${m.faltam === 1 ? 'uma venda' : `${m.faltam} vendas`}: o resultado deste grupo está incompleto.` })
@@ -127,14 +128,14 @@ const UNIDADE: Record<string, [string, string]> = { acoes: ['ação', 'ações']
 function textoBem(a: Ativo, r: Resumo, custo: number | null, saldo: boolean, lugar: string, espalhado: boolean, quando: string, ano: number) {
   const nome = a.ticker && a.ticker !== a.nome ? `${a.nome} (${a.ticker})` : a.nome, onde = !lugar ? '' : espalhado ? `: ${lugar}` : `, em ${lugar}`
   if (!r.aberto) return `${nome}${onde}. Posição zerada em ${ano}.`
-  if (r.pos) { const [um, varios] = UNIDADE[tipoDe(a)] || ['unidade de', 'unidades de'], liga = UNIDADE[tipoDe(a)] ? (tipoDe(a) === 'acoes' || tipoDe(a) === 'bdr' ? ' de' : '') : ''; return `${qtdBr(r.pos.qtd)} ${r.pos.qtd === 1 ? um : varios}${liga} ${nome}${onde}. ${custo === null ? 'Falta informar o custo de compra.' : `Preço médio de ${reais(r2(r.pos.pm))}. Custo total de ${reais(custo)} em ${quando}.`}` }
+  if (r.pos) { const [um, varios] = UNIDADE[tipoDe(a)] || ['unidade de', 'unidades de'], liga = UNIDADE[tipoDe(a)] ? (tipoDe(a) === 'acoes' || tipoDe(a) === 'bdr' ? ' de' : '') : ''; return `${qtdBr(r.pos.qtd)} ${r.pos.qtd === 1 || a.classe === 'cripto' && r.pos.qtd < 2 ? um : varios}${liga} ${nome}${onde}. ${custo === null ? 'Falta informar o custo de compra.' : `Preço médio de ${precoBr(a.classe === 'cripto' ? r.pos.pm : r2(r.pos.pm), a.classe === 'cripto')}. Custo total de ${reais(custo)} em ${quando}.`}` }
   return `${nome}${onde}${a.taxa ? `, ${a.taxa}` : ''}${a.vencimento ? `, vencimento em ${data(a.vencimento)}` : ''}. ${custo === null ? 'Falta informar o valor aplicado.' : `${saldo ? 'Saldo informado' : 'Valor aplicado menos resgates'} de ${reais(custo)} em ${quando}.`}`
 }
 const cel = (v: string | number | null) => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : `"${(v || '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`
 export function csvImposto(r: DoImposto) {
   const q = (n: number) => n.toFixed(8).replace(/\.?0+$/, '').replace('.', ','), l: (string | number | null)[][] = [[`Investimentos em ${r.ano}, para a declaração de ${r.ano + 1}. Só organiza os números, confira com os informes e com o contador.`], [],
   ['Bens e direitos'], ['Tipo', 'Código', 'Nome', 'Banco ou corretora', `Quantidade em ${r.quando}`, 'Preço médio', `Custo em 31/12/${r.ano - 1}`, `Custo em ${r.quando}`, 'Situação', 'Texto para a declaração'],
-  ...[...r.tipos.map(t => [t.nome, t.l] as const), ['Falta o que foi pago', r.falta] as const].flatMap(([nome, bens]) => bens.map(x => [nome, x.a.ticker, x.a.nome, x.lugar, x.agora.pos ? q(x.agora.pos.qtd) : '', x.agora.pos && x.custo ? r2(x.agora.pos.pm) : '', x.custoAntes === null ? 'falta' : x.custoAntes, x.custo === null ? 'falta' : x.custo, x.saldo ? 'Saldo informado, não é o valor aplicado' : '', x.texto])),
+  ...[...r.tipos.map(t => [t.nome, t.l] as const), ['Falta o que foi pago', r.falta] as const].flatMap(([nome, bens]) => bens.map(x => [nome, x.a.ticker, x.a.nome, x.lugar, x.agora.pos ? q(x.agora.pos.qtd) : '', x.agora.pos && x.custo ? x.a.classe === 'cripto' ? q(x.agora.pos.pm) : r2(x.agora.pos.pm) : '', x.custoAntes === null ? 'falta' : x.custoAntes, x.custo === null ? 'falta' : x.custo, x.saldo ? 'Saldo informado, não é o valor aplicado' : '', x.texto])),
   [], ['Vendas mês a mês'], ['Mês', 'Grupo', 'Vendido', 'Lucro', 'Prejuízo', 'Compra no mesmo dia', 'Prejuízo a compensar no fim do mês', 'Avisos'],
   ...r.meses.flatMap(m => m.grupos.filter(g => g.vendas.length).map(g => [m.nome, GRUPOS.find(x => x[0] === g.g)![1], g.vendido, g.lucro, g.prejuizo, g.dias ? g.noDia : '', g.g === 'cripto' ? '' : g.depois, avisos(g, m.i, r.ano).map(a => a.texto).join(' ')])),
   [], ['Vendas uma a uma'], ['Dia', 'Grupo', 'Ativo', 'Quantidade', 'Vendido', 'Resultado', 'Situação'], ...r.vendas.map(v => [data(v.op.dia), GRUPOS.find(x => x[0] === v.g)![1], nomeAtivo(v.a), q(v.op.quantidade || 0), v.bruto, v.resultado === null ? 'falta' : v.resultado, [v.motivo, v.mesmoDia && 'compra no mesmo dia', v.ajuste && 'aproximado, tem ajuste'].filter(Boolean).join(', ')]),

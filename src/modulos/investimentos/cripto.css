@@ -1,0 +1,12 @@
+/* janela de cripto */
+.cripto-jan{display:grid;gap:12px;min-width:0}.cripto-jan>*{min-width:0;margin-block:0}
+.cripto-lista{max-height:300px;border:1px solid var(--ln);border-radius:12px;margin-top:8px}
+.cripto-lista button{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;min-height:50px;padding:6px 12px;text-align:left;font-weight:400;border-radius:0;border-bottom:1px solid var(--ln)}.cripto-lista button:last-child{border-bottom:0}.cripto-lista button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--tx) 5%,transparent)}
+.cripto-lista b{font-weight:600}.cripto-lista span{min-width:0;overflow-wrap:anywhere}.cripto-lista .tag{margin-left:8px}.cripto-lista em{font-style:normal;color:var(--mu);font-size:14px;font-variant-numeric:lining-nums tabular-nums}.cripto-lista p{padding:12px;margin:0}
+.cripto-escolhida{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--ln);border-radius:12px}.cripto-escolhida>span{min-width:0}.cripto-escolhida small{display:block}.cripto-escolhida button{flex:none}
+.cripto-jan .campos{align-items:start}.cripto-jan .campo{margin:0}.cripto-jan .campos{gap:12px}
+.cripto-onde{display:grid;gap:10px;align-content:start;min-width:0}.cripto-qtd{display:flex;gap:8px;align-items:end;min-width:0}.cripto-qtd .campo{flex:1;min-width:0}.cripto-qtd button{flex:none;color:var(--ac2)}
+.cripto-arq{overflow-wrap:anywhere;font-weight:600}
+@media(max-width:760px),(pointer:coarse){.cripto-jan :is(button,select,input:not([type=checkbox])){min-height:49px}}
+/* imposto: cripto mês a mês */
+.cripto-meses{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}.cripto-meses :is(th,td){text-align:right;padding:9px 0 9px 8px;border-top:1px solid var(--ln);font-weight:400}.cripto-meses :is(th,td):first-child{text-align:left;padding-left:0}.cripto-meses thead th{border-top:0;color:var(--mu);font-size:14px}.cripto-meses tfoot :is(th,td){font-weight:600}.cripto-meses small{display:block;color:var(--mu)}

@@ -20,8 +20,10 @@ export const codigoBolsa = (t: string | null | undefined) => /^([A-Z][A-Z0-9]{3}
 const KM = 'vida-moedas', SEMENTE = ['BTC', 'USDT', 'ETH', 'SOL', 'XRP', 'BNB', 'USDC', 'DOGE', 'ADA', 'LINK', 'LTC', 'AVAX', 'SHIB', 'PEPE', 'NEAR', 'RENDER', 'POL', 'SUI']
 export const moedas = (): string[] => { try { const l = JSON.parse(localStorage.getItem(KM) || ''); return Array.isArray(l) && l.length ? l : SEMENTE } catch { return SEMENTE } }
 export const guardarMoedas = (l: string[]) => { try { if (l.length) localStorage.setItem(KM, JSON.stringify(l)) } catch { /* sem espaço: vale a lista de antes */ } }
-/** "BTC", "btcbrl" ou "BTC-BRL" viram BTC. */
-export const codigoMoeda = (t: string | null | undefined) => { const c = (t || '').trim().toUpperCase().replace(/[-/ ]?BRL$/, ''); return moedas().includes(c) ? c : null }
+/** Moeda que trocou de código, uma por uma: quem guardou o antigo continua com preço. A mesma lista está no banco (privado.mer_moeda). */
+export const TROCOU: Record<string, string> = { MATIC: 'POL', RNDR: 'RENDER' }
+/** "BTC", "btcbrl" ou "BTC-BRL" viram BTC; MATIC vira POL. */
+export const codigoMoeda = (t: string | null | undefined) => { const c = (t || '').trim().toUpperCase().replace(/[-/ ]?BRL$/, ''), l = moedas(); return l.includes(c) ? c : TROCOU[c] && l.includes(TROCOU[c]) ? TROCOU[c] : null }
 export const temPrecoAuto = (a: Pick<Ativo, 'controle' | 'classe' | 'ticker'>) => a.controle === 'cotas' && !!(a.classe === 'cripto' ? codigoMoeda(a.ticker) : codigoBolsa(a.ticker))
 export const daCarteira = (b: Banco) => carteira(b).itens.filter(r => r.aberto && temPrecoAuto(r.a) && r.a.preco_auto !== false).map(r => r.a.id).sort()
 
