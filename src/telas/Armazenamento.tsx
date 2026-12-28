@@ -1,3 +1,4 @@
+import { Rola } from '../rola'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../dados'
 import { Rosca } from '../rosca'
@@ -11,8 +12,8 @@ function Pedacos({ titulo, usado, limite, partes, dica, children }: { children?:
   return <section className={'card saude-q saude-' + tom}><div className="row"><h3>{titulo}</h3><span className="saude-selo"><i aria-hidden="true" />{p < 1 ? 'Menos de 1%' : Math.round(p) + '%'} usado</span></div>
     <div className="arm-num"><b>{mb(usado)}</b><span className="mu">de {mb(limite)} · livre: {mb(Math.max(0, limite - usado))}</span></div>
     <div className="arm-barra" role="img" aria-label={`${titulo}: ${mb(usado)} de ${mb(limite)}`}>{partes.filter(x => x.v > 0).map(x => <i key={x.nome} title={`${x.nome}: ${mb(x.v)}`} style={{ '--c': x.cor, width: x.v / limite * 100 + '%' } as object} />)}</div>
-    <div className="arm-leg">{partes.map(x => <div className="item" key={x.nome}><span><i style={{ '--c': x.cor } as object} />{x.nome}{x.det && <small className="mu">{x.det}</small>}</span><b>{mb(x.v)}</b></div>)}</div>
-    {p >= 70 && <p className="warn" role="alert">{p >= 90 ? 'Quase cheio: quando encher, o app para de guardar.' : 'Está enchendo.'} Vale apagar arquivos antigos ou pensar no plano maior.</p>}<p className="mu">{dica}</p>{children}</section>
+    <Rola nome={titulo}><div className="arm-leg">{partes.map(x => <div className="item" key={x.nome}><span><i style={{ '--c': x.cor } as object} />{x.nome}{x.det && <small className="mu">{x.det}</small>}</span><b>{mb(x.v)}</b></div>)}</div>{children}</Rola>
+    {p >= 70 && <p className="warn" role="alert">{p >= 90 ? 'Quase cheio: quando encher, o app para de guardar.' : 'Está enchendo.'} Vale apagar arquivos antigos ou pensar no plano maior.</p>}<p className="mu">{dica}</p></section>
 }
 type Uso = { agora: string; dono: boolean; limites: { plano: string; banco_mb: number; arquivos_mb: number }; banco: { bytes: number; grupos: { grupo: string; bytes: number }[] }; arquivos: { bytes: number; tipos: { tipo: string; bytes: number; quantos: number }[]; lugares: { lugar: string; bytes: number; quantos: number }[] } }
 const PLANOS: Record<string, [number, number]> = { gratuito: [500, 1024], pro: [8192, 102400] }, tom = (i: number) => `var(--g${i % 8 + 1})`, qtos = (x: number) => n(x, 'arquivo', 'arquivos')
@@ -39,6 +40,6 @@ export function Armazenamento() {
       <Pedacos titulo="Arquivos" usado={u.arquivos.bytes} limite={u.limites.arquivos_mb * 1024 ** 2} dica="Fotos, imagens de fundo, comprovantes e documentos guardados." partes={u.arquivos.tipos.map((t, i) => ({ nome: t.tipo, v: t.bytes, cor: tom(i), det: qtos(t.quantos) }))}>
         {u.arquivos.lugares.length > 0 && <><p className="arm-sub">Uso por local</p><div className="arm-leg">{u.arquivos.lugares.map(l => <div className="item" key={l.lugar}><span>{l.lugar}<small className="mu">{qtos(l.quantos)}</small></span><b>{mb(l.bytes)}</b></div>)}</div></>}</Pedacos></div>
       <div className="grade"><Rosca titulo="Quanto cada um usa" itens={ps.map(p => ({ id: String(p.ordem), nome: quem(p), valor: soma(p), k: p.ordem - 1 }))} formato={mb} rotulo="das pessoas" />
-        <section className="card"><h3>Por pessoa</h3><table className="arm-tab"><thead><tr><th scope="col">Quem</th><th scope="col">Banco</th><th scope="col">Arquivos</th><th scope="col">Total</th></tr></thead><tbody>{ps.map(p => <tr key={p.ordem}><th scope="row">{quem(p)}</th><td>{mb(p.banco_bytes)}</td><td>{mb(p.arquivos_bytes)}</td><td><b>{mb(soma(p))}</b></td></tr>)}</tbody></table>
+        <section className="card"><h3>Por pessoa</h3><Rola nome="Por pessoa"><table className="arm-tab"><thead><tr><th scope="col">Quem</th><th scope="col">Banco</th><th scope="col">Arquivos</th><th scope="col">Total</th></tr></thead><tbody>{ps.map(p => <tr key={p.ordem}><th scope="row">{quem(p)}</th><td>{mb(p.banco_bytes)}</td><td>{mb(p.arquivos_bytes)}</td><td><b>{mb(soma(p))}</b></td></tr>)}</tbody></table></Rola>
           <p className="mu">Cada um vê só o tamanho do outro, nunca o que ele anotou.</p></section></div></> : !falha && <p className="card mu">Perguntando ao banco…</p>}</>
 }

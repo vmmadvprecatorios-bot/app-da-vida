@@ -1,3 +1,4 @@
+import { Rola } from '../../rola'
 import { useMemo } from 'react'
 import type { Banco } from '../../dados'
 import { Vivo } from '../../vivo'
@@ -19,7 +20,7 @@ export function Filtro({ b, onde, trocar }: { b: Banco; onde: Onde; trocar: (p: 
 export function Lugares({ b, onde, ir }: { b: Banco; onde: Onde; ir: (p: Partial<Onde>) => void }) {
   const din = useDin(), l = useMemo(() => porInstituicao(b), [b]), total = carteira(b).total
   if (!l.length) return null
-  return <section className="card"><h3>Por banco e corretora</h3><p className="mu investimentos-sub">Toque em uma para ver só o que está nela.</p><div className="investimentos-lugares">{l.map(x => { const p = total ? x.c.total / total * 100 : 0, sel = onde.lugar === x.id
+  return <section className="card"><h3>Por banco e corretora</h3><p className="mu investimentos-sub">Toque em uma para ver só o que está nela.</p><Rola nome="Por banco e corretora"><div className="investimentos-lugares">{l.map(x => { const p = total ? x.c.total / total * 100 : 0, sel = onde.lugar === x.id
     return <button type="button" key={x.id} aria-pressed={sel} onClick={() => ir({ lugar: sel ? TODAS : x.id, c: '' })}><span className="row"><span>{x.nome}</span><b><Vivo>{din(x.c.total)}</Vivo></b></span><span className="trilho"><i style={{ width: p + '%' }} /></span>
-      <small><span>{p.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da carteira</span><span>Ganho <em className={x.c.ganho > 0 ? 'bom' : x.c.ganho < 0 ? 'perigo' : ''}>{din(x.c.ganho, true)}{x.c.base > 0 && ` (${pct(r2(x.c.ganho) / x.c.base)})`}</em></span><span>Proventos {din(x.c.proventos)}</span></small></button> })}</div></section>
+      <small><span>{p.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da carteira</span><span>Ganho <em className={x.c.ganho > 0 ? 'bom' : x.c.ganho < 0 ? 'perigo' : ''}>{din(x.c.ganho, true)}{x.c.base > 0 && ` (${pct(r2(x.c.ganho) / x.c.base)})`}</em></span><span>Proventos {din(x.c.proventos)}</span></small></button> })}</div></Rola></section>
 }

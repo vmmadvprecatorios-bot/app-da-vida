@@ -1,3 +1,4 @@
+import { Rola } from '../rola'
 import { Vivo } from '../vivo'
 import { useLembrado } from '../volta'
 import { useState } from 'react'
@@ -9,7 +10,7 @@ import { AjusteDeMedir, Desafios, NotaDoDia } from './Desafios'
 import { Cargas } from './cargas'
 import { HistoricoTreinos } from './HistoricoTreinos'
 import { PainelSaude } from './PainelSaude'
-import { noComputador } from '../painel'
+import { Grade, noComputador } from '../painel'
 type Parte = 'painel' | 'dias' | 'treinos' | 'cargas' | 'peso' | 'desafios'
 let ultima: Parte = noComputador() ? 'painel' : 'dias'
 export function Evolucao({ ir }: { ir: (id: string) => void }) {
@@ -22,12 +23,12 @@ function Dias({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), hoje = new Date(), h = iso(hoje), [aberto, setAberto] = useState(''), [n, setN] = useState(0), fs = porOrdem(b.treino_fichas).filter(f => f.ativo || vezes(b, f.id) > 0)
   const m = new Date(hoje.getFullYear(), hoje.getMonth() + n, 1), i = segunda(m), t = doMes(b, m), nm = m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }), total = 42 /* sempre 6 semanas: trocar o mês não muda a altura do quadro */
   return <><div className="dia"><button aria-label="Mês anterior" onClick={() => setN(n - 1)}>‹</button><label><b>{nm[0].toUpperCase() + nm.slice(1)}</b><small>toque num dia para marcar ou corrigir</small></label><button aria-label="Próximo mês" disabled={n >= 0} onClick={() => setN(n + 1)}>›</button><button className="hj" disabled={!n} onClick={() => setN(0)}>Hoje</button></div>
-    <div className="grade"><div><div className="card cal tr-cal">{DIAS.map(d => <b key={d}>{d}</b>)}{Array.from({ length: total }, (_, j) => { const x = mais(i, j), k = iso(x), r = b.treino_dias.find(z => z.dia === k), f = r?.situacao === 'feito' && b.treino_fichas.find(z => z.id === r.ficha_id), oque = f ? 'treino ' + nome(f) : r?.situacao === 'descanso' ? 'descanso' : 'sem treino feito', q = itensDo(b).filter(z => b.dia_marcas.some(y => y.dia === k && y.item === z && y.feito)).length
+    <Grade><div className="card cal tr-cal">{DIAS.map(d => <b key={d}>{d}</b>)}{Array.from({ length: total }, (_, j) => { const x = mais(i, j), k = iso(x), r = b.treino_dias.find(z => z.dia === k), f = r?.situacao === 'feito' && b.treino_fichas.find(z => z.id === r.ficha_id), oque = f ? 'treino ' + nome(f) : r?.situacao === 'descanso' ? 'descanso' : 'sem treino feito', q = itensDo(b).filter(z => b.dia_marcas.some(y => y.dia === k && y.item === z && y.feito)).length
       const dito = `${x.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${dataBr(k)}: ${oque}, ${q} de ${itensDo(b).length} itens do dia${b.dia_notas.some(z => z.dia === k) ? ', com anotação' : ''}`
       return <button key={k} disabled={k > h} className={[f ? 't' : r?.situacao === 'descanso' ? 'd' : '', k === h ? 'h' : '', x.getMonth() !== m.getMonth() ? 'fora' : '', b.dia_notas.some(z => z.dia === k) ? 'nota' : ''].join(' ')} aria-label={dito} title={dito} onClick={() => setAberto(k)}><span>{x.getDate()}</span><b>{f ? f.codigo : r?.situacao === 'descanso' ? 'desc.' : ''}</b><i><u style={{ width: `${q / itensDo(b).length * 100}%` }} /></i></button> })}</div>
-      <p className="mu">O dia pintado é dia com treino feito. A barrinha mostra quanto dos {itensDo(b).length} itens do dia foi cumprido. O pontinho no canto diz que há uma anotação.</p></div>
-      <div><h2>No mês</h2><div className="card nums tr-mes">{([[t.treinos, 'musculação'], [t.cardio, 'cardio'], [t.mobilidade, 'mobilidade'], [t.perdidos, 'dias úteis perdidos']] as const).map(([x, r]) => <div key={r}><b><Vivo>{x}</Vivo></b><span>{r}</span></div>)}</div>
-        <h2>Treinos feitos, desde o início</h2><div className="card">{fs.length ? fs.map(f => <div className="item" key={f.id}><span>{nome(f)}{!f.ativo && <small className="mu"> · fora da lista</small>}</span><b><Vivo>{vezes(b, f.id)}</Vivo></b></div>) : <p className="mu">Nenhuma ficha ainda.</p>}</div></div></div>
+      <section className="card"><h3>No mês</h3><div className="nums tr-mes">{([[t.treinos, 'musculação'], [t.cardio, 'cardio'], [t.mobilidade, 'mobilidade'], [t.perdidos, 'dias úteis perdidos']] as const).map(([x, r]) => <div key={r}><b><Vivo>{x}</Vivo></b><span>{r}</span></div>)}</div>
+        <h3 className="tr-feitos">Treinos feitos, desde o início</h3>{fs.length ? <Rola nome="Treinos feitos">{fs.map(f => <div className="item" key={f.id}><span>{nome(f)}{!f.ativo && <small className="mu"> · fora da lista</small>}</span><b><Vivo>{vezes(b, f.id)}</Vivo></b></div>)}</Rola> : <p className="mu">Nenhuma ficha ainda.</p>}</section></Grade>
+    <p className="mu">O dia pintado é dia com treino feito. A barrinha mostra quanto dos {itensDo(b).length} itens do dia foi cumprido. O pontinho no canto diz que há uma anotação.</p>
     <Semanas />
     {aberto && <DiaAberto dia={aberto} aoFechar={() => setAberto('')} ir={ir} />}</>
 }

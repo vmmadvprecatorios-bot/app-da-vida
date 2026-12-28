@@ -1,3 +1,4 @@
+import { Rola } from '../../rola'
 import { useMemo, useState, type ReactNode } from 'react'
 import { atualizar, rebaixar, sb, type Banco } from '../../dados'
 import { Numeros } from '../../painel'
@@ -95,8 +96,8 @@ function Metas({ b, c, abrir, ir }: { b: Banco; c: ReturnType<typeof carteira>; 
   const din = useDin(), um = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }), metas = classes(b).filter(k => k.meta), soma = r2(metas.reduce((s, k) => s + k.meta!, 0))
   const l = todasClasses(b).filter(k => k.ativa && k.meta || c.porClasse.get(k.codigo)).map(k => ({ k, valor: c.porClasse.get(k.codigo) || 0, p: c.total ? (c.porClasse.get(k.codigo) || 0) / c.total * 100 : 0 })).sort((x, y) => y.valor - x.valor), max = Math.max(1, ...l.map(i => Math.max(i.p, i.k.meta || 0)))
   if (!l.length) return null
-  return <section className="card"><h3>Classes e metas</h3><p className="mu investimentos-sub">{metas.length ? 'O risco na barra é a meta. ' : 'Dá para dar uma meta a cada classe em Ajustes. '}Toque para abrir a classe.</p><div className="investimentos-lugares">{l.map(({ k, valor, p }) => { const d = k.meta ? p - k.meta : 0; return <button type="button" key={k.codigo} onClick={() => valor ? ir({ c: caminhoDaClasse(b, k.codigo) }) : abrir({ t: 'classe', x: k })}><span className="row"><span>{k.nome}</span><b>{um(p)}%</b></span><span className="trilho"><i style={{ width: p / max * 100 + '%' }} />{k.meta ? <u style={{ left: k.meta / max * 100 + '%' }} /> : null}</span>
-    <small><span>{din(valor)}</span>{k.meta ? <span>meta {um(k.meta)}%, {Math.abs(d) < .05 ? 'na meta' : `${um(Math.abs(d))} pontos ${d > 0 ? 'acima' : 'abaixo'} (${din(r2(Math.abs(d) / 100 * c.total))})`}</span> : null}</small></button> })}</div>{metas.length > 0 && soma !== 100 && <p className="mu" style={{ marginTop: 12 }}>As metas somam {qtdBr(soma)}%.</p>}</section>
+  return <section className="card"><h3>Classes e metas</h3><p className="mu investimentos-sub">{metas.length ? 'O risco na barra é a meta. ' : 'Dá para dar uma meta a cada classe em Ajustes. '}Toque para abrir a classe.</p><Rola nome="Classes e metas"><div className="investimentos-lugares">{l.map(({ k, valor, p }) => { const d = k.meta ? p - k.meta : 0; return <button type="button" key={k.codigo} onClick={() => valor ? ir({ c: caminhoDaClasse(b, k.codigo) }) : abrir({ t: 'classe', x: k })}><span className="row"><span>{k.nome}</span><b>{um(p)}%</b></span><span className="trilho"><i style={{ width: p / max * 100 + '%' }} />{k.meta ? <u style={{ left: k.meta / max * 100 + '%' }} /> : null}</span>
+    <small><span>{din(valor)}</span>{k.meta ? <span>meta {um(k.meta)}%, {Math.abs(d) < .05 ? 'na meta' : `${um(Math.abs(d))} pontos ${d > 0 ? 'acima' : 'abaixo'} (${din(r2(Math.abs(d) / 100 * c.total))})`}</span> : null}</small></button> })}</div></Rola>{metas.length > 0 && soma !== 100 && <p className="mu" style={{ marginTop: 12 }}>As metas somam {qtdBr(soma)}%.</p>}</section>
 }
 export function Avisos({ c }: { c: ReturnType<typeof carteira> }) {
   const din = useDin(), perto = c.vencendo.slice(0, 4); if (!c.vencendo.length && !c.velhos.length) return null

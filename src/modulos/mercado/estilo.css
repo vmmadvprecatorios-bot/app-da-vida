@@ -18,7 +18,8 @@
 .mercado-novo{border-color:var(--ac2)}
 .mercado-num.dois{grid-template-columns:repeat(2,minmax(0,1fr))}.mercado-num b{font-size:15px}.mercado-linha .tag{margin-left:8px;font-weight:400}
 @media(min-width:960px){
-  .mercado-dois{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(260px,1fr);gap:0 var(--vao,16px);align-items:start}.mercado-dois.so1{grid-template-columns:minmax(0,1fr)}
+  /* os destaques, curtos, em cima; a lista, comprida, na largura toda */
+  .mercado-dois{display:grid;grid-template-columns:minmax(0,1fr)}.mercado-dois:not(.so1)>:last-child{order:-1}.mercado-dois .mercado-topo2 button{grid-template-columns:84px 1fr}
   .mercado-linha,.mercado-cab{grid-template-columns:minmax(0,1.7fr) repeat(5,minmax(0,1fr)) minmax(0,.9fr);min-height:48px;padding:6px 8px}.mercado-cab{display:grid;min-height:34px;color:var(--mu);font-size:13px}.mercado-cab span:not(:first-child),.mercado-linha .ex span{text-align:right}
   .mercado-linha .val,.mercado-linha .ex:not(.ruim){display:contents}.mercado-linha .val>*{text-align:right;justify-self:end}.mercado-linha .ex em{display:none}.mercado-linha .ex span{font-size:14px}.mercado-linha .ex.ruim{grid-column:auto/-1}
   .mercado-linha .mercado-preco{margin:0 -6px 0 0}

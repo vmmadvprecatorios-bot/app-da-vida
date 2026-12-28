@@ -1,3 +1,4 @@
+import { Rola } from '../../rola'
 import { useState } from 'react'
 import type { Banco } from '../../dados'
 import { Barras, reais } from '../../ui'
@@ -21,5 +22,5 @@ export function PainelCompras({ b }: { b: Banco }) {
     <Colunas titulo={`${sel ? sel.nome : 'Gasto'}, ${passo(per.p)}`} baldes={per.baldes} formato={curto} vazio="Nenhuma compra fechada neste período. Ao fechar uma compra, ela aparece aqui."
       series={[{ nome: 'Gasto', valores: porBalde(per.baldes, fs, c => c.data, c => c.total) }]} />
     <Grade><Rosca titulo="Por lista" itens={pz} formato={reais} centro={curto(g)} rotulo="gasto" ativa={sel?.id} aoEscolher={setLista} vazio="Nenhuma compra neste período." />
-      <section className="card"><h3>{sel ? `O que mais pesou em ${sel.nome}` : 'O que mais pesou'}</h3>{prod.size ? <Barras itens={[...prod.values()].sort((x, y) => y.v - x.v).slice(0, 8).map(x => ({ nome: x.nome, valor: x.v }))} formato={reais} /> : <p className="mu">Os produtos aparecem quando a compra tem preço em cada item.</p>}</section></Grade></>
+      <section className="card"><h3>{sel ? `O que mais pesou em ${sel.nome}` : 'O que mais pesou'}</h3>{prod.size ? <Rola nome="O que mais pesou"><Barras itens={[...prod.values()].sort((x, y) => y.v - x.v).slice(0, 8).map(x => ({ nome: x.nome, valor: x.v }))} formato={reais} /></Rola> : <p className="mu">Os produtos aparecem quando a compra tem preço em cada item.</p>}</section></Grade></>
 }

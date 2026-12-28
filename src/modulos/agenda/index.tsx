@@ -1,3 +1,4 @@
+import { Rola } from '../../rola'
 import { useMemo, useState, type FormEvent } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados } from '../../dados'
@@ -70,9 +71,9 @@ function Lembretes() {
 function NoHoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), a = useAgora(), am = somaDias(a.dia, 1), { itens } = useItens(a.dia, am), na = blocoDeAgora(b.ag_blocos, a.dia, a.hora), abre = () => ir('agenda')
   const vem = itens.filter(i => !i.feito && (i.dia === am || !i.inicio || (i.fim || i.inicio) >= a.hora)), lem = pendentesDe(b, a.dia).filter(x => x.grupo !== 'depois')
-  return <><h2>Agenda</h2><div className="card">{na.agora && <p><span className="mu">Agora, até {na.agora.bloco.ate}:</span> <b>{na.agora.bloco.nome}</b></p>}{!na.agora && na.depois && <p><span className="mu">Às {na.depois.de}:</span> <b>{na.depois.nome}</b></p>}
+  return <><h2>Agenda</h2><div className="card"><Rola nome="Agenda">{na.agora && <p><span className="mu">Agora, até {na.agora.bloco.ate}:</span> <b>{na.agora.bloco.nome}</b></p>}{!na.agora && na.depois && <p><span className="mu">Às {na.depois.de}:</span> <b>{na.depois.nome}</b></p>}
     {([[a.dia, 'Hoje'], [am, 'Amanhã']] as const).map(([d, n]) => { const l = vem.filter(i => i.dia === d); return l.length > 0 && <div key={d}><p className="mu">{n}</p>{l.slice(0, 4).map(i => <LinhaItem key={i.chave} i={i} abrir={abre} agora={doItem(i, a)} />)}{l.length > 4 && <p className="mu">e mais {l.length - 4}</p>}</div> })}{!vem.length && <p className="mu">Nada marcado para hoje nem amanhã.</p>}
-    {lem.length > 0 && <><p className="mu">Lembretes</p>{lem.slice(0, 4).map(({ l }) => <LinhaLembrete key={l.id} l={l} hoje={a.dia} abrir={abre} />)}{lem.length > 4 && <p className="mu">e mais {lem.length - 4}</p>}</>}
+    {lem.length > 0 && <><p className="mu">Lembretes</p>{lem.slice(0, 4).map(({ l }) => <LinhaLembrete key={l.id} l={l} hoje={a.dia} abrir={abre} />)}{lem.length > 4 && <p className="mu">e mais {lem.length - 4}</p>}</>}</Rola>
     <div className="acoes"><button type="button" onClick={abre}>Abrir a agenda</button></div></div></>
 }
 export const modulo: Modulo = {
