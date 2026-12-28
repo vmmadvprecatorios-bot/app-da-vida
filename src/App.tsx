@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ABAS } from './abas'
 import { Moldura } from './menu'
@@ -7,11 +7,14 @@ import { aparenciaSalva, escolherAparencia, guardarMetais, metaisSalvos } from '
 import { buscarFundo } from './perfil'
 import { guardarRolagem, rolagemDe } from './volta'
 import { entrarComSenha } from './senha'
-import { mover } from './movimento'
+import { chegar, mover } from './movimento'
 import { AvisoGuardado } from './AvisoGuardado'
-import { carregar, configurado, sb, useDados } from './dados'
+import { abrirGuardado, carregar, configurado, guardada, sb, useDados } from './dados'
 
 const daUrl = () => ABAS.find(a => a.tela && a.id === location.hash.slice(1))?.id || 'painel'
+// a chave de acesso guardada ainda vale: o conteúdo guardado aparece na hora; vencida, só a barra e o menu, até conferir o login
+const valida = !!guardada && (guardada.expires_at || 0) * 1000 > Date.now()
+if (guardada) abrirGuardado(guardada)
 export function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(), [aba, setAba] = useState(daUrl), d = useDados()
   useEffect(() => { const { data } = sb.auth.onAuthStateChange((_, s) => setSessao(s)); return () => data.subscription.unsubscribe() }, [])
@@ -30,13 +33,16 @@ export function App() {
   const [limpa, setLimpa] = useState(0), agora = useRef(aba); agora.current = aba
   useEffect(() => { const f = () => { guardarRolagem(agora.current); mover(() => { const n = daUrl(); flushSync(() => setAba(n)); scrollTo(0, rolagemDe(n)) }) }, l = () => mover(() => { flushSync(() => setLimpa(x => x + 1)); scrollTo(0, 0) })
     addEventListener('hashchange', f); addEventListener('vida-limpar', l); const g = () => guardarRolagem(agora.current); addEventListener('pagehide', g); return () => { removeEventListener('hashchange', f); removeEventListener('vida-limpar', l); removeEventListener('pagehide', g) } }, [])
+  // o que está à vista: a sessão conferida ou, enquanto ela não chega, a guardada neste aparelho
+  const s = sessao === undefined ? guardada || undefined : sessao, mostra = d.pronto && (!!sessao || valida), r = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (s && mostra && r.current) return chegar(r.current) }, [aba, limpa, !!s && mostra])
   if (!configurado) return <Aviso texto="Falta ligar o app ao banco (VITE_SUPABASE_URL e VITE_SUPABASE_KEY)." />
-  if (sessao === undefined) return <Aviso texto="Abrindo…" />
-  if (!sessao) return <Entrar />
+  if (s === undefined) return <Aviso texto="Abrindo…" />
+  if (!s) return <Entrar />
   const ir = (id: string) => { location.hash = id }, Tela = ABAS.find(a => a.id === aba)!.tela!
-  return <><Moldura aba={aba} email={sessao.user.email || ''} nome={String(sessao.user.user_metadata?.full_name || '')} /><main>
+  return <><Moldura aba={aba} email={s.user.email || ''} nome={String(s.user.user_metadata?.full_name || '')} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
-    {!d.pronto ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} onAnimationEnd={e => { if (e.target === e.currentTarget) { const t = e.currentTarget; setTimeout(() => t.classList.add('pronta'), 260) } }}><Tela ir={ir} /></div>}
+    {!mostra ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} ref={r}><Tela ir={ir} /></div>}
   </main><AvisoGuardado /></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>

@@ -69,8 +69,12 @@ async function baixar(t: Tabela) {
     if (data.length < 1000) return tudo
   }
 }
+/** A sessão que já está neste aparelho, lida na hora: ao atualizar a página, a barra e o menu nascem no 1º desenho, sem esperar a conferência do login. */
+export const guardada = (() => { try { const s = ler<Session | null>(`sb-${new URL(URL_).hostname.split('.')[0]}-auth-token`, null); return s?.user?.id ? s : null } catch { return null } })()
+/** Mostra a cópia deste aparelho (não fala com o banco). */
+export function abrirGuardado(s: Session) { if (uid === s.user.id) return; uid = s.user.id; fila = ler('vida-fila-' + uid, []); const c = ler<Banco | null>('vida-banco-' + uid, null); mudar({ banco: { ...vazio(), ...c }, pronto: !!c, erro: '' }) }
 export async function carregar(s: Session) {
-  if (uid !== s.user.id) { uid = s.user.id; fila = ler('vida-fila-' + uid, []); const c = ler<Banco | null>('vida-banco-' + uid, null); mudar({ banco: { ...vazio(), ...c }, pronto: !!c, erro: '' }) }
+  abrirGuardado(s)
   await enviar()
   const partes = await Promise.allSettled(tabelas().map(async t => [t, await baixar(t)] as const))
   if (uid !== s.user.id) return

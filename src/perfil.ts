@@ -1,8 +1,8 @@
 // Foto de quem usa: fica no lugar privado (só a própria pessoa alcança) e uma cópia pequena neste aparelho.
 import { useSyncExternalStore } from 'react'
-import { sb } from './dados'
+import { guardada, sb } from './dados'
 const K = 'vida-foto-', ouvintes = new Set<() => void>()
-let uid = '', foto = '', nomeConta = ''
+let uid = '', foto = guardada ? localStorage.getItem(K + guardada.user.id) || '' : '', nomeConta = ''
 const por = (f: string) => { foto = f; try { if (f) localStorage.setItem(K + uid, f); else localStorage.removeItem(K + uid) } catch { /* sem espaço: vale só agora */ } ouvintes.forEach(x => x()) }
 const lugar = () => sb.storage.from('arquivos'), caminho = () => `${uid}/perfil/foto.jpg`
 const texto = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('Não consegui ler a foto.')); r.readAsDataURL(b) })

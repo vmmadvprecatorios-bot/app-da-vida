@@ -19,6 +19,8 @@ const GRUPOS: [string, string[]][] = [['Início', ['painel']], ['Dia a dia', ['h
 const postos = GRUPOS.flatMap(g => g[1])
 const lista: [string, Aba[]][] = [...GRUPOS.map(([n, ids]): [string, Aba[]] => [n, ids.flatMap(i => ABAS.filter(a => a.id === i && a.tela))]), ['Sistema', ABAS.filter(a => a.tela && !['mais', 'acessos', 'saude'].includes(a.id) && !postos.includes(a.id))]].filter(([, as]) => as.length) as [string, Aba[]][]
 const Icone = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
+// o ícone (o mesmo de public/icone.svg) vai junto com o app: aparece no 1º quadro, sem piscar ao atualizar
+const ICONE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23172234'/%3E%3Cpath d='M150 170l106 190 106-190' fill='none' stroke='%23e7eaf0' stroke-width='46' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='150' r='30' fill='%234b8af5'/%3E%3C/svg%3E"
 const estreito = matchMedia('(max-width:760px)'), raiz = document.documentElement
 const lembrar = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
 const fechadosDe = (): string[] => { try { return JSON.parse(localStorage.getItem('vida-menu-grupos') || '[]') } catch { return [] } }
@@ -30,11 +32,12 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   useEffect(() => { setAberto(false) }, [aba])
   useEffect(() => { void conferirDono() }, [email])
   useEffect(() => { raiz.classList.toggle('menu-aberto', aberto); if (!aberto) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); document.getElementById('botao-menu')?.focus() } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [aberto])
-  const botao = () => { if (cel) return setAberto(!aberto); const c = !curto; setCurto(c); raiz.dataset.menu = c ? 'curto' : 'largo'; lembrar('vida-menu', c ? 'curto' : 'largo') }
+  const mexe = useRef(0)
+  const botao = () => { if (cel) return setAberto(!aberto); const c = !curto; raiz.classList.add('menu-mexe'); clearTimeout(mexe.current); mexe.current = window.setTimeout(() => raiz.classList.remove('menu-mexe'), 360); setCurto(c); raiz.dataset.menu = c ? 'curto' : 'largo'; lembrar('vida-menu', c ? 'curto' : 'largo') }
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
   const rotulo = cel ? (aberto ? 'Fechar o menu' : 'Abrir o menu') : curto ? 'Abrir o menu' : 'Recolher o menu'
   return <><header className="topo"><button id="botao-menu" type="button" className="menu-bt" aria-label={rotulo} title={rotulo} aria-expanded={cel ? aberto : !curto} aria-controls="menu" onClick={botao}><i /><i /><i /></button>
-      <a className="marca" href="#painel"><img src="./icone.svg" alt="" width="30" height="30" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario /><Metais />
+      <a className="marca" href="#painel"><img src={ICONE} alt="" width="30" height="30" decoding="sync" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario /><Metais />
     <div className="veu" onClick={() => setAberto(false)} />
     <nav id="menu" aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.map(([n, as]): [string, Aba[]] => [n, as.filter(a => !a.mostrar || a.mostrar(banco))]).filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>
@@ -43,7 +46,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
 /** Mostra se o que foi marcado já chegou ao banco. */
 function Situacao() {
   const { pendentes: n, erro, pronto } = useDados(), t = !pronto ? 'Carregando' : n ? (erro ? `${n} esperando` : 'Guardando…') : erro ? 'Atenção' : 'Tudo guardado'
-  return <span className={'situacao' + (n || erro ? ' espera' : '')} role="status" title={erro || t}><i />{t}</span>
+  return <span className={'situacao' + (n || erro ? ' espera' : '')} role="status" title={erro || t}><i /><span>{t}</span></span>
 }
 /** Dá a volta inteira, busca tudo de novo no banco e, se houver versão nova do app, abre a nova. */
 function Atualizar() {
