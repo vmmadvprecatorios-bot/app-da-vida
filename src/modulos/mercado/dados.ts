@@ -82,21 +82,3 @@ export function daLista(b: Banco, m: Mercado, tem: Map<string, Posse>) {
   const l = b.mer_lista.filter(x => x.mercado === m), fora = new Set(l.filter(x => !x.mostra).map(x => x.codigo))
   return [...new Set([...tem.keys(), ...l.map(x => x.codigo)])].filter(c => !fora.has(c)).sort((x, y) => +tem.has(y) - +tem.has(x) || x.localeCompare(y))
 }
-
-export type Periodo = 'dia' | '24h' | '7d' | '30d' | '1a'
-export type Grafico = { pontos: [number, number][]; dia: string | null; fonte: string | null; em: string | null; erro: string | null; ocupado: boolean }
-const graficos = new Map<string, { em: number; g: Grafico }>()
-export const graficoGuardado = (m: Mercado, c: string, p: Periodo) => graficos.get(m + c + p)?.g
-export async function buscarGrafico(m: Mercado, c: string, p: Periodo): Promise<Grafico | string> {
-  const k = m + c + p, tinha = graficos.get(k); if (tinha && Date.now() - tinha.em < 6e4) return tinha.g
-  try {
-    for (let i = 0; i < 4; i++) {
-      const { data, error } = await sb.rpc('mer_grafico', { p_mercado: m, p_codigo: c, p_periodo: p })
-      if (error) return erroDe(error).replace('valem os últimos preços guardados', 'o gráfico não veio')
-      const g = data as Grafico | null; if (!g) return 'O gráfico não veio.'
-      if (g.ocupado) { await espera(1200); continue }
-      graficos.set(k, { em: Date.now(), g }); return g
-    }
-    return 'O gráfico está demorando. Tente de novo em um minuto.'
-  } catch (e) { return erroDe(e as Error).replace('valem os últimos preços guardados', 'o gráfico não veio') }
-}
