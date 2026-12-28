@@ -67,3 +67,4 @@
 .investimentos-resumo>p{margin:0 2px;color:var(--tx);font-size:14px;line-height:1.45}
 .investimentos-area.investimentos-area.investimentos-area:is(:hover,:active){background:color-mix(in srgb,var(--tx) 3%,var(--card))}
 @media print{main:has(.investimentos-folha) :is(.investimentos-filtro,.investimentos-so-parte){display:none!important}}
+.investimentos-imp1 .row>button{white-space:nowrap;flex:none}
