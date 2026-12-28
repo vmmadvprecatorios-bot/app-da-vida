@@ -1,8 +1,4 @@
-.proventos-topo{margin:0 0 4px}.proventos-mais{margin-top:8px}
-.proventos-data{display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 14px;position:relative;padding-bottom:14px}
-.proventos-data:has(+.proventos-data)::before{content:"";position:absolute;left:28px;top:12px;bottom:-12px;width:2px;background:var(--ln)}
-.proventos-dia{position:relative;align-self:start;display:grid;justify-items:center;align-content:center;min-height:62px;padding:6px 2px;border:1px solid var(--ln);border-radius:14px;background:var(--card2);line-height:1.15;text-align:center;font-size:13px;font-variant-numeric:lining-nums tabular-nums}.proventos-dia b{font-size:20px;font-weight:600;color:var(--ac2)}.proventos-dia small{font-size:12px;color:var(--mu)}
-.proventos-corpo{min-width:0}.proventos-corpo>.row{min-height:26px}
+.proventos-mais{margin-top:8px}
 .proventos-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-top:1px solid var(--ln);overflow-wrap:anywhere}.proventos-linha small{display:block;color:var(--mu);margin-top:3px;font-size:14px}.proventos-linha .tag{white-space:normal}.proventos-linha .investimentos-aviso{display:inline-block;border-radius:12px}.proventos-receber .warn summary{padding:0;min-height:44px}.proventos-lista .proventos-filtros{margin-bottom:10px}
 .proventos-caso>.acoes{grid-column:1/-1;margin-top:2px}.proventos-conferir>.escolha{width:fit-content;max-width:100%}
 .proventos-cab{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-bottom:10px}.proventos-cab h3{margin:0}
