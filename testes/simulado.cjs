@@ -31,6 +31,16 @@ const gradeOpcoes = q => { const N = x => { const k = 1 / (1 + .2316419 * Math.a
   for (let k = 14; k <= 26; k += .5) for (const [l, w] of [['C', 1], ['V', -1]]) { const r = .128, v = .3 * Math.sqrt(t), d = (Math.log(20 / k) + (r + .045) * t) / v, p = +(w * (20 * N(w * d) - k * Math.exp(-r * t) * N(w * (d - v)))).toFixed(2), novo = k % 1 === 0; series.push([q.p_acao.slice(0, 4) + String.fromCharCode(65 + m + (w < 0 ? 12 : 0)) + String(k * 10) + (vencimentos.find(v => v.dia === vencimento).mensal ? '' : 'W1'), l, l === 'C' ? 'A' : 'E', k, p > 0 ? p : null, p > 0 ? 40 : null, p > 0 ? 125000 : null, p > 0 ? novo ? '2026-12-23' : '2026-12-10' : null]) }
   return { acao: q.p_acao, vencimentos, tem: true, vencimento, series, base: 20, base_dia: '2026-12-23', em: AGORA, erro: null, pausa_ate: null, ocupado: false, aberto: false, hoje: '2026-12-24', selic: .050788 } }
 const cotarOpcoes = () => ({ aberto: false, hoje: '2026-12-24', erro: null, pausa_ate: null, ocupado: false, faltam: 0, itens: [] })
+// Radar de opções (0049): monta em cima da grade inventada. Tem de tudo: negócio de hoje, parada, poucos negócios, centavos, uma fora da curva e uma com preço que não combina
+const vols = { INVT3: [.42, .3, .28], PETR4: [.31, .3, .32], VALE3: [.2, .3, .34], BOVA11: [.16, .17, .15] }
+const abertosRadar = (series, f = 1) => Object.fromEntries(series.map((s, i) => [s[0], Math.round((40 - Math.abs(s[3] - 20) * 5) * 1000 * f) + i * 100]).filter(x => x[1] > 0))
+const radarOpcoes = q => ({ hoje: '2026-12-24', aberto: false, ultimo: '2026-12-23', agora: AGORA, selic: .050788, fonte: null, abertos: { dia: '2026-12-22', erro: null, em: '2026-12-24T07:25:00Z' },
+  itens: q.p_acoes.map((acao, n) => { const v = vols[acao] || [.3, .29, .33], fila = acao === 'ABEV3'; return { acao, tem: fila ? null : true, cheio: false, erro: null, vol_erro: null, historico: fila ? [] : [['2026-12-23', v[0]]], vol: fila ? null : { dia: '2026-12-23', vencimento: '2027-01-15', vol: v[0], v21: v[1], v63: v[2], salto: acao === 'VALE3' ? -.118 : .03, salto_dia: '2026-10-26' },
+    vencimentos: fila ? [] : ['2027-01-15', '2027-02-19'].map((dia, j) => { const g = gradeOpcoes({ p_acao: acao, p_vencimento: dia }), m = abertosRadar(g.series, 1 / (n + 1)), lado = l => g.series.filter(s => s[1] === l && m[s[0]]), soma = l => lado(l).reduce((t, s) => t + m[s[0]], 0)
+      const series = g.series.filter(s => Math.abs(s[3] / 20 - 1) <= .121).map(s => { const x = [...s], k = s[3]; x[5] = x[5] === null ? null : k === 19 ? 3 : 400 - Math.abs(k - 20) * 60 - n * 7 - j * 90 - (s[1] === 'V' ? 11 : 0); if (k === 21 && s[1] === 'C') x[4] = +(x[4] * 1.35).toFixed(2); if (k === 18 && s[1] === 'C') x[4] = 1.5
+        const hoje = !j && k === 20 ? [+(x[4] * 1.1).toFixed(2), 77, 20.2, '2026-12-24', '2026-12-24T17:03:00Z'] : [null, null, null, null, null]; return [...x, ...hoje, m[s[0]] ?? null] })
+      return { dia, base: 20, base_dia: '2026-12-23', em: AGORA, erro: null, abertos_dia: '2026-12-22', abertos: { call: soma('C'), put: soma('V'), mais: ['C', 'V'].flatMap(l => lado(l).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 5).map(s => [s[0], l, s[3], m[s[0]]])) }, series } }) } }) })
+const abertoOpcoes = q => ({ dia: '2026-12-22', mapa: abertosRadar(gradeOpcoes({ p_acao: q.p_acao, p_vencimento: q.p_vencimento }).series) })
 // Gráfico do ativo (0039): série inventada, com o jeito de cada período
 const PASSO = { 1: 6e4, 5: 3e5, 15: 9e5, 30: 18e5, 60: 36e5, dia: 864e5, semana: 6048e5, mes: 2592e6 }, QUANTOS = { '5d': 5, semana: 7, mes: 30, '6m': 182, ano: 357, '12m': 365, '5a': 1826, max: 5500 }
 const serie = q => { const bolsa = q.p_mercado === 'bolsa', dia = q.p_periodo === 'dia', b3 = bolsa && dia && !q.p_velas, passo = PASSO[q.p_intervalo], meio = /^\d/.test(q.p_intervalo), P = q.p_codigo === 'IBOV' ? 160000 : q.p_codigo === 'BTC' ? 301234.56 : q.p_codigo === 'SHIB' ? .00012345 : 20, fim = Date.parse(dia && bolsa ? '2026-12-24T20:55:00Z' : '2026-12-24T20:30:00Z'), ini = dia ? bolsa ? Date.parse('2026-12-24T13:00:00Z') : fim - 864e5 : fim - QUANTOS[q.p_periodo] * 864e5, pontos = []
@@ -64,6 +74,7 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, comeco, casos = 
     // relatórios das empresas: sem nada guardado, a não ser que o teste troque
     Object.assign(rpc, { rel_ver: () => null, rel_atualizar: () => null, inv_indicadores: () => null })
     Object.assign(rpc, { op_grade: gradeOpcoes, op_cotar: cotarOpcoes })
+    Object.assign(rpc, { op_radar: radarOpcoes, op_em_aberto: abertoOpcoes })
     Object.assign(rpc, { mer_serie: serie })
     // moedas, commodities, índices, ações de fora e juros (0045 e 0046)
     Object.assign(rpc, { mer_juros: () => jurosInventados, mer_atualizar: q => q.p_mercado === 'mundo' ? mundoInventado(q) : mercado(q), mer_serie: q => q.p_mercado === 'mundo' ? serieMundo(q) : serie(q) })
