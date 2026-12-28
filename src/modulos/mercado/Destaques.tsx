@@ -1,5 +1,5 @@
 import './destaques.css'
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { sb, type Banco } from '../../dados'
 import { CURVA, temMovimento } from '../../movimento'
 import { Rola } from '../../rola'
@@ -12,7 +12,7 @@ import { EH_ACAO } from '../investimentos/previdencia-dados'
 import { grupoDoSetor, nomeGrupo, type Grupo } from '../investimentos/renda'
 import { SEM_SEGMENTO, SEM_SETOR, setorDe } from '../investimentos/setores'
 import type { Cotacao, Mercado, Posse, useMercado } from './dados'
-import { NOMES, pct, Pisca, preco, quando, Var } from './partes'
+import { NOMES, Pisca, preco, quando, Var } from './partes'
 // Destaques da lista: quantos sobem e caem, as maiores altas e baixas com o desenho do dia, e a média por setor.
 
 // ===== Desenho pequeno do dia: o banco manda o de vários ativos numa chamada só (0047, mer_minis) =====
@@ -74,21 +74,25 @@ function tipoDe(b: Banco, c: string, q: Cotacao | undefined, a: Ativo | undefine
 /** "PETROBRAS   PN      N2" vira "PETROBRAS" (na B3 o nome são as 12 primeiras letras, às vezes coladas no tipo). */
 const curto = (n: string) => (/^.{12}(ON|PN|UNT|CI|DR)/.test(n) ? n.slice(0, 12) : n).replace(/\s+/g, ' ').replace(/ (ON|PN[A-H]?|UNT|UNIT|CI|DR[N\d]|ED[JRB]?|EJ|ES|NM|N[12]|MA|MB|S\.?A\.?)(?= |$).*$/, '').trim()
 const emReais = (n: number, p: number) => p < 1 ? preco(n) : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+/** quanto a variação do dia dá em dinheiro */
+const reaisDe = (q: Cotacao) => { const d = q.preco! - q.preco! / (1 + q.variacao! / 100); return (d > 0 ? '+' : d < 0 ? '−' : '') + emReais(Math.abs(d), q.preco!) }
 type Selo = 'prev' | 'radar' | 'besst' | 'tem'
 const SELOS: Record<Selo, [string, string]> = { prev: ['Previdenciária', 'Está na sua carteira previdenciária e você tem.'], radar: ['Radar', 'Você acompanha na previdenciária, mas ainda não tem.'], besst: ['BESST', 'É de um dos cinco setores da estratégia (bancos, energia, saneamento, seguros e telecom), mas não está na sua previdenciária.'], tem: ['na carteira', 'Você tem este ativo.'] }
+const Selos = ({ l }: { l: Selo[] }) => l.map(s => <span className={'tag ' + s} key={s} title={SELOS[s][1]}>{SELOS[s][0]}<span className="so-leitor">. {SELOS[s][1]}</span></span>)
 
 // ===== A ordem dos destaques muda no máximo uma vez por minuto (ou quando a pessoa troca o filtro ou a lista) =====
 type Filtro = 'todos' | 'carteira' | 'prev'
-type Ordem = { k: string; em: number; /** a rodada de preços que decidiu */ rodada: string | undefined; altas: string[]; baixas: string[]; /** sem nenhuma alta (ou baixa): quem chegou mais perto */ perto: string[]; setores: string[] }
+type Ordem = { k: string; em: number; /** a rodada de preços que decidiu */ rodada: string | undefined; altas: string[]; baixas: string[]; /** sem nenhuma alta (ou baixa): quem chegou mais perto */ perto: string[] }
 const N = 5, ultimo = (s: string) => s.split('-').reverse().slice(0, 2).join('/')
 type Linha = { q: Cotacao; t: Tipo; selos: Selo[] }
-type Area = { nome: string; media: number; l: Cotacao[] }
+type Fora = { c: string; q: Cotacao; selos: Selo[]; motivo: string }
+type Area = { nome: string; /** sem ninguém com negócio no dia não há média */ media: number | null; l: Linha[]; /** fora da média */ fora: Fora[] }
 /** As linhas deslizam até o lugar novo, sem pular. */
 function useTroca<T extends HTMLElement>(chave: string) {
-  const r = useRef<T>(null), antes = useRef(new Map<string, number>())
+  const r = useRef<T>(null), antes = useRef(new Map<string, [number, number]>())
   useLayoutEffect(() => {
-    const novo = new Map<string, number>()
-    for (const e of r.current?.children || []) { const h = e as HTMLElement, k = h.dataset.k!, y = h.offsetTop, a = antes.current.get(k); novo.set(k, y); if (a !== undefined && a !== y && temMovimento()) h.animate([{ transform: `translateY(${a - y}px)` }, { transform: 'none' }], { duration: 380, easing: CURVA }) }
+    const novo = new Map<string, [number, number]>()
+    for (const e of r.current?.children || []) { const h = e as HTMLElement, k = h.dataset.k; if (!k || !h.offsetHeight) continue; const x = h.offsetLeft, y = h.offsetTop, a = antes.current.get(k); novo.set(k, [x, y]); if (a && (a[0] !== x || a[1] !== y) && temMovimento()) h.animate([{ transform: `translate(${a[0] - x}px,${a[1] - y}px)` }, { transform: 'none' }], { duration: 380, easing: CURVA }) }
     antes.current = novo
   }, [chave])
   return r
@@ -105,20 +109,21 @@ export function Destaques({ m, b, tem, codigos, sel, ver, e }: { m: Mercado; b: 
   const pertoDe = (l: Cotacao[]) => { const a = altasDe(l), x = baixasDe(l); if (!a.length === !x.length) return []; const ja = new Set([...a, ...x]); return l.filter(i => !ja.has(i.codigo)).sort((i, j) => Math.abs(i.variacao!) - Math.abs(j.variacao!) || i.codigo.localeCompare(j.codigo)).slice(0, N).map(i => i.codigo) }
   const lista = codigos.filter(c => no(c, f)), com = lista.map(q).filter(emDia), parados = lista.filter(c => { const x = q(c); return x?.preco != null && !emDia(x) }), sem = lista.filter(c => { const x = q(c); return x && x.preco === null })
   const tipos = useMemo(() => new Map(codigos.map(c => [c, bolsa ? tipoDe(b, c, q(c), ativos.get(c)) : { nome: '', area: '', besst: null } as Tipo])), [b, codigos.join(), codigos.map(c => q(c)?.nome || '').join('|'), ativos, bolsa])
-  const areas = new Map<string, Area>(); if (bolsa) for (const x of com) { const n = tipos.get(x.codigo)!.area, a = areas.get(n) || { nome: n, media: 0, l: [] }; a.l.push(x); areas.set(n, a) }
-  for (const a of areas.values()) a.media = a.l.reduce((t, x) => t + x.variacao!, 0) / a.l.length
-
   // quem trocou de lado sai do quadro na hora (uma queda nunca fica em Maiores altas); se o quadro ficou vazio, escolhe de novo
   const doLado = (c: string, s: number) => { const x = q(c); return emDia(x) && x.variacao! * s > 0 }, murchou = (l: string[], s: number) => l.length > 0 && !l.some(c => doLado(c, s))
-  const ordem = useRef<Ordem | null>(null), k = [m, f, lista.join()].join('|'), o = ordem.current, chegando = !r || r.faltam > 0, semAlguem = (n: string) => !areas.has(n)
-  if (!o || o.k !== k || o.em === 0 || Date.now() - o.em >= 6e4 && o.rodada !== r?.agora || murchou(o.altas, 1) || murchou(o.baixas, -1) || areas.size !== o.setores.length || o.setores.some(semAlguem))
-    ordem.current = { k, em: chegando ? 0 : Date.now(), rodada: r?.agora, altas: altasDe(com), baixas: baixasDe(com), perto: pertoDe(com), setores: [...areas.values()].sort((x, y) => y.media - x.media || x.nome.localeCompare(y.nome)).map(a => a.nome) }
+  const ordem = useRef<Ordem | null>(null), k = [m, f, lista.join()].join('|'), o = ordem.current, chegando = !r || r.faltam > 0
+  if (!o || o.k !== k || o.em === 0 || Date.now() - o.em >= 6e4 && o.rodada !== r?.agora || murchou(o.altas, 1) || murchou(o.baixas, -1))
+    ordem.current = { k, em: chegando ? 0 : Date.now(), rodada: r?.agora, altas: altasDe(com), baixas: baixasDe(com), perto: pertoDe(com) }
   const z = ordem.current!
   const perto = z.perto.filter(c => emDia(q(c)))
   // os desenhos dos três filtros vêm juntos
   const outros = (['todos', 'carteira', 'prev'] as Filtro[]).flatMap(x => { const l = codigos.filter(c => no(c, x)).map(q).filter(emDia); return [...altasDe(l), ...baixasDe(l), ...pertoDe(l)] })
   const mini = useMinis(m, chegando ? [] : [...new Set([...z.altas, ...z.baixas, ...z.perto, ...outros])], !bolsa || !!r?.aberto, r?.agora)
-  const linha = (c: string): Linha[] => { const x = q(c); if (!emDia(x)) return []; const t = tipos.get(c)!, p = prev.has(c) && bolsa, s: Selo[] = []; if (p) s.push(tem.has(c) ? 'prev' : 'radar'); else if (t.besst) s.push('besst'); if (tem.has(c)) s.push('tem'); return [{ q: x, t, selos: s.slice(0, 2) }] }
+  const selosDe = (c: string) => { const s: Selo[] = []; if (prev.has(c) && bolsa) s.push(tem.has(c) ? 'prev' : 'radar'); else if (tipos.get(c)!.besst) s.push('besst'); if (tem.has(c)) s.push('tem'); return s }
+  const linha = (c: string): Linha[] => { const x = q(c); return emDia(x) ? [{ q: x, t: tipos.get(c)!, selos: selosDe(c) }] : [] }
+  const areas = new Map<string, Area>(); if (bolsa) for (const c of lista) { const x = q(c); if (!x) continue; const n = tipos.get(c)!.area, a = areas.get(n) || { nome: n, media: null, l: [], fora: [] }; areas.set(n, a)
+    const vai = linha(c); if (vai.length) a.l.push(...vai); else a.fora.push({ c, q: x, selos: selosDe(c), motivo: x.preco === null ? x.erro || 'sem preço' : x.dia && x.dia !== dia ? `sem negócio no dia, preço de ${ultimo(x.dia)}` : 'sem a variação do dia' }) }
+  for (const a of areas.values()) { a.fora.sort((x, y) => +(x.q.preco === null) - +(y.q.preco === null) || x.c.localeCompare(y.c)); a.l.sort((x, y) => y.q.variacao! - x.q.variacao! || x.q.codigo.localeCompare(y.q.codigo)); if (a.l.length) a.media = a.l.reduce((t, x) => t + x.q.variacao!, 0) / a.l.length }
 
   const sobem = com.filter(x => x.variacao! > 0).length, caem = com.filter(x => x.variacao! < 0).length, iguais = com.length - sobem - caem, vazio = f === 'prev' ? 'Nenhuma ação da previdenciária está nesta lista. Elas são escolhidas em Investimentos, na parte Previdenciária.' : f === 'carteira' ? 'Nada da sua carteira está nesta lista.' : ''
   const nomes = (l: string[]) => l.slice(0, 4).join(', ') + (l.length > 4 ? ` e mais ${l.length - 4}` : '')
@@ -132,23 +137,64 @@ export function Destaques({ m, b, tem, codigos, sel, ver, e }: { m: Mercado; b: 
     {com.length > 0 && <div className={'painel-grade mdst-grade' + (bolsa ? '' : ' duas')}>
       <Quadro titulo="Maiores altas" nada="Nenhuma alta agora." perto={caem > 0 && !sobem ? perto.flatMap(linha) : []} frase="As que menos caíram:" l={z.altas.filter(c => doLado(c, 1)).flatMap(linha)} {...{ m, sel, ver, mini }} />
       <Quadro titulo="Maiores baixas" nada="Nenhuma baixa agora." perto={sobem > 0 && !caem ? perto.flatMap(linha) : []} frase="As que menos subiram:" l={z.baixas.filter(c => doLado(c, -1)).flatMap(linha)} {...{ m, sel, ver, mini }} />
-      {bolsa && <Setores l={z.setores.map(n => areas.get(n)!)} />}</div>}</div>
+      {bolsa && <Setores k={k} {...{ areas, sel, ver }} />}</div>}</div>
 }
 
 function Quadro({ titulo, nada, l: doLado, perto, frase, m, sel, ver, mini }: { titulo: string; nada: string; l: Linha[]; perto: Linha[]; frase: string; m: Mercado; sel: string; ver: (c: string) => void; mini: (c: string) => Guardado | undefined }) {
   const l = doLado.length ? doLado : perto, r = useTroca<HTMLDivElement>(l.map(x => x.q.codigo).join())
-  return <section className="card"><h3>{titulo}</h3>{!doLado.length && <p className="mu">{nada}{perto.length > 0 && ' ' + frase}</p>}<div className="mdst-l" ref={r}>{l.map(({ q, t, selos }) => { const c = q.codigo, v = q.variacao!, reais = q.preco! - q.preco! / (1 + v / 100), nome = m === 'cripto' ? NOMES[c] || '' : curto(q.nome || '')
+  return <section className="card"><h3>{titulo}</h3>{!doLado.length && <p className="mu">{nada}{perto.length > 0 && ' ' + frase}</p>}<div className="mdst-l" ref={r}>{l.map(({ q, t, selos }) => { const c = q.codigo, v = q.variacao!, nome = m === 'cripto' ? NOMES[c] || '' : curto(q.nome || '')
     return <button type="button" className="mdst-i" key={c} data-k={c} aria-pressed={sel === c} onClick={() => ver(c)}>
       <span className="cod"><b>{c}</b>{nome && <small>{nome}</small>}</span>
       <Desenho g={mini(c)} q={q} />
-      <span className="val"><Pisca valor={q.preco}><Vivo>{preco(q.preco!)}</Vivo></Pisca><span className="var"><Var v={v} /> <small><Vivo>{(reais > 0 ? '+' : reais < 0 ? '−' : '') + emReais(Math.abs(reais), q.preco!)}</Vivo></small></span></span>
-      {(t.nome || selos.length > 0 || q.erro) && <span className="pe">{t.nome && <span className="area">{t.nome}</span>}{selos.map(s => <span className={'tag ' + s} key={s} title={SELOS[s][1]}>{SELOS[s][0]}<span className="so-leitor">. {SELOS[s][1]}</span></span>)}{q.erro && <span className="velho" title={q.erro}>preço antigo{q.hora ? `, de ${quando(q.hora)}` : ''}</span>}</span>}</button> })}</div></section>
+      <span className="val"><Pisca valor={q.preco}><Vivo>{preco(q.preco!)}</Vivo></Pisca><span className="var"><Var v={v} /> <small><Vivo>{reaisDe(q)}</Vivo></small></span></span>
+      {(t.nome || selos.length > 0 || q.erro) && <span className="pe">{t.nome && <span className="area">{t.nome}</span>}<Selos l={selos} />{q.erro && <span className="velho" title={q.erro}>preço antigo{q.hora ? `, de ${quando(q.hora)}` : ''}</span>}</span>}</button> })}</div></section>
 }
 
-function Setores({ l }: { l: Area[] }) {
-  const r = useTroca<HTMLDivElement>(l.map(a => a.nome).join()), max = Math.max(.5, ...l.map(a => Math.abs(a.media))), w = useDesliza(l.map(a => Math.abs(a.media) / max * 50))
-  return <section className="card"><div className="row"><h3>Por setor</h3><span className="mu">média do dia</span></div>
-    <Rola nome="Variação média por setor"><div className="mdst-s" ref={r}>{l.map((a, i) => { const lista = [...a.l].sort((x, y) => y.variacao! - x.variacao!).map(x => `${x.codigo} ${pct(x.variacao!)}`).join(', '); return <div key={a.nome} data-k={a.nome} title={`${a.nome}: ${lista}`}>
-      <span className="nome">{a.nome} <small>{a.l.length} {a.l.length === 1 ? 'ativo' : 'ativos'}</small></span><Var v={Math.abs(a.media) < .005 ? 0 : a.media} />
-      <span className={'mdst-t ' + (a.media < 0 ? 'cai' : 'sobe')} aria-hidden="true"><i style={{ width: `${w[i]}%` }} /></span></div> })}</div></Rola></section>
+// ===== Por setor: tocar no setor abre as empresas dele ali embaixo =====
+const DURA = 360
+/** A ordem segue os números na hora; espera só enquanto um setor está aberto ou o ponteiro está em cima. */
+function useOrdemSetores(k: string, areas: Map<string, Area>, preso: boolean) {
+  const o = useRef<{ k: string; l: string[] }>({ k: '', l: [] }), certa = [...areas.values()].sort((x, y) => (y.media ?? -Infinity) - (x.media ?? -Infinity) || x.nome.localeCompare(y.nome)).map(a => a.nome)
+  if (preso && o.current.k === k) { const fica = o.current.l.filter(n => areas.has(n)); return o.current.l = [...fica, ...certa.filter(n => !fica.includes(n))] }
+  o.current = { k, l: certa }; return certa
+}
+/** O setor tocado não sai do lugar enquanto a lista abre e a outra fecha; se a lista não cabe no quadro, ele rola só o necessário. A página não pula. */
+function acompanhar(botao: HTMLElement, topo: number, abriu: boolean) {
+  const rola = botao.closest<HTMLElement>('.rola')!, dentro = getComputedStyle(rola).overflowY !== 'visible', z = botao.getBoundingClientRect().height / botao.offsetHeight || 1, base = () => dentro ? rola.getBoundingClientRect().top : 0
+  const ini = topo - (dentro ? rola.getBoundingClientRect().top : 0), alto = botao.offsetHeight + (botao.nextElementSibling?.firstElementChild?.scrollHeight || 0), fim = dentro && abriu ? Math.min(ini, Math.max(8, rola.clientHeight - alto - 30) * z) : ini
+  const raiz = document.documentElement.style, t0 = performance.now(); let q = 0
+  const ajusta = () => { const f = temMovimento() ? Math.min(1, (performance.now() - t0) / (DURA + 60)) : 1, d = (botao.getBoundingClientRect().top - base() - (ini + (fim - ini) * (1 - (1 - f) ** 3))) / z; if (Math.abs(d) > .5) { if (dentro) rola.scrollTop += d; else scrollBy({ top: d * z, behavior: 'instant' }) } return f }
+  // o ajuste é feito também depois de a altura mudar, no mesmo quadro: sem isso o setor tremia um quadro atrás da lista
+  const o = new ResizeObserver(ajusta), para = () => { cancelAnimationFrame(q); o.disconnect(); raiz.overflowAnchor = ''; removeEventListener('wheel', para); removeEventListener('touchmove', para) }, passo = () => { if (ajusta() < 1 && botao.isConnected) q = requestAnimationFrame(passo); else para() }
+  raiz.overflowAnchor = 'none' // o navegador também tenta segurar a página e os dois brigavam
+  addEventListener('wheel', para, { passive: true }); addEventListener('touchmove', para, { passive: true })
+  if (temMovimento()) { for (const e of botao.parentElement!.children) if (e.matches('.mdst-abre')) o.observe(e); q = requestAnimationFrame(passo) } else passo(); return para
+}
+function Setores({ k, areas, sel, ver }: { k: string; areas: Map<string, Area>; sel: string; ver: (c: string) => void }) {
+  const [escolhido, setAberto] = useState<string | null>(null), [saindo, setSaindo] = useState<string | null>(null), [emCima, setEmCima] = useState(false), aberto = escolhido !== null && areas.has(escolhido) ? escolhido : null
+  const l = useOrdemSetores(k, areas, emCima || aberto !== null || saindo !== null).map(n => areas.get(n)!), r = useTroca<HTMLDivElement>(l.map(a => a.nome).join()), id = useId(), max = Math.max(.5, ...l.map(a => Math.abs(a.media || 0))), toque = useRef<{ b: HTMLElement; topo: number } | null>(null)
+  useEffect(() => { if (escolhido !== null && aberto === null) setAberto(null) }, [escolhido, aberto])
+  // as empresas do setor que fechou ficam na tela até ele terminar de recolher
+  useEffect(() => { if (saindo === null) return; const t = setTimeout(() => setSaindo(null), temMovimento() ? DURA + 40 : 0); return () => clearTimeout(t) }, [saindo])
+  useLayoutEffect(() => { const t = toque.current; toque.current = null; if (t) return acompanhar(t.b, t.topo, aberto !== null) }, [aberto])
+  // o quadro tem a altura da lista fechada: abrir um setor rola por dentro, sem mudar o tamanho
+  useLayoutEffect(() => { const s = r.current!, rola = s.closest<HTMLElement>('.rola')!, ver = () => rola.style.setProperty('--fechado', s.offsetHeight - [...s.children].reduce((t, e) => t + (e.matches('.mdst-abre') ? (e as HTMLElement).offsetHeight : 0), 0) + 'px'); ver(); const o = new ResizeObserver(ver); o.observe(s); return () => o.disconnect() }, [])
+  const tocar = (n: string, b: HTMLElement) => { toque.current = { b, topo: b.getBoundingClientRect().top }; setSaindo(aberto); setAberto(aberto === n ? null : n) }
+  return <section className="card mdst-setores" onPointerEnter={x => x.pointerType === 'mouse' && setEmCima(true)} onPointerLeave={() => setEmCima(false)}><div className="row"><h3>Por setor</h3><span className="mu">média do dia</span></div>
+    <Rola nome="Variação média por setor"><div className="mdst-s" ref={r}>{l.flatMap(a => { const abriu = a.nome === aberto, painel = id + a.nome.replace(/\W+/g, '-'); return [
+      <Setor key={a.nome} a={a} max={max} abriu={abriu} painel={painel} aoTocar={b => tocar(a.nome, b)} />,
+      <div className={'mdst-abre' + (abriu ? ' aberta' : '')} key={a.nome + '|'} data-k={a.nome + '|'} id={painel} role="group" aria-label={'Empresas: ' + a.nome} inert={!abriu}><div>{(abriu || a.nome === saindo) && <Empresas {...{ a, sel, ver }} />}</div></div>] })}</div></Rola></section>
+}
+function Setor({ a, max, abriu, painel, aoTocar }: { a: Area; max: number; abriu: boolean; painel: string; aoTocar: (b: HTMLElement) => void }) {
+  const m = a.media, [w] = useDesliza([Math.abs(m || 0) / max * 50]), n = a.l.length || a.fora.length
+  return <button type="button" className="mdst-setor" data-k={a.nome} aria-expanded={abriu} aria-controls={painel} onClick={x => aoTocar(x.currentTarget)}>
+    <span className="nome">{a.nome} <small>{n} {n === 1 ? 'ativo' : 'ativos'}</small></span>{m === null ? <small>sem negócio</small> : <Var v={Math.abs(m) < .005 ? 0 : m} />}
+    <svg className="seta" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
+    <span className={'mdst-t ' + ((m || 0) < 0 ? 'cai' : 'sobe')} aria-hidden="true"><i style={{ width: `${w}%` }} /></span></button>
+}
+function Empresas({ a, sel, ver }: { a: Area; sel: string; ver: (c: string) => void }) {
+  const cod = (c: string, q: Cotacao, selos: Selo[]) => { const nome = curto(q.nome || ''); return <span className="cod"><b>{c}</b>{nome && <small>{nome}</small>}{selos.length > 0 && <span className="selos"><Selos l={selos} /></span>}</span> }, bt = (c: string) => ({ type: 'button' as const, className: 'mdst-e', 'aria-pressed': sel === c, onClick: () => ver(c) })
+  return <div className="mdst-es">{a.l.map(({ q, selos }) => <button {...bt(q.codigo)} key={q.codigo}>{cod(q.codigo, q, selos)}<span className="val"><Pisca valor={q.preco}><Vivo>{preco(q.preco!)}</Vivo></Pisca><span className="var"><Var v={q.variacao!} /> <small><Vivo>{reaisDe(q)}</Vivo></small></span>{q.erro && <small className="velho" title={q.erro}>preço antigo{q.hora ? `, de ${quando(q.hora)}` : ''}</small>}</span></button>)}
+    {a.fora.length > 0 && a.l.length > 0 && <p className="mu">Fora da média</p>}
+    {a.fora.map(({ c, q, selos, motivo }) => <button {...bt(c)} key={c}>{cod(c, q, selos)}<span className="val">{q.preco !== null && <span className="mercado-preco">{preco(q.preco)}</span>}<small className="motivo">{motivo}</small></span></button>)}</div>
 }
