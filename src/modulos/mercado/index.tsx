@@ -11,6 +11,7 @@ import { codigoBolsa, moedas } from '../investimentos/cotacoes'
 import { Erro, Olho, useDin, useOculto } from '../investimentos/partes'
 import { Alarmes, FormAlarme, type Rascunho } from './Alarmes'
 import { Grafico, valorDe } from './Grafico'
+import { Destaques } from './Destaques'
 import { atualizar, daLista, posses, precoDe, useMercado, type Alarme, type Cotacao, type Mercado, type Posse } from './dados'
 import { frase, nomeDe, NOMES, Pisca, preco, quando, Var } from './partes'
 
@@ -26,11 +27,11 @@ function Tela() {
 }
 
 function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Posse>; abrir: (j: Jan) => void }) {
-  const l = daLista(b, m, tem), [guardado, setSel] = useEscolhido(m), sel = guardado && (guardado === 'IBOV' && m === 'bolsa' || l.includes(guardado)) ? guardado : m === 'bolsa' ? 'IBOV' : l[0] || 'BTC', e = useMercado(m, sel === 'IBOV' || l.includes(sel) ? l : [...l, sel]), r = e.r, q = (c: string) => e.itens[c] as Cotacao | undefined, com = l.flatMap(c => { const x = q(c); return x && x.preco !== null && x.variacao !== null ? [x] : [] })
-  const altas = com.filter(x => x.variacao! > 0).sort((x, y) => y.variacao! - x.variacao!).slice(0, 4), baixas = com.filter(x => x.variacao! < 0).sort((x, y) => x.variacao! - y.variacao!).slice(0, 4), ibov = q('IBOV'), alto = useRef<HTMLElement>(null)
+  const l = daLista(b, m, tem), [guardado, setSel] = useEscolhido(m), sel = guardado && (guardado === 'IBOV' && m === 'bolsa' || l.includes(guardado)) ? guardado : m === 'bolsa' ? 'IBOV' : l[0] || 'BTC', e = useMercado(m, sel === 'IBOV' || l.includes(sel) ? l : [...l, sel]), r = e.r, q = (c: string) => e.itens[c] as Cotacao | undefined
+  const ibov = q('IBOV'), alto = useRef<HTMLElement>(null)
   // o ativo tocado vai para o destaque; se ele não está à vista, a tela sobe até lá
   const ver = (c: string) => { setSel(c); const r = alto.current?.getBoundingClientRect(); if (r && (r.top < 56 || r.top > innerHeight / 2)) alto.current!.scrollIntoView({ block: 'start', behavior: temMovimento() ? 'smooth' : 'auto' }) }
-  const extremos = l.length > 2 && altas.length + baixas.length > 0
+  const extremos = l.length > 1
   return <>
     <section className="card mercado-destaque" ref={alto} aria-label="Ativo em destaque"><Grafico mercado={m} codigo={sel} altura={360} acompanha={false} pm={(t => t && !t.semCusto && t.qtd ? t.custo / t.qtd : null)(tem.get(sel))} /><Lado m={m} c={sel} x={q(sel)} b={b} tem={tem.get(sel)} alarme={(a, r) => abrir({ t: 'alarme', a, r })} /></section>
     {(e.falha || r?.erro) && <p className="warn" role="alert">{e.falha || <>{r!.erro} Valem os últimos preços que vieram, com a hora de cada um.{r!.pausa_ate && ` Nova tentativa a partir de ${quando(r!.pausa_ate)}.`}</>}</p>}
@@ -44,7 +45,7 @@ function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Po
             <span className="val">{x?.preco != null ? <><Pisca valor={x.preco}><Vivo>{preco(x.preco)}</Vivo></Pisca><Var v={x.variacao} /></> : <span className="mu">{x?.erro ? 'sem preço' : '…'}</span>}</span>
             {x?.preco != null && <span className="ex"><span><em>mín. </em>{x.minima === null ? '' : preco(x.minima)}</span><span><em>máx. </em>{x.maxima === null ? '' : preco(x.maxima)}</span><span><em>{m === 'bolsa' ? 'abertura ' : 'há 24 h '}</em>{x.abertura === null ? '' : preco(x.abertura)}</span><span><em>às </em>{x.hora ? quando(x.hora, m === 'cripto') : ''}</span></span>}
             {x?.erro && <span className="ex ruim">{x.preco != null ? `Preço antigo: ${x.erro}.` : `${x.erro[0].toUpperCase()}${x.erro.slice(1)}.`}</span>}</button> })}</section>
-        {extremos && <section className="card"><h3>Destaques da lista</h3><div className="mercado-topo2">{([['Maiores altas', altas, 'Nenhuma alta agora.'], ['Maiores baixas', baixas, 'Nenhuma baixa agora.']] as const).map(([t, k, nada]) => <div key={t}><h4>{t}</h4>{k.map(x => <button type="button" key={x.codigo} onClick={() => ver(x.codigo)}><b>{x.codigo}</b><Var v={x.variacao} /></button>)}{!k.length && <p className="mu">{nada}</p>}</div>)}</div></section>}</div>}</>
+        {extremos && <Destaques {...{ m, b, tem, sel, ver, e }} codigos={l} />}</div>}</>
 }
 /** Da carteira: basta tirar o "não mostrar". De fora: entra na lista. */
 function incluir(b: Banco, mercado: Mercado, codigo: string, naCarteira: boolean) {

@@ -49,6 +49,8 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, comeco, casos = 
     Object.assign(rpc, { rel_ver: () => null, rel_atualizar: () => null, inv_indicadores: () => null })
     Object.assign(rpc, { op_grade: gradeOpcoes, op_cotar: cotarOpcoes })
     Object.assign(rpc, { mer_serie: serie })
+    // destaques do Mercado (0047): o desenho pequeno do dia sai da mesma série inventada
+    rpc.mer_minis = q => ({ faltam: 0, itens: q.p_codigos.map(c => { const s = serie({ p_mercado: q.p_mercado, p_codigo: c, p_periodo: 'dia', p_intervalo: '15' }); return { ...s, codigo: c, espera: false, pontos: s.pontos.map(x => [x[0], x[4]]) } }) })
     const c = await b.newContext({ viewport: largo ? { width: 1280, height: 800 } : { width: 390, height: 844 }, colorScheme: esc ? 'dark' : 'light', locale: 'pt-BR', timezoneId: 'America/Maceio', serviceWorkers: 'block' }), p = await c.newPage()
     p.setDefaultTimeout(8000); if (process.env.PEDIDOS) p.on('requestfailed', r => console.log('PEDIDO FALHOU', r.url().slice(0, 160))); p.on('pageerror', e => ok('erro na página', false, e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET|status of 4(00|22)/.test(m.text())) ok('erro no console', false, m.text()) }); await p.clock.setFixedTime(new Date(AGORA))
     await c.route('https://*.supabase.co/**', async r => { const q = r.request(), url = new URL(q.url()), t = url.pathname.split('/').pop(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, m = q.method()
