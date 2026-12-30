@@ -25,6 +25,7 @@ import { useAnunciosSozinhos } from './anuncios'
 import { Previdencia } from './Previdencia'
 import { Arca } from './arca-tela'
 import { TABELAS_ARCA } from './arca-dados'
+import { TABELAS_RENDA } from './meta-renda'
 import { TABELAS as TABELAS_SINAIS, useSinais } from './sinais'
 import { SinaisCalcula } from './SinaisCalcula'
 import { Sinais } from './TelaSinais'
@@ -73,6 +74,6 @@ export const modulo: Modulo = {
   tabelas: { inv_prov_config: { chave: ['id'], ordem: ['id'] },
     inv_classes: { chave: ['codigo'], ordem: ['ordem', 'codigo'] }, inv_instituicoes: { ordem: ['nome', 'id'] }, inv_ativos: { ordem: ['nome', 'id'] }, inv_operacoes: { ordem: ['dia', 'id'] }, inv_movimentos: { ordem: ['dia', 'id'] }, inv_precos: { chave: ['ativo_id', 'dia'], ordem: ['dia', 'ativo_id'] }, inv_proventos: { ordem: ['dia', 'id'] }, inv_patrimonio: { chave: ['dia'], ordem: ['dia'] }, inv_importacoes: { ordem: ['em', 'id'] },
     inv_empresas: { chave: ['codigo'], ordem: ['codigo'] }, inv_anunciados: { chave: ['codigo', 'tipo', 'data_com', 'pagamento', 'valor_cota', 'aprovado_em'], ordem: ['codigo', 'data_com', 'tipo', 'pagamento', 'valor_cota', 'aprovado_em'] }, inv_anuncios_marcas: { chave: ['codigo', 'tipo', 'pagamento'], ordem: ['pagamento', 'codigo', 'tipo'] },
-    inv_prev_config: { ordem: ['id'] }, inv_prev_ativos: { chave: ['codigo'], ordem: ['codigo'] }, inv_prev_setores: { ordem: ['ordem', 'id'] }, inv_relatorios_pref: { ordem: ['id'] }, inv_criterios: { ordem: ['id'] }, ...TABELAS_ARCA, ...TABELAS_SINAIS },
+    inv_prev_config: { ordem: ['id'] }, inv_prev_ativos: { chave: ['codigo'], ordem: ['codigo'] }, inv_prev_setores: { ordem: ['ordem', 'id'] }, inv_relatorios_pref: { ordem: ['id'] }, inv_criterios: { ordem: ['id'] }, ...TABELAS_ARCA, ...TABELAS_SINAIS, ...TABELAS_RENDA },
   hoje: Hoje,
 }
