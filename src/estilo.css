@@ -592,7 +592,7 @@ button.fundo-add{display:grid;place-content:center;justify-items:center;gap:2px;
   .grade.alta{grid-auto-rows:fit-content(var(--quadro-alto))}.grade.alta:not([data-sem-esticar])>:is(section,div):not(.card)>.card:last-child{flex-shrink:0}.grade.modulos-hoje{grid-auto-rows:fit-content(var(--quadro-hoje))}
   .painel-grade>:last-child:nth-child(odd){grid-column:1/-1}
   :is(.painel-grade,.grade)>:has(.rola),:is(.painel-grade,.grade)>*>.card:has(.rola){min-height:0}
-  :is(.painel-grade,.grade) .card:has(>.rola){display:flex;flex-direction:column}:is(.painel-grade,.grade) .card>:not(.rola,.rosca-corpo){flex:none}
+  :is(.painel-grade,.grade) .card:has(>.rola,>.recolhe>.rola){display:flex;flex-direction:column}:is(.painel-grade,.grade) .card>:not(.rola,.rosca-corpo,.recolhe:has(>.rola)){flex:none}:is(.painel-grade,.grade) .card>.recolhe:has(>.rola){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
   .investimentos-toca{grid-template-rows:minmax(0,1fr)}
   :is(.painel-grade,.grade) .rola{flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ac2) 55%,transparent) transparent;margin-inline:-10px -14px;padding-inline:10px calc(14px - var(--barra,0px))}
   .rosca-corpo{min-height:148px}.rosca-lista.rola{align-self:stretch;align-content:safe center}
