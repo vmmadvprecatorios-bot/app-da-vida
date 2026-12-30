@@ -1,13 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { apagar, gravar } from '../../dados'
-import { Colunas, Grade, Numeros, type Balde } from '../../painel'
+import { Colunas, Grade, type Balde } from '../../painel'
+import { Frente, Palco } from '../../progresso'
 import { Rosca, topo } from '../../rosca'
-import { Apagar, Campo, Comeco, dataBr, Dinheiro, Escolha, Janela, Numero, reais } from '../../ui'
+import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, Numero, reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import type { V } from './Carteira'
 import { hojeIso, MESES, qtdBr, r2 } from './contas'
 import { Grafico } from './graficos'
+import { Lado, Valor } from './lado'
 import { useLargo } from './Lista'
 import { Erro, useCurto, useDin, useOculto } from './partes'
 import { configDe, EH_ACAO, juntar, minhasAcoes, useLinhas, usePrevidencia, type ConfigPrev, type LinhaPrev } from './previdencia-dados'
@@ -57,11 +59,14 @@ export function Previdencia({ b, todo, abrir }: V) {
   const Letras = <div className="previdencia-letras" role="group" aria-label="Filtrar por setor">{GRUPOS.map(g => { const v = partes.get(g.id); return <button type="button" key={g.id} aria-pressed={grupo === g.id} onClick={() => setGrupo(grupo === g.id ? null : g.id)}><b aria-hidden="true">{g.letra || '+'}</b><span>{g.nome}<small className={v === undefined && g.letra ? 'falta' : undefined}>{v === undefined ? g.letra ? 'falta na carteira' : 'nenhuma' : total ? `${Math.round(v / total * 100)}% da carteira` : 'na carteira'}</small></span></button> })}</div>
   return <>{escolhidas.length > 0 && <><div className="ferramentas previdencia-conta"><Escolha quieto rotulo="O que conta" valor={cfg.conta} aoMudar={conta => por({ conta })} opcoes={(['div', 'jcp', 'ambos'] as const).map(k => [k, NOME_CONTA[k]] as const)} /><Escolha quieto rotulo="Qual média" valor={cfg.base} aoMudar={base => por({ base })} opcoes={[['cinco', 'Média de 5 anos'], ['sem', 'Sem ano fora da curva']]} /><button type="button" onClick={() => setJan({ t: 'metas' })}>Metas</button></div>
     <p className="mu previdencia-regra">Contando <b>{NOME_CONTA[cfg.conta].toLowerCase().replace('jcp', 'JCP')}</b>{cfg.conta === 'div' ? '; o JCP aparece à parte, como extra' : ', com o JCP já sem o imposto'}. Preço teto é o maior preço em que a {media} ainda rende {num(cfg.meta)}% ao ano.</p></>}
-    {!temMinha ? <Comeco titulo="Carteira previdenciária" texto="Separe as ações que você tem para viver de dividendos. O app soma o que cada uma pagou nos últimos 5 anos e mostra até que preço ela rende pelo menos 6% ao ano.">{minhas.size > 0 && <button type="button" className="pri" onClick={() => minhas.forEach(m => gravar('inv_prev_ativos', { codigo: m.codigo, grupo: null }))}>{minhas.size === 1 ? 'Pôr a minha ação' : `Pôr as minhas ${minhas.size} ações`}</button>}<button type="button" className={minhas.size ? undefined : 'pri'} onClick={escolher}>Escolher ações</button></Comeco>
-    : <Numeros itens={[{ rotulo: 'Renda por ano, estimada', valor: din(ano), dif: { texto: sem ? `${sem} ${sem === 1 ? 'ação ficou' : 'ações ficaram'} de fora: falta dado` : media } }, { rotulo: 'Por mês, em média', valor: din(mes), dif: { texto: cfg.renda_mes === null ? 'renda do ano dividida por 12' : oculto ? 'da sua meta' : `${Math.min(100, Math.floor(mes / cfg.renda_mes * 100))}% da meta de ${reais(cfg.renda_mes)}` } }, { rotulo: 'Dividend yield da carteira', valor: dy === null ? 'sem dado' : n1(dy), dif: { texto: `ao ano, sobre o preço de hoje. Sua meta: ${num(cfg.meta)}%`, ...dy === null ? {} : { bom: dy >= cfg.meta } } },
-      { rotulo: 'Falta para a meta', valor: falta === null ? 'Sem meta' : din(falta), dif: { texto: falta === null ? 'defina em Metas quanto quer por mês' : !falta ? 'meta de renda alcançada' : dy && !oculto ? `por mês: uns ${curto(falta * 12 / dy * 100)} a mais, no rendimento de hoje` : 'por mês', ...falta === 0 ? { bom: true } : {} } }]} />}
+    {!temMinha ? <Palco frente={<Frente titulo="Carteira previdenciária" nota="Separe as ações que você tem para viver de dividendos. O app soma o que cada uma pagou nos últimos 5 anos e mostra até que preço ela rende pelo menos 6% ao ano."><div className="acoes">{minhas.size > 0 && <button type="button" className="pri" onClick={() => minhas.forEach(m => gravar('inv_prev_ativos', { codigo: m.codigo, grupo: null }))}>{minhas.size === 1 ? 'Pôr a minha ação' : `Pôr as minhas ${minhas.size} ações`}</button>}<button type="button" className={minhas.size ? undefined : 'pri'} onClick={escolher}>Escolher ações</button></div></Frente>} />
+    // o anel só existe com meta de renda definida e com os valores à vista: ele é a parte da meta que a carteira já paga
+    : <Palco frente={<Frente titulo="Renda por mês" valor={cfg.renda_mes && !oculto ? falta ? Math.min(.999, mes / cfg.renda_mes) : 1 : undefined} numero={<Valor>{din(mes)}</Valor>} conta={cfg.renda_mes && !oculto ? `da meta de ${reais(cfg.renda_mes)}` : 'em média, renda do ano dividida por 12'}
+        nota={falta === null ? 'Sem meta: em Metas, diga quanto quer por mês e o progresso aparece aqui.' : !falta ? 'Meta de renda alcançada.' : dy && !oculto ? `Falta para a meta: ${din(falta)} por mês, uns ${curto(falta * 12 / dy * 100)} a mais, no rendimento de hoje.` : `Falta para a meta: ${din(falta)} por mês.`} />}
+      esq={<Lado rotulo="Estimada" titulo="Renda por ano" valor={din(ano)} dif={{ texto: sem ? `${sem} ${sem === 1 ? 'ação ficou' : 'ações ficaram'} de fora: falta dado` : media }} />}
+      dir={<Lado rotulo="Da carteira" titulo="Dividend yield" valor={dy === null ? 'sem dado' : n1(dy)} dif={{ texto: `ao ano, sobre o preço de hoje. Sua meta: ${num(cfg.meta)}%`, ...dy === null ? {} : { bom: dy >= cfg.meta } }} />} />}
     {escolhidas.length > 0 && Letras}
-    {temMinha && <section className="card investimentos-cartao-lista"><div className="row previdencia-topo"><h3>Ação por ação</h3><button type="button" onClick={escolher}>Escolher ações</button></div>
+    {temMinha && <section className="card segunda investimentos-cartao-lista"><div className="row previdencia-topo"><h3>Ação por ação</h3><button type="button" onClick={escolher}>Escolher ações</button></div>
       {faltam.length > 0 && tenho.length > 0 && !grupo && <p className="mu investimentos-sub">Dos cinco setores da carteira previdenciária, {faltam.length === 1 ? 'falta' : 'faltam'} {juntar(faltam)}.</p>}
       {mostra.length ? <Lista linhas={mostra} cfg={cfg} ver={ver} /> : <p className="mu">{grupo && tenho.length ? `Nenhuma ação sua de ${nomeGrupo(grupo).toLowerCase()}. Veja as do Radar, logo abaixo.` : 'Nenhuma das ações escolhidas aparece com o filtro de agora.'}</p>}{Fonte}</section>}
     {Radar}{!temMinha && escolhidas.length > 0 && Fonte}

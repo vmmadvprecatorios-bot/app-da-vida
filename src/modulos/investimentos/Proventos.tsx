@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { apagar, gravar, novoId, type Banco } from '../../dados'
-import { Colunas, comparar, Grade, Numeros, type Balde } from '../../painel'
+import { Colunas, comparar, Grade, type Balde } from '../../painel'
+import { Frente, Palco } from '../../progresso'
 import { Rosca, topo } from '../../rosca'
 import { dataBr, Escolha, Vazio } from '../../ui'
 import { Vivo } from '../../vivo'
@@ -12,6 +13,7 @@ import { Partes } from './AgendaPartes'
 import { QUAIS, serve, type Qual } from './agenda'
 import { hojeIso, MESES, nomeAtivo, nomeClasse, NOME_PROV, qtdBr, r2, type Provento, type TipoProvento } from './contas'
 import type { Jan } from './janelas'
+import { corDif, Enche, Lado, Valor } from './lado'
 import { useDin, useOculto } from './partes'
 import { codigoDe, NOME_ANUNCIO, pagoPor, paraLancar, previstos, type Previsto } from './previstos'
 import './proventos.css'
@@ -36,11 +38,11 @@ export function Proventos({ b, abrir }: P) {
   const entre = (de: string, ate = hoje) => soma(provs.filter(p => p.dia >= de && p.dia <= ate)), umAno = voltaMeses(hoje, 12), mes = entre(hoje.slice(0, 7) + '-01'), ano = entre(hoje.slice(0, 4) + '-01-01'), doze = r2(entre(umAno) - entre(umAno, umAno))
   const receber = prev.filter(g => g.estado === 'receber' && g.tipo !== 'amortizacao'), futuro = prev.filter(g => g.estado === 'futuro' && g.tipo !== 'amortizacao'), antes = voltaMeses(hoje, 1), passado = voltaMeses(hoje, 24)
   const dif = (a: number, z: number, nome: string) => oculto ? undefined : comparar(a, z, nome, true)
-  return <><Numeros itens={[
-    { rotulo: 'Recebido neste mês', valor: din(mes), dif: dif(mes, entre(antes.slice(0, 7) + '-01', antes), 'o mês anterior') },
-    { rotulo: 'Recebido neste ano', valor: din(ano), dif: dif(ano, entre(voltaMeses(hoje, 12).slice(0, 4) + '-01-01', umAno), 'o ano anterior') },
-    { rotulo: 'Em 12 meses', valor: din(doze), dif: oculto || !doze ? undefined : dif(doze, r2(entre(passado, umAno) - entre(passado, passado)), 'o período anterior') || { texto: `${din(r2(doze / 12))} por mês, em média` } },
-    { rotulo: 'A receber', valor: din(r2(receber.reduce((s, g) => s + g.valor, 0))), dif: { texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' } }]} />
+  const difAno = dif(ano, entre(voltaMeses(hoje, 12).slice(0, 4) + '-01-01', umAno), 'o ano anterior'), dif12 = doze ? dif(doze, r2(entre(passado, umAno) - entre(passado, passado)), 'o período anterior') : undefined, nada = !provs.length && !receber.length && !futuro.length
+  return <><Palco frente={nada ? <Frente titulo="Proventos" nota={b.inv_ativos.length ? 'Nada lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3, na Carteira.' : 'Primeiro o ativo, na Carteira. Depois, os dividendos, o JCP e os rendimentos aparecem aqui.'} />
+      : <Frente titulo="Recebido no ano" numero={<Valor>{din(ano)}</Valor>} conta={difAno && <span className={corDif(difAno)}>{difAno.texto}</span>} nota={<>Em 12 meses: {din(doze)}, {din(r2(doze / 12))} por mês, em média.{dif12?.texto && dif12.texto !== difAno?.texto && ` ${dif12.texto.replace(/^./, x => x.toUpperCase())}.`}</>} />}
+      esq={!nada && <Lado rotulo="Recebido" titulo="Neste mês" valor={din(mes)} dif={dif(mes, entre(antes.slice(0, 7) + '-01', antes), 'o mês anterior')} />}
+      dir={!nada && <Lado rotulo="Anunciado" titulo="A receber" valor={din(r2(receber.reduce((s, g) => s + g.valor, 0)))} dif={{ texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' }} />} />
     <div className="proventos-topo"><Escolha rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} /><Escolha quieto rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} /><button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
     {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
       <Conferir l={prev.filter(g => serve(qual, g.tipo))} abrir={abrir} din={din} oculto={oculto} />
@@ -84,16 +86,16 @@ function Recebidos({ b, provs, abrir, din, oculto, hoje }: { b: Banco; provs: Pr
     return [...m].map(([k, g]) => { const at = [...g].map(([id, ps]) => ({ id, ps, valor: soma(ps) })).sort((x, y) => y.valor - x.valor); return { k, at, valor: r2(at.reduce((s, x) => s + x.valor, 0)) } }).sort((x, y) => junta === 'mes' ? y.k.localeCompare(x.k) : y.valor - x.valor) }, [b, provs, per, junta])
   const max = Math.max(1, ...grupos.flatMap(g => g.at.map(x => x.valor))), maxG = Math.max(1, ...grupos.map(g => g.valor))
   const ativo = (g: string) => (x: typeof grupos[number]['at'][number]) => { const id = g + '|' + x.id, abre = aberto === id, base = pago.get(x.id), dz = doze.get(x.id), tipos = (Object.keys(NOME_PROV) as TipoProvento[]).map(t => [t, soma(x.ps.filter(p => p.tipo === t))] as const).filter(t => t[1])
-    return <div className={'proventos-ativo' + (abre ? ' aberto' : '')} key={id}><button type="button" aria-expanded={abre} onClick={() => setAberto(abre ? '' : id)}><span className="row"><b>{nome(x.id)}</b><b className="investimentos-num"><Vivo>{din(x.valor)}</Vivo></b></span><span className="trilho"><i style={{ width: `${x.valor / max * 100}%` }} /></span><small>Último em {dataBr(x.ps[0].dia)}{dz && base && !oculto ? ` · ${(dz / base * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do custo em 12 meses` : ''}</small></button>
+    return <div className={'proventos-ativo' + (abre ? ' aberto' : '')} key={id}><button type="button" aria-expanded={abre} onClick={() => setAberto(abre ? '' : id)}><span className="row"><b>{nome(x.id)}</b><b className="investimentos-num"><Vivo>{din(x.valor)}</Vivo></b></span><Enche parte={x.valor / max * 100} /><small>Último em {dataBr(x.ps[0].dia)}{dz && base && !oculto ? ` · ${(dz / base * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do custo em 12 meses` : ''}</small></button>
       {abre && <div className="proventos-dentro entra"><p className="proventos-tipos">{tipos.map(([t, v]) => <span className="tag" key={t}>{NOME_PROV[t]}: {din(v)}</span>)}</p><Partes itens={x.ps} de={8}>{p => <Um key={p.id} p={p} din={din} abrir={abrir} />}</Partes></div>}</div> }
   const porAtivo = useMemo(() => { const m = new Map<string, number>(); for (const p of l) m.set(p.ativo_id, (m.get(p.ativo_id) || 0) + p.valor); return [...m].map(([id, v]) => ({ id, nome: nome(id), valor: r2(v) })) }, [b, provs, per])
   const porMes = useMemo(() => { const m = new Map<string, number>(); for (const p of provs) { const k = p.dia.slice(0, 7); m.set(k, (m.get(k) || 0) + p.valor) } return new Map([...m].map(([k, v]) => [k, r2(v)])) }, [provs])
   const meses = per === '12m' || per === 'tudo' ? Array.from({ length: 12 }, (_, i) => voltaMeses(hoje.slice(0, 7) + '-01', 11 - i).slice(0, 7)) : MESES.map((_, i) => `${per}-${String(i + 1).padStart(2, '0')}`), todosAnos = Array.from({ length: +anoAgora - +anos.at(-1)! + 1 }, (_, i) => String(+anos.at(-1)! + i))
-  return <><section className="card proventos-porativo"><div className="proventos-cab"><div><h3>O que entrou de cada ativo</h3><p className="mu"><Vivo>{din(total)}</Vivo> {nomePer}</p></div>
+  return <><section className="card segunda proventos-porativo"><div className="proventos-cab"><div><h3>O que entrou de cada ativo</h3><p className="mu"><Vivo>{din(total)}</Vivo> {nomePer}</p></div>
     <div className="proventos-filtros"><label><span>Período</span><select value={per} onChange={e => { setPer(e.target.value); setAberto('') }}><option value="12m">12 meses</option>{anos.map(a => <option key={a} value={a}>{a}</option>)}<option value="tudo">Tudo</option></select></label>
       <label><span>Juntar por</span><select value={junta} onChange={e => { setJunta(e.target.value as Junta); setAberto('') }}><option value="nada">Ativo</option><option value="classe">Classe</option><option value="setor">Setor</option><option value="lugar">Banco ou corretora</option><option value="mes">Mês</option></select></label></div></div>
     {!l.length ? <p className="mu">Nenhum provento {nomePer}.</p> : junta === 'nada' ? <div className="proventos-grade"><Partes key={per} itens={grupos[0].at} de={12}>{ativo('')}</Partes></div>
-      : <Partes key={per + junta} itens={grupos} de={12}>{g => <details className="proventos-grupo" key={g.k}><summary><span><b>{junta === 'mes' ? mesLongo(g.k) : g.k}</b><small>{g.at.length} {g.at.length === 1 ? 'ativo' : 'ativos'}</small><span className="trilho"><i style={{ width: `${g.valor / maxG * 100}%` }} /></span></span><span className="investimentos-num"><b><Vivo>{din(g.valor)}</Vivo></b>{total > 0 && <small>{Math.round(g.valor / total * 100)}%</small>}</span></summary><div className="proventos-grade"><Partes itens={g.at} de={12}>{ativo(g.k)}</Partes></div></details>}</Partes>}</section>
+      : <Partes key={per + junta} itens={grupos} de={12}>{g => <details className="proventos-grupo" key={g.k}><summary><span><b>{junta === 'mes' ? mesLongo(g.k) : g.k}</b><small>{g.at.length} {g.at.length === 1 ? 'ativo' : 'ativos'}</small><Enche parte={g.valor / maxG * 100} /></span><span className="investimentos-num"><b><Vivo>{din(g.valor)}</Vivo></b>{total > 0 && <small>{Math.round(g.valor / total * 100)}%</small>}</span></summary><div className="proventos-grade"><Partes itens={g.at} de={12}>{ativo(g.k)}</Partes></div></details>}</Partes>}</section>
     <Grade><Rosca titulo="Por tipo" itens={(Object.keys(NOME_PROV) as TipoProvento[]).map((t, k) => ({ id: t, nome: NOME_PROV[t], k, valor: soma(l.filter(p => p.tipo === t)) }))} formato={din} centro={fmt(total)} rotulo="proventos" />
       <Rosca titulo="Por ativo" itens={topo(porAtivo, 7, 'Outros')} formato={din} centro={fmt(total)} rotulo="proventos" />
       <Colunas titulo={per === '12m' || per === 'tudo' ? 'Mês a mês, últimos 12 meses' : `Mês a mês em ${per}`} baldes={meses.map(balde)} series={[{ nome: 'Proventos', valores: meses.map(m => porMes.get(m) || 0) }]} formato={fmt} />

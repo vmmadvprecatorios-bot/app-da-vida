@@ -11,3 +11,9 @@ html:has(.imposto-folha),body:has(.imposto-folha){background:#fff;padding:0}body
 body:has(.imposto-folha) :is(nav,.topo,.veu,.tema,.imposto-tela,main>.warn,main>.mu){display:none}body:has(.imposto-folha) main{max-width:none;padding:0;margin:0}
 .imposto-folha{padding:0;margin:0;border-radius:0;overflow:visible;font-size:10.5pt}.imposto-folha tr{break-inside:avoid}.imposto-folha :is(h2,h3){break-after:avoid}.imposto-folha thead{display:table-header-group}
 }
+/* camadas: título e ano no centro; o botão de voltar fica no canto */
+.imposto-tela>.titulo{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;text-wrap:balance}.imposto-tela>.titulo>*{margin:0}.imposto-tela>.titulo:has(>div+*)>div:first-child{padding-inline:104px}.imposto-tela>.titulo>:nth-child(2){position:absolute;right:0;top:0}
+.imposto-ano{justify-content:center;max-width:460px;margin-inline:auto}
+.imposto-tela+div>.escolha{margin-inline:auto}.acoes.imposto-tela{justify-content:center}
+.imposto-partes{margin:0 0 14px}@media(max-width:480px){.imposto-partes{padding:14px 12px}.imposto-partes .mod{padding:12px 10px}}
+.imposto-partes>h2{margin:0 0 10px;font-size:20px;text-align:center}

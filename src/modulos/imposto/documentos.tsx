@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { gravar, novoId, useDados } from '../../dados'
-import { Campo, Escolha, Vazio } from '../../ui'
+import { Frente, Palco } from '../../progresso'
+import { Campo, Escolha } from '../../ui'
+import { Lado } from '../investimentos/lado'
 import { igual, SITUACOES, SUGESTOES, type Documento, type Situacao } from './contas'
 import { Editar } from './partes'
 
@@ -10,9 +12,11 @@ export function Documentos({ ano }: { ano: number }) {
   const grupos = [...new Set(docs.map(d => d.grupo))], tem = (n: string) => docs.some(d => igual(d.nome) === igual(n)), fim = Math.max(0, ...docs.map(d => d.ordem))
   const criar = (l: { grupo: string; nome: string; situacao?: Situacao }[]) => l.forEach((x, i) => gravar('ir_documentos', { id: novoId(), ano, grupo: x.grupo, nome: x.nome, situacao: x.situacao === 'nao_aplica' ? 'nao_aplica' : 'falta', obs: null, arquivos: [], ordem: fim + i + 1 }))
   const copiar = antes.filter(d => !tem(d.nome)), sugerir = SUGESTOES.filter(([, n]) => !tem(n)).map(([grupo, nome]) => ({ grupo, nome }))
+  const valem = docs.filter(d => d.situacao !== 'nao_aplica'), sit = (s: Situacao) => docs.filter(d => d.situacao === s).length
   const trazer = <div className="acoes">{copiar.length > 0 && <button className={docs.length ? undefined : 'pri'} onClick={() => criar(copiar)}>Copiar de {ano - 1} ({copiar.length})</button>}{sugerir.length > 0 && <button className={docs.length || copiar.length ? undefined : 'pri'} onClick={() => criar(sugerir)}>{docs.length ? `Pôr as sugestões que faltam (${sugerir.length})` : 'Começar com a lista sugerida'}</button>}</div>
   return <>
-    {!docs.length && <><Vazio>O checklist de {ano} está vazio. Comece por uma lista pronta: depois dá para mudar, tirar e acrescentar o que quiser.</Vazio>{trazer}</>}
+    <Palco frente={!docs.length ? <Frente titulo="Documentos" nota={`O checklist de ${ano} está vazio. Comece por uma lista pronta: depois dá para mudar, tirar e acrescentar o que quiser.`}>{trazer}</Frente> : <Frente titulo="Já tenho" valor={valem.length ? sit('tenho') / valem.length : undefined} conta={valem.length ? `${sit('tenho')} de ${valem.length} da lista` : 'nada a juntar neste ano'} nota={docs.length > valem.length ? `${docs.length - valem.length} ${docs.length - valem.length === 1 ? 'não se aplica' : 'não se aplicam'}.` : undefined} />}
+      esq={docs.length > 0 && <Lado rotulo="Da lista" titulo="Falta" valor={String(sit('falta'))} dif={{ texto: 'ainda sem pedir' }} />} dir={docs.length > 0 && <Lado rotulo="Da lista" titulo="Pedi" valor={String(sit('pedi'))} dif={{ texto: 'esperando chegar' }} />} />
     <div className="grade">{grupos.map(g => <section className="card" key={g}><h3>{g}</h3>{docs.filter(d => d.grupo === g).map(d => <div className="item" key={d.id}>
       <button type="button" className="imposto-abre" onClick={() => setEd({ l: d, nova: false })}>{d.nome}{(d.obs || d.arquivos.length > 0) && <small>{[d.arquivos.length && `${d.arquivos.length} ${d.arquivos.length > 1 ? 'arquivos' : 'arquivo'}`, d.obs].filter(Boolean).join(' · ')}</small>}</button>
       <select className={`imposto-sit ${d.situacao === 'tenho' ? 'bom' : d.situacao === 'falta' ? 'perigo' : ''}`} aria-label={`Situação: ${d.nome}`} value={d.situacao} onChange={e => gravar('ir_documentos', { ...d, situacao: e.target.value as Situacao })}>{SITUACOES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></div>)}</section>)}</div>

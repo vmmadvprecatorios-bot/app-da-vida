@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDados, type Banco } from '../../dados'
-import { Escolha, Vazio } from '../../ui'
+import { Frente, Palco } from '../../progresso'
+import { Escolha } from '../../ui'
 import { Vivo } from '../../vivo'
 import type { Ativo } from './contas'
 import { comparaTri, conferePapel, curto, grande, indicadores, isoBr, mudou, nomeTri, oficial, trimestres, type Ficha, type Indicador, type Par, type Tri } from './indicadores'
 import { quandoPreco } from './PrecosAuto'
+import { Lado, Valor } from './lado'
 import { codigoDe } from './previstos'
 import { buscarEmpresa, buscarLista, ehNovo, empresas, linkCerto, marcarVisto, NOME_DOC, porAvisar, tituloDoc, useRelatorios, type Documento, type GrupoDoc, type Pausa } from './relatorios'
 import './relatorios.css'
@@ -31,10 +33,13 @@ export function Relatorios({ b }: { b: Banco }) {
   const tipos = (Object.keys(NOME_DOC) as GrupoDoc[]).map(g => [g, daEmp.filter(d => d.grupo === g).length] as const).filter(x => x[1] || x[0] === tipo), termo = sem(busca.trim()).split(/\s+/).filter(Boolean)
   const vis = daEmp.filter(d => (tipo === TODAS || d.grupo === tipo) && termo.every(t => sem(`${nome.get(d.raiz)} ${tituloDoc(d)} ${d.tipo} ${NOME_DOC[d.grupo]} ${diaDe(d.em)}`).includes(t))), novos = meus.filter(d => ehNovo(d, s.visto)).length, pref = banco.inv_relatorios_pref[0], avisar = pref?.avisar ?? true
   const erros = (s.lista?.itens || []).filter(i => i.erro && nome.has(i.codigo.slice(0, 4))), ult = (s.lista?.itens || []).reduce((m, i) => i.em && i.em > m ? i.em : m, ''), mudar = (f: () => void) => { f(); setQuantos(LOTE) }
-  if (!es.length) return <Vazio>Quando houver uma ação ou um fundo com código da bolsa na carteira, os documentos da empresa aparecem aqui.</Vazio>
-  return <section className="card relatorios">
-    <div className="row relatorios-cab"><h3>Documentos das empresas</h3>{novos > 0 && <span className="tag relatorios-novo">{novos === 1 ? '1 novo' : `${novos} novos`}</span>}</div>
-    <p className="mu investimentos-sub">O que as empresas e os fundos da sua carteira entregaram à CVM e à B3, do mais novo para o mais antigo. {s.buscando === 'lista' ? 'Procurando agora…' : ult ? `Última busca ${quandoPreco(ult)}.` : ''}</p>
+  if (!es.length) return <Palco frente={<Frente titulo="Documentos das empresas" nota="Quando houver uma ação ou um fundo com código da bolsa na carteira, os documentos da empresa aparecem aqui." />} />
+  const fatos = meus.filter(d => d.grupo === 'fato').length, conta = (n: number) => n.toLocaleString('pt-BR')
+  return <><Palco frente={!meus.length ? <Frente titulo="Documentos" nota={s.buscando ? 'Procurando os documentos. Na primeira vez leva alguns minutos.' : 'Os documentos das empresas aparecem aqui assim que a busca achar o primeiro.'} /> : <Frente titulo={novos ? 'Documentos novos' : 'Documentos'} numero={<Valor>{conta(novos || meus.length)}</Valor>} conta={novos ? `de ${conta(meus.length)} guardados` : 'nenhum novo desde a última visita'} nota={s.buscando === 'lista' ? 'Procurando agora…' : ult ? `Última busca ${quandoPreco(ult)}.` : undefined} />}
+      esq={<Lado rotulo="Na carteira" titulo="Empresas" valor={conta(es.length)} dif={{ texto: 'ações e fundos com código' }} />} dir={<Lado rotulo="Guardados" titulo="Fatos relevantes" valor={conta(fatos)} dif={{ texto: 'de todas as empresas' }} />} />
+  <section className="card segunda relatorios">
+    <h3>Documentos das empresas</h3>
+    <p className="mu investimentos-sub">O que as empresas e os fundos da sua carteira entregaram à CVM e à B3, do mais novo para o mais antigo.</p>
     <Pausas l={s.pausas.filter(p => p.fonte !== 'fundamentus')} falha={s.falha} />
     <div className="investimentos-filtro segundo relatorios-filtro" role="group" aria-label="Filtrar documentos">
       <label><span>Empresa</span><select value={empOk} onChange={e => mudar(() => setEmp(e.target.value))}><option value={TODAS}>Todas</option>{es.map(e => <option key={e.raiz} value={e.raiz}>{e.codigos.join(', ')}</option>)}</select></label>
@@ -44,7 +49,7 @@ export function Relatorios({ b }: { b: Banco }) {
     {vis.length > quantos && <button type="button" className="investimentos-mais" onClick={() => setQuantos(quantos + LOTE * 2)}>Mostrar mais ({vis.length - quantos} restantes)</button>}
     {erros.length > 0 && <div className="warn">{erros.map(i => <p key={i.codigo}>{i.codigo}: {i.erro}.</p>)}</div>}
     <button type="button" className="ck relatorios-avisar" aria-pressed={avisar} onClick={() => porAvisar(banco, !avisar)}><i>{avisar && '✓'}</i><span>Avisar no sino<small className="mu">Fato relevante, resultado e aviso de proventos das empresas da carteira, no máximo um por empresa por dia.</small></span></button>
-  </section>
+  </section></>
 }
 
 // ---------- dentro do detalhe do ativo ----------

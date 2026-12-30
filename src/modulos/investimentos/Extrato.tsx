@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { baixar } from '../financas/guardar'
-import { dataBr, Vazio } from '../../ui'
-import { Numeros } from '../../painel'
+import { dataBr } from '../../ui'
+import { Frente, Palco } from '../../progresso'
 import { hojeIso, nomeAtivo, nomeLugar, qtdBr, TODAS } from './contas'
 import type { V } from './Carteira'
 import type { Jan } from './janelas'
+import { corDif, junto, Lado, Valor, type Dif } from './lado'
 import { fatos, fimDoMes, mesLongo, somaDe, type Fato } from './linhas'
 import { SEM_BUSCA } from './onde'
 import { ehDaCripto } from './cripto'
@@ -29,12 +30,17 @@ export function Extrato({ b, onde, trocar, abrir }: V) {
   const visiveis = l.slice(0, quantos), meses = [...new Set(visiveis.map(f => f.dia.slice(0, 7)))]
   const csv = () => { const n = (x: number | null | undefined, c = 2) => x === null || x === undefined ? '' : x.toLocaleString('pt-BR', { useGrouping: false, minimumFractionDigits: Math.min(2, c), maximumFractionDigits: c }), t = (x: string) => { const y = /^[=+\-@\t]/.test(x) ? "'" + x : x; return /[;"\n]/.test(y) ? `"${y.replace(/"/g, '""')}"` : y }
     baixar(`investimentos-extrato-${hojeIso()}.csv`, '\ufeff' + [['Data', 'Ativo', 'Nome', 'O que foi', 'Quantidade', 'Preço', 'Valor', 'Lucro ou prejuízo da venda', 'Instituição', 'Observação'], ...l.map(f => [dataBr(f.dia), t(nomeAtivo(f.a)), t(f.a.nome), f.nome, n(f.quantidade, 8), n(f.preco, 8), n(f.valor), f.resultado === null ? 'falta o que foi pago' : n(f.resultado), t(nomeLugar(b, f.op?.instituicao_id || f.a.instituicao_id)), t((f.op || f.mov || f.prov)!.obs || '')])].map(x => x.join(';')).join('\r\n')) }
-  if (!todos.length) return <Vazio>Nenhuma compra, venda ou provento com o filtro de agora.</Vazio>
+  // o quadro da frente mostra o que a pessoa escolheu ver; os outros dois ficam dos lados
+  const venda = ['venda', 'lucro', 'prejuizo'].includes(ex.tipo), prov = ['provento', 'dividendo', 'jcp', 'rendimento', 'juros'].includes(ex.tipo), fora = s.semResultado ? `${s.semResultado} ${s.semResultado === 1 ? 'venda fora' : 'vendas fora'}: falta o que foi pago` : ''
+  const resultado: Dif = { texto: `resultado ${din(s.resultado, true)}`, ...s.resultado && !oculto ? { bom: s.resultado > 0 } : {} }, porTipo: Dif = { texto: `dividendos ${din(s.dividendo)}, JCP ${din(s.jcp)}` }
+  const compras = { titulo: 'Comprado', valor: din(s.comprado) }, vendas = { titulo: 'Vendido', valor: din(s.vendido), dif: resultado }, proventos = { titulo: 'Proventos', valor: din(s.proventos), dif: porTipo }, [f, e, d]: { titulo: string; valor: string; dif?: Dif }[] = venda ? [vendas, compras, proventos] : prov ? [proventos, compras, vendas] : [compras, vendas, proventos]
+  if (!todos.length) return <Palco frente={<Frente titulo="Extrato" nota="Nenhuma compra, venda ou provento com o filtro de agora. O que for lançado na Carteira aparece aqui." />} />
   return <><div className="investimentos-filtro segundo" role="group" aria-label="O que mostrar"><label><span>O que</span><select value={ex.tipo} onChange={e => por({ tipo: e.target.value })}>{TIPOS.map(t => <option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
     <label><span>Período</span><select value={ex.quando} onChange={e => por({ quando: e.target.value })}><option value={TODAS}>Tudo</option><option value="6m">Últimos 6 meses</option><option value="12m">Últimos 12 meses</option>{anos.map(a => <option key={a}>{a}</option>)}{solto && <option value={ex.quando}>{nomeQ.replace(/^./, c => c.toUpperCase())}</option>}</select></label>
     <label><span>Ativo</span><select value={ativos.some(a => a.id === ex.ativo) ? ex.ativo : TODAS} onChange={e => por({ ativo: e.target.value })}><option value={TODAS}>Todos</option>{ativos.map(a => <option key={a.id} value={a.id}>{nomeAtivo(a)}</option>)}</select></label>{ligado && <button type="button" onClick={() => por(SEM_BUSCA)}>Limpar</button>}</div>
-    <Numeros itens={[{ rotulo: 'Comprado', valor: din(s.comprado), dif: { texto: nomeQ } }, { rotulo: 'Vendido', valor: din(s.vendido), dif: { texto: nomeQ } }, { rotulo: 'Lucro ou prejuízo das vendas', valor: din(s.resultado, true), dif: { texto: s.semResultado ? `${s.semResultado} ${s.semResultado === 1 ? 'venda fora' : 'vendas fora'}: falta o que foi pago` : nomeQ } }, { rotulo: 'Proventos', valor: din(s.proventos), dif: { texto: s.proventos ? `dividendos ${din(s.dividendo)}, JCP ${din(s.jcp)}` : nomeQ } }]} />
-    <section className="card investimentos-extrato"><div className="row"><h3>{l.length.toLocaleString('pt-BR')} {l.length === 1 ? 'linha' : 'linhas'}</h3><button type="button" disabled={!l.length || oculto} title={oculto ? 'Mostre os valores no olho, no alto, para baixar' : undefined} onClick={csv}>Baixar em CSV</button></div>{!l.length && <p className="mu">Nada {nomeQ} com essa escolha.</p>}
+    <Palco frente={<Frente titulo={f.titulo} numero={<Valor>{f.valor}</Valor>} conta={f.dif && <span className={corDif(f.dif)}>{junto(f.dif.texto)}</span>} nota={<>{nomeQ.replace(/^./, c => c.toUpperCase())}{venda && fora && `. ${fora}`}</>} />}
+      esq={<Lado titulo={e.titulo} valor={e.valor} dif={e.dif}>{!venda && !prov && fora && <p className="mu">{fora}</p>}</Lado>} dir={<Lado titulo={d.titulo} valor={d.valor} dif={d.dif}>{prov && fora && <p className="mu">{fora}</p>}</Lado>} />
+    <section className="card segunda investimentos-extrato"><div className="row"><h3>{l.length.toLocaleString('pt-BR')} {l.length === 1 ? 'linha' : 'linhas'}</h3><button type="button" disabled={!l.length || oculto} title={oculto ? 'Mostre os valores no olho, no alto, para baixar' : undefined} onClick={csv}>Baixar em CSV</button></div>{!l.length && <p className="mu">Nada {nomeQ} com essa escolha.</p>}
       {meses.map(m => <div key={m}><h4 className="hist-mes">{mesLongo(m)}</h4>{visiveis.filter(f => f.dia.startsWith(m)).map(f => <LinhaFato key={f.id} f={f} comAtivo abrir={() => abrir(janelaDe(f))} />)}</div>)}
       {l.length > quantos && <button type="button" className="investimentos-mais" onClick={() => setQuantos(quantos + DE_CADA_VEZ * 2)}>Mostrar mais ({(l.length - quantos).toLocaleString('pt-BR')} restantes)</button>}</section></>
 }

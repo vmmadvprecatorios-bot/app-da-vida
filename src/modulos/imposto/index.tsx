@@ -4,8 +4,10 @@ import { Rosca, topo } from '../../rosca'
 import { useState, type FC } from 'react'
 import type { Modulo } from '../../abas'
 import { useDados } from '../../dados'
-import { reais, Titulo } from '../../ui'
-import { AVISO, dependentesDoAno, doAno, faltando, GRUPOS, MESES, paraTrazer, prazo, secaoDe, SECOES, SITUACOES, soma, vencendo } from './contas'
+import { Frente, Palco, Progresso } from '../../progresso'
+import { dataBr, reais, Titulo } from '../../ui'
+import { Lado } from '../investimentos/lado'
+import { AVISO, dependentesDoAno, diasAte, doAno, faltando, GRUPOS, MESES, paraTrazer, prazo, secaoDe, SECOES, SITUACOES, soma, vencendo } from './contas'
 import { Bens, somaBens } from './bens'
 import { Dependentes } from './dependentes'
 import { Documentos } from './documentos'
@@ -41,12 +43,16 @@ function Painel({ ano, ir }: { ano: number; ir: (p: Parte) => void }) {
     ['lancamentos', fora.length, q => n(q, 'lançamento', 'lançamentos') + ' de Finanças para conferir'],
     ['dependentes', deps.filter(d => !d.cpf).length, q => n(q, 'dependente', 'dependentes') + ' sem CPF'],
   ] as [Parte, number, (q: number) => string][]).filter(x => x[1])
+  const proxima = guias.filter(g => !g.paga).sort((x, y) => x.vencimento.localeCompare(y.vencimento))[0], dias = proxima ? diasAte(proxima.vencimento) : 0, pagas = guias.filter(g => g.paga).length, comRecibo = meus.filter(i => i.arquivos.length).length, faltam = docs.length - tenho
   const total = (s: string) => reais(soma(itens.filter(i => secaoDe(i.grupo) === s)))
   const Quadro = ({ p, children }: { p: Parte; children: React.ReactNode }) => <button type="button" className="mod imposto-mod" onClick={() => ir(p)}><b>{NOMES[p]}</b><small>{children}</small></button>
   const meses = faixa('ano', ano - new Date().getFullYear()).baldes, curto = (n: number) => n >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
   return <>
-    <section className="card"><div className="row"><h3>Documentos</h3><b>{docs.length ? `${tenho} de ${docs.length}` : 'não começou'}</b></div><div className="trilho" aria-hidden="true"><i style={{ width: `${docs.length ? tenho / docs.length * 100 : 0}%` }} /></div></section>
-    <div className="mods"><Quadro p="documentos">{docs.length ? n(tenho, 'já tenho', 'já tenho') : 'começar a lista'}</Quadro><Quadro p="lancamentos">{n(itens.length, 'no ano', 'no ano')}</Quadro><Quadro p="bens">{reais(somaBens(bens.filter(x => x.tipo === 'bem'), 'valor'))} em bens</Quadro><Quadro p="guias">{guias.length ? `${guias.filter(g => g.paga).length} de ${n(guias.length, 'paga', 'pagas')}` : 'nenhuma'}</Quadro><Quadro p="dependentes">{deps.length ? n(deps.length, 'pessoa', 'pessoas') : 'nenhum'}</Quadro><Quadro p="relatorio">para o contador</Quadro></div>
+    <Palco frente={docs.length ? <Frente titulo="Documentos" valor={tenho / docs.length} conta={`Já tenho ${tenho} de ${docs.length}`} nota={faltam ? faltam === 1 ? 'Falta 1 da lista.' : `Faltam ${faltam} da lista.` : 'Lista completa.'}><button type="button" onClick={() => ir('documentos')}>Abrir a lista</button></Frente>
+      : <Frente titulo="Documentos" nota={b.ir_documentos.some(d => d.ano === ano) ? `Nenhum documento da lista vale para ${ano}.` : `A lista de ${ano} ainda não começou. Há uma pronta: depois dá para mudar o que quiser.`}><button type="button" className="pri" onClick={() => ir('documentos')}>Começar a lista</button></Frente>}
+      esq={<Lado rotulo={proxima ? 'Próximo prazo' : `Em ${ano}`} titulo="Guias" valor={proxima ? dataBr(proxima.vencimento) : guias.length ? 'Em dia' : 'Nenhuma'} dif={proxima ? { texto: dias < 0 ? `venceu há ${n(-dias, 'dia', 'dias')}` : dias === 0 ? 'vence hoje' : dias === 1 ? 'vence amanhã' : `faltam ${dias} dias`, ...dias <= 7 ? { bom: false } : {} } : { texto: guias.length ? 'nada a pagar' : 'nenhuma guia anotada' }}>{guias.length > 0 && <Progresso nome="Pagas" texto={`${pagas} de ${guias.length}`} valor={pagas / guias.length} />}</Lado>}
+      dir={<Lado rotulo={`Em ${ano}`} titulo="Lançamentos" valor={itens.length.toLocaleString('pt-BR')} dif={{ texto: itens.length ? 'entre recebido, pago e retido' : 'nada anotado ainda' }}>{meus.length > 0 && <Progresso nome="Recibos" texto={`${comRecibo} de ${meus.length}`} valor={comRecibo / meus.length} />}</Lado>} />
+    <section className="segunda imposto-partes"><h2>Abrir uma parte</h2><div className="mods"><Quadro p="documentos">{docs.length ? 'a lista e os arquivos' : 'começar a lista'}</Quadro><Quadro p="lancamentos">rendimentos e despesas</Quadro><Quadro p="bens">{reais(somaBens(bens.filter(x => x.tipo === 'bem'), 'valor'))} em bens</Quadro><Quadro p="guias">vencimento e valor</Quadro><Quadro p="dependentes">{deps.length ? n(deps.length, 'pessoa', 'pessoas') : 'nenhum'}</Quadro><Quadro p="relatorio">para o contador</Quadro></div></section>
     <Grade><section className="card"><h3>O que falta</h3>{falta.length ? <Rola nome="O que falta">{falta.map(([p, q, t], i) => <button type="button" className="item" key={i} onClick={() => ir(p)}><span>{t(q)}</span><span aria-hidden="true">›</span></button>)}</Rola> : <p className="mu">Nada pendente no que foi anotado.</p>}</section>
     <section className="card"><h3>Totais de {ano}</h3>{SECOES.map(([s, nome]) => <div className="item" key={s}><span>{nome}</span><b>{total(s)}</b></div>)}</section></Grade>
     <p className="mu">{AVISO}</p>

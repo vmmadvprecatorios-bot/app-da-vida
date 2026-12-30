@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { gravar, novoId, useDados } from '../../dados'
-import { Campo, dataBr, Vazio } from '../../ui'
+import { Frente, Palco } from '../../progresso'
+import { Campo, dataBr } from '../../ui'
 import { dependentesDoAno, mascara, type Dependente } from './contas'
 import { CampoDoc, dataBoa, Editar, erroDoc } from './partes'
 
 export function Dependentes({ ano }: { ano: number }) {
   const { banco: b } = useDados(), [ed, setEd] = useState<{ l: Dependente; nova: boolean } | null>(null), l = dependentesDoAno(b, ano), outros = b.ir_dependentes.filter(d => !l.includes(d))
   const usos = (id: string) => b.ir_lancamentos.filter(x => x.dependente_id === id).length
-  const lista = (de: Dependente[]) => <div className="card">{de.map(d => <button type="button" className="item" key={d.id} onClick={() => setEd({ l: d, nova: false })}><span>{d.nome}<small>{[d.relacao, d.nascimento && dataBr(d.nascimento), d.cpf ? mascara(d.cpf) : 'sem CPF'].filter(Boolean).join(' · ')}</small></span></button>)}</div>
+  const lista = (de: Dependente[], agora = false) => <div className={'card' + (agora ? ' segunda' : '')}>{de.map(d => <button type="button" className="item" key={d.id} onClick={() => setEd({ l: d, nova: false })}><span>{d.nome}<small>{[d.relacao, d.nascimento && dataBr(d.nascimento), d.cpf ? mascara(d.cpf) : 'sem CPF'].filter(Boolean).join(' · ')}</small></span></button>)}</div>
   return <>
-    {l.length ? lista(l) : <Vazio>Nenhum dependente em {ano}. Quem entra como dependente se confirma com o contador.</Vazio>}
-    <div className="acoes"><button className="pri" onClick={() => setEd({ nova: true, l: { id: novoId(), nome: '', nascimento: null, cpf: null, relacao: '', ano_de: ano, ano_ate: null, arquivos: [] } })}>+ Dependente</button></div>
+    <Palco frente={<Frente titulo="Dependentes" numero={l.length || undefined} conta={l.length ? `${l.length === 1 ? 'pessoa' : 'pessoas'} em ${ano}` : undefined} nota={l.length ? undefined : `Nenhum dependente em ${ano}. Quem entra como dependente se confirma com o contador.`}><button type="button" className="pri" onClick={() => setEd({ nova: true, l: { id: novoId(), nome: '', nascimento: null, cpf: null, relacao: '', ano_de: ano, ano_ate: null, arquivos: [] } })}>+ Dependente</button></Frente>} />
+    {l.length > 0 && lista(l, true)}
     {outros.length > 0 && <><h2>Em outros anos</h2>{lista(outros)}</>}
     {ed && <Editar tabela="ir_dependentes" titulo={ed.nova ? 'Novo dependente' : 'Dependente'} inicial={ed.l} nova={ed.nova} aoFechar={() => setEd(null)} impede={usos(ed.l.id) ? 'Tem lançamentos em nome dele. Mude ou apague os lançamentos antes, ou escolha o último ano.' : undefined}
       erro={d => !d.nome.trim() ? 'Escreva o nome.' : d.nascimento && !dataBoa(d.nascimento) ? 'Confira a data de nascimento.' : d.ano_ate !== null && d.ano_ate < d.ano_de ? 'O último ano vem antes do primeiro.' : erroDoc(d.cpf, true)}
