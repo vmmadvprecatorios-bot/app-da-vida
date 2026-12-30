@@ -4,11 +4,11 @@ import { TODAS } from './contas'
 // Onde a pessoa está dentro de Investimentos: a parte, o caminho dentro da Carteira ("rv/acoes/Bancos"), o filtro e a busca do Extrato.
 // Cada passo para dentro vira uma entrada do navegador: a seta de voltar (computador ou celular) sobe um nível, como o caminho do alto.
 
-export type Vista = 'painel' | 'carteira' | 'extrato' | 'proventos' | 'previdencia' | 'indicadores' | 'relatorios' | 'aprender' | 'evolucao' | 'imposto' | 'precos' | 'importar'
+export type Vista = 'painel' | 'carteira' | 'extrato' | 'proventos' | 'previdencia' | 'indicadores' | 'sinais' | 'relatorios' | 'aprender' | 'evolucao' | 'imposto' | 'precos' | 'importar'
 export type Busca = { tipo: string; quando: string; ativo: string }
 export const SEM_BUSCA: Busca = { tipo: TODAS, quando: TODAS, ativo: TODAS }
 export type Onde = { v: Vista; /** caminho na Carteira; "lista" é a lista inteira */ c: string; lugar: string; classe: string; ex: Busca }
-export const ABAS: [Vista, string][] = [['painel', 'Painel'], ['carteira', 'Carteira'], ['extrato', 'Extrato'], ['proventos', 'Proventos'], ['previdencia', 'Previdenciária'], ['indicadores', 'Indicadores'], ['relatorios', 'Relatórios'], ['evolucao', 'Evolução'], ['imposto', 'Imposto'], ['aprender', 'Aprender']]
+export const ABAS: [Vista, string][] = [['painel', 'Painel'], ['carteira', 'Carteira'], ['extrato', 'Extrato'], ['proventos', 'Proventos'], ['previdencia', 'Previdenciária'], ['indicadores', 'Indicadores'], ['sinais', 'Sinais'], ['relatorios', 'Relatórios'], ['evolucao', 'Evolução'], ['imposto', 'Imposto'], ['aprender', 'Aprender']]
 const K = 'vida-volta:investimentos:onde'
 const lido = (): Partial<Onde> => { try { return JSON.parse(sessionStorage.getItem(K) || '{}') } catch { return {} } }
 /** ir: abre outro lugar guardando o de agora para o voltar. trocar: muda sem deixar rastro (abas e filtros). */
