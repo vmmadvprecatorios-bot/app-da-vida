@@ -1,7 +1,6 @@
 /* HOJE EM CAMADAS (30/12): usa as camadas de src/camadas.css. Aqui, só o que é desta tela: marcar o dia e a semana. */
-.hj-palco{grid-template:"frente frente" auto "fundo fundo" auto "esq dir" auto "semana semana" auto/minmax(0,1fr) minmax(0,1fr);gap:0 14px}
-.hj-palco>.hj-fundo{grid-area:fundo;margin-top:-34px;padding:54px 18px 18px}.hj-palco>.hj-semana{grid-area:semana;margin-top:14px;padding:16px;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--alto3)}
-.hj-palco>.card.lado{margin-top:14px;padding:16px 12px 14px}
+.hj-palco{grid-template:"frente frente" auto "fundo fundo" auto "esq dir" auto "semana semana" auto/minmax(0,1fr) minmax(0,1fr)}
+.hj-palco>.hj-fundo{grid-area:fundo;padding:18px}.hj-palco>.hj-semana{grid-area:semana;padding:16px;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--alto3)}
 .hj-fundo h2{font-size:21px}.hj-fundo>.mu{margin:2px 0 14px}.hj-fundo .checks{gap:10px}.hj-fundo label{text-align:left;display:block;margin-top:14px}.hj-palco>.hj-fundo>label:last-child{margin-bottom:0}.hj-fundo textarea{display:block}
 .hj-fundo .ck{position:relative;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px 8px 12px;border-radius:18px;background:var(--campo)}
 .hj-fundo .ck i{width:28px;height:28px;border-radius:50%}.hj-fundo .ck span{font-weight:500;line-height:1.2}.hj-fundo .ck small{color:var(--mu);font-size:13px;font-variant-numeric:lining-nums tabular-nums}
@@ -15,6 +14,6 @@
 @media(max-width:380px){.hj-palco>.hj-fundo{padding-inline:12px}}
 @media(min-width:960px){
   .hj-palco{grid-template:"esq frente dir" auto "fundo fundo fundo" auto "semana semana semana" auto/minmax(0,1fr) minmax(300px,1.12fr) minmax(0,1fr)}
-  .hj-palco>.card.lado{margin-block:26px 50px;padding:18px 16px}.hj-palco>.card.esq{margin-right:-34px;padding-right:48px}.hj-palco>.card.dir{margin-left:-34px;padding-left:48px}.hj-palco>.hj-semana{margin-top:16px}
-  .hj-dias{gap:10px}.hj-dias span{width:26px;height:76px}.hj-palco>.hj-fundo{padding:52px 24px 22px}.hj-fundo .checks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  
+  .hj-dias{gap:10px}.hj-dias span{width:26px;height:76px}.hj-palco>.hj-fundo{padding:22px 24px}.hj-fundo .checks{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

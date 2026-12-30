@@ -20,9 +20,9 @@
 @media(max-width:959px){.pl-centro .anel{width:min(170px,47vw)}.pl-centro .porcento span{font-size:38px}.pl-centro .porcento small{font-size:18px}.pl-centro .agenda-falta{font-size:32px}}
 :is(.tela,.financas-tela):has(>.pl-centro)>.ferramentas{justify-content:center}:is(.tela,.financas-tela):has(>.pl-centro)>.painel-nota{text-align:center;margin-bottom:0}
 /* palco com o que se usa (lançar, pôr na lista) logo atrás da frente: no celular vem antes dos dois lados */
-.palco.pl-usa{grid-template:"frente frente" auto "fundo fundo" auto "esq dir" auto/minmax(0,1fr) minmax(0,1fr)}.palco.pl-usa>.segunda{grid-area:fundo;margin-top:-34px;padding:52px 16px 16px;text-align:left}.palco.pl-usa>.card.lado{margin-top:14px;padding:16px 12px 14px}
+.palco.pl-usa{grid-template:"frente frente" auto "fundo fundo" auto "esq dir" auto/minmax(0,1fr) minmax(0,1fr)}.palco.pl-usa>.segunda{grid-area:fundo;padding:16px;text-align:left}
 @media(max-width:380px){.palco.pl-usa>.segunda{padding-inline:12px}}
-@media(min-width:960px){.palco.pl-usa{grid-template:"esq frente dir" auto "fundo fundo fundo" auto/minmax(0,1fr) minmax(300px,1.12fr) minmax(0,1fr)}.palco.pl-usa>.segunda{padding:56px 24px 22px}.palco.pl-usa>.card.lado{margin-block:26px 50px;padding:18px 16px}.palco.pl-usa>.card.esq{padding-right:48px}.palco.pl-usa>.card.dir{padding-left:48px}}
+@media(min-width:960px){.palco.pl-usa{grid-template:"esq frente dir" auto "fundo fundo fundo" auto/minmax(0,1fr) minmax(300px,1.12fr) minmax(0,1fr)}.palco.pl-usa>.segunda{padding:22px 24px}}
 /* camadas (30/12): o que é agora na frente; o calendário, a semana ou a lista do dia logo atrás */
 .agenda-ate{font-size:13px;color:var(--mu)}.agenda-falta{font-size:38px;font-weight:600;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:lining-nums tabular-nums}.agenda-ver{width:auto;margin-top:12px}.frente>.agenda-ver{align-self:center}
 .agenda-dif{font-size:13px;line-height:1.3}.frente .agenda-dif.perigo{color:color-mix(in srgb,var(--perigo) 45%,var(--tx))}.frente .agenda-dif.bom{color:color-mix(in srgb,var(--bom) 45%,var(--tx))}.lado .agenda-dif{display:block;min-height:2.6em}.agenda-linhas{width:100%;padding-top:10px}.agenda-linhas p{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mu)}.agenda-linhas b{color:var(--tx);font-weight:600}

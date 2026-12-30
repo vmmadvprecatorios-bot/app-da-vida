@@ -37,7 +37,7 @@ export function Progresso({ nome, texto, valor, atraso = 0 }: { nome: string; te
   const alvo = perto(valor), v = useEnche(alvo, atraso)
   return <div className={'prog' + (alvo === 1 && v > .995 ? ' cheio' : '')}><p><span>{nome}</span><b>{texto}</b></p><div className="prog-trilho" role="progressbar" aria-label={nome} aria-valuenow={Math.round(alvo * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={texto}><i data-enche style={{ width: v * 100 + '%' }} /></div></div>
 }
-/** Quadros em camadas no alto da tela: o principal na frente, no centro; os dois do lado saem de trás dele.
+/** Quadros em camadas no alto da tela: o principal no centro, com um resumo de cada lado, sem um cobrir o outro.
     No celular o principal vem primeiro e os dois ficam embaixo, lado a lado. */
 export function Palco({ frente, esq, dir, className = '' }: { frente: ReactNode; esq?: ReactNode; dir?: ReactNode; className?: string }) {
   return <div className={`palco ${esq || dir ? '' : 'so '}${className}`.trim()}>{frente}{esq && <section className="card lado esq">{esq}</section>}{dir && <section className="card lado dir">{dir}</section>}</div>
