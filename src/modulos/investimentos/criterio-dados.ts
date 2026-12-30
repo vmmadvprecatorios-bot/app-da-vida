@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { bancoAgora, gravar, meuId, sb, useDados, type Banco } from '../../dados'
 import { hojeIso, posDe, resumir, type Ativo } from './contas'
 import { erroDe } from './cotacoes'
@@ -7,7 +7,7 @@ import type { Resultado } from './leitura'
 import { configDe } from './previdencia-dados'
 import { codigoDe, type Anunciado } from './previstos'
 import { RADAR_TODOS } from './renda'
-import { useRelatorios } from './relatorios'
+import { buscarFichas, useRelatorios } from './relatorios'
 import { setorDe } from './setores'
 // Junta o que cada tela precisa de um papel: preço, proventos de 5 anos, balanço, limites da pessoa. Quem fala com a internet é o banco.
 // Os dados públicos ficam também neste aparelho, para abrir na hora e sem internet.
@@ -73,7 +73,7 @@ export function meusPapeis(b: Banco): Meu[] {
 export const doRadar = (b: Banco, meus: Meu[]) => { const t = new Set(meus.map(x => x.codigo)), l = (b.inv_prev_ativos || []).map(x => x.codigo).filter(c => !t.has(c)); return [...new Set([...l, ...RADAR_TODOS.filter(c => !t.has(c))])].sort() }
 export const comRenda = (m: Meu) => (m.tipo === 'acao' || m.tipo === 'fii') && EH.test(m.codigo)
 
-export type Analise = { codigo: string; nome: string; meu: Meu | null; tipo: TipoPapel; setor: string; preco: number | null; p: Papel; inds: Ind[]; crit: Criterio[]; placar: ReturnType<typeof placar>; resultado: Resultado | null }
+export type Analise = { codigo: string; nome: string; meu: Meu | null; tipo: TipoPapel; setor: string; preco: number | null; p: Papel; /** o que foi anunciado, como veio da B3 */ l: Anunciado[]; inds: Ind[]; crit: Criterio[]; placar: ReturnType<typeof placar>; resultado: Resultado | null }
 export function analisar(todo: Banco, codigo: string, meu: Meu | null, est: Estado, fichas: ReturnType<typeof useRelatorios>['fichas'], buscandoFicha: boolean): Analise {
   const item = est.itens[codigo] || null, ficha = fichas[codigo] || null, hoje = hojeIso(), cfg = configDe(todo), lim = limitesDe(todo), tipo = meu ? tipoDe(meu.a, codigo, ficha) : 'acao'
   const l = est.anuncios[codigo] || (todo.inv_anunciados || []).filter(x => x.codigo === codigo), empresas = item?.setor && !(todo.inv_empresas || []).some(e => e.codigo === codigo) ? { ...todo, inv_empresas: [...todo.inv_empresas || [], { codigo, nome: item.nome || codigo, setor: item.setor, subsetor: item.subsetor, segmento: item.segmento, atualizado_em: '' }] } : todo
@@ -81,7 +81,19 @@ export function analisar(todo: Banco, codigo: string, meu: Meu | null, est: Esta
   const seis = contaSeis({ fii: tipo === 'fii', l, item, conta: cfg.conta, meta: cfg.meta, preco, hoje, buscando: est.buscando })
   const pagos = tipo !== 'fii' ? [] : [...(item?.fundo || []).filter(x => /rend/.test(x[1])).map(x => ({ quando: x[0], valor: x[3] })), ...l.filter(x => x.tipo === 'rendimento').map(x => ({ quando: x.data_com, valor: x.valor_cota }))].filter(x => x.quando <= hoje).sort((x, y) => x.quando.localeCompare(y.quando))
   const p: Papel = { tipo, preco, setor, ficha, item, seis, lim, meta: cfg.meta, ultimo: pagos.at(-1) || null, buscando: est.buscando || buscandoFicha }, inds = lerIndicadores(p), crit = criterios(p, inds)
-  return { codigo, nome: a.nome === codigo ? item?.nome || '' : a.nome, meu, tipo, setor, preco, p, inds, crit, placar: placar(crit), resultado: tipo === 'acao' ? resultadoDe(p) : null }
+  return { codigo, nome: a.nome === codigo ? item?.nome || '' : a.nome, meu, tipo, setor, preco, p, l, inds, crit, placar: placar(crit), resultado: tipo === 'acao' ? resultadoDe(p) : null }
+}
+/** Pede os números destes papéis uma vez; com outra busca andando, espera ela acabar. */
+export function useFichas(cods: string[]) {
+  const { pronto } = useDados(), rel = useRelatorios(), chave = cods.join(), pediu = useRef('')
+  useEffect(() => { if (pronto && chave && !rel.buscando && pediu.current !== chave) { pediu.current = chave; void buscarFichas(chave.split(','), true) } }, [pronto, chave, rel.buscando])
+  return rel
+}
+/** Um papel que só se acompanha (Radar), com os mesmos números de quem está na carteira. */
+export function useAnaliseDe(codigo: string): Analise {
+  const { banco } = useDados(), est = useRenda(useMemo(() => [codigo], [codigo])), rel = useRelatorios(), meu = useMemo(() => meusPapeis(banco).find(m => m.codigo === codigo) || null, [banco, codigo])
+  useFichas(useMemo(() => [codigo], [codigo]))
+  return useMemo(() => analisar(banco, codigo, meu, est, rel.fichas, !!rel.buscando), [banco, codigo, meu, est, rel.fichas, rel.buscando])
 }
 /** Um papel só, para a janela do ativo. */
 export function useAnalise(a: Ativo): Analise | null {
