@@ -14,19 +14,24 @@ import { Alarmes, FormAlarme, type Rascunho } from './Alarmes'
 import { Grafico, valorDe } from './Grafico'
 import { Juros } from './Juros'
 import { Mundo } from './Mundo'
+import { Aprender } from './Aprender'
+import { CriptoIndicadores } from './CriptoIndicadores'
+import { JurosFuturos } from './JurosFuturos'
+import { Noticias } from './Noticias'
+import { PlanoBitcoin } from './PlanoBitcoin'
 import { doDia, NaFrente, noDia, Ponta, pontas, temLugar } from './Palco'
 import { Destaques } from './Destaques'
 import { DIGITAIS, Digital, ligarDolar } from './Digital'
 import { atualizar, daLista, posses, precoDe, useMercado, type Alarme, type Cotacao, type Mercado, type Posse } from './dados'
 import { frase, nomeDe, NOMES, Pisca, preco, quando, useEscolhido, Var } from './partes'
 
-type Parte = Mercado | 'juros' | 'alarmes'
+type Parte = Mercado | 'juros' | 'noticias' | 'alarmes' | 'aprender'
 type Jan = { t: 'mais'; m: Mercado } | { t: 'alarme'; a?: Alarme; r?: Rascunho } | null
 function Tela() {
-  const [parte, setParte] = useLembrado<Parte>('mercado:parte', 'bolsa', ['bolsa', 'cripto', 'mundo', 'juros', 'alarmes']), [jan, setJan] = useState<Jan>(null), { banco: b } = useDados(), tem = useMemo(() => posses(b), [b]), fechar = () => setJan(null)
+  const [parte, setParte] = useLembrado<Parte>('mercado:parte', 'bolsa', ['bolsa', 'cripto', 'mundo', 'juros', 'noticias', 'alarmes', 'aprender']), [jan, setJan] = useState<Jan>(null), { banco: b } = useDados(), tem = useMemo(() => posses(b), [b]), fechar = () => setJan(null)
   return <><Titulo sub="Bolsa, criptomoedas, moedas, commodities e juros" acao={<Olho />}>Mercado</Titulo>
-    <Escolha rotulo="Parte do Mercado" opcoes={[['bolsa', 'Bolsa'], ['cripto', 'Cripto'], ['mundo', 'Mundo'], ['juros', 'Juros'], ['alarmes', 'Alarmes']]} valor={parte} aoMudar={setParte} />
-    {parte === 'alarmes' ? <Alarmes novo={() => setJan({ t: 'alarme' })} editar={a => setJan({ t: 'alarme', a })} /> : parte === 'mundo' ? <Mundo alarme={(a, r) => setJan({ t: 'alarme', a, r })} /> : parte === 'juros' ? <Juros alarme={r => setJan({ t: 'alarme', r })} /> : <Lista key={parte} m={parte} b={b} tem={tem[parte]} abrir={setJan} />}
+    <Escolha rotulo="Parte do Mercado" opcoes={[['bolsa', 'Bolsa'], ['cripto', 'Cripto'], ['mundo', 'Mundo'], ['juros', 'Juros'], ['noticias', 'Notícias'], ['alarmes', 'Alarmes'], ['aprender', 'Aprender']]} valor={parte} aoMudar={setParte} />
+    {parte === 'alarmes' ? <Alarmes novo={() => setJan({ t: 'alarme' })} editar={a => setJan({ t: 'alarme', a })} /> : parte === 'mundo' ? <Mundo alarme={(a, r) => setJan({ t: 'alarme', a, r })} /> : parte === 'juros' ? <><Juros alarme={r => setJan({ t: 'alarme', r })} /><JurosFuturos /></> : parte === 'noticias' ? <Noticias /> : parte === 'aprender' ? <Aprender /> : <Lista key={parte} m={parte} b={b} tem={tem[parte]} abrir={setJan} />}
     {jan?.t === 'mais' && <Incluir m={jan.m} b={b} tem={tem[jan.m]} aoFechar={fechar} />}
     {jan?.t === 'alarme' && <FormAlarme a={jan.a} r={jan.r} b={b} tem={tem} aoFechar={fechar} />}</>
 }
@@ -45,6 +50,7 @@ function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Po
     <section className="card segunda mercado-destaque com-palco" aria-label="Gráfico e números do ativo escolhido"><Grafico key={vez} mercado={m} codigo={sel} altura={360} acompanha={false} pm={(t => t && !t.semCusto && t.qtd ? t.custo / t.qtd : null)(tem.get(sel))} /><Lado m={m} c={sel} x={x} b={b} tem={tem.get(sel)} alarme={(a, r) => abrir({ t: 'alarme', a, r })} /></section>
     {(e.falha || r?.erro) && <p className="warn" role="alert">{e.falha || <>{r!.erro} Valem os últimos preços que vieram, com a hora de cada um.{r!.pausa_ate && ` Nova tentativa a partir de ${quando(r!.pausa_ate)}.`}</>}</p>}
     {m === 'cripto' && <Digital itens={e.itens} tem={tem} sel={sel} ver={ver} comparar={comDolar} alarme={r => abrir({ t: 'alarme', r })} />}
+    {m === 'cripto' && <><CriptoIndicadores sel={sel} x={x} /><PlanoBitcoin x={q('BTC')} /></>}
     {!l.length ? <Comeco titulo={m === 'bolsa' ? 'Acompanhe os seus ativos' : 'Acompanhe as criptomoedas'} texto={m === 'bolsa' ? 'O que for lançado em Investimentos aparece aqui sozinho. Também dá para incluir qualquer ação, FII, ETF ou BDR pelo código.' : 'Escolha as moedas que quer ver. O que estiver na classe Cripto de Investimentos aparece aqui sozinho.'}>
         {m === 'cripto' ? <div className="mercado-chips">{moedas().filter(c => c in NOMES).slice(0, 6).map(c => <button type="button" key={c} onClick={() => incluir(b, m, c, false)}>+ {NOMES[c]}</button>)}</div> : null}<button type="button" className="pri" onClick={() => abrir({ t: 'mais', m })}>{m === 'bolsa' ? 'Incluir um ativo' : 'Ver todas as moedas'}</button></Comeco>
       : <div className={'mercado-dois' + (extremos ? '' : ' so1')}><section className="card"><div className="row"><h3>{m === 'bolsa' ? 'Ativos que acompanho' : 'Moedas que acompanho'}</h3><button type="button" onClick={() => abrir({ t: 'mais', m })}>Incluir</button></div>
