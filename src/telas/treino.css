@@ -26,3 +26,10 @@ button.tr-nome{border:0;padding:0;text-align:left;border-radius:8px;display:flex
 .tr-palco~p.mu{text-align:center;text-wrap:balance}
 @media(max-width:959px){.tr-so-pc{display:none}}
 .tr-aviso{display:grid;gap:2px;justify-items:center;margin-top:8px}.tr-aviso select{width:auto;max-width:100%;min-height:40px;font-size:15px;text-align:center}
+/* Ajustes do dia (30/12): adaptação antes da série 1, quantas séries e troca do exercício; discretos, as séries continuam na frente */
+.tr-ad{margin-top:8px}.tr-ad-topo{display:flex;align-items:center;gap:8px;min-height:44px}.tr-ad-topo .tag{background:transparent;box-shadow:inset 0 0 0 1px var(--ln);color:var(--mu)}.tr-ad-topo button{margin:0 -10px 0 auto;min-height:44px;padding:0 10px;font-size:14px;color:var(--ac2)}
+.tr-ad-linha{display:grid;grid-template-columns:26px 1fr 1fr 48px;gap:8px;align-items:center}.tr-ad-linha>span{text-align:center;color:var(--mu)}.tr-ad-linha input{border-style:dashed}.tr-ad-linha input::placeholder{font-size:14px}.tr-ad.feita input{border-style:solid}
+.tr-pe,.tr-pe>div{display:flex;align-items:center}.tr-pe{justify-content:space-between;gap:0 8px;margin-top:10px}.tr-pe>div{gap:2px}.tr-pe b{min-width:22px;text-align:center;font-variant-numeric:lining-nums tabular-nums}.tr-pe .mu{white-space:nowrap}
+.tr-pe .tr-mm{width:44px;min-height:44px;padding:0;font-size:20px;line-height:1;color:var(--ac2)}.tr-pe .tr-trocar{min-height:44px;padding:0 10px;margin-right:-10px;font-size:14px;color:var(--ac2)}
+.tr-pede,.tr-lugar p{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0}.tr-pede button,.tr-lugar p button{min-height:44px;padding:0 8px;margin-left:-8px;font-size:14px;color:var(--ac2);white-space:nowrap}.tr-certeza{padding-bottom:8px}.tr-certeza .acoes{margin-top:0}
+.tr-ex>.row:first-child{flex-wrap:wrap;gap:4px 10px}.tr-ex .tr-nome{flex:1 1 55%;min-width:0}

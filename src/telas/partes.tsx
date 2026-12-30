@@ -32,11 +32,11 @@ export function EscolheTreino({ dia, rotulo }: { dia: string; rotulo: string }) 
       {(passado || a.reg || !a.ficha) && <option value="">{passado ? 'Nenhum treino anotado' : 'Seguir a sequência'}</option>}
       <OpcoesFichas fichas={porOrdem(b.treino_fichas).filter(x => x.ativo || x.id === a.ficha?.id)} dia={dia} /><option value="d">Descanso</option></select></div>
 }
-export const temAlgo = (b: ReturnType<typeof useDados>['banco'], dia: string) => b.treino_dias.some(x => x.dia === dia) || b.treino_series.some(x => x.dia === dia) || b.dia_marcas.some(x => x.dia === dia)
+export const temAlgo = (b: ReturnType<typeof useDados>['banco'], dia: string) => b.treino_dias.some(x => x.dia === dia) || b.treino_series.some(x => x.dia === dia) || b.treino_ajustes.some(x => x.dia === dia) || b.dia_marcas.some(x => x.dia === dia)
 export function LimparDia({ dia }: { dia: string }) {
   const { banco: b } = useDados()
   if (!temAlgo(b, dia)) return null
-  const limpar = () => { b.treino_series.filter(x => x.dia === dia).forEach(x => apagar('treino_series', x)); b.treino_dias.filter(x => x.dia === dia).forEach(x => apagar('treino_dias', x)); b.dia_marcas.filter(x => x.dia === dia).forEach(x => apagar('dia_marcas', x)) }
+  const limpar = () => { b.treino_ajustes.filter(x => x.dia === dia).forEach(x => apagar('treino_ajustes', x)); b.treino_series.filter(x => x.dia === dia).forEach(x => apagar('treino_series', x)); b.treino_dias.filter(x => x.dia === dia).forEach(x => apagar('treino_dias', x)); b.dia_marcas.filter(x => x.dia === dia).forEach(x => apagar('dia_marcas', x)) }
   return <div className="acoes"><Apagar key={dia} aoConfirmar={limpar}>Limpar o dia</Apagar><small className="mu tr-dica">Tira treino, cargas e marcações deste dia. O peso fica.</small></div>
 }
 /** Peso e medidas de um dia. Sem anotação: campos e Salvar. Já anotado: mostra os valores, com Alterar (abre os campos) e Apagar. */

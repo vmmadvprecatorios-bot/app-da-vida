@@ -20,6 +20,8 @@ export type Ficha = { id: string; codigo: string; nome: string; dieta_tipo: stri
 export type Exercicio = { id: string; ficha_id: string; nome: string; volume: string; series: number; obs: string | null; cargas_antigas: string | null; ordem: number; ativo: boolean }
 export type Dia = { dia: string; ficha_id: string | null; situacao: 'escolhido' | 'feito' | 'descanso' }
 export type Serie = { dia: string; exercicio_id: string; numero: number; kg: number | null; reps: number | null; feita: boolean }
+/** O que mudou só naquele dia: quantas séries, o exercício que entrou no lugar e a série de adaptação (que nunca conta como série). */
+export type Ajuste = { dia: string; exercicio_id: string; series: number | null; troca_id: string | null; ad_kg: number | null; ad_reps: number | null; ad_feita: boolean; ad_pular: boolean }
 export type Marca = { dia: string; item: string; feito: boolean }
 export type Tipo = { tipo: string; quando: string; kcal: number; proteina: number; carbo: number; gordura: number }
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
@@ -33,10 +35,10 @@ export type NotaDia = { dia: string; texto: string }
 export type Blocos = { inicio: string; semanas: number; ordem: string[] }
 export type Peso = { dia: string; kg: number; cintura?: number | null; quadril?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
-export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[]; desafios: Desafio[]; conquistas: Conquista[]; dia_notas: NotaDia[] }
+export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; treino_ajustes: Ajuste[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[]; desafios: Desafio[]; conquistas: Conquista[]; dia_notas: NotaDia[] }
 export type Tabela = keyof Banco & string
-const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], dia_notas: ['dia'], preferencias: ['id'] }
-const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'], desafios: ['semana', 'id'], conquistas: ['treinos', 'id'], dia_notas: ['dia'] }
+const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], treino_ajustes: ['dia', 'exercicio_id'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], dia_notas: ['dia'], preferencias: ['id'] }
+const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], treino_ajustes: ['dia', 'exercicio_id'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'], desafios: ['semana', 'id'], conquistas: ['treinos', 'id'], dia_notas: ['dia'] }
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
 /** so: a linha nasce no banco e o app só muda estas colunas (ex.: avisos: lido e apagado). */

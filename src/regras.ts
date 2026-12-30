@@ -1,4 +1,4 @@
-import type { Banco, Blocos, Exercicio, Ficha, Serie } from './dados'
+import type { Ajuste, Banco, Blocos, Exercicio, Ficha, Serie } from './dados'
 export const ITENS = ['Cardio', 'Mobilidade', 'Café', 'Almoço', 'Pré-treino', 'Jantar', 'Creatina', 'Dormiu 22h30']
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const segunda = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7)
@@ -31,6 +31,26 @@ export const proximo = (b: Banco): Ficha | undefined => naVez(b).sort((x, y) => 
 export const entrarEmpatada = (b: Banco, id: string, bloco: string | null = null) => { const o = b.treino_fichas.filter(f => f.na_sequencia && f.ativo && f.id !== id && (f.bloco || null) === bloco).map(f => conta(b, f)); return o.length ? Math.max(0, Math.min(...o) - vezes(b, id)) : 0 }
 
 const anotada = (s: Serie) => s.kg !== null || s.reps !== null || s.feita
+export const ajusteDe = (b: Banco, dia: string, id: string): Ajuste | undefined => b.treino_ajustes.find(a => a.dia === dia && a.exercicio_id === id)
+/** Um exercício na tela do dia. `base`: quantas séries se espera dele (as da ficha ou, para quem entrou no lugar, o que faltava). */
+export type NoDia = { e: Exercicio; chave: string; base: number; numeros: number[]; /** entrou no lugar deste */ de?: Exercicio; /** saiu, e este entrou no lugar */ por?: Exercicio; /** o que entrou não aparece: não faltava nada */ semResto?: boolean }
+/** Os exercícios de uma ficha num dia, já com as trocas e o número de séries daquele dia. Quem foi trocado só continua aparecendo se já tinha série anotada. */
+export function exerciciosDoDia(b: Banco, fichaId: string, dia: string): NoDia[] {
+  const todos = b.treino_exercicios.filter(e => e.ficha_id === fichaId), aj = new Map(b.treino_ajustes.filter(a => a.dia === dia).map(a => [a.exercicio_id, a])), entrou = new Set([...aj.values()].map(a => a.troca_id)), r: NoDia[] = [], vistos = new Set<string>()
+  const suas = (id: string) => b.treino_series.filter(s => s.dia === dia && s.exercicio_id === id && anotada(s)).map(s => s.numero).sort((x, y) => x - y)
+  const por = (e: Exercicio, chave: string, base: number, de?: Exercicio) => {
+    vistos.add(e.id)
+    const a = aj.get(e.id), meta = a?.series ?? base, l = suas(e.id), troca = a?.troca_id && !vistos.has(a.troca_id) ? todos.find(x => x.id === a.troca_id) : undefined
+    if (!troca) return void r.push({ e, chave, base, de, numeros: Array.from({ length: Math.max(meta, ...l) }, (_, i) => i + 1) })
+    const resto = meta - l.length, semResto = resto <= 0 && !suas(troca.id).length
+    if (l.length || semResto) { r.push({ e, chave, base, de, por: troca, semResto, numeros: l }); chave = troca.id }
+    if (!semResto) por(troca, chave, Math.max(1, resto), e)
+  }
+  for (const e of porOrdem(todos)) if (!entrou.has(e.id) && (e.ativo || aj.get(e.id)?.troca_id || suas(e.id).length)) por(e, e.id, e.series)
+  return r
+}
+/** Peso leve para a série de adaptação: metade da última carga, em passos que existem na academia. */
+export const cargaLeve = (kg: number) => { const m = kg / 2; return m < 10 ? Math.max(1, Math.round(m)) : Math.round(m / 2.5) * 2.5 }
 export const TIPO_DO_DIA = 'Tipo de dieta: '
 /** O que vale num dia. Dia passado sem registro não sugere treino: a pessoa escolhe. */
 export function doDia(b: Banco, d: Date) {

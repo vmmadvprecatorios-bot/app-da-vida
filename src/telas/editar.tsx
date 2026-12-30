@@ -72,7 +72,7 @@ function TrocaDeBloco({ aoFechar, aoVoltar }: { aoFechar: () => void; aoVoltar: 
 /** Fichas e exercícios. Com histórico, só saem da lista; sem histórico, dá para apagar. */
 export function EditarFichas({ inicial, exercicio, subir, aoFechar }: { inicial?: string; exercicio?: string; subir?: () => void; aoFechar: () => void }) {
   const { banco: b } = useDados(), so = b.treino_exercicios.find(e => e.id === exercicio), [f, setF] = useState<Ficha | null>(null), [dados, setDados] = useState(false), [blocos, setBlocos] = useState(false), [e, setE] = useState<Exercicio | null>(so || null)
-  const fs = porOrdem(b.treino_fichas), at = fs.filter(x => x.ativo), fora = fs.filter(x => !x.ativo), dela = f ? porOrdem(b.treino_exercicios.filter(x => x.ficha_id === f.id)) : [], usado = (id: string) => b.treino_series.some(s => s.exercicio_id === id), atual = f && fs.find(x => x.id === f.id)
+  const fs = porOrdem(b.treino_fichas), at = fs.filter(x => x.ativo), fora = fs.filter(x => !x.ativo), dela = f ? porOrdem(b.treino_exercicios.filter(x => x.ficha_id === f.id)) : [], usado = (id: string) => b.treino_series.some(s => s.exercicio_id === id) || b.treino_ajustes.some(a => a.exercicio_id === id || a.troca_id === id), atual = f && fs.find(x => x.id === f.id)
   if (e) { const existe = b.treino_exercicios.find(x => x.id === e.id), volta = () => so ? aoFechar() : setE(null)
     return <Janela titulo={existe ? 'Exercício' : 'Novo exercício'} aoFechar={aoFechar}><Formulario key={e.id} inicial={e} aoVoltar={volta} aoGuardar={v => gravar('treino_exercicios', { ...existe || e, ...v } as Exercicio)}
       aoMudar={(k, x, v) => { const m = k === 'volume' && String(x).match(/^\s*(\d+)\s*x/i), n = m ? +m[1] : 0; return n >= 1 && n <= 12 ? { ...v, series: n } : v }}
