@@ -1,0 +1,50 @@
+/* CAMADAS (30/12): a mesma hierarquia em toda tela.
+   1ª  .frente  vidro na cor do tema, na frente e no centro, com o número que mais importa e o progresso
+   2ª  .segunda o que se usa agora, logo atrás do vidro
+   3ª  .lado    resumo dos lados, mais baixo e mais discreto
+   4ª  o resto  sem sombra, título menor
+   Cor cheia só no progresso; o resto é vidro e linha fina. */
+:root{--v1:var(--hero);--v2:var(--ac2);--p1:color-mix(in srgb,var(--ac2) 62%,#fff);--p2:var(--ac2);
+  --alto1:0 30px 60px -26px color-mix(in srgb,var(--v1) 60%,rgba(4,10,22,.8)),0 2px 10px rgba(6,14,30,.08);--alto2:0 16px 34px -20px rgba(6,14,30,.45);--alto3:0 6px 16px -12px rgba(6,14,30,.35)}
+:root:not([data-tema=escuro]){--p1:var(--ac2);--p2:var(--ac)}
+:root:is([data-cor=fofinho],[data-cor^=fofo-]){--v1:var(--f1);--v2:var(--f2);--p1:var(--f2);--p2:var(--f1)}
+/* cabeçalho da tela no centro; um botão só (olho, voltar) fica no canto; vários botões, na linha de baixo */
+main .tela>.titulo:first-of-type{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;text-wrap:balance;gap:8px}
+main .tela>.titulo:first-of-type>*{margin:0}main .tela>.titulo:first-of-type>div:first-child{display:block}main .tela>.titulo:first-of-type .sb-acoes{justify-content:center}
+main .tela>.titulo:first-of-type:not(:has(.sb-acoes)):has(>div+*)>div:first-child{padding-inline:52px}
+main .tela>.titulo:first-of-type:not(:has(.sb-acoes))>:nth-child(2){position:absolute;right:0;top:0}
+main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}main .tela>[role=status]{text-align:center}
+.palco{display:grid;gap:0 14px;margin:14px 0 18px;text-align:center;grid-template:"frente frente" auto "esq dir" auto/minmax(0,1fr) minmax(0,1fr)}
+.palco>*{margin:0;min-width:0}.palco :is(h2,h3){margin:0}.palco p{margin:2px 0}
+.palco>.frente{grid-area:frente}.palco>.esq{grid-area:esq}.palco>.dir{grid-area:dir}.palco>.esq:last-child,.palco>.dir:nth-child(2){grid-column:1/-1}
+.card.frente{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 20px 22px;margin-inline:8px;border-radius:28px;color:var(--tx);border:1px solid color-mix(in srgb,var(--v2) 34%,transparent);
+  background:linear-gradient(155deg,color-mix(in srgb,var(--v1) 26%,transparent),color-mix(in srgb,var(--v2) 9%,transparent) 62%,color-mix(in srgb,var(--v1) 20%,transparent)),color-mix(in srgb,var(--card2) 22%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.05),var(--alto1)}
+[data-tema=escuro] .card.frente{background:linear-gradient(155deg,color-mix(in srgb,var(--v1) 44%,transparent),color-mix(in srgb,var(--v1) 12%,transparent) 62%,color-mix(in srgb,var(--v1) 30%,transparent)),color-mix(in srgb,var(--card2) 20%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),var(--alto1)}
+[data-vidro=nao] .card.frente{background:linear-gradient(155deg,color-mix(in srgb,var(--v1) 22%,transparent),color-mix(in srgb,var(--v2) 8%,transparent) 62%,color-mix(in srgb,var(--v1) 17%,transparent)),var(--card2);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--alto1)}
+.frente>h2{font-size:22px}.frente .mu{color:var(--tx);opacity:.82}.palco .frente-conta{font-weight:600;font-size:17px;margin-top:8px}
+.palco .frente-num{font-size:clamp(34px,9vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:10px 0 4px;font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.frente>.pri{width:auto}
+/* anel */
+.anel{position:relative;width:min(204px,56vw);margin-top:10px}.anel svg{display:block;width:100%;overflow:visible}.anel circle{fill:none}.anel .p1{stop-color:var(--p1)}.anel .p2{stop-color:var(--p2)}
+.anel .trilha{stroke:color-mix(in srgb,var(--tx) 13%,transparent);stroke-width:5;stroke-linecap:round}.anel .trilha.fina{stroke-width:1.2}
+.anel .linha{stroke-width:7;stroke-linecap:round}.anel .luz{stroke-width:9;stroke-linecap:round;opacity:.5;filter:blur(5px)}.anel svg :is(.ponta,.copo,.onda){stroke:none}.anel .ponta{fill:#fff}
+.anel .copo{fill:color-mix(in srgb,var(--tx) 7%,transparent)}.anel .onda{opacity:.42}.anel .o2{opacity:.24}
+.anel-meio{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;line-height:1.1}
+.porcento{display:inline-flex;align-items:baseline;font-weight:600;letter-spacing:-.04em;font-variant-numeric:lining-nums tabular-nums}.porcento span{font-size:46px}.porcento small{font-size:22px;font-weight:500;margin-left:3px;opacity:.75;letter-spacing:0}
+[data-mov=sim] .anel .onda{animation:onda 5.5s linear infinite}[data-mov=sim] .anel .o2{animation:onda 8s linear infinite reverse}@keyframes onda{to{transform:translateX(60px)}}
+[data-mov=sim] .anel.cheio .luz{animation:acende 1.5s cubic-bezier(.22,.78,.25,1)}@keyframes acende{0%{opacity:.5}35%{opacity:1;stroke-width:15}to{opacity:.5}}
+/* barra */
+.prog{width:100%}.prog p{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:14px;color:var(--mu)}.prog b{color:var(--tx);font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+.prog-trilho{height:8px;margin-top:6px;border-radius:9px;background:color-mix(in srgb,var(--tx) 11%,transparent);overflow:hidden}
+.prog-trilho i{display:block;position:relative;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--p2),var(--p1));overflow:hidden}
+[data-mov=sim] .prog-trilho i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:corre 1.1s .75s cubic-bezier(.4,0,.2,1) both}@keyframes corre{to{transform:translateX(100%)}}
+/* 2ª e 3ª camadas */
+.segunda{position:relative;z-index:1;border:1px solid var(--ln);border-radius:26px;padding:18px;background:linear-gradient(var(--card),var(--card)),color-mix(in srgb,var(--card2) 55%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--alto2)}
+.palco>.card.lado{display:flex;flex-direction:column;align-items:center;gap:2px;padding:44px 12px 14px;margin-top:-30px;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--alto3)}
+.lado h3{font-size:19px}.lado .prog,.lado .faz{margin-top:auto;padding-top:10px}.lado-num{font-size:22px;font-weight:700;font-variant-numeric:lining-nums tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+@media(min-width:960px){
+  .palco{grid-template:"esq frente dir" auto/minmax(0,1fr) minmax(300px,1.12fr) minmax(0,1fr)}.palco.so{grid-template:"frente" auto/minmax(0,460px);justify-content:center}
+  .palco>.esq:last-child{grid-column:1}.palco>.dir:nth-child(2){grid-column:3}
+  .card.frente{padding:24px 24px 26px;margin-inline:0}.palco>.card.lado{margin-block:26px;padding:18px 16px}.palco>.card.esq{margin-right:-34px;padding-right:48px}.palco>.card.dir{margin-left:-34px;padding-left:48px}
+}

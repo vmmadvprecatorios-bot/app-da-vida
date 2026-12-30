@@ -23,9 +23,10 @@ Aplicativo pessoal do dono deste repositório, separado do sistema do escritóri
 
 ## Estética e movimento
 - Tudo igual ao sistema do escritório: menu, barra, janelas, botões, letras, movimento. Simetria e alinhamento em todas as telas; menus suspensos quando há muitas opções; nada de faixa ou bloco cheio de cor.
-- Tela Hoje em camadas (30/12, aprovada pelo Dr. Victor): cartão colorido no centro e na frente, com o anel e a porcentagem do dia; Marcar o dia atrás dele; treino, dieta e semana na camada seguinte; o resto no fim, com título menor. Todos os itens do dia valem igual. Tudo centralizado (`src/telas/Hoje.tsx`, `src/telas/hoje.css`, teste `hoje-progresso`).
+- **Camadas, a mesma hierarquia em toda aba** (30/12, aprovada pelo dono; `src/progresso.tsx` e `src/camadas.css`): 1ª, o quadro da frente (`Frente`), de vidro transparente na cor do tema, no centro, com o número que mais importa e o anel; 2ª, o que se usa agora (`.segunda`); 3ª, os resumos dos lados (`Palco esq dir`); 4ª, o resto, sem sombra e com título menor. Cabeçalho da tela no centro. Listas, tabelas e formulários continuam à esquerda. Na tela Hoje todos os itens do dia valem igual.
+- **Progresso enche** ao abrir a tela e anda quando algo muda (`Anel`, `Porcento`, `Progresso`, `useEnche`; elemento que enche leva `data-enche`). Anel de linha contínua, nunca em pedaços. Com os efeitos desligados, aparece pronto.
 - Quadros lado a lado têm a mesma altura e a mesma largura; o que tem mais informação rola por dentro.
-- F5, troca de tela, de período ou de filtro: menu e barra parados, só a informação muda, sem piscar.
+- F5, troca de tela, de período ou de filtro: menu e barra parados, só a informação muda, sem piscar. A única coisa que cresce ao abrir é o progresso (`data-enche`).
 - Textos do app neutros (mais de uma pessoa usa), sem travessão. Erro sempre à vista, com o motivo.
 
 ## Como trabalhar
