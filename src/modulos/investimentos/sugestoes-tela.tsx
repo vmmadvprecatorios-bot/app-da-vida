@@ -13,6 +13,7 @@ import { crescer, equilibrio, metasDasAreas, metasDe, planejar, valorDe, type Ar
 import { guardarMetas, metaDoNo, noAtivo, useEquilibrio } from './equilibrio-dados'
 import { Enche, Lado } from './lado'
 import { Metodos } from './metodos-tela'
+import { Oportunidades } from './oportunidades-tela'
 import { Dia, Erro, useDin, useOculto, usePreco } from './partes'
 import './arca.css'
 import './sugestoes.css'
@@ -23,12 +24,12 @@ type Jan = { t: 'partes' } | { t: 'subs'; parte: string } | { t: 'areas'; g: str
 const chave = (g: Grupo) => `${g.parte}/${g.sub}`
 
 type P = Pick<V, 'todo' | 'ir' | 'abrir'> & { sinais?: Sinais }
-/** As partes de Sugestões. Parte nova: uma linha em VER e outra aqui embaixo. */
-const VER = [['metas', 'Minhas metas'], ['metodos', 'Métodos']] as const
+/** As partes de Sugestões. Parte nova: uma linha em VER e outra aqui embaixo. O sino abre direto uma delas por 'investimentos:sug-tela'. */
+const VER = [['metas', 'Minhas metas'], ['oportunidades', 'Oportunidades'], ['metodos', 'Métodos']] as const
 export function Sugestoes(p: P) {
-  const [ver, setVer] = useLembrado<typeof VER[number][0]>('investimentos:sug-ver', 'metas', VER.map(x => x[0]))
+  const [ver, setVer] = useLembrado<typeof VER[number][0]>('investimentos:sug-tela', 'metas', VER.map(x => x[0]))
   return <><div className="sug-ver"><Escolha quieto rotulo="Parte de Sugestões" valor={ver} aoMudar={setVer} opcoes={VER} /></div>
-    {ver === 'metodos' ? <Metodos {...p} /> : <MinhasMetas {...p} />}</>
+    {ver === 'oportunidades' ? <Oportunidades {...p} /> : ver === 'metodos' ? <Metodos {...p} /> : <MinhasMetas {...p} />}</>
 }
 function MinhasMetas({ todo, ir, abrir, sinais }: P) {
   const { grupos, ret, plano, regras, vendidoNoMes, noComeco } = useEquilibrio(todo, sinais), din = useDin(), oculto = useOculto(), hoje = hojeIso(), [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
