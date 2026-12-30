@@ -41,9 +41,9 @@ abrir({ prints: process.env.PRINTS, movimento: process.env.MOV || 'nao', casos: 
     P.DISB34[2] = 1.13; await atualiza(); ok('número novo, ordem nova na mesma hora', certa(await nomes()) && (await nomes())[0][0] !== 'BDRs')
     // o filtro vale para a lista aberta; teclado
     await setor('Saneamento').focus(); await p.keyboard.press('Enter'); await espera(150); ok('teclado abre', (await emp()).join() === 'SBSP3'); await escolhe('Previdenciária'); ok('filtro, continua aberto', (await emp()).join() === 'SBSP3'); await cabe('setor no filtro'); await mostra('1e-setor-filtro'); await escolhe('Minha carteira'); ok('setor que não existe no filtro fecha', !await p.locator('.mdst-abre.aberta').count()); await escolhe('Toda a lista')
-    await abre('Seguros'); await p.locator('.mdst-e', { hasText: 'IRBR3' }).click(); await espera(800); ok('empresa abre no gráfico do alto', /IRBR3/.test(await p.innerText('.mercado-g')) && await p.locator('.mdst-e', { hasText: 'IRBR3' }).getAttribute('aria-pressed') === 'true'); await abre('Seguros'); await p.mouse.move(5, 5) }
+    await abre('Seguros'); await p.locator('.mdst-e', { hasText: 'IRBR3' }).click(); await espera(800); ok('empresa abre no gráfico do alto', /^IRBR3/.test(await p.innerText('.mercado-frente')) && await p.locator('.mdst-e', { hasText: 'IRBR3' }).getAttribute('aria-pressed') === 'true'); await abre('Seguros'); await p.mouse.move(5, 5) }
   // tocar abre no gráfico do alto
-  await item('BRKM5').click(); await espera(800); ok('abre no destaque', /BRKM5/.test(await p.innerText('.mercado-g'))); ok('marcada', await item('BRKM5').getAttribute('aria-pressed') === 'true')
+  await item('BRKM5').click(); await espera(800); ok('abre na frente', /^BRKM5/.test(await p.innerText('.mercado-frente'))); ok('marcada', await item('BRKM5').getAttribute('aria-pressed') === 'true')
   // ao vivo: o número muda na hora; a ordem, no máximo uma vez por minuto
   P.BBAS3[1] = 22.9; P.BBAS3[2] = 5.53; await atualiza(); ok('preço novo na mesma linha', /22,90/.test(await t('BBAS3'))); ok('a ordem espera', (await codigos('Maiores altas'))[0] === 'CXCO11'); await p.clock.setFixedTime(new Date('2026-12-24T21:31:30Z')); await atualiza(); ok('depois de um minuto, troca', (await codigos('Maiores altas'))[0] === 'BBAS3', (await codigos('Maiores altas')).join())
   // preço antigo, fechado

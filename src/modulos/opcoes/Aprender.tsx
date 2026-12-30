@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MESES } from '../investimentos/contas'
+import { Frente, Palco } from '../../progresso'
 import { Campo } from '../../ui'
 import { lerCodigo } from './contas'
 const L = 'ABCDEFGHIJKLMNOPQRSTUVWX'
@@ -22,8 +23,8 @@ const T: [string, string, string?][] = [
 ]
 export function Aprender() {
   const [c, setC] = useState('XPTOA42'), x = lerCodigo(c)
-  return <><section className="card"><h3>Antes de começar</h3><p>Opção pode ir a zero em poucos dias. Comece simulando, use só dinheiro que pode perder e nunca venda sem cobertura.</p><p className="mu">O app explica, informa e simula. Ele não recomenda operação nem envia ordem.</p></section>
-    <section className="card"><h3>O que o código quer dizer</h3><p>As 4 primeiras letras são a empresa. A quinta diz o mês e o tipo: de A a L é compra (call), de M a X é venda (put). O número lembra o preço de exercício, mas nem sempre é igual a ele: confira na grade.</p>
+  return <><Palco frente={<Frente titulo="Antes de começar"><p>Opção pode ir a zero em poucos dias. Comece simulando, use só dinheiro que pode perder e nunca venda sem cobertura.</p><p className="mu">O app explica, informa e simula. Ele não recomenda operação nem envia ordem.</p></Frente>} />
+    <section className="card segunda"><h3>O que o código quer dizer</h3><p>As 4 primeiras letras são a empresa. A quinta diz o mês e o tipo: de A a L é compra (call), de M a X é venda (put). O número lembra o preço de exercício, mas nem sempre é igual a ele: confira na grade.</p>
       <Campo rotulo="Experimente um código"><input value={c} maxLength={11} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={e => setC(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} /></Campo>
       <p role="status" className="opcoes-lido">{x ? <><b>{x.raiz}</b> é a empresa, <b>{L[x.mes - 1 + (x.tipo === 'put' ? 12 : 0)]}</b> é opção de {x.tipo === 'call' ? 'compra (call)' : 'venda (put)'} que vence em {MESES[x.mes - 1].toLowerCase()}{x.semana ? `, na semana ${x.semana} do mês (W${x.semana})` : ''}.</> : <span className="mu">Escreva assim: 4 letras da empresa, a letra do mês e o número.</span>}</p>
       <details className="painel-tabela"><summary>Ver as letras de todos os meses</summary><table><thead><tr><th>Mês</th><th>Compra (call)</th><th>Venda (put)</th></tr></thead><tbody>{MESES.map((m, i) => <tr key={m}><td>{m}</td><td>{L[i]}</td><td>{L[i + 12]}</td></tr>)}</tbody></table></details></section>

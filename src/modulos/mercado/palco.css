@@ -1,0 +1,27 @@
+/* O alto do Mercado e das Opções. Baixo de propósito: o gráfico vem logo depois e precisa continuar perto do alto */
+.mercado-alto{scroll-margin-top:calc(var(--topo-h,56px) + env(safe-area-inset-top) + 4px)}
+.palco>.mercado-frente{padding:14px 20px 16px}
+.mercado-frente .frente-num{margin:4px 0 0}.mercado-frente .frente-num .mercado-preco{font-weight:700;white-space:normal;margin:0}.mercado-frente .frente-num small{font-size:15px;font-weight:500;letter-spacing:0;opacity:.82}.palco .mercado-frente .frente-conta{margin-top:2px}.mercado-frente .frente-conta small{font-weight:400;font-size:14px}
+/* o lugar do preço entre a mínima e a máxima: uma linha fina e um ponto */
+.mercado-lugar{width:100%;max-width:360px;margin-top:9px;font-variant-numeric:lining-nums tabular-nums}
+.mercado-lugar-t{position:relative;height:4px;margin:4px 7px 0;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--perigo) 55%,transparent),color-mix(in srgb,var(--tx) 16%,transparent) 50%,color-mix(in srgb,var(--bom) 60%,transparent))}
+.mercado-lugar-t i{position:absolute;top:-5px;width:14px;height:14px;translate:-50%;border-radius:50%;background:var(--tx);border:3px solid var(--card2);box-shadow:0 0 0 1px color-mix(in srgb,var(--tx) 40%,transparent),0 2px 6px rgba(6,14,30,.3)}
+.palco .mercado-lugar p{display:flex;justify-content:space-between;gap:10px;margin:8px 0 0;font-size:14px;font-weight:600}.mercado-lugar span{min-width:0;text-align:left}.mercado-lugar span+span{text-align:right}.mercado-lugar small{display:block;font-size:12.5px;font-weight:400;opacity:.82}
+/* dos lados, o nome é o botão e o quadro inteiro responde ao toque */
+.palco>.lado:has(.mercado-ponta){position:relative}.palco .mercado-ponta{min-height:44px;padding:0 12px;font:inherit;color:inherit;max-width:100%;overflow-wrap:anywhere}.palco .mercado-ponta::after{content:"";position:absolute;inset:0;border-radius:20px}
+@media(hover:hover){.palco>.lado:has(.mercado-ponta:hover){border-color:var(--ac2)}.palco .mercado-ponta:not(:disabled):hover{background:none}}
+/* no celular o quadro do lado fica baixo, para o gráfico subir: o preço dele está na lista */
+@media(max-width:959px){.palco>.card.lado:has(.mercado-ponta){padding:12px 8px;& .mercado-ponta{padding:0;font-size:min(1em,13.5cqi)}& .mu{font-size:min(14px,9.4cqi)}& .mu:last-child{display:none}& .lado-num{font-size:19px;margin:0}}}
+/* o gráfico, na segunda camada: nome e preço já estão na frente, então ele começa direto pela variação do período. Na tela cheia tudo volta */
+.mercado-destaque.com-palco .mercado-g:not(.cheia){& .mercado-g-nome{display:none}& .mercado-g-topo{float:right;margin-left:8px}}
+.mercado-destaque.com-palco .mercado-g:not(.cheia,:has(.mercado-reais input:checked)) .mercado-g-preco>:is(.mercado-preco,small){display:none}
+.card.segunda{border-radius:26px}[data-vidro=nao] .card.segunda{box-shadow:var(--alto2)}
+:is(.mercado-alto .palco,.mercado-palco,.opcoes-palco)>.card.lado{container-type:inline-size}
+/* data e dinheiro nunca quebram no meio: a letra desce até caber no quadro */
+.palco .mercado-cabe{white-space:nowrap;font-size:min(22px,calc(160cqi / var(--n)))}
+.mercado-num-p.longo{font-size:min(1em,clamp(26px,7.6vw,38px))}
+/* no computador, os dois lados com os títulos na mesma altura: a linha de baixo guarda sempre o mesmo lugar */
+@media(min-width:960px){:is(.mercado-alto .palco,.mercado-palco,.opcoes-palco)>.card.lado{justify-content:center}.palco .mercado-diz{min-height:2.7em}.opcoes-palco>.card.lado .prog{margin-top:0;padding-top:6px;max-width:240px;min-height:2.7em;box-sizing:border-box}}
+.palco:is(.mercado-palco,.opcoes-palco,.mercado-alto *) .mu{text-wrap:balance}
+/* verde e vermelho um tom mais firmes sobre o vidro azul da frente */
+.frente{& .bom,& .mercado-var.sobe{color:color-mix(in srgb,var(--bom) 72%,var(--tx))}& .perigo,& .mercado-var.cai{color:color-mix(in srgb,var(--perigo) 72%,var(--tx))}}

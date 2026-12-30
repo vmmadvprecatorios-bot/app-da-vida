@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDados } from '../../dados'
+import { Frente, Palco, Progresso } from '../../progresso'
 import { Campo, dataBr, Escolha, reais } from '../../ui'
 import { useLembrado } from '../../volta'
 import { Rola } from '../../rola'
 import { Vivo } from '../../vivo'
 import { posses, useMercado } from '../mercado/dados'
+import { Resumo } from '../mercado/Palco'
 import { quando } from '../mercado/partes'
 import { aplicar, COLUNAS, fresca, ordenar, pertoDoPreco, vencLonge, volNoDinheiro, type Aplicada, type Coluna, type Conta } from './aplicar'
 import { noVencimento } from './contas'
 import { buscarGrade, montarVista, useNegocios, useOpcoes, useVista, type Vista } from './dados'
 import { ESTRUTURAS, FAMILIA, FAMILIAS, VISAO, type Estrutura, type Familia, type Visao } from './estruturas'
 import { Exoticas } from './Exoticas'
+import { FrenteAcao, LadoVenc } from './Palco'
 import { casa, pc, useAcoes } from './partes'
 import type { Sim } from './Simular'
 
@@ -75,9 +78,10 @@ function NumaAcao({ acao, v, abrir, comparar }: { acao: string; v: Vista; abrir:
   const todas = useMemo(() => v.s === null || !v.opcoes.length ? [] : ESTRUTURAS.map(e => aplicar(e, v, segundo ? v2 : null)), [v, v2, segundo])
   if (!todas.length) return <div className="card opcoes-espera mu" role="status">{v.falha ? 'Sem grade para montar.' : v.buscando || !v.grade ? 'Buscando a grade…' : 'A fonte não mostra opções deste vencimento.'}</div>
   const servem = todas.filter(a => (!visao || a.e.visao.includes(visao)) && (!familia || a.e.familia === familia) && (!tem || a.e.precisaAcao === (tem === 'sim'))), nao = servem.filter(a => a.porque !== null), cabem = servem.filter((a): a is Cheia => a.porque === null && (!limite || a.conta.r.perda !== Infinity) && (!hoje || !a.conta.velhas.length)), l = ordenar(cabem, o.col, o.maior), filtros = !!(visao || familia || tem || limite || hoje), muda = <T,>(f: (x: T) => void) => (x: T) => { f(x); setN(LOTE) }
-  const dia = v.ultimo ? dataBr(v.ultimo).slice(0, 5) : '', nada = !v.opcoes.some(x => fresca(x, v))
+  const dia = v.ultimo ? dataBr(v.ultimo).slice(0, 5) : '', nada = !v.opcoes.some(x => fresca(x, v)), dao = todas.filter(a => a.porque === null).length
   return <>
-    <section className="card opcoes-mont-filtros"><Campo rotulo="O que você espera"><select value={visao} onChange={e => muda(setVisao)(e.target.value as Visao | '')}><option value="">Qualquer</option>{(Object.keys(VISAO) as Visao[]).map(x => <option key={x} value={x}>{VISAO[x]}</option>)}</select></Campo>
+    <Palco className="opcoes-palco" frente={<FrenteAcao acao={acao} v={v} />} esq={<LadoVenc v={v} />} dir={<><p className="mu">Cabem nesta grade</p><h3>Montagens</h3><p className="lado-num"><Vivo>{String(dao)}</Vivo></p><Progresso nome="Catálogo" texto={`${dao} de ${todas.length}`} valor={dao / todas.length} /></>} />
+    <section className="card segunda opcoes-mont-filtros"><Campo rotulo="O que você espera"><select value={visao} onChange={e => muda(setVisao)(e.target.value as Visao | '')}><option value="">Qualquer</option>{(Object.keys(VISAO) as Visao[]).map(x => <option key={x} value={x}>{VISAO[x]}</option>)}</select></Campo>
       <Campo rotulo="Família"><select value={familia} onChange={e => muda(setFamilia)(e.target.value as Familia | '')}><option value="">Todas</option>{FAMILIAS.map(x => <option key={x} value={x}>{FAMILIA[x]}</option>)}</select></Campo>
       <Campo rotulo="Precisa ter a ação"><select value={tem} onChange={e => muda(setTem)(e.target.value as '' | 'sim' | 'nao')}><option value="">Tanto faz</option><option value="nao">Não precisa</option><option value="sim">Precisa</option></select></Campo><Ordenar o={o} />
       <div className="checks"><label className="ck"><input type="checkbox" checked={limite} onChange={e => muda(setLimite)(e.target.checked)} />Só com limite de perda</label><label className="ck"><input type="checkbox" checked={hoje} onChange={e => muda(setHoje)(e.target.checked)} />Só com negócio em {dia}</label></div></section>
@@ -102,16 +106,17 @@ function VariasAcoes({ acao, v, modelo, setModelo, abrir }: { acao: string; v: V
     for (let i = 0; i < l.length && !para.current; i++) { setAnda({ i: i + 1, de: l.length, c: l[i] }); const g = await buscarGrade(l[i], venc); if (g?.pausa_ate) { setAviso(`${g.erro || 'A fonte das opções pediu uma pausa.'} Tente de novo a partir de ${quando(g.pausa_ate)}.`); break }
       const s = g && e.doisPrazos ? vencLonge({ grade: g } as Vista) : null; if (s && !para.current) await buscarGrade(l[i], s) }
     setAnda(null) }
-  const feitas = vistas.map(z => ({ ...z, a: z.x.opcoes.length ? aplicar(e, z.x, z.y) : null })), prontas = feitas.flatMap(z => z.a?.porque === null ? [{ ...z, a: z.a, conta: z.a.conta }] : []), l = ordenar(prontas, o.col, o.maior), cabe = lista.length < MAX, tem = posses(b).bolsa
+  const feitas = vistas.map(z => ({ ...z, a: z.x.opcoes.length ? aplicar(e, z.x, z.y) : null })), prontas = feitas.flatMap(z => z.a?.porque === null ? [{ ...z, a: z.a, conta: z.a.conta }] : []), l = ordenar(prontas, o.col, o.maior), cabe = lista.length < MAX, tem = posses(b).bolsa, lidas = lista.length - faltam.length
   return <>
-    <section className="card"><div className="opcoes-dois"><Campo rotulo="Montagem"><select value={modelo} onChange={x => setModelo(x.target.value)}>{FAMILIAS.map(f => <optgroup key={f} label={FAMILIA[f]}>{ESTRUTURAS.filter(m => m.familia === f).map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</optgroup>)}</select></Campo><Ordenar o={o} />
+    <Palco className="opcoes-palco" frente={<Frente titulo="Grades lidas" valor={lidas / lista.length} meio={<><b className="opcoes-lidas">{lidas}</b><small>de {lista.length}</small></>} conta={anda ? `Buscando ${anda.c}: ${anda.i} de ${anda.de}` : lidas === lista.length ? 'Tudo pronto para comparar' : lidas ? 'Falta buscar para comparar todas' : 'Busque para comparar'} nota={anda || faltam.length > 0 ? 'Uma por vez, para respeitar o limite da fonte.' : undefined}>
+        {anda ? <button type="button" onClick={() => { para.current = true }}>Parar</button> : faltam.length > 0 && <button type="button" className="pri" onClick={() => void buscar()}>{faltam.length === 1 ? `Buscar a grade de ${faltam[0].c}` : `Buscar as ${faltam.length} grades que faltam`}</button>}</Frente>}
+      esq={<LadoVenc v={v} />} dir={<Resumo rotulo="Montagem escolhida" nome={e.nome} valor={`${prontas.length} de ${lista.length}`} diz={prontas.length === 1 ? 'ação com a conta feita' : 'ações com a conta feita'} />} />
+    {aviso && <p className="warn" role="alert">{aviso}</p>}
+    <section className="card segunda"><div className="opcoes-dois"><Campo rotulo="Montagem"><select value={modelo} onChange={x => setModelo(x.target.value)}>{FAMILIAS.map(f => <optgroup key={f} label={FAMILIA[f]}>{ESTRUTURAS.filter(m => m.familia === f).map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</optgroup>)}</select></Campo><Ordenar o={o} />
         <Campo rotulo={`Ações (até ${MAX})`}><select value="" disabled={!cabe || !!anda} onChange={x => { if (x.target.value) setLista([...lista, x.target.value]) }}><option value="">{cabe ? 'Acrescentar uma ação…' : 'Tire uma para trocar'}</option>{minhas.some(c => !lista.includes(c)) && <optgroup label="Da sua carteira">{minhas.filter(c => !lista.includes(c)).map(c => <option key={c}>{c}</option>)}</optgroup>}<optgroup label="Outras bem negociadas">{outras.filter(c => !lista.includes(c)).map(c => <option key={c}>{c}</option>)}</optgroup></select></Campo></div>
       <div className="opcoes-lista-acoes">{lista.map(c => <button type="button" key={c} disabled={lista.length === 1 || !!anda} aria-label={`Tirar ${c} da comparação`} onClick={() => setLista(lista.filter(x => x !== c))}>{c} <span aria-hidden="true">×</span></button>)}</div>
-      <p>{e.ideia}</p><p className="mu"><b>O risco:</b> {e.risco}{e.precisaAcao && lista.some(c => !tem.get(c)?.qtd) && ' Precisa ter 100 ações de cada para montar.'}</p>
-      {anda ? <><p role="status">Buscando {anda.c}: {anda.i} de {anda.de}. Uma por vez, para respeitar o limite da fonte.</p><progress max={anda.de} value={anda.i - 1} aria-label="Andamento da busca" /><div className="acoes"><button type="button" onClick={() => { para.current = true }}>Parar</button></div></>
-        : faltam.length > 0 && <div className="acoes"><button type="button" className="pri" onClick={() => void buscar()}>{faltam.length === 1 ? `Buscar a grade de ${faltam[0].c}` : `Buscar as ${faltam.length} grades que faltam`}</button></div>}
-      {aviso && <p className="warn" role="alert">{aviso}</p>}</section>
-    <p className="mu" role="status">{venc ? `Vencimento de ${dataBr(venc)}. ` : ''}{o.criterio} Os valores em % são sobre 100 ações de cada empresa, para comparar preços diferentes.</p>
+      <p>{e.ideia}</p><p className="mu"><b>O risco:</b> {e.risco}{e.precisaAcao && lista.some(c => !tem.get(c)?.qtd) && ' Precisa ter 100 ações de cada para montar.'}</p></section>
+    <p className="mu" role="status">{o.criterio} Os valores em % são sobre 100 ações de cada empresa, para comparar preços diferentes.</p>
     {l.length > 1 && <Tabela l={l.map(z => ({ nome: z.c, a: z.a, s: z.x.s! }))} primeira="Ação" col={o.col} maior={o.maior} mudar={o.tocar} />}
     <div className="opcoes-monts">{l.map(z => { const vol = volNoDinheiro(z.x); return <Cartao key={z.c} a={z.a} v={z.x} acao={z.c} titulo={z.c} sub={`${reais(z.x.s!)}${vol ? ` · volatilidade ${pc(vol)}` : ''} · vence ${dataBr(z.x.grade!.vencimento!)}`} abrir={s => abrir(s, z.c, z.x.grade!.vencimento!)} /> })}</div>
     {feitas.some(z => !z.a || z.a.porque !== null) && <section className="card"><h3>Sem conta agora</h3>{feitas.filter(z => !z.a || z.a.porque !== null).map(z => <div className="item" key={z.c}><span>{z.c}<small>{z.a?.porque || z.x.falha || z.x.grade?.erro || (z.x.grade?.tem === false ? 'Não tem opções na bolsa.' : z.x.grade && !falta(z.x) ? 'A fonte não mostra opções deste vencimento.' : 'A grade ainda não foi buscada.')}</small></span></div>)}</section>}

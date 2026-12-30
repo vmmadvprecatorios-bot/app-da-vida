@@ -2,6 +2,7 @@ import './radar.css'
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { apagar, gravar, useDados } from '../../dados'
 import { Grade as Quadros } from '../../painel'
+import { Frente, Palco } from '../../progresso'
 import { Rola } from '../../rola'
 import { Campo, dataBr, Escolha, Janela, reais } from '../../ui'
 import { Vivo } from '../../vivo'
@@ -9,6 +10,7 @@ import { useLembrado } from '../../volta'
 import { codigoBolsa } from '../investimentos/cotacoes'
 import { useOculto } from '../investimentos/partes'
 import { posses } from '../mercado/dados'
+import { Num, Resumo } from '../mercado/Palco'
 import { quando } from '../mercado/partes'
 import { cobertura, gradeDe, montarVista, useNegocios, useOpcoes, useVista, type Opcao, type Vista } from './dados'
 import { VerOpcao } from './Grade'
@@ -43,16 +45,21 @@ export function Radar({ simular, registrar }: { simular: (o: Opcao, lado: 'compr
   const dela = useMemo(() => r?.itens.filter(i => acoes.includes(i.acao)) || [], [r, acoes]), todas = useMemo(() => r ? linhas({ ...r, itens: dela }) : [], [r, dela]), vencs = useMemo(() => new Map(dela.map(i => [i.acao, i.vencimentos.map(v => v.dia)])), [dela])
   const qual = acoes.includes(acao) ? acao : '', l = useMemo(() => todas.filter(x => (!qual || x.acao === qual) && (!venc || vencs.get(x.acao)?.[+venc] === x.venc)), [todas, qual, venc, vencs]), datas = [0, 1].map(i => [...new Set((qual ? [vencs.get(qual)] : [...vencs.values()]).map(v => v?.[i]).filter((x): x is string => !!x))].sort()), semGrade = dela.filter(i => i.tem !== false && !i.cheio && !i.vencimentos.some(v => v.base_dia)), sem = dela.filter(i => i.tem === false), cheias = dela.filter(i => i.cheio)
   const daFonte = r?.fonte?.erro, erros = [...(daFonte ? [`${daFonte} Nova tentativa a partir de ${quando(r!.fonte!.pausa_ate)}.`] : []), ...new Set(dela.flatMap(i => [i.erro && `${i.acao}: ${i.erro}`, ...i.vencimentos.map(v => v.erro && `${i.acao}, ${dm(v.dia)}: ${v.erro}`)]).filter((x): x is string => !!x && !(daFonte && x.includes(daFonte))))]
+  const soEsta = dela.filter(i => !qual || i.acao === qual), abertos = useMemo(() => abertosDe(dela, qual, venc), [dela, qual, venc]), emAberto = [abertos.reduce((s, x) => s + x.call, 0), abertos.reduce((s, x) => s + x.put, 0)], altaVol = soEsta.flatMap(i => { const g = regua(i.vol); return g ? [{ i, g }] : [] }).sort((a, b) => b.g.vezes - a.g.vezes)[0]
   const dias = [...new Set(todas.map(x => x.ultimo))].sort(), hoje = todas.filter(x => x.em).map(x => x.em!).sort()
   return <>
     <section className="card opcoes-radar-topo"><div className="opcoes-radar-filtros"><Campo rotulo="Ação"><select value={qual} onChange={e => setAcao(e.target.value)}><option value="">Todas do radar ({acoes.length})</option>{acoes.map(a => <option key={a}>{a}</option>)}</select></Campo>
       <Campo rotulo="Vencimento"><select value={venc} onChange={e => setVenc(e.target.value as typeof venc)}><option value="">Os 2 próximos</option>{(['0', '1'] as const).map(i => datas[+i].length > 0 && <option key={i} value={i}>{datas[+i].length === 1 ? dataBr(datas[+i][0]) : i === '0' ? 'O mais próximo' : 'O seguinte'}</option>)}</select></Campo>
       <button type="button" onClick={() => setJan(true)}>Ações do radar</button></div>
       <p className="mu">{!r ? buscando ? 'Lendo o radar…' : 'O radar ainda não foi lido.' : !todas.length ? 'O app ainda não tem grade nenhuma para mostrar.' : <>{dias.length > 1 ? `Pregões de ${dm(dias[0])} a ${dataBr(dias.at(-1)!)}` : `Pregão de ${dataBr(dias[0])}`}{hoje.length ? `, e negócios de hoje lidos ${quando(hoje[0]) === quando(hoje.at(-1)!) ? 'às' : `entre ${quando(hoje[0])} e`} ${quando(hoje.at(-1)!)}` : ', o último que a fonte mostra'}. Os critérios estão escritos em cada quadro; nada aqui é recomendação.</>}</p></section>
+    {r && todas.length > 0 && <Palco className="opcoes-palco" frente={<Frente titulo={qual ? `Opções de ${qual} com negócio` : 'Opções com negócio'} numero={<Num>{casa(l.filter(x => x.nova && x.negocios).length, 0)}</Num>} conta={`de ${casa(l.length, 0)} que o radar olha`} nota={qual ? 'As que estão perto do preço da ação e as bem negociadas.' : `Perto do preço da ação ou bem negociadas, em ${new Set(l.map(x => x.acao)).size === 1 ? '1 ação' : `${new Set(l.map(x => x.acao)).size} ações`}.`} />}
+      esq={altaVol ? <Resumo rotulo={qual ? 'Prêmio das opções' : 'Mais acima do costume'} nome={altaVol.i.acao} valor={altaVol.g.nome} diz={`Volatilidade de ${pc(Number(altaVol.i.vol!.vol), 0)}, contra ${pc(altaVol.g.media, 0)} de costume`} /> : <Resumo rotulo="Prêmio das opções" nome="Volatilidade" valor="sem conta" diz="Ainda falta dado para comparar." />}
+      dir={<Resumo rotulo="Em aberto na bolsa" nome="Contratos" valor={abertos.length ? volume(emAberto[0] + emAberto[1]) : 'sem dado'} diz={abertos.length ? emAberto[0] ? `${casa(emAberto[1] / emAberto[0])} put para cada call` : 'só puts' : 'A B3 publica uma vez por dia.'} />} />}
     {falha && <p className="warn" role="alert">{falha}</p>}{erros.length > 0 && <div className="warn" role="alert">{erros.slice(0, 3).map(x => <p key={x}>{x}</p>)}{erros.length > 3 && <p>E mais {erros.length - 3} avisos parecidos.</p>}</div>}
     {semGrade.length > 0 && <p className="mu opcoes-radar-fila">Na fila: {semGrade.map(i => i.acao).join(', ')}. O app busca uma de cada vez, a cada 2 minutos, para não pesar na fonte.</p>}{sem.length > 0 && <p className="mu opcoes-radar-fila">Sem opções na bolsa: {sem.map(i => i.acao).join(', ')}.</p>}{cheias.length > 0 && <p className="warn">O radar está cheio. Esperam a vez: {cheias.map(i => i.acao).join(', ')}.</p>}
-    {r && todas.length > 0 && <><Quadros><Volatilidade itens={dela.filter(i => !qual || i.acao === qual)} /><Abertos r={r} itens={dela} acao={qual} venc={venc} /></Quadros>
-      <div className="opcoes-radar-altos"><Quadros><Prontas l={l} todas={todas} abrir={l => setVer({ l })} /><Evitar l={l} abrir={l => setVer({ l })} /></Quadros></div></>}
+    {r && todas.length > 0 && <><div className="opcoes-radar-altos"><Quadros><Prontas l={l} todas={todas} abrir={l => setVer({ l })} /></Quadros></div>
+      <Quadros><Volatilidade itens={soEsta} /><Abertos r={r} l={abertos} /></Quadros>
+      <div className="opcoes-radar-altos"><Quadros><Evitar l={l} abrir={l => setVer({ l })} /></Quadros></div></>}
     <p className="mu opcoes-fonte">Grades: opcoes.net.br, fonte não oficial, que só mostra o último pregão já fechado. Negócios de hoje: B3, com atraso de até 15 minutos, lidos só para as mais negociadas de cada ação. Fechamentos: Yahoo. Volatilidade, chance e tempo: conta do app (Black-Scholes, {r?.selic ? 'SELIC do Banco Central' : 'com 13% ao ano porque a SELIC ainda não foi lida'}); nas americanas é uma aproximação. Corretagem, emolumentos e imposto ficam fora das contas. Tudo parte do último negócio: a oferta de agora pode ser outra, confira na corretora.</p>
     {jan && <Acoes r={r} aoFechar={() => setJan(false)} />}{ver && <Abrir l={ver.l} aoFechar={() => setVer(null)} simular={simular} registrar={registrar} />}</>
 }
@@ -77,9 +84,11 @@ function Volatilidade({ itens }: { itens: Item[] }) {
 }
 
 /** Contratos em aberto: total de calls e puts e os exercícios com mais contratos. */
-function Abertos({ r, itens, acao, venc }: { r: Dados; itens: Item[]; acao: string; venc: '' | '0' | '1' }) {
-  const l = itens.filter(i => !acao || i.acao === acao).flatMap(i => { const vs = i.vencimentos.filter((_, n) => !venc || n === +venc).filter(v => v.abertos && v.abertos.call + v.abertos.put > 0); if (!vs.length) return []
+function abertosDe(itens: Item[], acao: string, venc: '' | '0' | '1') {
+  return itens.filter(i => !acao || i.acao === acao).flatMap(i => { const vs = i.vencimentos.filter((_, n) => !venc || n === +venc).filter(v => v.abertos && v.abertos.call + v.abertos.put > 0); if (!vs.length) return []
     const call = vs.reduce((s, v) => s + v.abertos!.call, 0), put = vs.reduce((s, v) => s + v.abertos!.put, 0), mais = (t: 'C' | 'V') => vs.flatMap(v => (v.abertos!.mais || []).filter(x => x[1] === t).map(x => ({ venc: v.dia, k: Number(x[2]), q: x[3] }))).sort((a, b) => b.q - a.q).slice(0, 3); return [{ acao: i.acao, call, put, calls: mais('C'), puts: mais('V'), dia: vs[0].abertos_dia!, varios: vs.length > 1 }] }).sort((a, b) => b.call + b.put - a.call - a.put)
+}
+function Abertos({ r, l }: { r: Dados; l: ReturnType<typeof abertosDe> }) {
   const c = useCurta(l), Tres = ({ nome, l: x, varios }: { nome: string; l: { venc: string; k: number; q: number }[]; varios: boolean }) => <div><small className="mu">{nome}</small>{x.map(m => <span className="ex" key={m.venc + m.k}><span>{reais(m.k)}{varios && <small> {dm(m.venc)}</small>}</span><b>{volume(m.q)}</b></span>)}</div>
   return <section className="card opcoes-radar-ab"><h3>Contratos em aberto</h3><p className="mu">Opções vendidas e ainda não encerradas, do arquivo oficial da B3{l[0] && `, posição de ${dataBr(l[0].dia)}`}. Mostram onde o mercado está posicionado, não para onde a ação vai.</p>{r.abertos?.erro && <p className="warn">{r.abertos.erro} {l.length ? 'Vale a última posição lida.' : ''}</p>}
     {!l.length ? <p className="mu">Ainda sem contratos em aberto guardados. A B3 publica uma vez por dia e o app lê de madrugada.</p> : <Rola nome="Contratos em aberto por ação">{c.l.map(x => { const p = x.call / (x.call + x.put)
@@ -114,7 +123,7 @@ function Prontas({ l, todas, abrir }: { l: Linha[]; todas: Linha[]; abrir: (l: L
     curva: 'Volatilidade a 5 pontos ou mais, e 15% ou mais, da que têm as 2 vizinhas de cada lado. Quase sempre é negócio feito mais cedo, com a ação em outro preço, e não uma chance de ganho.',
     protecao: 'Puts com exercício entre 85% e 100% do preço da ação. Custo: prêmio sobre o preço da ação, para o prazo todo. Perda máxima: a queda sem cobertura mais o prêmio, até o vencimento.' }
   const vazio = qual === 'coberta' && !comLote.length ? 'Para a venda coberta é preciso ter pelo menos 100 ações livres da mesma empresa na carteira de Investimentos.' : qual === 'coberta' && !noRadar.length ? 'As ações que você tem ainda não têm grade no radar.' : 'Nenhuma opção passa neste critério com os filtros de agora.'
-  return <section className="card largo opcoes-radar-lista"><div className="topo-l"><h3>{LISTAS[qual]}</h3><Escolha quieto rotulo="Qual lista" opcoes={Object.entries(LISTAS) as [Qual, string][]} valor={qual} aoMudar={setQual} /><select className="qual" aria-label="Lista" value={qual} onChange={e => setQual(e.target.value as Qual)}>{Object.entries(LISTAS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></div>
+  return <section className="card segunda largo opcoes-radar-lista"><div className="topo-l"><h3>{LISTAS[qual]}</h3><Escolha quieto rotulo="Qual lista" opcoes={Object.entries(LISTAS) as [Qual, string][]} valor={qual} aoMudar={setQual} /><select className="qual" aria-label="Lista" value={qual} onChange={e => setQual(e.target.value as Qual)}>{Object.entries(LISTAS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></div>
     <p className="mu">{criterio[qual]}</p>
     <div className="opcoes-radar-filtros"><Campo rotulo="Ordem"><select value={porId.id} onChange={e => setOrdem(e.target.value as typeof ordem)}>{ord.map(c => <option key={c.id} value={c.id}>{NOMES[c.id]}</option>)}</select></Campo>
       <Campo rotulo="Negócios no dia"><select value={min} onChange={e => setMin(e.target.value as typeof min)}>{NEGOCIOS.map(n => <option key={n} value={n}>{n === '1' ? 'Qualquer número' : `${n} ou mais`}</option>)}</select></Campo>

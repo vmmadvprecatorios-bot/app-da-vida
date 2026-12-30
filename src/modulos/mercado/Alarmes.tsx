@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { apagar, gravar, novoId, useDados, type Banco } from '../../dados'
-import { Apagar, Campo, Comeco, Escolha, Janela, reais } from '../../ui'
+import { Frente, Palco } from '../../progresso'
+import { Apagar, Campo, Escolha, Janela, reais } from '../../ui'
+import { Num, Resumo } from './Palco'
 import { qtdBr } from '../investimentos/contas'
 import { codigoBolsa, moedas } from '../investimentos/cotacoes'
 import { Casas, Erro } from '../investimentos/partes'
@@ -13,18 +15,24 @@ const SO_AVISA = 'O app não compra nem vende: ele só avisa. A ordem é sempre 
 export function Alarmes({ novo, editar }: { novo: () => void; editar: (a: Alarme) => void }) {
   const { banco: b } = useDados(), l = [...b.mer_alarmes].sort((x, y) => +y.ligado - +x.ligado || x.codigo.localeCompare(y.codigo)), cod = (m: Mercado) => l.filter(a => a.mercado === m && a.ligado).map(a => a.codigo), e = usePrecos(), hist = [...b.mer_disparos].sort((x, y) => y.em.localeCompare(x.em)), [todos, setTodos] = useState(false)
   useMercado('bolsa', cod('bolsa'), cod('bolsa').length > 0); useMercado('cripto', cod('cripto'), cod('cripto').length > 0); useMercado('mundo', cod('mundo'), cod('mundo').length > 0)
-  const falta = (a: Alarme) => { const p = e[a.mercado].itens[a.codigo]?.preco; if (p == null || a.condicao === 'variar' || a.etapa === 'saida') return ''; const f = (a.alvo / p - 1) * 100; return (a.condicao === 'subir' ? f <= 0 : f >= 0) ? ' · já passou do alvo' : ` · faltam ${pct(Math.abs(f)).slice(1)}` }
+  /** Quanto o preço ainda precisa andar até o alvo, em %; zero ou menos: já passou. */
+  const resta = (a: Alarme) => { const p = e[a.mercado].itens[a.codigo]?.preco; if (p == null || a.condicao === 'variar' || a.etapa === 'saida') return null; const f = (a.alvo / p - 1) * 100; return a.condicao === 'subir' ? f : -f }
+  const diz = (f: number) => f <= 0 ? 'já passou do alvo' : `faltam ${pct(f).slice(1)}`, falta = (a: Alarme) => { const f = resta(a); return f === null ? '' : ' · ' + diz(f) }
+  const ligados = l.filter(a => a.ligado), perto = ligados.flatMap(a => { const f = resta(a); return f === null ? [] : [{ a, f }] }).sort((x, y) => x.f - y.f)[0]
   const falhas = (['bolsa', 'cripto', 'mundo'] as const).flatMap(m => cod(m).length ? e[m].falha || e[m].r?.erro || [] : []), recente = hist[0] && Date.now() - Date.parse(hist[0].em) < 15 * 6e4 ? hist[0] : null
   return <>{recente && <section className="card mercado-novo" role="alert"><b>{chamado(recente.mercado, recente.codigo)} {oQueHouve(recente)}</b><p>{recente.acao === 'avisar' ? 'Era só para avisar.' : `O seu plano: ${FAZER[recente.acao].toLowerCase()}${recente.quantidade ? ' ' + qtdBr(recente.quantidade) : ''}.`} Preço de {precoEm(recente.mercado, recente.codigo, recente.preco)}, avisado às {quando(recente.em)}.</p></section>}
     {[...new Set(falhas)].map(f => <p className="warn" role="alert" key={f}>{f} Enquanto o preço não vier, o alarme não dispara.</p>)}
-    {!l.length ? <Comeco titulo="Seja avisado quando o preço chegar" texto={`Escolha o ativo, o preço e o que pretende fazer. O app confere sozinho, também fechado. ${SO_AVISA}`}><button type="button" className="pri" onClick={novo}>Criar alarme</button></Comeco>
-      : <section className="card"><div className="row"><h3>Meus alarmes</h3><button type="button" onClick={novo}>Criar alarme</button></div><p className="mu">{SO_AVISA}</p>
+    {!l.length ? <Palco className="mercado-palco" frente={<Frente titulo="Seja avisado quando o preço chegar" nota={`Escolha o ativo, o preço e o que pretende fazer. O app confere sozinho, também fechado. ${SO_AVISA}`}><button type="button" className="pri" onClick={novo}>Criar alarme</button></Frente>} />
+      : <><Palco className="mercado-palco" frente={<Frente titulo={ligados.length === 1 ? 'Alarme ligado' : 'Alarmes ligados'} numero={<Num>{String(ligados.length)}</Num>} conta={ligados.length < l.length ? `de ${l.length} que você criou` : undefined} nota={SO_AVISA}><button type="button" className="pri" onClick={novo}>Criar alarme</button></Frente>}
+          esq={perto ? <Resumo rotulo="Mais perto do alvo" nome={chamado(perto.a.mercado, perto.a.codigo)} valor={diz(perto.f)} diz={`para ${frase(perto.a)}`} /> : <Resumo rotulo="Mais perto do alvo" nome="Nenhum ainda" diz="Falta preço para comparar." />}
+          dir={hist[0] ? <Resumo rotulo="Último aviso" nome={chamado(hist[0].mercado, hist[0].codigo)} valor={precoEm(hist[0].mercado, hist[0].codigo, hist[0].preco)} diz={quando(hist[0].em)} /> : <Resumo rotulo="Último aviso" nome="Nenhum ainda" diz="O que disparar aparece aqui." />} />
+      <section className="card segunda"><h3>Meus alarmes</h3>
         {l.map(a => { const q = e[a.mercado].itens[a.codigo]; return <div className={'mercado-al' + (a.ligado ? '' : ' off')} key={a.id}><div className="row"><div><b>{chamado(a.mercado, a.codigo)}</b> quando {frase(a)}
             <p className="mu">{q?.preco != null ? `Agora ${precoEm(a.mercado, a.codigo, q.preco)}${q.hora ? ` (${quando(q.hora)})` : ''}${a.ligado ? falta(a) : ''}` : 'Sem preço ainda'}</p>
             <p className="mu">{plano(a)}{a.repetir ? ' Avisa toda vez que cruzar.' : ' Avisa uma vez.'}</p>{a.etapa === 'saida' && a.ligado && <p><span className="tag">Compra avisada, esperando {[a.alvo_saida && 'o alvo', a.limite_perda && 'o limite'].filter(Boolean).join(' ou ')}</span></p>}{a.obs && <p className="mu">{a.obs}</p>}</div>
             <button type="button" className="mercado-liga" aria-pressed={a.ligado} aria-label={`Alarme de ${chamado(a.mercado, a.codigo)}: ${a.ligado ? 'ligado' : 'desligado'}`} onClick={() => gravar('mer_alarmes', { ...a, ligado: !a.ligado })}>{a.ligado ? 'Ligado' : 'Desligado'}</button></div>
           <div className="acoes"><button type="button" onClick={() => editar(a)}>Editar</button><Apagar aoConfirmar={() => apagar('mer_alarmes', a)} /></div></div> })}
-        <p className="mu">Bolsa: confere a cada 2 minutos no pregão, com o preço que chega com atraso de até 15 minutos. Cripto: a cada minuto, dia e noite. Mundo: a cada 5 minutos, com a fonte não oficial, que pode atrasar. Um pico muito rápido entre duas conferências pode não ser visto.</p></section>}
+        <p className="mu">Bolsa: confere a cada 2 minutos no pregão, com o preço que chega com atraso de até 15 minutos. Cripto: a cada minuto, dia e noite. Mundo: a cada 5 minutos, com a fonte não oficial, que pode atrasar. Um pico muito rápido entre duas conferências pode não ser visto.</p></section></>}
     {hist.length > 0 && <section className="card"><div className="row"><h3>O que já disparou</h3><Apagar aoConfirmar={() => hist.forEach(d => apagar('mer_disparos', d))}>Limpar</Apagar></div>
       {(todos ? hist : hist.slice(0, 20)).map(d => <div className="item" key={d.id}><span><b>{chamado(d.mercado, d.codigo)}</b> {oQueHouve(d)}<small>{quando(d.em)} · preço {precoEm(d.mercado, d.codigo, d.preco)} · {d.acao === 'avisar' ? 'só avisar' : `plano: ${FAZER[d.acao].toLowerCase()}${d.quantidade ? ' ' + qtdBr(d.quantidade) : ''}`}{d.obs ? ` · ${d.obs}` : ''}</small></span></div>)}{!todos && hist.length > 20 && <div className="acoes"><button type="button" onClick={() => setTodos(true)}>Ver todos os {hist.length}</button></div>}</section>}
   </>

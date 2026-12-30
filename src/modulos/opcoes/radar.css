@@ -1,5 +1,5 @@
 /* Aba Radar das Opções: tudo começa por opcoes-radar */
-.opcoes-radar-topo p{margin:10px 0 0}.opcoes-radar-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 12px;align-items:end}.opcoes-radar-filtros .campo{margin:0;min-width:0}.opcoes-radar-filtros select{width:100%}
+.opcoes-radar-topo p{margin:10px 0 0;text-align:center;text-wrap:balance}.opcoes-radar-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 12px;align-items:end}.opcoes-radar-filtros .campo{margin:0;min-width:0}.opcoes-radar-filtros select{width:100%}
 .opcoes-radar-fila{margin:10px 2px}div.warn>p{margin:0}div.warn>p+p{margin-top:6px}
 .opcoes-radar-vol p,.opcoes-radar-ab p,.opcoes-radar-lista>p{margin:4px 0 10px;font-size:14px;line-height:1.45}
 :is(.opcoes-radar-vol,.opcoes-radar-ab) .linha{padding:12px 0;border-top:1px solid var(--ln);font-variant-numeric:lining-nums tabular-nums}:is(.opcoes-radar-vol,.opcoes-radar-ab) .linha p{margin:6px 0 0;font-size:13px}
@@ -14,7 +14,7 @@
 .opcoes-radar-cartoes .dados{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}.opcoes-radar-cartoes .dados b{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}.opcoes-radar-cartoes .dados b .mu{font-weight:400}
 .opcoes-radar-acoes{margin:8px 0}.opcoes-radar-acoes button{flex:none}
 @media(min-width:1120px){
-  .opcoes-radar-topo .opcoes-radar-filtros{grid-template-columns:260px 260px auto;justify-content:start}.opcoes-radar-lista .opcoes-radar-filtros{grid-template-columns:repeat(3,230px)}.opcoes-radar-lista .topo-l .escolha{display:flex}.opcoes-radar-lista .qual{display:none}
+  .opcoes-radar-topo .opcoes-radar-filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.opcoes-radar-lista .opcoes-radar-filtros{grid-template-columns:repeat(3,230px)}.opcoes-radar-lista .topo-l .escolha{display:flex}.opcoes-radar-lista .qual{display:none}
   .opcoes-radar-tab{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:lining-nums tabular-nums}.opcoes-radar-tab :is(td,th){padding:7px 8px;text-align:right;font-weight:400;border-bottom:1px solid var(--ln);vertical-align:middle}.opcoes-radar-tab td:not(.texto){white-space:nowrap}.opcoes-radar-tab :is(td,th).texto{text-align:left}
   .opcoes-radar-tab thead th{position:sticky;top:0;z-index:1;background:rgb(from var(--card2) r g b / 1);color:var(--mu);font-size:13px;vertical-align:bottom}.opcoes-radar-tab :is(td,th):first-child{text-align:left;padding-left:0}.opcoes-radar-tab tbody th small{display:block;color:var(--mu);font-size:12.5px;white-space:nowrap}.opcoes-radar-tab tbody th button{border:0;background:none;padding:0;min-height:24px;color:var(--ac2);font-weight:600;font-size:14.5px}.opcoes-radar-tab tbody tr{cursor:pointer}.opcoes-radar-tab tbody tr:hover>*{background:color-mix(in srgb,var(--ac2) 8%,transparent)}
   /* Grade com a coluna "Em aberto": o exercício passa a ser a 7ª */
