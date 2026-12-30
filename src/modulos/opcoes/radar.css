@@ -23,5 +23,5 @@
 .opcoes-radar-altos{--quadro:620px}
 .opcoes-radar-ab .rola{container-type:inline-size}@container (max-width:440px){.opcoes-radar-ab .dois{grid-template-columns:minmax(0,1fr);gap:8px}}
 /* a janela da opção e a lista da Grade guardam o lugar do que ainda vai chegar */
-.opcoes-grega>.mu{flex:none}.opcoes-lugar{visibility:hidden}
+.opcoes-grega>.mu{flex:none}.opcoes-vaga{visibility:hidden}
 @media(max-width:1119px){.opcoes-quando{min-height:2.9em}.opcoes-grega small{min-height:2.9em}.opcoes-palco-grade .mercado-diz{min-height:4.35em}}

@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { sb, useDados, type Banco } from '../../dados'
 import { codigoBolsa, erroDe } from '../investimentos/cotacoes'
 import { posses } from '../mercado/dados'
@@ -31,12 +31,12 @@ const arrumar = (r: Radar | null): Radar | null => r && { ...r, itens: (r.itens 
 let estado: Estado = (() => { try { return { r: arrumar(JSON.parse(localStorage.getItem(K) || 'null')), falha: '', buscando: false } } catch { return { r: null, falha: '', buscando: false } } })()
 const ouvintes = new Set<() => void>(), mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach(f => f()) }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); mudar({ r: null, falha: '' }) } })
-let pedida = ''
+let pedida = '', lidoEm = 0
 async function buscar(acoes: string[]) {
   const k = acoes.join(); if (!acoes.length || (estado.buscando && pedida === k)) return
   pedida = k; mudar({ buscando: true }); let falha = ''
   try { const { data, error } = await sb.rpc('op_radar', { p_acoes: acoes }); if (pedida !== k) return
-    if (error) falha = erroDe(error).replace('os últimos preços guardados', 'o último radar guardado'); else if (data) { mudar({ r: arrumar(data as Radar) }); try { localStorage.setItem(K, JSON.stringify(data)) } catch { /* sem espaço: vale só agora */ } } }
+    if (error) falha = erroDe(error).replace('os últimos preços guardados', 'o último radar guardado'); else if (data) { lidoEm = Date.now(); mudar({ r: arrumar(data as Radar) }); try { localStorage.setItem(K, JSON.stringify(data)) } catch { /* sem espaço: vale só agora */ } } }
   catch (e) { falha = erroDe(e as Error).replace('os últimos preços guardados', 'o último radar guardado') }
   if (pedida === k) mudar({ falha, buscando: false })
 }
@@ -45,6 +45,18 @@ export function useRadar() {
   const { banco: b } = useDados(), acoes = useMemo(() => acoesDoRadar(b).usa.slice(0, LIMITE), [b]), e = useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
   useRepete(() => void buscar(acoes), acoes.join(), 3 * 6e4)
   return { ...e, acoes }
+}
+
+/** Pede o radar uma vez, se a ação está nele e o guardado tem mais de meia hora: a janela da opção precisa do costume da ação. Só o radar guarda isso; ação fora dele não é pedida. */
+export function usePedeCostume(acao: string) {
+  const { banco: b } = useDados(), acoes = useMemo(() => acoesDoRadar(b).usa.slice(0, LIMITE), [b]), dentro = acoes.includes(acao)
+  useEffect(() => { if (dentro && Date.now() - lidoEm > 18e5) void buscar(acoes) }, [acao, dentro, acoes.join()]); return dentro
+}
+export type Costume = { item: Item | null; /** por que ainda não há o que comparar; vazio: há */ falta: string }
+/** O que a ação costuma oscilar (21 e 63 pregões) e os dias de volatilidade embutida já guardados. */
+export function useCostume(acao: string): Costume {
+  const dentro = usePedeCostume(acao), e = useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado), item = e.r?.itens.find(i => i.acao === acao) || null
+  return { item, falta: !dentro ? `${acao} não está no radar. Ponha em Radar, Ações do radar.` : item?.vol ? '' : e.falha ? 'O radar não respondeu.' : !item && !lidoEm ? 'Lendo o costume da ação…' : 'O radar ainda não fez a conta desta ação.' }
 }
 
 // ---- cada opção pronta para as listas
@@ -69,15 +81,19 @@ export function coberta(l: Linha): Conta | null { if (!serve(l) || l.tipo !== 'c
 export function comCaixa(l: Linha): Conta | null { if (!serve(l) || l.tipo !== 'put' || l.k > l.s) return null; const p = l.preco / l.k; return { noPeriodo: p, aoAno: aoAno(p, l.du), distancia: l.k / l.s - 1, chance: l.vol ? 1 - chanceAcima(l.k, l.s, l.du / UTEIS_ANO, l.r, l.vol) : null, efetivo: l.k - l.preco, desconto: 1 - (l.k - l.preco) / l.s, caixa: l.k * 100 } }
 export type Seguro = { custo: number; /** queda que a pessoa ainda sente antes de a put valer */ franquia: number; /** o máximo que se perde até o vencimento, com o prêmio */ perda: number }
 export function protecao(l: Linha): Seguro | null { return !serve(l) || l.tipo !== 'put' || l.k > l.s || l.k < l.s * .85 ? null : { custo: l.preco / l.s, franquia: 1 - l.k / l.s, perda: (l.s - l.k + l.preco) / l.s } }
+/** Volatilidade das 2 vizinhas de cada lado, com a lista em ordem de exercício. Sem vizinha dos dois lados: nulo. */
+export function dasVizinhas(v: { k: number; vol: number | null }[], i: number) {
+  const l = v[i], a = v.slice(0, i).filter(x => x.k < l.k).slice(-2), b = v.slice(i + 1).filter(x => x.k > l.k).slice(0, 2); if (!a.length || !b.length) return null
+  // uma vizinha torta não pode fazer a boa parecer errada: com 4 vizinhas, a maior e a menor ficam de fora
+  const n = [...a, ...b].map(x => x.vol!).sort((x, y) => x - y); return n.length === 4 ? (n[1] + n[2]) / 2 : volVizinha([...a, ...b].map(x => ({ k: x.k, vol: x.vol })), l.k)!
+}
+export const destoa = (vol: number, viz: number) => Math.abs(vol - viz) >= Math.max(.05, .15 * viz)
 export type Curva = { vizinhas: number; diferenca: number }
 /** Volatilidade que destoa das vizinhas do mesmo dia, dos dois lados: 5 pontos ou mais E 15% ou mais da delas. */
 export function foraDaCurva(todas: Linha[]) {
   const g = new Map<string, Linha[]>(), sai: (Linha & { curva: Curva })[] = []; for (const l of todas) if (serve(l) && l.vol !== null) { const k = [l.acao, l.venc, l.tipo, l.dia].join(); g.set(k, [...(g.get(k) || []), l]) }
   for (const v of g.values()) { v.sort((a, b) => a.k - b.k)
-    v.forEach((l, i) => { const a = v.slice(0, i).filter(x => x.k < l.k).slice(-2), b = v.slice(i + 1).filter(x => x.k > l.k).slice(0, 2); if (!a.length || !b.length) return
-      // uma vizinha torta não pode fazer a boa parecer errada: com 4 vizinhas, a maior e a menor ficam de fora
-      const n = [...a, ...b].map(x => x.vol!).sort((x, y) => x - y), viz = n.length === 4 ? (n[1] + n[2]) / 2 : volVizinha([...a, ...b].map(x => ({ k: x.k, vol: x.vol })), l.k)!, d = l.vol! - viz
-      if (Math.abs(d) >= Math.max(.05, .15 * viz)) sai.push({ ...l, curva: { vizinhas: viz, diferenca: d } }) }) }
+    v.forEach((l, i) => { const viz = dasVizinhas(v, i); if (viz !== null && destoa(l.vol!, viz)) sai.push({ ...l, curva: { vizinhas: viz, diferenca: l.vol! - viz } }) }) }
   return sai
 }
 export type Motivo = 'parada' | 'poucos' | 'centavos' | 'tempo' | 'preco'
