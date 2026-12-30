@@ -19,7 +19,8 @@ abrir({ prints: process.env.PRINTS, tabelas, movimento: 'sim' }, async ({ p, ok,
   ok('no computador, Finanças abre no Painel', !largo || await (async () => { await ir('financas'); await p.waitForTimeout(300); return (await b('Painel').getAttribute('aria-pressed')) === 'true' })())
   // Finanças
   await aba('financas', 'Painel'); // na Agenda, nas Compras e nas Finanças os números do período ficam no quadro da frente e nos dois lados dele
-  const nums = async () => (await p.locator('main :is(.painel-nums,.palco)').first().innerText()).replace(/\u00a0/g, ' '), per = n => p.locator('.painel-periodo').getByRole('button', { name: n, exact: true })
+  // os números contam até o valor: só vale a leitura que ficou igual duas vezes seguidas
+  const nums = async () => { const le = async () => (await p.locator('main :is(.painel-nums,.palco)').first().innerText()).replace(/\u00a0/g, ' '); let a = await le(); for (let i = 0; i < 20; i++) { await p.waitForTimeout(200); const n = await le(); if (n === a) break; a = n } return a }, per = n => p.locator('.painel-periodo').getByRole('button', { name: n, exact: true })
   let t = await nums(); ok('finanças: entrou e saiu do mês', t.includes('R$ 5.000,00') && t.includes('R$ 1.610,40') && t.includes('sem nada no mês anterior'), t.replace(/\n/g, ' '))
   ok('finanças: compara com o mês anterior', /↑ 79% \(R\$ 710,40\) frente ao mês anterior/.test(t), t.replace(/\n/g, ' '))
   ok('finanças: colunas do mês = 31 dias, com 3 dias desenhados', await p.locator('.painel-svg').first().locator('g:has(path.s0:not([data-v="0"]))').count() === 3)

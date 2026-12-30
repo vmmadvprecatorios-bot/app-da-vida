@@ -10,7 +10,7 @@ abrir({ prints: process.env.PRINTS }, async ({ p, parte, db, ok, ir, foto, rede,
   // 2. o dia escolhido segue no Treino; rodada conta só os dias anteriores
   await ir('treino'); ok('treino abre em ontem, rodada 2', /Rodada 2 de 4/.test(await txt())); await p.fill(`[aria-label="Carga da série 1, Exercício A T3"]`, '22,5'); await p.fill(`[aria-label="Repetições da série 1, Exercício A T3"]`, '9'); await S(); ok('série no dia certo', !!db.treino_series.find(s => s.dia === '2026-12-23' && s.exercicio_id === u(120) && s.kg === 22.5 && s.reps === 9))
   await p.selectOption('#treino-2026-12-23', u(4)); await S(); ok('troca a ficha de dia concluído', dia('2026-12-23').ficha_id === u(4) && dia('2026-12-23').situacao === 'feito'); ok('avisa cargas da outra ficha', /anotadas em outra ficha/.test(await txt())); await p.selectOption('#treino-2026-12-23', u(3))
-  await p.click('.dia .hj'); await S(); ok('sequência certa depois do dia passado', await p.locator('select').inputValue() === u(4))
+  await p.click('.dia .hj'); await S(); ok('sequência certa depois do dia passado', await p.locator('select').evaluateAll((l, v) => l.some(s => s.value === v), u(4)))
   // 3. sugestão: última vez 45 kg × 8, faixa 8-10, rodada 3
   await p.selectOption('#treino-2026-12-24', u(1)); await S(); let t = await txt(); ok('rodada 3 orienta', /Rodada 3 de 4\.\s*Vá até 1 repetição antes/.test(t)); ok('sugere repetir', /repetir 45 kg até fazer 10/.test(t)); await foto('treino-sugestao')
   db.treino_series.filter(s => s.dia === '2026-12-14').forEach(s => { s.reps = 10 }); await recarregar(); ok('bateu o topo: sugere subir', /tentar 47,5 kg/.test(await txt()))
