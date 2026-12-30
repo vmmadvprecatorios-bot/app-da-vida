@@ -1,10 +1,16 @@
 import { Rola } from '../../rola'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { Banco } from '../../dados'
 import { Barras, reais } from '../../ui'
-import { Colunas, comparar, EscolhePeriodo, Grade, noPeriodo, Numeros, porBalde, usePeriodo, passo } from '../../painel'
+import { Colunas, comparar, EscolhePeriodo, Grade, noPeriodo, porBalde, usePeriodo, passo, type Num } from '../../painel'
 import { Rosca, topo } from '../../rosca'
 import { chave, totalLinha } from './regras'
+import { Frente, Palco } from '../../progresso'
+import { Vivo } from '../../vivo'
+/** Valor em dinheiro numa linha só: a letra diminui até caber no quadro. */
+export const Cabe = ({ children }: { children: string }) => <span className="compras-cabe" style={{ '--n': children.length } as CSSProperties}><Vivo>{children}</Vivo></span>
+/** A comparação com o período anterior; sem ela, uma linha curta no mesmo lugar. */
+const Dif = ({ d, t }: { d: Num['dif']; t: string }) => <span className={'compras-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}>{d?.texto || t}</span>
 /** Quanto foi gasto em compras na semana, no mês ou no ano, por lista e nos produtos que mais pesaram. */
 export function PainelCompras({ b }: { b: Banco }) {
   const [lista, setLista] = useState<string | null>(null), per = usePeriodo('compras'), cs = b.cmp_compras.filter(c => noPeriodo(c.data, per)), ca = b.cmp_compras.filter(c => noPeriodo(c.data, per.antes))
@@ -15,10 +21,9 @@ export function PainelCompras({ b }: { b: Banco }) {
   for (const i of b.cmp_compra_itens) if (ids.has(i.compra_id)) { const t = totalLinha(i); if (t) { const k = chave(i.nome), x = prod.get(k); prod.set(k, { nome: x?.nome || i.nome, v: (x?.v || 0) + t / 100 }) } }
   const curto = (n: number) => n >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
   return <><EscolhePeriodo per={per} />
-    <Numeros itens={[
-      { rotulo: 'Gasto em compras', valor: reais(g), dif: comparar(g, ga, per.nomeAntes, false) },
-      { rotulo: 'Compras feitas', valor: String(cs.length), dif: comparar(cs.length, ca.length, per.nomeAntes, false) },
-      { rotulo: 'Média por compra', valor: cs.length ? reais(g / cs.length) : '–' }]} />
+    <Palco className="pl-centro" frente={<Frente titulo="Gasto em compras" numero={<Cabe>{reais(g)}</Cabe>} nota={<Dif d={comparar(g, ga, per.nomeAntes, false)} t="nada gasto neste período" />} />}
+      esq={<><p className="mu">Compras feitas</p><p className="lado-num"><Vivo>{cs.length}</Vivo></p><Dif d={comparar(cs.length, ca.length, per.nomeAntes, false)} t="neste período" /></>}
+      dir={<><p className="mu">Média por compra</p><p className="lado-num"><Cabe>{cs.length ? reais(g / cs.length) : '–'}</Cabe></p><Dif d={undefined} t="neste período" /></>} />
     <Colunas titulo={`${sel ? sel.nome : 'Gasto'}, ${passo(per.p)}`} baldes={per.baldes} formato={curto} vazio="Nenhuma compra fechada neste período. Ao fechar uma compra, ela aparece aqui."
       series={[{ nome: 'Gasto', valores: porBalde(per.baldes, fs, c => c.data, c => c.total) }]} />
     <Grade><Rosca titulo="Por lista" itens={pz} formato={reais} centro={curto(g)} rotulo="gasto" ativa={sel?.id} aoEscolher={setLista} vazio="Nenhuma compra neste período." />

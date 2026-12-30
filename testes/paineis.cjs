@@ -18,7 +18,8 @@ abrir({ prints: process.env.PRINTS, tabelas, movimento: 'sim' }, async ({ p, ok,
   const b = (n, onde = p) => onde.getByRole('button', { name: n, exact: true }), aba = async (tela, parte) => { await ir(tela); await p.waitForTimeout(250); if (parte) { const x = p.locator('main .escolha').first().getByRole('button', { name: parte, exact: true }); await x.click(); await p.waitForTimeout(300) } }
   ok('no computador, Finanças abre no Painel', !largo || await (async () => { await ir('financas'); await p.waitForTimeout(300); return (await b('Painel').getAttribute('aria-pressed')) === 'true' })())
   // Finanças
-  await aba('financas', 'Painel'); const nums = async () => (await p.locator('.painel-nums').innerText()).replace(/\u00a0/g, ' '), per = n => p.locator('.painel-periodo').getByRole('button', { name: n, exact: true })
+  await aba('financas', 'Painel'); // na Agenda, nas Compras e nas Finanças os números do período ficam no quadro da frente e nos dois lados dele
+  const nums = async () => (await p.locator('main :is(.painel-nums,.palco)').first().innerText()).replace(/\u00a0/g, ' '), per = n => p.locator('.painel-periodo').getByRole('button', { name: n, exact: true })
   let t = await nums(); ok('finanças: entrou e saiu do mês', t.includes('R$ 5.000,00') && t.includes('R$ 1.610,40') && t.includes('sem nada no mês anterior'), t.replace(/\n/g, ' '))
   ok('finanças: compara com o mês anterior', /↑ 79% \(R\$ 710,40\) frente ao mês anterior/.test(t), t.replace(/\n/g, ' '))
   ok('finanças: colunas do mês = 31 dias, com 3 dias desenhados', await p.locator('.painel-svg').first().locator('g:has(path.s0:not([data-v="0"]))').count() === 3)
@@ -28,7 +29,7 @@ abrir({ prints: process.env.PRINTS, tabelas, movimento: 'sim' }, async ({ p, ok,
   await per('Ano').click(); await p.waitForTimeout(800); t = await nums(); ok('finanças: o ano soma março também', t.includes('R$ 2.660,40'), t.replace(/\n/g, ' '))
   ok('finanças: ano mostra os meses (todos no computador)', (largo ? 12 : 4) <= await p.locator('.painel-svg').first().locator('text.eixo').filter({ hasText: /^(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)$/ }).count()); await foto('financas-ano')
   await per('Semana').click(); await p.waitForTimeout(200); await b('Período anterior').click(); await p.waitForTimeout(200); ok('semana anterior: 14/12 a 20/12', (await p.locator('.painel-periodo .dia b').innerText()) === '14/12 a 20/12')
-  t = await nums(); ok('semana anterior: só o aluguel', t.includes('R$ 1.200,00')); await b('Hoje').click(); await p.waitForTimeout(150); ok('Hoje volta para esta semana', (await p.locator('.painel-periodo .dia b').innerText()).startsWith('Esta semana'))
+  await p.waitForTimeout(600) /* o número conta até o valor novo */; t = await nums(); ok('semana anterior: só o aluguel', t.includes('R$ 1.200,00'), t.replace(/\n/g, ' ')); await b('Hoje').click(); await p.waitForTimeout(150); ok('Hoje volta para esta semana', (await p.locator('.painel-periodo .dia b').innerText()).startsWith('Esta semana'))
   await per('Mês').click(); await p.waitForTimeout(150)
   // Saúde
   await aba('evolucao', 'Painel'); t = await nums(); ok('saúde: números da saúde', /Treinos de musculação\s*\d+/.test(t) && t.includes('Dieta em dia'), t.replace(/\n/g, ' ')); await foto('saude')

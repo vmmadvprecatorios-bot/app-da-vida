@@ -25,7 +25,8 @@ export function EscolheArquivo({ rotulo, aceita, aoEscolher }: { rotulo: string;
   return <><button type="button" onClick={() => r.current!.click()}>{rotulo}</button><input ref={r} type="file" hidden aria-label={rotulo} accept={aceita} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) aoEscolher(f) }} /></>
 }
 /** Caixa de lançar: escreve ou dita, confere e guarda. */
-export function Rapido({ aoGuardar }: { aoGuardar?: (l: Lanc) => void }) {
+/** palco: na tela Finanças o campo fica logo atrás do quadro da frente (2ª camada); as janelas ficam de fora dele. */
+export function Rapido({ aoGuardar, palco }: { aoGuardar?: (l: Lanc) => void; palco?: (form: ReactNode) => ReactNode }) {
   const { banco: b } = useDados(), [t, setT] = useState(''), [ab, setAb] = useState<{ l: Lanc; n?: number; foto?: File; frase?: string; nota?: string } | null>(null), [lendo, setLendo] = useState(''), [conta, setConta] = useState<Previsto | null>(null), [msg, setMsg] = useState('')
   const padrao = () => contas(b).find(c => c.ativo && c.tipo === 'conta')?.id || null
   // com foto ou PDF e nada escrito, o app lê o comprovante e já preenche (abastecimento, mercado, farmácia...); a pessoa só confere
@@ -48,11 +49,12 @@ export function Rapido({ aoGuardar }: { aoGuardar?: (l: Lanc) => void }) {
     if (x.modo === 'conta') setConta({ id: novoId(), descricao: x.descricao, tipo: x.tipo === 'entrada' ? 'entrada' : 'saida', valor: x.valor, vence: x.dia, repete: x.repete, ate: null, pulados: [], categoria_id: x.categoria_id, conta_id: x.conta_id })
     else setAb({ l: novo({ dia: x.dia, tipo: x.tipo, valor: x.valor || 0, descricao: x.descricao, categoria_id: x.categoria_id, conta_id: x.conta_id, destino_id: x.destino_id }), n: x.parcelas, frase: t.trim() })
   }
-  return <><form className="card" onSubmit={ler}><label htmlFor="fin-frase"><b>O que gastou ou recebeu?</b></label>
+  const form = <form key="lancar" className={palco ? 'segunda' : 'card'} onSubmit={ler}><label htmlFor="fin-frase"><b>O que gastou ou recebeu?</b></label>
     <div className="financas-caixa"><input id="fin-frase" value={t} onChange={e => setT(e.target.value)} placeholder="Ex.: gastei 50 no posto" autoComplete="off" enterKeyHint="go" /><button className="pri">Lançar</button></div>
     <p className="mu">Pode ditar pelo microfone do teclado. “Pagar luz dia 10” vira conta a pagar. Com a foto da nota, do cupom ou da bomba do posto, o app lê o valor e a categoria sozinho.</p>
     <div className="acoes duas"><EscolheArquivo rotulo={lendo || 'Foto do comprovante'} aceita="image/*,application/pdf" aoEscolher={f => { if (!lendo) void comFoto(f) }} /><button type="button" onClick={() => setAb({ l: novo({ dia: hojeIso(), conta_id: padrao() }) })}>Preencher à mão</button></div>
     {msg && <p role="status" className="mu">{msg}</p>}</form>
+  return <>{palco ? palco(form) : form}
     {ab && <FormLanc inicial={ab.l} n={ab.n} foto={ab.foto} frase={ab.frase} nota={ab.nota} aoFechar={() => setAb(null)} aoGuardar={l => { setT(''); setMsg(`Guardado: ${l.descricao}, ${reais(l.valor)}, em ${dataBr(l.dia)}.`); aoGuardar?.(l) }} />}
     {conta && <FormPrevisto inicial={conta} aoFechar={() => setConta(null)} aoGuardar={p => { setT(''); setMsg(`Conta anotada: ${p.descricao}, ${p.tipo === 'saida' ? 'vence' : 'entra'} em ${dataBr(p.vence)}.`) }} />}</>
 }
