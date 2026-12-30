@@ -1,0 +1,38 @@
+/* HOJE EM CAMADAS (30/12, Dr. Victor): o dia na frente, em azul, com o progresso; o que se marca logo atrás; treino, dieta e semana na camada seguinte;
+   agenda, finanças e investimentos no fundo. Quanto mais importante, mais alto, mais cheio de cor e maior a letra. */
+.hj-palco{--sombra1:0 26px 54px -18px color-mix(in srgb,var(--hero) 62%,rgba(4,10,22,.75)),0 6px 16px rgba(6,14,30,.2);--sombra2:0 14px 30px -16px rgba(6,14,30,.42);display:grid;gap:0 16px;margin-top:14px;text-align:center}
+.hj-palco>*{margin:0;min-width:0}.hj-palco h2,.hj-palco h3{margin:0}
+main:has(.hj-palco)>.titulo,main :has(>.hj-palco)>.titulo{justify-content:center;text-align:center;text-wrap:balance}main:has(.hj-palco) .dia{margin-inline:auto}main:has(.hj-palco)>[role=status],main :has(>.hj-palco)>[role=status]{text-align:center}
+.hj-palco>.hj-fundo>label:last-child{margin-bottom:0}.hj-fundo textarea{display:block}
+/* 1ª camada */
+.hj-palco>.hj-frente{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 20px 24px;border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),var(--sombra1)!important}
+.hj-palco>.hj-frente h2{font-size:22px}.hj-palco>.hj-frente .mu{opacity:.92}.hj-conta{font-weight:600;font-size:17px;margin:6px 0 0}
+.hj-anel{position:relative;width:min(196px,58vw);margin-top:10px}.hj-anel svg{display:block;width:100%;transform:rotate(-90deg)}.hj-anel circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:9;stroke-linecap:butt}.hj-anel .cheio{stroke:#fff}
+.hj-anel>b{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
+/* 2ª camada: sai de trás do azul */
+.hj-palco>.hj-fundo{position:relative;z-index:1;margin-top:-34px;padding:54px 18px 18px;border:1px solid var(--ln);border-radius:26px;background:linear-gradient(var(--card),var(--card)),color-mix(in srgb,var(--card2) 55%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--sombra2)}
+.hj-palco>.hj-fundo h2{font-size:21px}.hj-fundo>.mu{margin:2px 0 14px}.hj-palco>.hj-fundo .checks{gap:10px}.hj-palco>.hj-fundo label{text-align:left;display:block;margin-top:14px}
+.hj-palco>.hj-fundo .ck{position:relative;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px 8px 12px;border-radius:18px;background:var(--campo)}
+.hj-palco>.hj-fundo .ck i{width:28px;height:28px;border-radius:50%}.hj-palco>.hj-fundo .ck span{font-weight:500;line-height:1.2}.hj-palco>.hj-fundo .ck small{color:var(--mu);font-size:13px;font-variant-numeric:lining-nums tabular-nums}
+.hj-palco>.hj-fundo .ck[aria-pressed=true]{background:color-mix(in srgb,var(--ac2) 20%,transparent);border-color:color-mix(in srgb,var(--ac2) 55%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}.hj-palco>.hj-fundo .ck[aria-pressed=true] span{font-weight:600}.hj-palco>.hj-fundo .ck[aria-pressed=true] small{color:var(--ac2);font-weight:600}
+/* 3ª camada */
+.hj-palco>.hj-lado{display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px 16px;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px -12px rgba(6,14,30,.35)!important}
+.hj-palco>.hj-lado h3{font-size:20px}.hj-palco>.hj-lado p{margin:2px 0}.hj-palco>.hj-lado .pri{width:auto;margin:4px 0}.hj-barra{width:100%;margin-top:auto;padding-top:12px}.hj-barra p{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:0;color:var(--mu)}.hj-barra b{color:var(--tx);font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+.hj-kcal b{font-size:26px;font-weight:700;font-variant-numeric:lining-nums tabular-nums}.hj-macros{display:flex;justify-content:center;gap:18px}.hj-macros span{display:grid}.hj-macros b{font-weight:600}.hj-macros small{color:var(--mu);font-size:13px}
+.hj-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;margin-top:6px}.hj-dias button{display:grid;justify-items:center;gap:4px;min-height:44px;padding:4px 0;border:1px solid transparent;border-radius:12px;background:none;opacity:1}
+.hj-dias small{height:16px;font-size:12px;color:var(--mu);font-variant-numeric:lining-nums tabular-nums}.hj-dias span{display:flex;align-items:flex-end;width:14px;height:60px;border-radius:8px;background:var(--soft);overflow:hidden}.hj-dias i{width:100%;border-radius:8px;background:var(--ac2);opacity:.55}.hj-dias b{font-size:13px;font-weight:500;color:var(--mu)}
+.hj-dias [aria-pressed=true]{border-color:var(--ln);background:var(--campo)}.hj-dias [aria-pressed=true] i{opacity:1}.hj-dias [aria-pressed=true] :is(b,small){color:var(--tx);font-weight:600}.hj-dias :disabled span{opacity:.5}
+[data-mov=sim] .hj-dias i{transition:height .5s cubic-bezier(.22,.78,.25,1)}
+/* fundo: sem sombra, título menor e apagado */
+.hj-modulos{margin-top:10px}.hj-modulos>section>h2{font-size:17px;color:var(--mu)}.hj-modulos .card{box-shadow:none}
+[data-vidro=nao] .hj-palco>.hj-frente{box-shadow:var(--sombra1)!important}
+@media(max-width:959px){.hj-palco>.hj-lado{margin-top:14px}.hj-palco>.hj-frente{margin-inline:10px}}
+@media(max-width:380px){.hj-palco>.hj-fundo{padding-inline:12px}}
+@media(min-width:960px){
+  .hj-palco{grid-template-columns:minmax(0,1fr) minmax(300px,1.12fr) minmax(0,1fr);grid-template-areas:"treino frente dieta" "fundo fundo fundo" "semana semana semana"}
+  .hj-palco>.hj-frente{grid-area:frente;padding:24px 24px 28px}.hj-palco>.hj-treino{grid-area:treino}.hj-palco>.hj-dieta{grid-area:dieta}.hj-palco>.hj-fundo{grid-area:fundo}.hj-palco>.hj-semana{grid-area:semana;margin-top:16px}
+  /* os lados ficam mais baixos e entram um pouco por trás do azul */
+  .hj-palco>.hj-treino,.hj-palco>.hj-dieta{margin-block:26px 50px}.hj-palco>.hj-treino{margin-right:-34px;padding-right:46px}.hj-palco>.hj-dieta{margin-left:-34px;padding-left:46px}
+  .hj-dias{gap:10px}.hj-dias span{width:26px;height:76px}
+  .hj-palco>.hj-fundo{padding:52px 24px 22px}.hj-palco>.hj-fundo .checks{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

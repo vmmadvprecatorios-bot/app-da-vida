@@ -5,7 +5,7 @@ abrir({ prints: process.env.PRINTS }, async ({ p, parte, db, ok, ir, foto, rede,
   const guardar = async () => { await jan().getByRole('button', { name: 'Guardar', exact: true }).click(); await S() }, fechar = async () => { await p.click('dialog [aria-label=Fechar]'); await S() }
   // 1. Hoje num dia passado: não inventa treino, escolher a ficha já marca feito, checklist vai para o dia certo
   await ir('hoje'); ok('hoje sugere a menos feita', /Próximo treino\s+T3/.test(await txt())); await p.click('[aria-label="Dia anterior"]'); await S()
-  ok('ontem sem treino inventado', /Nenhum treino anotado neste dia/.test(await txt()) && /tipo D/.test(await txt())); await larg('hoje-ontem')
+  ok('ontem sem treino inventado', /Nenhum treino anotado neste dia/.test(await txt()) && /tipo D/i.test(await txt())); await larg('hoje-ontem')
   await p.selectOption('#treino-2026-12-23', u(3)); await S(); ok('ontem fica feito', dia('2026-12-23')?.situacao === 'feito' && dia('2026-12-23').ficha_id === u(3)); await p.click('.ck >> text=Jantar'); await S(); ok('checklist de ontem', !!db.dia_marcas.find(m => m.dia === '2026-12-23' && m.item === 'Jantar' && m.feito) && !db.dia_marcas.find(m => m.dia === '2026-12-24'))
   // 2. o dia escolhido segue no Treino; rodada conta só os dias anteriores
   await ir('treino'); ok('treino abre em ontem, rodada 2', /Rodada 2 de 4/.test(await txt())); await p.fill(`[aria-label="Carga da série 1, Exercício A T3"]`, '22,5'); await p.fill(`[aria-label="Repetições da série 1, Exercício A T3"]`, '9'); await S(); ok('série no dia certo', !!db.treino_series.find(s => s.dia === '2026-12-23' && s.exercicio_id === u(120) && s.kg === 22.5 && s.reps === 9))

@@ -23,6 +23,7 @@ Aplicativo pessoal do dono deste repositório, separado do sistema do escritóri
 
 ## Estética e movimento
 - Tudo igual ao sistema do escritório: menu, barra, janelas, botões, letras, movimento. Simetria e alinhamento em todas as telas; menus suspensos quando há muitas opções; nada de faixa ou bloco cheio de cor.
+- Tela Hoje em camadas (30/12, aprovada pelo Dr. Victor): cartão colorido no centro e na frente, com o anel e a porcentagem do dia; Marcar o dia atrás dele; treino, dieta e semana na camada seguinte; o resto no fim, com título menor. Todos os itens do dia valem igual. Tudo centralizado (`src/telas/Hoje.tsx`, `src/telas/hoje.css`, teste `hoje-progresso`).
 - Quadros lado a lado têm a mesma altura e a mesma largura; o que tem mais informação rola por dentro.
 - F5, troca de tela, de período ou de filtro: menu e barra parados, só a informação muda, sem piscar.
 - Textos do app neutros (mais de uma pessoa usa), sem travessão. Erro sempre à vista, com o motivo.
