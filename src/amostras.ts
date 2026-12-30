@@ -41,5 +41,13 @@ export const AMOSTRAS: Record<string, [string[], string[]]> = {
   'fofo-limonada': [['#3c261e', '#7a5120', '#F9A825', '#81C784', '#feeccf', '#bb7d26'], ['#3c261e', '#7a5120', '#F9A825', '#81C784', '#feeccf', '#bb7d26']],
   'fofo-menta': [['#162633', '#1b5055', '#26A69A', '#F48FB1', '#cfebe9', '#237c7b'], ['#162633', '#1b5055', '#26A69A', '#F48FB1', '#cfebe9', '#237c7b']],
   'fofo-ceu': [['#1b2643', '#28507e', '#42A5F5', '#B39DDB', '#d5ebfd', '#377bbc'], ['#1b2643', '#28507e', '#42A5F5', '#B39DDB', '#d5ebfd', '#377bbc']],
-  'fofo-uva': [['#2e1539', '#572564', '#AB47BC', '#7986CB', '#edd7f0', '#823793'], ['#2e1539', '#572564', '#AB47BC', '#7986CB', '#edd7f0', '#823793']]
+  'fofo-uva': [['#2e1539', '#572564', '#AB47BC', '#7986CB', '#edd7f0', '#823793'], ['#2e1539', '#572564', '#AB47BC', '#7986CB', '#edd7f0', '#823793']],
+  'esp-limao': [['#050505', '#1c1c1c', '#B4F000', '#8a8a8a', '#d4d4d4', '#ffffff'], ['#0a0a0a', '#262626', '#B4F000', '#8a8a8a', '#d4d4d4', '#ffffff']],
+  'esp-laranja': [['#161616', '#333333', '#FF7A1F', '#8a8a8a', '#d4d4d4', '#ffffff'], ['#1c1c1c', '#3f3f3f', '#FF7A1F', '#8a8a8a', '#d4d4d4', '#ffffff']],
+  'esp-sprint': [['#050505', '#1c1c1c', '#FF3D63', '#8a8a8a', '#d4d4d4', '#ffffff'], ['#0a0a0a', '#262626', '#FF3D63', '#8a8a8a', '#d4d4d4', '#ffffff']],
+  'esp-raia': [['#161616', '#333333', '#1FD2F2', '#8a8a8a', '#d4d4d4', '#ffffff'], ['#1c1c1c', '#3f3f3f', '#1FD2F2', '#8a8a8a', '#d4d4d4', '#ffffff']],
+  'esp-podio': [['#050505', '#1c1c1c', '#FFD21F', '#8a8a8a', '#d4d4d4', '#ffffff'], ['#0a0a0a', '#262626', '#FFD21F', '#8a8a8a', '#d4d4d4', '#ffffff']],
+  'esp-eletrico': [['#161616', '#333333', '#B45CFF', '#8a8a8a', '#d4d4d4', '#ffffff'], ['#1c1c1c', '#3f3f3f', '#B45CFF', '#8a8a8a', '#d4d4d4', '#ffffff']],
+  'esp-multi': [['#050505', '#B4F000', '#FF7A1F', '#1FD2F2', '#B45CFF', '#f4f4f4'], ['#0a0a0a', '#B4F000', '#FF7A1F', '#1FD2F2', '#B45CFF', '#f4f4f4']],
+  'esp-triatlo': [['#161616', '#FF5A52', '#FFC91F', '#2FD6B5', '#4FA8FF', '#f4f4f4'], ['#1c1c1c', '#FF5A52', '#FFC91F', '#2FD6B5', '#4FA8FF', '#f4f4f4']]
 }

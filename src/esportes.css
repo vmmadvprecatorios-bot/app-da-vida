@@ -1,0 +1,50 @@
+/* CORES DE ESPORTES (30/12, pedido do dono): preto, grafite e branco em quase tudo; a cor viva só no anel, na barra, no número principal, no ✓,
+   no botão principal e no item do menu. As cores vêm de ferramentas/cores.mjs: --e1 treino e destaque, --e2 dieta, --e3 descanso, --e4 semana
+   (iguais entre si, menos nas duas de várias cores). Nada aqui vale para as outras paletas: toda regra começa por [data-cor^=esp-]. */
+:root[data-cor^=esp-]{--v1:#d9d9d9;--v2:#bdbdbd;--p1:var(--e1a);--p2:var(--e1b);--neon:#9a9a9a;--bom:#0b6b3a;--perigo:#a51c1c;--warn:#5c3403;--wbg:rgba(250,236,208,.94);
+  --g1:var(--e1b);--g2:#6e6e6e;--g3:color-mix(in srgb,var(--e1) 55%,#fff);--g4:#2f2f2f;--g5:color-mix(in srgb,var(--e1) 55%,#000);--g6:#a6a6a6;--g7:color-mix(in srgb,var(--e1) 45%,#8a8a8a);--g8:#cfcfcf;--g-sem:#8f8f8f}
+:root[data-cor^=esp-][data-tema=escuro]{--v1:#343434;--v2:#8a8a8a;--neon:var(--e1);--bom:#74e3a1;--perigo:#ff9d9d;--warn:#f7d79b;--wbg:rgba(52,42,24,.9);--g2:#8f8f8f;--g4:#5c5c5c;--g6:#cfcfcf;--g8:#f0f0f0}
+:root:is([data-cor=esp-multi],[data-cor=esp-triatlo]){--g2:var(--e2b);--g3:var(--e3b);--g4:var(--e4b)}
+/* aviso de erro nunca se confunde com a cor do tema: no vermelho ele vai para o laranja queimado; no amarelo, a atenção vai para o laranja */
+:root:is([data-cor=esp-sprint],[data-cor=esp-triatlo]){--perigo:#8f3a00}:root:is([data-cor=esp-sprint],[data-cor=esp-triatlo])[data-tema=escuro]{--perigo:#ffb07a}
+:root[data-cor=esp-podio][data-tema=escuro]{--warn:#ffc4a0;--wbg:rgba(62,34,20,.92)}:root[data-cor=esp-laranja][data-tema=escuro]{--perigo:#ff9fc0}:root[data-cor=esp-laranja]:not([data-tema=escuro]){--perigo:#9c1048}
+/* cada assunto na sua cor */
+[data-cor^=esp-] :is(.di-palco,.hj-palco>.dir,.e-dieta){--ac:var(--e2);--ac2:var(--e2t);--on:var(--e2o);--p1:var(--e2a);--p2:var(--e2b);--foco:var(--e2t)}
+[data-cor^=esp-] :is(.tr-palco>.esq,.cron,.e-descanso){--ac:var(--e3);--ac2:var(--e3t);--on:var(--e3o);--p1:var(--e3a);--p2:var(--e3b);--foco:var(--e3t)}
+[data-cor^=esp-] :is(.tr-palco>.dir,.hj-palco>.esq .prog,.hj-semana,.e-semana){--ac:var(--e4);--ac2:var(--e4t);--on:var(--e4o);--p1:var(--e4a);--p2:var(--e4b);--foco:var(--e4t)}
+/* anel */
+[data-cor^=esp-] .anel-esp{width:min(212px,57vw)}[data-cor^=esp-] .anel-esp:is(.de-2,.de-3){width:min(236px,63vw)}
+[data-cor^=esp-] .anel-esp .trilha{stroke:color-mix(in srgb,var(--p2) 17%,transparent)}[data-cor^=esp-][data-tema=claro] .anel-esp .trilha{stroke:color-mix(in srgb,var(--p1) 26%,transparent)}
+[data-cor^=esp-] .anel-esp :is(.linha,.outra){stroke-linecap:round}[data-cor^=esp-] .anel-esp .luz{opacity:.34;filter:blur(4px)}[data-cor^=esp-][data-tema=claro] .anel-esp .luz{opacity:.2}
+[data-cor^=esp-] .anel-esp .sombra{fill:#000;opacity:.6;filter:blur(2.2px)}
+[data-mov=sim][data-cor^=esp-] .anel-esp.cheio .luz{animation:esp-acende 1.5s cubic-bezier(.22,.78,.25,1)}@keyframes esp-acende{35%{opacity:.85}}
+[data-cor^=esp-] .porcento{font-weight:800;letter-spacing:-.05em}[data-cor^=esp-] .porcento small{font-weight:700;opacity:1}[data-cor^=esp-] .porcento span{font-size:48px}
+[data-cor^=esp-] .de-2 .porcento span{font-size:42px}[data-cor^=esp-] .de-3 .porcento span{font-size:32px}[data-cor^=esp-] .de-3 .porcento small{font-size:17px;margin-left:1px}
+[data-cor^=esp-] .porcento small{color:var(--ac2)}[data-cor^=esp-][data-tema=escuro] :is(.porcento,.porcento small){color:var(--ac)}
+.anel-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;list-style:none;margin:12px 0 0;padding:0;font-size:14px}.anel-leg li{text-align:center}.anel-leg i{display:inline-block;margin-right:6px;width:9px;height:9px;border-radius:50%;background:var(--p2)}.anel-leg b{display:block;font-weight:700;color:var(--ac2);font-variant-numeric:lining-nums tabular-nums}
+.anel-leg~.frente-conta{display:none}
+/* barras: mais grossas, com a trilha da mesma cor */
+[data-cor^=esp-] .prog-trilho{height:10px;background:color-mix(in srgb,var(--p2) 20%,transparent)}[data-cor^=esp-] :is(.hj-dias span,.trilho){background:color-mix(in srgb,var(--p2) 18%,transparent)}
+[data-cor^=esp-] .hj-dias i{opacity:.7}
+/* cron do descanso: mesmo anel */
+[data-cor^=esp-] .cron-anel .trilha{stroke:color-mix(in srgb,var(--p2) 18%,transparent);stroke-width:11}[data-cor^=esp-] .cron-anel .linha{stroke-width:11}[data-cor^=esp-] .cron-anel .luz{stroke-width:12;opacity:.3}
+/* quadros: vidro neutro, luz de leve; no claro, branco de verdade */
+:root[data-cor^=esp-]:not([data-tema=escuro]) main .card.frente{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.8))}:root[data-cor^=esp-][data-vidro=nao]:not([data-tema=escuro]) main .card.frente{background:#fff}
+:root[data-cor^=esp-] main .card.frente{border-color:var(--ln);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 14px 34px -22px rgba(0,0,0,.45)}
+:root[data-cor^=esp-][data-tema=escuro] main .card.frente{border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 34px color-mix(in srgb,var(--p2) 13%,transparent)}
+:root[data-cor^=esp-] main :is(.segunda,.palco>.card.lado,.hj-palco>.hj-semana){border-color:var(--ln);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+[data-cor^=esp-] .card.tr-ex.agora{border-color:var(--ac2)}
+/* botão principal, foto e chave do tema */
+[data-cor^=esp-] :is(.palco .pri,.tela>button.pri,button.salvar,button.pri.salvar):not(.perigo){background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700;padding-inline:20px}
+[data-cor^=esp-] :is(.palco .pri,.tela>button.pri,button.salvar):hover:not(:disabled){background:color-mix(in srgb,var(--ac) 88%,var(--tx))}
+[data-cor^=esp-] :is(.avatar,.tema i){background:var(--ac);color:var(--on)}[data-cor^=esp-]:not([data-tema=escuro]) .tema svg:first-of-type,[data-cor^=esp-][data-tema=escuro] .tema svg:last-of-type{color:#0a0a0a}
+[data-cor^=esp-] nav a[aria-current=page]{background:color-mix(in srgb,var(--ac) 14%,transparent)}[data-cor^=esp-] nav a[aria-current=page] svg{color:var(--ac2)}
+[data-cor^=esp-] .hj-fundo .ck[aria-pressed=true]{background:color-mix(in srgb,var(--tx) 7%,var(--campo));border-color:color-mix(in srgb,var(--ac) 62%,transparent)}[data-cor^=esp-][data-tema=claro] .hj-fundo .ck[aria-pressed=true]{background:#fff;border-color:var(--p2)}
+/* selo, sugestão e escolha: fundo neutro, sem lavar a tela de cor */
+:root[data-cor^=esp-] main :is(.tr-sug,.tag:not(.tr-vez)){background:color-mix(in srgb,var(--tx) 8%,transparent)}[data-cor^=esp-] main .faisca polyline{stroke:var(--p2)}[data-cor^=esp-] main .faisca circle{fill:var(--p2)}
+:root[data-cor^=esp-] main .di-refs>.feita{background:color-mix(in srgb,var(--tx) 5%,var(--campo));border-color:color-mix(in srgb,var(--e2) 65%,transparent)}
+/* cidade e grade também neutras */
+[data-cor^=esp-][data-vidro=sim][data-fundo=cidade][data-tema=claro] body::after{background:#a2a2a2}
+[data-cor^=esp-][data-vidro=sim][data-fundo=grade] body::before{background:linear-gradient(rgba(128,128,128,.2) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(128,128,128,.2) 1px,transparent 1px) 0 0/34px 34px,var(--ceu)}
+/* títulos na letra reta do app, em negrito, com a mesma altura da letra da marca (trocar a cor não muda o tamanho de nada) */
+[data-cor^=esp-] :is(main h1,main h2,main h3,main .card>label:first-child>b,.painel-nums b,.financas-3 b,main .painel-graf h3){font-family:"Montserrat Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:700;letter-spacing:-.015em;font-size-adjust:.42}

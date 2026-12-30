@@ -21,7 +21,7 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
     {!ehHoje && <p className="mu" role="status">O que marcar agora vale para este dia, não para hoje.</p>}
     <div className="palco hj-palco">
       <section className="card frente"><h2>{ehHoje ? 'Seu dia' : 'Esse dia'}</h2>
-        <Anel valor={feitos / itens.length} />
+        <Anel valor={feitos / itens.length} nome="Dia" texto={`${feitos} de ${itens.length}`} mais={[{ nome: 'Dieta', texto: `${comidas} de ${refeicoes.length}`, valor: comidas / refeicoes.length, tipo: 'dieta' }, { nome: 'Semana', texto: `${treinos} de ${metaSemana(b, dia)}`, valor: treinos / metaSemana(b, dia), tipo: 'semana' }]} />
         <p className="frente-conta"><Vivo>{feitos} de {itens.length}</Vivo> {feitos === 1 ? 'feito' : 'feitos'}</p>
         <p className="mu" role="status">{!faltam.length ? 'Dia completo.' : !feitos ? 'Marque o primeiro item aqui embaixo.' : faltam.length < 3 ? `Falta: ${faltam.join(' e ')}.` : `Faltam ${faltam.length} itens.`}</p></section>
       <section className="segunda hj-fundo" aria-labelledby="hj-marcar"><h2 id="hj-marcar">Marcar o dia</h2><p className="mu">Cada item vale {pct(vale)} do dia.</p>
