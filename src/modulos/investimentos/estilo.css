@@ -68,3 +68,10 @@
 .investimentos-area.investimentos-area.investimentos-area:is(:hover,:active){background:color-mix(in srgb,var(--tx) 3%,var(--card))}
 @media print{main:has(.investimentos-folha) :is(.investimentos-filtro,.investimentos-so-parte){display:none!important}}
 .investimentos-imp1 .row>button{white-space:nowrap;flex:none}
+/* camadas: o que se escolhe no alto fica no centro, na mesma linha do quadro da frente */
+.investimentos-abas .escolha{margin-inline:auto}main .proventos-topo>.pri,main .previdencia-conta>button{margin-left:0}
+main :is(.investimentos-filtro:not(.relatorios-filtro),.investimentos-ver,.investimentos-evo,.previdencia-conta,.investimentos-ir>.ferramentas,.proventos-topo),.investimentos-abas~.painel-periodo{justify-content:center}
+.investimentos-abas~.painel-nota,.previdencia-regra,.investimentos-ir-diz{text-align:center;text-wrap:balance}.investimentos-atalhos{justify-content:center}.investimentos-caminho ol{justify-content:center}.investimentos-comeco{justify-content:center}
+/* Carteira: as portas moram no quadro da segunda camada */
+.investimentos-portas{margin:14px 0}.investimentos-portas>h2{margin:0;font-size:20px;text-align:center}.investimentos-portas>.investimentos-areas{margin:12px 0 0}
+@media(max-width:760px){.investimentos-ver>.investimentos-atalhos{grid-template-columns:repeat(2,minmax(0,1fr))}.investimentos-ver>.investimentos-atalhos>button:nth-child(n){justify-self:center;padding:8px 6px}.investimentos-ver>.investimentos-atalhos>button:last-child:nth-child(odd){grid-column:1/-1}.investimentos-portas{padding:16px 12px}}

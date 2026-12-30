@@ -1,0 +1,12 @@
+/* o valor nunca quebra no meio: a letra acompanha a largura do quadro e o tamanho do número */
+.palco>.card:has(.investimentos-valor){container-type:inline-size}
+.investimentos-valor{display:inline-block;white-space:nowrap;font-size:min(1em,calc(164cqi / var(--n)))}
+.palco .investimentos-dif{font-size:13.5px;line-height:1.35;text-wrap:balance}.palco .investimentos-dif.bom{color:var(--bom)}.palco .investimentos-dif.perigo{color:var(--perigo)}
+.palco .frente>.acoes,.palco .lado>.acoes{justify-content:center;margin:10px 0 0}
+.palco .lado>.solto,.palco .lado>button{margin-top:auto}
+/* a barra anda pelo valor, sem a entrada antiga por cima */
+[data-mov] .trilho.investimentos-enche i{animation:none;transition:none}.investimentos-enche{display:block}
+/* cor do ganho e da perda sobre o vidro da frente: puxa para a letra, para ler bem */
+.palco .frente .bom{color:color-mix(in srgb,var(--bom) 66%,var(--tx))}.palco .frente .perigo{color:color-mix(in srgb,var(--perigo) 66%,var(--tx))}
+/* o quadro da segunda camada quando ele também é um cartão comum da tela */
+.card.segunda{border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--alto2);background:linear-gradient(var(--card),var(--card)),color-mix(in srgb,var(--card2) 55%,transparent)}

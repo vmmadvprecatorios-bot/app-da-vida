@@ -35,8 +35,9 @@ abrir({ prints: process.env.PRINTS, tabelas, movimento: 'sim' }, async ({ p, ok,
   // Agenda
   await aba('agenda', 'Painel'); t = await nums(); ok('agenda: consulta toda semana = 4 em dezembro', /Compromissos\s*4/.test(t), t.replace(/\n/g, ' ')); await foto('agenda')
   // Investimentos
-  await aba('investimentos', 'Painel'); t = await nums(); ok('investimentos: aplicado e proventos do mês', t.includes('R$ 2.000,00') && t.includes('R$ 85,40'), t.replace(/\n/g, ' ')); await foto('investimentos')
-  await p.locator('.investimentos-olho').click(); await p.waitForTimeout(150); t = await nums(); ok('investimentos: o olho esconde os números do painel', !/R\$ \d/.test(t) && !(await p.locator('.painel-svg text.eixo').filter({ hasText: /R\$ \d/ }).count())); await p.locator('.investimentos-olho').click()
+  const palco = async () => (await p.locator('.palco').innerText()).replace(/\u00a0/g, ' ')
+  await aba('investimentos', 'Painel'); t = await palco(); ok('investimentos: aplicado e proventos do mês', t.includes('R$ 2.000,00') && t.includes('R$ 85,40'), t.replace(/\n/g, ' ')); await foto('investimentos')
+  await p.locator('.investimentos-olho').click(); await p.waitForTimeout(150); t = await palco(); ok('investimentos: o olho esconde os números do painel', !/R\$ \d/.test(t) && !(await p.locator('.painel-svg text.eixo').filter({ hasText: /R\$ \d/ }).count())); await p.locator('.investimentos-olho').click()
   // Compras
   await aba('compras'); await b('Gastos').click(); await p.waitForTimeout(300); t = await nums(); ok('compras: gasto do mês e média', t.includes('R$ 104,20') && t.includes('R$ 52,10'), t.replace(/\n/g, ' ')); await foto('compras')
   ok('compras: o que mais pesou traz o café', (await p.locator('.painel-grade').innerText()).includes('Café')); await b('Lista').click()

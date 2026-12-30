@@ -24,7 +24,7 @@ export function AgendaMapa({ b, qual }: { b: Banco; qual: Qual }) {
     void ler(0); return () => { vivo = false; clearTimeout(t) }
   }, [chave])
   const linhas = useMemo(() => mapa(codigos, doBanco, b, qual, hoje), [codigos, doBanco, b, qual, hoje]), falhou = (doBanco || []).filter(d => d.erro && codigos.includes(d.codigo)), fila = linhas.filter(l => l.buscando).length
-  return <section className="card proventos-mapa"><div className="proventos-cab"><div><h3>Mapa do ano</h3><p className="mu">Em que meses cada ativo costuma ficar com direito e pagar, pelos últimos 5 anos completos.</p></div><select aria-label="Quais ativos" value={quem} onChange={e => setQuem(e.target.value as Quem)}>{opcoes.map(o => <option key={o} value={o}>{NOME[o]}</option>)}</select></div>
+  return <section className="card segunda proventos-mapa"><div className="proventos-cab"><div><h3>Mapa do ano</h3><p className="mu">Em que meses cada ativo costuma ficar com direito e pagar, pelos últimos 5 anos completos.</p></div><select aria-label="Quais ativos" value={quem} onChange={e => setQuem(e.target.value as Quem)}>{opcoes.map(o => <option key={o} value={o}>{NOME[o]}</option>)}</select></div>
     <p className="proventos-legenda">{CORES.filter(([c]) => serve(qual, c)).map(([c, n]) => <span key={c}><em data-cor={c}>4</em>{n}</span>)}<span><em data-cor="dividendo" data-ja>4</em>Já anunciado neste ano</span><span>O número é em quantos anos aconteceu; • é novidade deste ano</span></p>
     <p className="proventos-legenda">Em cada mês: em cima, com direito (data-com); embaixo, pagamento. Toque no mês para ler.</p>
     {erro && <p className="warn" role="alert">{erro}</p>}

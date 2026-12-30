@@ -53,7 +53,7 @@ function Historico({ d, qual, buscando, qtd, b }: { b: Banco; d: DoAtivo; qual: 
   const falhas = [d.anuncios?.erro && `Anúncios: ${d.anuncios.erro}.`, d.historico?.erro && `Histórico: ${d.historico.erro}.`, d.precos?.erro && `Preços: ${d.precos.erro}.`].filter(Boolean) as string[]
   return <>{buscando && <p className="card mu" role="status">Buscando {d.codigo} na B3 e os preços no Yahoo. Leva de 1 a 4 minutos e aparece aqui sozinho.</p>}
     {falhas.length > 0 && <div className="warn" role="alert">{falhas.map(f => <p key={f}>{f}</p>)}<p>O app tenta de novo sozinho.</p></div>}
-    <section className="card proventos-comprar"><div className="proventos-cab"><div><h3>Quando comprar {d.codigo}</h3><p className="mu">{d.nome || ''}{qtd > 0 && !oculto ? `${d.nome ? '. ' : ''}Você tem ${qtdBr(qtd)}` : ''}</p></div></div>
+    <section className="card segunda proventos-comprar"><div className="proventos-cab"><div><h3>Quando comprar {d.codigo}</h3><p className="mu">{d.nome || ''}{qtd > 0 && !oculto ? `${d.nome ? '. ' : ''}Você tem ${qtdBr(qtd)}` : ''}</p></div></div>
       <Termos />
       <p>Comprar só para receber não é ganho certo: o que entra como provento costuma sair do preço, e o JCP ainda paga imposto.</p>
       {p.linhas.length ? <dl className="proventos-numeros">
