@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { gravar, useDados, type Exercicio, type Serie } from '../dados'
 import { blocoEm, br, daMeta, doDia, feitos, iso, mais, metaSemana, nome, ORIENTACAO, pontosDeCarga, porOrdem, proximo, segunda, sessoes, sugestao } from '../regras'
-import { comecarDescanso, minuto, pararDescanso, useDescanso } from '../descanso'
+import { AVISOS, comecarDescanso, escolherAviso, minuto, pararDescanso, useAviso, useDescanso, type Aviso } from '../descanso'
 import { Frente, Palco, Progresso } from '../progresso'
 import { dataBr, EscolheDia, Faisca, Numero, Titulo, Comeco } from '../ui'
 import { curta, EscolheTreino, irDia, LimparDia, useDia } from './partes'
@@ -9,8 +9,10 @@ import { Historico } from './cargas'
 import { NovoTreino } from './criar'
 import { EditarFichas, EditarMobilidade, EditarNotas } from './editar'
 import { SubirTreino } from './subir/SubirTreino'
+/** "2x30s", "3 × 1 min": quanto dura cada vez; sem tempo escrito, 0. */
+const segundos = (v: string) => { const m = /(\d{1,3})\s*(min|m(?![a-z])|s(?:eg)?|"|'')/i.exec(v); return m ? Math.min(900, +m[1] * (/^m/i.test(m[2]) ? 60 : 1)) : 0 }
 export function Treino({ ir }: { ir: (id: string) => void }) {
-  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), f = a.ficha, px = proximo(b), k = blocoEm(b.preferencias[0]?.treino_blocos, hoje), descansando = useDescanso(), [editar, setEditar] = useState<'' | 'fichas' | 'mob' | 'notas' | 'subir' | 'novo'>(''), [ver, setVer] = useState('')
+  const { banco: b } = useDados(), { dia, hoje, d, ehHoje } = useDia(), a = doDia(b, d), f = a.ficha, px = proximo(b), k = blocoEm(b.preferencias[0]?.treino_blocos, hoje), descansando = useDescanso(), aviso = useAviso(), [editar, setEditar] = useState<'' | 'fichas' | 'mob' | 'notas' | 'subir' | 'novo'>(''), [ver, setVer] = useState('')
   const concluir = () => { if (!f) return; pararDescanso(); gravar('treino_dias', { dia, ficha_id: f.id, situacao: a.feito ? 'escolhido' : 'feito' }); if (!a.feito) ir('hoje') }
   const noDia = (e: Exercicio) => b.treino_series.filter(s => s.exercicio_id === e.id && s.dia === dia)
   // anotar uma série já guarda qual ficha era, para o dia não ficar sem treino se a pessoa esquecer de concluir
@@ -35,7 +37,7 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
     {ehHoje && px && !a.feito && f?.id !== px.id && <p className="mu">A sequência sugere {nome(px)}.</p>}
     {!semFicha && (f || a.descanso) && <Palco className="tr-palco" frente={!f ? <Frente titulo="Dia de descanso" numero="Descanso" nota="Descansar também faz parte do treino." />
       : <Frente titulo={nome(f)} valor={series ? prontas / series : a.feito ? 1 : 0} conta={series ? `${prontas} de ${series} séries` : 'Ficha sem exercícios'} nota={a.feito ? 'Treino concluído.' : !series ? undefined : prontas === series ? 'Todas as séries feitas. É só concluir.' : vez && `${prontas ? 'A seguir' : 'Começa por'}: ${vez.e.nome}`} />}
-      esq={f && <><p className="mu">Descanso entre as séries</p><p className="lado-num">{minuto(f.descanso_seg)}</p>{ehHoje && <><p className="mu tr-so-pc">Começa sozinho quando a série é marcada.</p><div className="faz"><button type="button" className="pri" disabled={!vez} onClick={() => descansando ? pararDescanso() : descansar()}>{descansando ? 'Parar' : 'Começar'}</button></div></>}</>}
+      esq={f && <><p className="mu">Descanso entre as séries</p><p className="lado-num">{minuto(f.descanso_seg)}</p>{ehHoje && <><p className="mu tr-so-pc">Começa sozinho quando a série é marcada.</p><label className="tr-aviso"><small className="mu">Aviso no fim</small><select value={aviso} onChange={e => escolherAviso(e.target.value as Aviso)}>{AVISOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label><div className="faz"><button type="button" className="pri" disabled={!vez} onClick={() => descansando ? pararDescanso() : descansar()}>{descansando ? 'Parar' : 'Começar'}</button></div></>}</>}
       dir={<><p className="mu">{ehHoje ? 'Nesta semana' : 'Na semana deste dia'}</p><p className="lado-num">{naSemana} {naSemana === 1 ? 'treino' : 'treinos'}</p>{ehHoje && k && <p className="mu tr-so-pc">Bloco {k.atual} até {dataBr(k.troca)}.</p>}<Progresso nome="Meta" texto={`${naSemana} de ${meta}`} valor={naSemana / meta} atraso={120} /></>} />}
     {a.rodada > 0 && <p className="mu"><b>Rodada {a.rodada} de 4.</b> {ORIENTACAO[a.rodada]}</p>}
     {ehHoje && k && <p className="mu"><b>Bloco {k.atual}.</b> Troca sozinho para o bloco {k.seguinte} em {dataBr(k.troca)}.</p>}
@@ -44,7 +46,7 @@ export function Treino({ ir }: { ir: (id: string) => void }) {
     {f && !exs.length && <p className="card vazio mu">Esta ficha ainda não tem exercícios. Toque em Editar fichas.</p>}
     <div className="grade">{exs.map(e => <Cartao key={e.id + dia} e={e} dia={dia} rodada={a.rodada} hoje={noDia(e)} anotar={anotar} ver={() => setVer(e.id)} agora={ehHoje && !a.feito && prontas > 0 && vez?.e.id === e.id} descansar={n => descansar(e, n)} />)}</div>
     {f && <button className="pri" onClick={concluir}>{a.feito ? 'Desfazer: não concluí o treino' : 'Concluir o treino'}</button>}
-    <div className="row tr-sec"><h2>Mobilidade</h2><button onClick={() => setEditar('mob')} aria-label="Editar a mobilidade">{b.mobilidade.length ? 'Editar' : 'Pôr'}</button></div>{!b.mobilidade.length && <p className="card vazio mu">Os exercícios de mobilidade e alongamento ficam aqui.</p>}{porOrdem(b.mobilidade).map(m => <details className="card" key={m.id}><summary>{m.nome}<span className="tag">{m.volume}</span></summary><p className="in mu">{m.como}{m.foco && ` · ${m.foco}`}</p></details>)}
+    <div className="row tr-sec"><h2>Mobilidade</h2><button onClick={() => setEditar('mob')} aria-label="Editar a mobilidade">{b.mobilidade.length ? 'Editar' : 'Pôr'}</button></div>{!b.mobilidade.length && <p className="card vazio mu">Os exercícios de mobilidade e alongamento ficam aqui.</p>}{porOrdem(b.mobilidade).map(m => <details className="card" key={m.id}><summary>{m.nome}<span className="tag">{m.volume}</span></summary><div className="in"><p className="mu">{m.como}{m.foco && ` · ${m.foco}`}</p>{ehHoje && segundos(m.volume) > 0 && <button type="button" onClick={() => comecarDescanso({ alvo: segundos(m.volume), proximo: m.nome, onde: 'Mobilidade', tempo: true })}>Contar {minuto(segundos(m.volume))}</button>}</div></details>)}
     {notas.map(n => <div className="warn" key={n.id}>{n.texto}</div>)}<div className="acoes"><button onClick={() => setEditar('notas')}>{notas.length ? 'Editar as observações' : 'Pôr uma observação'}</button></div>
     <LimparDia dia={dia} />
     {editar === 'fichas' && <EditarFichas inicial={f?.id} subir={() => setEditar('subir')} aoFechar={() => setEditar('')} />}{editar === 'subir' && <SubirTreino aoFechar={() => setEditar('')} />}{editar === 'novo' && <NovoTreino aoFechar={() => setEditar('')} aoPronto={id => gravar('treino_dias', { dia, ficha_id: id, situacao: 'escolhido' })} />}{editar === 'mob' && <EditarMobilidade aoFechar={() => setEditar('')} />}{editar === 'notas' && <EditarNotas tela="treino" aoFechar={() => setEditar('')} />}

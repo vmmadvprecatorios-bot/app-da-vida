@@ -27,12 +27,10 @@ main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}m
 .frente>.pri{width:auto}
 /* anel */
 .anel{position:relative;width:min(204px,56vw);margin-top:10px}.anel svg{display:block;width:100%;overflow:visible}.anel circle{fill:none}.anel .p1{stop-color:var(--p1)}.anel .p2{stop-color:var(--p2)}
-.anel .trilha{stroke:color-mix(in srgb,var(--tx) 13%,transparent);stroke-width:5;stroke-linecap:round}.anel .trilha.fina{stroke-width:1.2}
-.anel .linha{stroke-width:7;stroke-linecap:round}.anel .luz{stroke-width:9;stroke-linecap:round;opacity:.5;filter:blur(5px)}.anel svg :is(.ponta,.copo,.onda){stroke:none}.anel .ponta{fill:#fff}
-.anel .copo{fill:color-mix(in srgb,var(--tx) 7%,transparent)}.anel .onda{opacity:.42}.anel .o2{opacity:.24}
+.anel .trilha{stroke:color-mix(in srgb,var(--tx) 13%,transparent);stroke-width:5;stroke-linecap:round}
+.anel .linha{stroke-width:7;stroke-linecap:round}.anel .luz{stroke-width:9;stroke-linecap:round;opacity:.5;filter:blur(5px)}.anel svg .ponta{stroke:none}.anel .ponta{fill:#fff}
 .anel-meio{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;line-height:1.1}
 .porcento{display:inline-flex;align-items:baseline;font-weight:600;letter-spacing:-.04em;font-variant-numeric:lining-nums tabular-nums}.porcento span{font-size:46px}.porcento small{font-size:22px;font-weight:500;margin-left:3px;opacity:.75;letter-spacing:0}
-[data-mov=sim] .anel .onda{animation:onda 5.5s linear infinite}[data-mov=sim] .anel .o2{animation:onda 8s linear infinite reverse}@keyframes onda{to{transform:translateX(60px)}}
 [data-mov=sim] .anel.cheio .luz{animation:acende 1.5s cubic-bezier(.22,.78,.25,1)}@keyframes acende{0%{opacity:.5}35%{opacity:1;stroke-width:15}to{opacity:.5}}
 /* barra */
 .prog{width:100%}.prog p{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:14px;color:var(--mu)}.prog b{color:var(--tx);font-weight:600;font-variant-numeric:lining-nums tabular-nums}

@@ -25,3 +25,4 @@ button.tr-nome{border:0;padding:0;text-align:left;border-radius:8px;display:flex
 .tela>.campo:has(>select[id^=treino-]){max-width:460px;margin-inline:auto}.tela>.campo:has(>select[id^=treino-])>label{display:block;text-align:center}
 .tr-palco~p.mu{text-align:center;text-wrap:balance}
 @media(max-width:959px){.tr-so-pc{display:none}}
+.tr-aviso{display:grid;gap:2px;justify-items:center;margin-top:8px}.tr-aviso select{width:auto;max-width:100%;min-height:40px;font-size:15px;text-align:center}
