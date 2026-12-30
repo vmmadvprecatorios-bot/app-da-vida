@@ -48,6 +48,13 @@ export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFecha
     // ao fechar, uma cópia sem vida some devagar no mesmo lugar (a janela de verdade já foi embora)
     if (temMovimento()) { const c = document.createElement('div'); c.className = 'janela-saindo'; c.inert = true; const j = d.firstElementChild!, z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, q = j.getBoundingClientRect(); if (!q.width) { abertas = Math.max(0, abertas); d.close(); return } const zz = (j as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || z; c.style.cssText = `zoom:${zz / z};left:${q.left / zz}px;top:${q.top / zz}px;width:${q.width / zz}px`; const k = j.cloneNode(true) as HTMLElement; c.append(k); document.body.append(c); k.scrollTop = j.scrollTop; setTimeout(() => c.remove(), 200) }
     d.close() } }, [])
+  // abre no meio e o alto fica preso ali: dado que chega depois faz crescer só para baixo. Só volta ao meio se não couber mais dali para baixo ou se virar algo bem menor (outro passo)
+  useLayoutEffect(() => { const d = r.current!, j = d.firstElementChild as HTMLElement, st = d.style; let alto = -1, tela = innerHeight
+    // as margens já calculadas pelo navegador: a soma das duas é o espaço livre, na mesma medida da letra escolhida
+    const prende = () => { if (!d.open || !j.offsetHeight) return; const c = getComputedStyle(d), topo = parseFloat(c.marginTop), livre = topo + parseFloat(c.marginBottom), nasce = alto < 0, meio = nasce || tela !== innerHeight || j.offsetHeight < alto * .6; if (!Number.isFinite(livre)) return
+      const la = parseFloat(st.marginTop) || 0, vai = Math.max(0, meio || la > livre ? livre / 2 : la); alto = j.offsetHeight; tela = innerHeight
+      if (nasce || Math.abs(vai - la) > .5) { st.transition = nasce || !temMovimento() ? '' : `margin-top .22s ${CURVA}`; st.marginTop = vai + 'px' } }
+    prende(); const o = new ResizeObserver(prende); o.observe(j); addEventListener('resize', prende); return () => { o.disconnect(); removeEventListener('resize', prende) } }, [])
   return <dialog ref={r} aria-label={titulo} onCancel={e => { if (e.target !== r.current) return; e.preventDefault(); sair() }} onClose={e => { if (e.target === r.current && r.current?.isConnected) aoFechar() }} onMouseDown={e => { if (e.target === r.current) sair() }}
     onFocus={e => { const t = e.target as unknown as Digitavel; if (t.matches('input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=search]),textarea,select') && !antes.current.has(t)) antes.current.set(t, t.value) }}
     onSubmitCapture={vai} onClickCapture={e => { if ((e.target as Element).closest('[data-guarda]')) vai() }}

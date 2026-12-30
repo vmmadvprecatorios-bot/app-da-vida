@@ -2,8 +2,8 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { sb, useDados, type Banco } from '../../dados'
 import { codigoBolsa, erroDe } from '../investimentos/cotacoes'
 import { posses } from '../mercado/dados'
-import { chanceAcima, diasUteis, gregas, noExercicio, taxaContinua, UTEIS_ANO, volImplicita, volVizinha, type Estilo, type Tipo } from './contas'
-import { useRepete } from './dados'
+import { chanceAcima, diasUteis, gregas, noExercicio, taxaContinua, UTEIS_ANO, volVizinha, type Estilo, type Tipo } from './contas'
+import { useRepete, volDe } from './dados'
 // Radar: o banco monta (0049) e aqui ficam as contas de cada lista. Todo critério tem número e aparece escrito na tela; nada aqui é recomendação.
 
 export type AcaoRadar = { acao: string; mostra: boolean }
@@ -26,7 +26,9 @@ export type Venc = { dia: string; base: number | null; base_dia: string | null; 
 export type Item = { acao: string; tem: boolean | null; cheio: boolean; erro: string | null; vol_erro: string | null; vol: { dia: string; vencimento: string | null; vol: number | null; v21: number | null; v63: number | null; salto: number | null; salto_dia: string | null } | null; historico: [string, number][]; vencimentos: Venc[] }
 export type Radar = { hoje: string; aberto: boolean; ultimo: string; agora: string; selic: number | null; itens: Item[]; fonte: { erro: string | null; pausa_ate: string } | null; abertos: { dia: string | null; erro: string | null; em: string | null } | null }
 const K = 'vida-opcoes-radar'; type Estado = { r: Radar | null; falha: string; buscando: boolean }
-let estado: Estado = (() => { try { return { r: JSON.parse(localStorage.getItem(K) || 'null'), falha: '', buscando: false } } catch { return { r: null, falha: '', buscando: false } } })()
+/** Pedaço que a fonte não mandou vira lista vazia ou "sem dado", nunca um erro no desenho. */
+const arrumar = (r: Radar | null): Radar | null => r && { ...r, itens: (r.itens || []).filter(i => i?.acao).map(i => ({ ...i, vol: i.vol?.dia ? i.vol : null, historico: i.historico || [], vencimentos: (i.vencimentos || []).filter(v => v?.dia).map(v => ({ ...v, series: (v.series || []).filter(s => s?.[0] && s[3] !== null && s[3] !== undefined) })) })) }
+let estado: Estado = (() => { try { return { r: arrumar(JSON.parse(localStorage.getItem(K) || 'null')), falha: '', buscando: false } } catch { return { r: null, falha: '', buscando: false } } })()
 const ouvintes = new Set<() => void>(), mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach(f => f()) }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); mudar({ r: null, falha: '' }) } })
 let pedida = ''
@@ -34,7 +36,7 @@ async function buscar(acoes: string[]) {
   const k = acoes.join(); if (!acoes.length || (estado.buscando && pedida === k)) return
   pedida = k; mudar({ buscando: true }); let falha = ''
   try { const { data, error } = await sb.rpc('op_radar', { p_acoes: acoes }); if (pedida !== k) return
-    if (error) falha = erroDe(error).replace('os últimos preços guardados', 'o último radar guardado'); else if (data) { mudar({ r: data as Radar }); try { localStorage.setItem(K, JSON.stringify(data)) } catch { /* sem espaço: vale só agora */ } } }
+    if (error) falha = erroDe(error).replace('os últimos preços guardados', 'o último radar guardado'); else if (data) { mudar({ r: arrumar(data as Radar) }); try { localStorage.setItem(K, JSON.stringify(data)) } catch { /* sem espaço: vale só agora */ } } }
   catch (e) { falha = erroDe(e as Error).replace('os últimos preços guardados', 'o último radar guardado') }
   if (pedida === k) mudar({ falha, buscando: false })
 }
@@ -53,7 +55,7 @@ export function linhas(r: Radar): Linha[] {
   const taxa = r.selic ? taxaContinua(Number(r.selic)) : RESERVA
   return r.itens.flatMap(i => i.vencimentos.flatMap(v => { if (!v.base || !v.base_dia) return []
     const base = Number(v.base), dias = new Map<string, number>(), uteis = (d: string) => { let n = dias.get(d); if (n === undefined) dias.set(d, n = diasUteis(d, v.dia)); return n }, lida = v.series.filter(x => x[10] !== null && x[12]).sort((a, b) => b[12]!.localeCompare(a[12]!))[0], sAgora = lida ? Number(lida[10]) : base
-    return v.series.map((x): Linha => { const hoje = x[8] !== null, preco = num(hoje ? x[8] : x[4]), dia = hoje ? x[11] : x[7], tipo: Tipo = x[1] === 'C' ? 'call' : 'put', k = Number(x[3]), s = hoje ? num(x[10]) : dia === v.base_dia ? base : null, du = dia ? uteis(dia) : 0, t = du / UTEIS_ANO, vol = preco && s ? volImplicita(tipo, preco, s, k, t, taxa) : null
+    return v.series.map((x): Linha => { const hoje = x[8] !== null, preco = num(hoje ? x[8] : x[4]), dia = hoje ? x[11] : x[7], tipo: Tipo = x[1] === 'C' ? 'call' : 'put', k = Number(x[3]), s = hoje ? num(x[10]) : dia === v.base_dia ? base : null, du = dia ? uteis(dia) : 0, t = du / UTEIS_ANO, vol = preco && s ? volDe(tipo, preco, s, k, t, taxa) : null
       return { acao: i.acao, venc: v.dia, codigo: x[0], tipo, estilo: x[2] === 'A' ? 'americana' : 'europeia', k, preco, negocios: num(hoje ? x[9] : x[5]), volume: hoje ? null : num(x[6]), dia, em: hoje ? x[12] : null, s, du, vol, teta: vol && s ? gregas(tipo, s, k, t, taxa, vol)?.teta ?? null : null, nova: !!dia && dia >= v.base_dia!, r: taxa, abertos: num(x[13]), sAgora, ultimo: v.base_dia! } }) }))
 }
 /** Só o que tem preço, preço da ação do mesmo dia e negócio no último pregão ou depois. */

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDados } from '../../dados'
 import { Campo, dataBr } from '../../ui'
 import { codigoBolsa } from '../investimentos/cotacoes'
@@ -7,6 +7,21 @@ import { quando } from '../mercado/partes'
 import { diasUteis, type Onde, type Tipo } from './contas'
 import { useOpcoes, type Vista } from './dados'
 
+/** A data, ou "sem data" quando a fonte não disse. */
+export const dataDe = (d: string | null | undefined) => d ? dataBr(d) : 'sem data'
+export const dm = (d: string | null | undefined) => dataDe(d).slice(0, d ? 5 : undefined)
+/** Segura a altura da tela quando ela encurta (filtro com menos opções, busca de outra ação): a página não "levanta" debaixo do dedo.
+    Só fica o que falta para a rolagem continuar no mesmo lugar, e o espaço some quando a pessoa sobe. Nunca mexe na rolagem. */
+export function useSeguraAltura() {
+  useEffect(() => {
+    const t = document.querySelector<HTMLElement>('main .tela'); if (!t) return; let espera = 0, tem = 0
+    const naturais = () => { const f = [...t.children].filter((e): e is HTMLElement => e instanceof HTMLElement && e.tagName !== 'DIALOG' && e.offsetHeight > 0).at(-1); return f ? f.offsetTop + f.offsetHeight + (parseFloat(getComputedStyle(f).marginBottom) || 0) - t.offsetTop : 0 }
+    const ver = () => { const n = naturais(), k = t.getBoundingClientRect().height / t.offsetHeight || 1, sobra = Math.max(0, document.documentElement.scrollHeight - innerHeight - scrollY) / k, vai = n >= tem ? n : Math.max(n, tem - sobra); if (Math.abs(vai - tem) > .5) { tem = vai; t.style.minHeight = vai + 'px' } }
+    const o = new ResizeObserver(ver), filhos = () => { o.disconnect(); for (const e of t.children) o.observe(e) }, m = new MutationObserver(filhos), rola = () => { clearTimeout(espera); espera = window.setTimeout(ver, 180) }
+    ver(); filhos(); m.observe(t, { childList: true }); addEventListener('scroll', rola, { passive: true })
+    return () => { clearTimeout(espera); o.disconnect(); m.disconnect(); removeEventListener('scroll', rola); t.style.minHeight = '' }
+  }, [])
+}
 export const NOME: Record<Tipo, string> = { call: 'Compra (call)', put: 'Venda (put)' }
 export const casa = (n: number, c = 2) => (Math.abs(n) < .5 / 10 ** c ? 0 : n).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c })
 export const pc = (n: number, c = 1) => casa(n * 100, c) + '%'

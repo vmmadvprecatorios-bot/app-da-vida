@@ -10,19 +10,22 @@ import type { Serie } from './modelos'
 export type Posicao = { id: string; codigo: string; acao: string; tipo: Tipo; estilo: Estilo; exercicio: number; vencimento: string; lado: 'compra' | 'venda'; quantidade: number; premio: number; custos: number; dia: string; situacao: 'aberta' | 'encerrada' | 'exercida' | 'po'; encerrada_em: string | null; premio_saida: number | null; custos_saida: number; obs: string | null; criado_em: string }
 declare module '../../dados' { interface Banco { op_posicoes: Posicao[] } }
 
+const numero = (x: unknown) => x === null || x === undefined ? null : Number(x)
 type LinhaGrade = [string, 'C' | 'V', 'A' | 'E', number, number | null, number | null, number | null, string | null]
 export type Grade = { acao: string; vencimentos: { dia: string; mensal: boolean }[]; tem: boolean | null; vencimento: string | null; series: LinhaGrade[]; base: number | null; base_dia: string | null; em: string | null; erro: string | null; pausa_ate: string | null; ocupado: boolean; aberto: boolean; hoje: string; selic: number | null }
 export type Negocio = { codigo: string; preco: number | null; dia: string | null; hora: string | null; erro: string | null }
 type Estado = { grades: Record<string, Grade>; negocios: Record<string, Negocio>; sem: string[]; falha: Record<string, string>; buscando: Record<string, boolean>; falhaB3: string; /** contratos em aberto por série (B3, um pregão ou mais de atraso); nulo: a ação não está no radar */ abertos: Record<string, { dia: string; mapa: Record<string, number> } | null>; falhaAbertos: string }
 // As últimas grades vistas ficam no aparelho (só dado de mercado) para abrir sem internet
 const K = 'vida-opcoes', limpo = (): Estado => ({ grades: {}, negocios: {}, sem: [], falha: {}, buscando: {}, falhaB3: '', abertos: {}, falhaAbertos: '' })
-let estado: Estado = (() => { try { return { ...limpo(), ...JSON.parse(localStorage.getItem(K) || '{}') } } catch { return limpo() } })()
+/** A fonte pode mandar a grade com pedaços faltando: lista nula vira vazia, e vencimento sem dia ou opção sem código ou sem exercício ficam de fora. */
+const arrumar = (g: Grade): Grade => ({ ...g, vencimentos: (g.vencimentos || []).filter(v => v?.dia), series: (g.series || []).filter(s => s?.[0] && s[3] !== null && s[3] !== undefined), base: numero(g.base), selic: numero(g.selic) })
+let estado: Estado = (() => { try { const x = { ...limpo(), ...JSON.parse(localStorage.getItem(K) || '{}') } as Estado; return { ...x, grades: Object.fromEntries(Object.entries(x.grades).map(([k, g]) => [k, arrumar(g)])) } } catch { return limpo() } })()
 const ouvintes = new Set<() => void>(), mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach(f => f()) }
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); localStorage.removeItem(KA); mudar(limpo()) } })
 const guardar = () => { try { localStorage.setItem(K, JSON.stringify({ grades: Object.fromEntries(Object.entries(estado.grades).sort((a, b) => (b[1].em || '').localeCompare(a[1].em || '')).slice(0, 6)), negocios: Object.fromEntries(Object.entries(estado.negocios).slice(-150)), sem: estado.sem })) } catch { /* sem espaço: vale só agora */ } }
 export const useOpcoes = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms)), chave = (a: string, v: string | null) => a + '|' + (v || '')
-export const gradeDe = (e: Estado, a: string, v: string | null) => e.grades[chave(a, v)] as Grade | undefined
+export const gradeDe = (e: Pick<Estado, 'grades'>, a: string, v: string | null) => e.grades[chave(a, v)] as Grade | undefined
 export const erroGrade = (e: Estado, a: string, v: string | null) => e.falha[chave(a, v)] || ''
 
 const KA = 'vida-opcoes-acao'
@@ -38,7 +41,7 @@ export async function buscarGrade(acao: string, venc: string | null): Promise<Gr
       const { data, error } = await sb.rpc('op_grade', { p_acao: acao, p_vencimento: venc })
       if (error) { falha = erroDe(error).replace('os últimos preços guardados', 'a última grade guardada'); break }
       if (!data) break
-      g = { ...data as Grade, base: numero((data as Grade).base), selic: numero((data as Grade).selic) }
+      g = arrumar(data as Grade)
       if (!g.ocupado || g.series.length && g.vencimento === venc) break
       await espera(2300)
     }
@@ -50,7 +53,6 @@ export async function buscarGrade(acao: string, venc: string | null): Promise<Gr
   } catch (e) { falha = erroDe(e as Error).replace('os últimos preços guardados', 'a última grade guardada') }
   mudar({ buscando: { ...estado.buscando, [k]: false }, falha: { ...estado.falha, [k]: falha } }); return g
 }
-const numero = (x: unknown) => x === null || x === undefined ? null : Number(x)
 let cotando = false
 /** Último negócio de cada opção, direto da B3 pelo banco. */
 export async function cotar(codigos: string[]) {
@@ -79,21 +81,28 @@ export const useGrades = (l: { acao: string; venc: string | null }[]) => useRepe
 export function useAbertos(acao: string, venc: string | null) {
   const e = useOpcoes(), k = chave(acao, venc)
   useEffect(() => { if (!acao || !venc || estado.abertos[k] !== undefined) return
-    void (async () => { try { const { data, error } = await sb.rpc('op_em_aberto', { p_acao: acao, p_vencimento: venc }); mudar(error ? { falhaAbertos: erroDe(error) } : { falhaAbertos: '', abertos: { ...estado.abertos, [k]: data as Estado['abertos'][string] } }) } catch (x) { mudar({ falhaAbertos: erroDe(x as Error) }) } })() }, [k])
-  return { aberto: e.abertos[k] || null, falha: e.falhaAbertos }
+    void (async () => { try { const { data, error } = await sb.rpc('op_em_aberto', { p_acao: acao, p_vencimento: venc }); mudar(error ? { falhaAbertos: erroDe(error) } : { falhaAbertos: '', abertos: { ...estado.abertos, [k]: data?.dia && data.mapa ? data as Estado['abertos'][string] : null } }) } catch (x) { mudar({ falhaAbertos: erroDe(x as Error) }) } })() }, [k])
+  return { aberto: e.abertos[k] || null, falha: e.falhaAbertos, /** ainda não respondeu */ lendo: !!acao && !!venc && e.abertos[k] === undefined && !e.falhaAbertos }
 }
 /** Uma opção pronta para a tela: preço que vale (B3 do dia ou o último pregão da fonte), volatilidade e gregas. */
 export type Opcao = Serie & { negocios: number | null; volume: number | null; dia: string | null; hora: string | null; g: Gregas | null; /** sem negócio que sirva para a conta: usa a volatilidade das vizinhas */ volEstimada: boolean }
 export type Vista = { grade: Grade | undefined; opcoes: Opcao[]; s: number | null; sDia: string | null; sHora: string | null; t: number; du: number; r: number; taxaVelha: boolean; hoje: string; ultimo: string | null; buscando: boolean; falha: string }
+/** A volatilidade é achada por tentativas (80 por opção). O mesmo negócio dá sempre o mesmo número: guarda, para a tela não refazer a grade inteira a cada resposta e engasgar o celular. */
+const feitas = new Map<string, number | null>()
+export function volDe(...a: Parameters<typeof volImplicita>) {
+  const k = a.join(); let v = feitas.get(k)
+  if (v === undefined) { if (feitas.size > 6000) feitas.clear(); feitas.set(k, v = volImplicita(...a)) }
+  return v
+}
 /** SELIC de reserva só enquanto o Banco Central não foi lido (a tela avisa). */
 const RESERVA = .13
-export function montarVista(e: Estado, acao: string, venc: string | null, q: { preco: number | null; dia: string | null; hora: string | null } | undefined): Vista {
-  const g = gradeDe(e, acao, venc), hoje = [g?.hoje || '', hojeIso()].sort().at(-1)!, r = g?.selic ? taxaContinua(g.selic) : RESERVA, v = g?.vencimento || venc, du = v ? diasUteis(hoje, v) : 0, t = Math.max(0, du) / UTEIS_ANO
+export function montarVista(e: Pick<Estado, 'grades' | 'negocios' | 'buscando' | 'falha'>, acao: string, venc: string | null, q: { preco: number | null; dia: string | null; hora: string | null } | undefined): Vista {
+  const g = gradeDe(e, acao, venc), hoje = [g?.hoje || '', hojeIso()].sort().at(-1)!, r = g?.selic ? taxaContinua(g.selic) : RESERVA, v = g?.vencimento || venc, du = v ? diasUteis(hoje, v) : 0, t = Math.max(0, du) / UTEIS_ANO, dias = new Map<string, number>(), ate = (d: string) => { let n = dias.get(d); if (n === undefined) dias.set(d, n = diasUteis(d, v!)); return n }
   const s = q?.preco ?? g?.base ?? null, sDia = q?.preco != null ? q.dia : g?.base_dia ?? null, ultimo = [g?.base_dia, sDia].filter((x): x is string => !!x).sort().at(-1) || null
   const cruas = (g?.series || []).map(([codigo, lado, est, k, p, n, volume, dia]) => {
     const b = e.negocios[codigo], b3 = b && b.preco !== null && b.dia && b.dia >= (dia || ''), pr = b3 ? b.preco : p === null ? null : Number(p), d = b3 ? b.dia : dia, tipo: Tipo = lado === 'C' ? 'call' : 'put', K = Number(k)
     // a volatilidade compara preços do MESMO dia: opção de ontem com a ação de hoje daria número errado
-    const par = !d ? null : d === sDia ? s : d === g!.base_dia ? g!.base : null, vol = pr && par && v ? volImplicita(tipo, pr, par, K, diasUteis(d!, v) / UTEIS_ANO, r) : null
+    const par = !d ? null : d === sDia ? s : d === g!.base_dia ? g!.base : null, vol = pr && par && v ? volDe(tipo, pr, par, K, ate(d!) / UTEIS_ANO, r) : null
     return { codigo, tipo, estilo: (est === 'A' ? 'americana' : 'europeia') as Estilo, k: K, preco: pr, vol, hoje: !!d && d >= (g!.base_dia || ''), negocios: b3 && b.dia !== dia ? null : numero(n), volume: b3 && b.dia !== dia ? null : numero(volume), dia: d, hora: b3 ? b.hora : null }
   })
   // vizinhas: só opções fora ou perto do dinheiro, onde a conta é firme
@@ -103,7 +112,8 @@ export function montarVista(e: Estado, acao: string, venc: string | null, q: { p
 export function useVista(acao: string, venc: string | null): Vista {
   const e = useOpcoes(), m = useMercado('bolsa', acao ? [acao] : []), q = m.itens[acao]
   useGrades(acao ? [{ acao, venc }] : [])
-  return useMemo(() => montarVista(e, acao, venc, q), [e, acao, venc, q])
+  // só refaz quando muda algo desta grade: outra ação que chega ou um aviso de "buscando" não redesenham a tela
+  const k = chave(acao, venc); return useMemo(() => montarVista(e, acao, venc, q), [e.grades[k], e.negocios, e.buscando[k], e.falha[k], acao, venc, q])
 }
 
 /** Quanto já rendeu: no preço atual (aberta) ou no de saída (encerrada). Sem preço: nulo. */
