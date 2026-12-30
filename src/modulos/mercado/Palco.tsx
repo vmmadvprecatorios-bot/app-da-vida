@@ -34,5 +34,5 @@ export function doDia(m: Mercado, itens: (Cotacao | undefined)[]) {
 export function pontas(l: Cotacao[]) { const o = [...l].sort((a, b) => b.variacao! - a.variacao! || a.codigo.localeCompare(b.codigo)); return o.length < 2 ? null : [o[0], o.at(-1)!] as const }
 export function Ponta({ x, topo, nome, V, quando, ver }: { x: Cotacao; topo: boolean; nome: string; V: (n: number) => string; quando: string; ver: (c: string) => void }) {
   const v = x.variacao!
-  return <><p className="mu">{v === 0 ? 'Parado' : topo ? v > 0 ? 'Maior alta' : 'Menor queda' : v < 0 ? 'Maior queda' : 'Menor alta'} {quando}</p><h3><button type="button" className="mercado-ponta" onClick={() => ver(x.codigo)}>{nome}</button></h3><p className="lado-num"><Var v={v} /></p><p className="mu"><Vivo>{V(x.preco!)}</Vivo></p></>
+  return <><p className="mu">{v === 0 ? 'Parado' : topo ? v > 0 ? 'Maior alta' : 'Menor queda' : v < 0 ? 'Maior queda' : 'Menor alta'} {quando}</p><h3>{nome}</h3><button type="button" className="mercado-ponta" aria-label={`Ver ${nome}`} onClick={() => ver(x.codigo)} /><p className="lado-num"><Var v={v} /></p><p className="mu"><Vivo>{V(x.preco!)}</Vivo></p></>
 }
