@@ -14,7 +14,7 @@ export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: Re
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Tela sem nada ainda: diz o que ela faz e por onde começar. */
 export const Comeco = ({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) => <section className="card comeco"><h3>{titulo}</h3><p className="mu">{texto}</p><div className="acoes">{children}</div></section>
-/** Escolha de uma opção (abas de dentro da tela, tipos, períodos). */
+/** Escolha de uma opção (abas de dentro da tela, tipos, períodos). Já nasce sem mexer nos quadros; só as abas do alto, logo depois do título, trazem a parte nova com movimento (entrarDepois). `quieto` desliga até nelas. */
 export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar, quieto }: { quieto?: boolean; rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
   // a seleção mora DENTRO do botão escolhido (sempre no centro da palavra) e desliza do lugar anterior até ele: uma peça só, sem troca nem piscada
   const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor), de = useRef<DOMRect | null>(null)
@@ -28,8 +28,7 @@ export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar, quie
       const z = i.getBoundingClientRect(), k = z.width / i.offsetWidth || 1
       i.animate([{ transform: `translate(${(a.left - z.left) / k}px,${(a.top - z.top) / k}px)`, width: a.width / k + 'px', height: a.height / k + 'px' }, { transform: 'none', width: z.width / k + 'px', height: z.height / k + 'px' }], { duration: 340, easing: CURVA })
     }
-    // quieto: a escolha só troca as informações (ex.: o período); os quadros ficam parados no lugar
-    if (!quieto) entrarDepois(c.parentElement!.matches('.ferramentas') ? c.parentElement! : c)
+    if (!quieto) entrarDepois(c)
   }, [valor, opcoes.map(o => o[1]).join()])
   return <div className="escolha" role="group" aria-label={rotulo} ref={r}>{opcoes.map(([v, n]) => <button type="button" key={v} data-v={v} aria-pressed={v === valor} onClick={() => { de.current = p.current?.getBoundingClientRect() || null; aoMudar(v) }}>{v === valor && <i className="pilula" ref={p} aria-hidden="true" />}{n}</button>)}</div>
 }

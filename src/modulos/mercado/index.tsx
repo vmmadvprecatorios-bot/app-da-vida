@@ -1,8 +1,7 @@
 import './estilo.css'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados, type Banco } from '../../dados'
-import { temMovimento } from '../../movimento'
 import { Palco } from '../../progresso'
 import { Campo, Comeco, Escolha, Janela, Titulo } from '../../ui'
 import { Vivo } from '../../vivo'
@@ -15,7 +14,8 @@ import { Grafico, valorDe } from './Grafico'
 import { Juros } from './Juros'
 import { Mundo } from './Mundo'
 import { doDia, NaFrente, noDia, Ponta, pontas, temLugar } from './Palco'
-import { Destaques } from './Destaques'
+import { Destaques, useTipos } from './Destaques'
+import { Oito, Quantos, useAreas, useSobe } from './firme'
 import { DIGITAIS, Digital, ligarDolar } from './Digital'
 import { atualizar, daLista, posses, precoDe, useMercado, type Alarme, type Cotacao, type Mercado, type Posse } from './dados'
 import { frase, nomeDe, NOMES, Pisca, preco, quando, useEscolhido, Var } from './partes'
@@ -33,9 +33,11 @@ function Tela() {
 
 function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Posse>; abrir: (j: Jan) => void }) {
   const l = daLista(b, m, tem), [guardado, setSel] = useEscolhido(m), sel = guardado && (guardado === 'IBOV' && m === 'bolsa' || m === 'cripto' && DIGITAIS.includes(guardado) || l.includes(guardado)) ? guardado : m === 'bolsa' ? 'IBOV' : l[0] || 'BTC', e = useMercado(m, m === 'cripto' ? [...l, sel, ...DIGITAIS] : sel === 'IBOV' || l.includes(sel) ? l : [...l, sel]), r = e.r, q = (c: string) => e.itens[c] as Cotacao | undefined
-  const ibov = q('IBOV'), alto = useRef<HTMLDivElement>(null), [vez, setVez] = useState(0)
-  // o ativo tocado vai para a frente; se ela não está à vista, a tela sobe até lá
-  const ver = (c: string) => { setSel(c); const r = alto.current?.getBoundingClientRect(); if (r && (r.top < 56 || r.top > innerHeight / 2)) alto.current!.scrollIntoView({ block: 'start', behavior: temMovimento() ? 'smooth' : 'auto' }) }
+  const ibov = q('IBOV'), { alto, resto, ver } = useSobe(setSel), [vez, setVez] = useState(0)
+  const tipos = useTipos(m, b, l, q), [marcadas, marcar] = useAreas(m), [areas, setAreas] = useState(false)
+  // área guardada que não existe mais na lista não esconde nada
+  const conta = new Map<string, number>(); for (const c of l) { const a = tipos.get(c)!.area; if (a) conta.set(a, (conta.get(a) || 0) + 1) }
+  const meus = l.filter(c => tem.has(c)).length, valem = marcadas.filter(a => a === MEUS ? meus > 0 : conta.has(a)), quais = valem.filter(a => a !== MEUS), mostra = l.filter(c => (!quais.length || quais.includes(tipos.get(c)!.area)) && (!valem.includes(MEUS) || tem.has(c)))
   // o gráfico lê as comparações guardadas ao nascer: só renasce quando o dólar entrou agora
   const comDolar = (c: string) => { const r = ligarDolar(); if (r === 'cheio') return false; if (r === 'ligou') setVez(vez + 1); ver(c); return true }
   const extremos = l.length > 1, x = q(sel), lados = pontas(doDia(m, l.map(q))), nomeLado = (c: string) => m === 'cripto' && NOMES[c] || c
@@ -47,15 +49,27 @@ function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Po
     {m === 'cripto' && <Digital itens={e.itens} tem={tem} sel={sel} ver={ver} comparar={comDolar} alarme={r => abrir({ t: 'alarme', r })} />}
     {!l.length ? <Comeco titulo={m === 'bolsa' ? 'Acompanhe os seus ativos' : 'Acompanhe as criptomoedas'} texto={m === 'bolsa' ? 'O que for lançado em Investimentos aparece aqui sozinho. Também dá para incluir qualquer ação, FII, ETF ou BDR pelo código.' : 'Escolha as moedas que quer ver. O que estiver na classe Cripto de Investimentos aparece aqui sozinho.'}>
         {m === 'cripto' ? <div className="mercado-chips">{moedas().filter(c => c in NOMES).slice(0, 6).map(c => <button type="button" key={c} onClick={() => incluir(b, m, c, false)}>+ {NOMES[c]}</button>)}</div> : null}<button type="button" className="pri" onClick={() => abrir({ t: 'mais', m })}>{m === 'bolsa' ? 'Incluir um ativo' : 'Ver todas as moedas'}</button></Comeco>
-      : <div className={'mercado-dois' + (extremos ? '' : ' so1')}><section className="card"><div className="row"><h3>{m === 'bolsa' ? 'Ativos que acompanho' : 'Moedas que acompanho'}</h3><button type="button" onClick={() => abrir({ t: 'mais', m })}>Incluir</button></div>
+      : <div className={'mercado-dois' + (extremos ? '' : ' so1')} ref={resto}><section className="card mercado-lista"><div className="row"><h3>{m === 'bolsa' ? 'Ativos que acompanho' : 'Moedas que acompanho'}</h3><button type="button" onClick={() => abrir({ t: 'mais', m })}>Incluir</button></div>
+          <div className="mercado-filtro">{m === 'bolsa' ? <button type="button" aria-haspopup="dialog" aria-pressed={valem.length > 0} onClick={() => setAreas(true)}>Áreas{valem.length > 0 && `: ${valem.length === 1 ? valem[0] === MEUS ? 'Na carteira' : valem[0] : valem.length + ' marcadas'}`}</button> : meus > 0 && <button type="button" aria-pressed={valem.length > 0} onClick={() => marcar(valem.length ? [] : [MEUS])}>Só na carteira ({meus})</button>}{valem.length > 0 && <button type="button" onClick={() => marcar([])}>Limpar</button>}<Quantos n={mostra.length} de={l.length} /></div>
           <div className="mercado-cab" aria-hidden="true"><span>Ativo</span><span>Preço</span><span>{m === 'bolsa' ? 'No dia' : '24 horas'}</span><span>Mínima</span><span>Máxima</span><span>{m === 'bolsa' ? 'Abertura' : 'Há 24 h'}</span><span>Hora</span></div>
           {m === 'bolsa' && ibov?.preco != null && <button type="button" className="mercado-linha" aria-pressed={sel === 'IBOV'} onClick={() => ver('IBOV')}><span className="cod"><b>Ibovespa</b><small>em pontos</small></span><span className="val"><Pisca valor={ibov.preco}><Vivo>{valorDe('IBOV')(ibov.preco)}</Vivo></Pisca><Var v={ibov.variacao} /></span>
             <span className="ex">{([['mín. ', ibov.minima], ['máx. ', ibov.maxima], ['abertura ', ibov.abertura]] as const).map(([n, v]) => <span key={n}><em>{n}</em>{v === null ? '' : valorDe('IBOV')(v)}</span>)}<span><em>às </em>{ibov.hora ? quando(ibov.hora) : ''}</span></span></button>}
-          {l.map(c => { const x = q(c), n = nomeDe(m, c, x); return <button type="button" className="mercado-linha" key={c} aria-pressed={sel === c} onClick={() => ver(c)}><span className="cod"><b>{c}</b>{tem.has(c) && <span className="tag">na carteira</span>}{n && <small>{n}</small>}</span>
+          <Oito nome={m === 'bolsa' ? 'Ativos que acompanho' : 'Moedas que acompanho'}>{mostra.map(c => { const x = q(c), n = nomeDe(m, c, x); return <button type="button" className="mercado-linha" key={c} aria-pressed={sel === c} onClick={() => ver(c)}><span className="cod"><b>{c}</b>{tem.has(c) && <span className="tag">na carteira</span>}{n && <small>{n}</small>}</span>
             <span className="val">{x?.preco != null ? <><Pisca valor={x.preco}><Vivo>{preco(x.preco)}</Vivo></Pisca><Var v={x.variacao} /></> : <span className="mu">{x?.erro ? 'sem preço' : '…'}</span>}</span>
             {x?.preco != null && <span className="ex"><span><em>mín. </em>{x.minima === null ? '' : preco(x.minima)}</span><span><em>máx. </em>{x.maxima === null ? '' : preco(x.maxima)}</span><span><em>{m === 'bolsa' ? 'abertura ' : 'há 24 h '}</em>{x.abertura === null ? '' : preco(x.abertura)}</span><span><em>às </em>{x.hora ? quando(x.hora, m === 'cripto') : ''}</span></span>}
-            {x?.erro && <span className="ex ruim">{x.preco != null ? `Preço antigo: ${x.erro}.` : `${x.erro[0].toUpperCase()}${x.erro.slice(1)}.`}</span>}</button> })}</section>
-        {extremos && <Destaques {...{ m, b, tem, sel, ver, e }} codigos={l} />}</div>}</>
+            {x?.erro && <span className="ex ruim">{x.preco != null ? `Preço antigo: ${x.erro}.` : `${x.erro[0].toUpperCase()}${x.erro.slice(1)}.`}</span>}</button> })}</Oito>{!mostra.length && <p className="mu">Nada seu nas áreas marcadas.</p>}</section>
+        {extremos && <Destaques {...{ m, b, tem, sel, ver, e, tipos }} codigos={l} />}</div>}
+    {areas && <Areas {...{ conta, meus, valem, marcar }} aoFechar={() => setAreas(false)} />}</>
+}
+/** Marca do filtro para o que a pessoa tem; as outras são os nomes das áreas de Por setor. */
+const MEUS = '@tem'
+/** As áreas da lista, com a quantidade de cada uma: marca uma ou várias. */
+function Areas({ conta, meus, valem, marcar, aoFechar }: { conta: Map<string, number>; meus: number; valem: string[]; marcar: (l: string[]) => void; aoFechar: () => void }) {
+  const item = (k: string, nome: string, n: number) => { const on = valem.includes(k); return <button type="button" className="ck" key={k} aria-pressed={on} onClick={() => marcar(on ? valem.filter(x => x !== k) : [...valem, k])}><i>{on && '✓'}</i><span>{nome} <small>{n}</small></span></button> }
+  return <Janela titulo="Áreas da lista" aoFechar={aoFechar}><p className="mu">Marque uma ou várias. Sem nenhuma marcada, a lista mostra tudo.</p>
+    <div className="mercado-areas">{meus > 0 && item(MEUS, 'Na carteira', meus)}{[...conta].sort((x, y) => +(x[0] === 'Setor não informado') - +(y[0] === 'Setor não informado') || x[0].localeCompare(y[0])).map(([a, n]) => item(a, a, n))}</div>
+    {meus > 0 && <p className="mu">Na carteira junto com uma área mostra só o que é seu naquela área.</p>}
+    <div className="acoes"><button type="button" className="pri" onClick={aoFechar}>Pronto</button><button type="button" disabled={!valem.length} onClick={() => marcar([])}>Limpar</button></div></Janela>
 }
 /** Da carteira: basta tirar o "não mostrar". De fora: entra na lista. */
 function incluir(b: Banco, mercado: Mercado, codigo: string, naCarteira: boolean) {

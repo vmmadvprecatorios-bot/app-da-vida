@@ -42,9 +42,10 @@ export function queimar(el: Element | null | undefined, guardar: () => void) {
     el.style.overflow = 'hidden'; await passo(el.animate({ height: [el.offsetHeight + 'px', '0px'], minHeight: ['0px', '0px'], paddingBlock: [getComputedStyle(el).paddingTop, '0px'] }, { duration: 260, easing: CURVA, fill: 'forwards' }))
   } catch { /* a linha saiu da tela antes do fim */ } ja(); requestAnimationFrame(() => { indo.delete(el); if (el.isConnected) { el.getAnimations().forEach(a => a.cancel()); brasa.remove(); el.style.overflow = ''; el.classList.remove('indo') } }) })()
 }
-/** Troca de aba dentro da tela: a parte nova entra suave, sem nunca ficar em branco (nada de piscar). */
+/** Troca de aba dentro da tela: a parte nova entra suave, sem nunca ficar em branco (nada de piscar).
+    Só vale para as abas do alto, logo depois do título. Qualquer outra escolha (filtro, tipo, período) muda a informação com os quadros parados: no iPhone, apagar e subir um quadro de vidro pisca. */
 export function entrarDepois(el: HTMLElement) {
-  if (!temMovimento() || el.closest('.card,dialog')) return
+  if (!temMovimento() || el.closest('.card,dialog') || !el.previousElementSibling?.matches('.titulo')) return
   for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,dialog')) n.animate({ opacity: [.4, 1], transform: ['translateY(4px)', 'none'] }, { duration: 240, easing: CURVA })
 }
 /** A tela chega como no SAGA: cada quadro aparece no próprio lugar, linha por linha de cima para baixo, subindo 10 px. Nada anda para o lado.
