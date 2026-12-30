@@ -77,7 +77,7 @@ export function lugarSozinho(b: Banco, a: Ativo): { tipo: string; sub: string | 
   if (a.classe !== 'fii') { const e = DO_ETF.get(t); if (e) return { tipo: e[0], sub: e[1] }; if (/^[A-Z][A-Z0-9]{3}3[1-9]$/.test(t)) return { tipo: 'fora', sub: 'bdr' } }
   if (a.classe === 'acoes') return { tipo: 'acoes', sub: grupoDoSetor(setorDe(b, a)) === 'outros' ? 'outras' : 'previdenciarias' }
   if (a.classe === 'fii') { const s = setorDe(b, a); return { tipo: 'imoveis', sub: s.startsWith('Títulos de crédito') ? 'papel' : AGRO.includes(s) ? 'agro' : TIJOLO.includes(s) ? 'tijolo' : 'outros' } }
-  if (['renda_fixa', 'tesouro', 'caixa'].includes(a.classe)) return { tipo: 'caixa', sub: tipoDeCaixa(a) }
+  if (['renda_fixa', 'tesouro', 'caixa'].includes(a.classe) || a.classe === 'fundos' && /renda fixa|\brf\b|\bdi\b/i.test(a.nome)) return { tipo: 'caixa', sub: tipoDeCaixa(a) }
   return null
 }
 export type Posto = { parte: string | null; sub: string | null; /** a pessoa escolheu */ mao: boolean }

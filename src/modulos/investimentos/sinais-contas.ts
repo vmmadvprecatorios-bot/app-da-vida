@@ -130,7 +130,7 @@ export function erroSeg(s: Segmento): string {
 
 // ---------- o sinal ----------
 /** n: o número. ruim: não há número porque é pior que o pior limite (ex.: prejuízo no P/L). na: não se aplica. */
-export type Valor = { n: number | null; /** o número que vale para a VENDA, quando é outro: no rendimento, a conta com o JCP somado */ nv?: number | null; /** o número que vale para a COMPRA, quando é outro: no rendimento, a média sem o ano fora da curva */ nc?: number | null; /** alto demais para ser do dia a dia: não conta para a compra */ alto?: boolean; motivo?: string; ruim?: string; na?: boolean; /** de onde saiu, com a data */ fonte?: string; /** esconder com o olho fechado */ segredo?: boolean }
+export type Valor = { n: number | null; /** o número que vale para a VENDA, quando é outro: no rendimento, a conta com o JCP somado */ nv?: number | null; /** o número que vale para a COMPRA, quando é outro: no rendimento, a média sem o ano fora da curva */ nc?: number | null; /** alto demais para ser do dia a dia: não conta para a compra */ alto?: boolean; /** por que não dá sinal de compra, mesmo com o número bom */ trava?: string; motivo?: string; ruim?: string; na?: boolean; /** de onde saiu, com a data */ fonte?: string; /** esconder com o olho fechado */ segredo?: boolean }
 export type Zona = 'compra' | 'venda' | 'neutro' | 'sem' | 'na'
 export type Voto = { id: string; zona: Zona; valor: Valor; regra: Parte }
 export type Avaliacao = { sinal: Sinal; votos: Voto[]; nc: number; nv: number; /** só continua assim por causa da folga */ folga: boolean; porque: string }
@@ -141,7 +141,7 @@ export function zonaDe(d: Def, r: Regra, v: Valor | undefined, folga = 0, lado?:
   if (v?.ruim && r.venda !== null) return 'venda'
   if (!v || v.n === null || !Number.isFinite(v.n)) return v?.ruim ? 'neutro' : 'sem'
   const n = v.n, c = alivia(r.compra, d, 'compra', lado === 'compra' ? folga : 0), z = alivia(r.venda, d, 'venda', lado === 'venda' ? folga : 0), passa = (x: number, sobe: boolean) => sobe ? n >= x - E : n <= x + E, sobe = d.melhor === 'maior'
-  return c !== null && passa(c, sobe) && !v.alto && (v.nc == null || (sobe ? v.nc >= c - E : v.nc <= c + E)) ? 'compra' : z !== null && passa(z, !sobe) && (v.nv == null || (sobe ? v.nv <= z + E : v.nv >= z - E)) ? 'venda' : 'neutro'
+  return c !== null && passa(c, sobe) && !v.alto && !v.trava && (v.nc == null || (sobe ? v.nc >= c - E : v.nc <= c + E)) ? 'compra' : z !== null && passa(z, !sobe) && (v.nv == null || (sobe ? v.nv <= z + E : v.nv >= z - E)) ? 'venda' : 'neutro'
 }
 /** "P/VP 2,9, seu limite de venda é 2,5" */
 export function fraseVoto(x: Voto, lado: 'compra' | 'venda', escondido = false): string {
@@ -170,7 +170,7 @@ export function avaliar(s: Segmento, vals: Record<string, Valor>, antes: Sinal |
   if (antes === 'compra' || antes === 'venda') { const q = conta(s, vals, folga, antes); if (antes === 'compra' ? q.c && !q.v : q.v && !q.c) return sai(antes, q, diz(q, antes), true) }
   const falta = (l: 'compra' | 'venda', n: number) => { const o = r.votos.find(v => v.zona !== l && v.zona !== 'na' && (v.regra.obriga === 'ambos' || v.regra.obriga === 'compra' && l === 'compra')); return `${l}, ${r[l].length} de ${n} pedidos${o && r[l].length ? ', falta o rendimento, que é obrigatório'.replace('o rendimento', o.id === 'dy5' ? 'o rendimento' : DEFS[o.id].nome) : ''}` }
   const y = r.votos.find(v => v.id === 'dy5' && v.valor.n !== null), l = y && y.regra.compra, jcp = y?.valor.nv != null ? `, ou ${escreve(DEFS.dy5, y.valor.nv)} com o JCP` : '', sem = y?.valor.nc != null ? `, ou ${escreve(DEFS.dy5, y.valor.nc)} sem o ano fora da curva` : ''
-  return sai('neutro', r, y && l ? `Rende ${escreve(DEFS.dy5, y.valor.n!)} ao ano na média de 5 anos${sem}${jcp}, e a sua meta é ${escreve(DEFS.dy5, l)}${y.valor.alto ? '. É alto demais para se repetir (venda de bens ou devolução de capital?), por isso não dá sinal de compra' : ''}. Concordam: ${falta('compra', s.c)}; ${falta('venda', s.v)}.` : `Nem compra nem venda (${falta('compra', s.c)}; ${falta('venda', s.v)}).`)
+  return sai('neutro', r, y && l ? `Rende ${escreve(DEFS.dy5, y.valor.n!)} ao ano na média de 5 anos${sem}${jcp}, e a sua meta é ${escreve(DEFS.dy5, l)}${y.valor.alto ? '. É alto demais para se repetir (venda de bens ou devolução de capital?), por isso não dá sinal de compra' : ''}. Concordam: ${falta('compra', s.c)}; ${falta('venda', s.v)}.` : `${r.votos.map(x => x.valor.trava).find(Boolean) || ''} Nem compra nem venda (${falta('compra', s.c)}; ${falta('venda', s.v)}).`.trim())
 }
 /** Papéis que mudariam de sinal com outra configuração. */
 export type Simples = { papel: string; nome: string; vals: Record<string, Valor>; antes: Sinal | null }
@@ -206,13 +206,15 @@ const DIA = 864e5
 /** Juro do mesmo prazo na curva da B3 (até um ano de diferença) ou nulo. */
 export function mesmoPrazo(j: Juros, vence: string | null) { if (!vence) return null; const v = Date.parse(vence), x = [...j.di].sort((a, b) => Math.abs(Date.parse(a.vence) - v) - Math.abs(Date.parse(b.vence) - v))[0]; return x && Math.abs(Date.parse(x.vence) - v) <= 366 * DIA ? x : null }
 export const ISENTO = /^(LCI|LCA|LCD|LIG|CRI|CRA)$/, FGC = /^(CDB|RDB|LCI|LCA|LCD)$/, LIMITE_FGC = 250000
-/** Os números de um título. Isento: compara com o que um CDB teria de pagar antes dos 15% de imposto (mais de 2 anos). */
+/** Imposto de um CDB comprado hoje com o mesmo vencimento: 22,5% até 180 dias, 20% até 360, 17,5% até 720, depois 15%. */
+const irDoPrazo = (j: Juros, vence: string | null) => { const d = vence ? (Date.parse(vence) - (j.dia ? Date.parse(j.dia) : Date.now())) / DIA : 9999; return d <= 180 ? .225 : d <= 360 ? .2 : d <= 720 ? .175 : .15 }
+/** Os números de um título. Isento: compara com o que um CDB do mesmo prazo teria de pagar antes do imposto. */
 export function contaRF(t: Taxa | null, j: Juros, vence: string | null, isento: boolean): { cdi: Valor; real: Valor } {
   if (!t) { const m = { n: null, motivo: 'escreva a taxa em Editar o ativo (ex.: 110% do CDI, IPCA + 6%, 12,5% ao ano).' }; return { cdi: m, real: m } }
   const base = t.tipo === 'selic' ? j.selic ?? j.cdi : j.cdi, semB = { n: null, motivo: 'o CDI de hoje ainda não chegou.' }, semI = { n: null, motivo: 'a inflação de 12 meses ainda não chegou.' }
   const ano = t.tipo === 'pre' ? t.taxa : t.tipo === 'ipca' ? j.ipca === null ? null : ((1 + t.mais / 100) * (1 + j.ipca / 100) - 1) * 100 : base === null ? null : ((1 + t.pct / 100 * base / 100) * (1 + t.mais / 100) - 1) * 100
-  const di = t.tipo === 'pre' || t.tipo === 'ipca' ? mesmoPrazo(j, vence) : null, ref = di?.taxa ?? j.cdi, ir = isento ? ', já contando que não paga imposto (como um CDB com 15%)' : ''
-  const cdi: Valor = ano === null ? t.tipo === 'ipca' ? semI : semB : !ref ? semB : { n: ano / (isento ? .85 : 1) / ref * 100, fonte: `${br(ano)}% ao ano contra ${br(ref)}%${di ? `, o juro futuro da B3 para ${di.vence.slice(5, 7)}/${di.vence.slice(0, 4)}` : ' do CDI de hoje'}${ir}` }
+  const di = t.tipo === 'pre' || t.tipo === 'ipca' ? mesmoPrazo(j, vence) : null, ref = di?.taxa ?? j.cdi, leao = irDoPrazo(j, vence), ir = isento ? `, já contando que não paga imposto (um CDB deste prazo pagaria ${br(leao * 100)}%)` : ''
+  const cdi: Valor = ano === null ? t.tipo === 'ipca' ? semI : semB : !ref ? semB : { n: ano / (isento ? 1 - leao : 1) / ref * 100, fonte: `${br(ano)}% ao ano contra ${br(ref)}%${di ? `, o juro futuro da B3 para ${di.vence.slice(5, 7)}/${di.vence.slice(0, 4)}` : ' do CDI de hoje'}${ir}` }
   const real: Valor = t.tipo === 'ipca' ? { n: t.mais, fonte: 'é a parte fixa acima do IPCA, escrita no título' } : ano === null ? semB : j.ipca === null ? semI : { n: ((1 + ano / 100) / (1 + j.ipca / 100) - 1) * 100, fonte: `${br(ano)}% ao ano, descontado o IPCA de ${br(j.ipca)}% em 12 meses` }
   return { cdi, real }
 }
