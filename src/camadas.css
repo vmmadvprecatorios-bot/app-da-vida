@@ -51,3 +51,5 @@ main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}m
 [data-mov=sim] main .trilho>i{transform-origin:0 50%;animation:enche 1.15s .14s cubic-bezier(.16,.84,.3,1) backwards}@keyframes enche{from{transform:scaleX(0)}}
 [data-mov=sim] main .rosca>svg{animation:varre 1.25s .1s cubic-bezier(.22,.78,.25,1) backwards}
 @keyframes varre{from{--varre:0deg;-webkit-mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg));mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg))}to{--varre:360deg;-webkit-mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg));mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg))}}
+/* alta e queda pequenas sobre o vidro: a mesma cor, puxada para a letra, para se ler bem */
+.frente :is(.perigo,.bom,small[class],.mu [class]):not(button){font-weight:600}.frente .perigo:not(button){color:color-mix(in srgb,var(--perigo) 58%,var(--tx))}.frente .bom:not(button){color:color-mix(in srgb,var(--bom) 62%,var(--tx))}
