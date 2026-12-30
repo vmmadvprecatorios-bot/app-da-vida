@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { temMovimento } from './movimento'
+import { DoZero } from './vivo'
 import './camadas.css'
 // PROGRESSO QUE ENCHE (30/12): ao abrir a tela, o anel, a barra e o número sobem do zero até o valor; quando algo é marcado, andam do valor de antes ao novo.
 // Entrada longa e macia (sem quique), a mesma em toda tela. Com "Efeitos de movimento" desligado, aparece pronto.
@@ -48,5 +49,5 @@ export function Palco({ frente, esq, dir, className = '' }: { frente: ReactNode;
 }
 /** O quadro da frente, de vidro. Com `valor` (0 a 1) mostra o anel; sem ele, o número grande sozinho. */
 export function Frente({ titulo, valor, meio, numero, conta, nota, forma, children }: { titulo: string; valor?: number; meio?: ReactNode; numero?: ReactNode; conta?: ReactNode; nota?: ReactNode; forma?: 'anel' | 'arco' | 'onda'; children?: ReactNode }) {
-  return <section className="card frente"><h2>{titulo}</h2>{valor !== undefined && <Anel valor={valor} forma={forma}>{meio}</Anel>}{numero !== undefined && <p className="frente-num">{numero}</p>}{conta && <p className="frente-conta">{conta}</p>}{nota && <p className="mu" role="status">{nota}</p>}{children}</section>
+  return <section className="card frente"><h2>{titulo}</h2>{valor !== undefined && <Anel valor={valor} forma={forma}>{meio}</Anel>}{numero !== undefined && <p className="frente-num"><DoZero value={true}>{numero}</DoZero></p>}{conta && <p className="frente-conta">{conta}</p>}{nota && <p className="mu" role="status">{nota}</p>}{children}</section>
 }

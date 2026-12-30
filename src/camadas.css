@@ -48,3 +48,8 @@ main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}m
   .palco>.esq:last-child{grid-column:1}.palco>.dir:nth-child(2){grid-column:3}
   .card.frente{padding:24px 24px 26px;margin-inline:0}.palco>.card.lado{margin-block:26px;padding:18px 16px}.palco>.card.lado>:first-child{margin-top:auto}.palco>.card.esq{margin-right:-34px;padding-right:48px}.palco>.card.dir{margin-left:-34px;padding-left:48px}
 }
+/* as outras barras e roscas do app também enchem ao abrir, da esquerda para a direita e em volta */
+@property --varre{syntax:"<angle>";inherits:false;initial-value:360deg}
+[data-mov=sim] main .trilho>i{transform-origin:0 50%;animation:enche 1.15s .14s cubic-bezier(.16,.84,.3,1) backwards}@keyframes enche{from{transform:scaleX(0)}}
+[data-mov=sim] main .rosca>svg{animation:varre 1.25s .1s cubic-bezier(.22,.78,.25,1) backwards}
+@keyframes varre{from{--varre:0deg;-webkit-mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg));mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg))}to{--varre:360deg;-webkit-mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg));mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg))}}
