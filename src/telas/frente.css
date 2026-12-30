@@ -1,0 +1,43 @@
+/* CAMADAS de Dieta, Evolução, Meu ciclo, Painel principal e Ajustes (30/12). O vidro da frente, o Palco e as barras são de src/camadas.css;
+   aqui, só o que é destas telas. */
+/* 2ª camada feita de um quadro comum: o mesmo respiro, com a sombra e os cantos da camada */
+main .card.segunda{border-radius:26px;background:linear-gradient(var(--card),var(--card)),color-mix(in srgb,var(--card2) 55%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--alto2)}
+.segunda>:is(h2,h3):first-child{text-align:center}:is(.grade,.painel-grade)>.segunda>h3:first-child{text-align:left}.segunda>.escolha{margin:10px auto 14px}
+.palco .lado button:last-child,.palco .frente>button{margin-top:8px}.lado>small{font-size:13px}.palco .lado-txt{font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance}
+@media(max-width:959px){.palco .lado button{padding-inline:4px;white-space:nowrap}}
+.palco .lado .prog b{white-space:nowrap}
+/* dois botões no quadro da frente: um embaixo do outro, no centro */
+.frente .frente-bts.acoes{flex-direction:column;align-items:center;gap:2px;margin:10px 0 0}
+@media(max-width:400px){.frente-bts button{padding-inline:12px}[data-letra=grande]{& .palco .lado-num{font-size:18px}& .frente-bts button{font-size:14px}& .palco .lado .prog p{font-size:12.5px;gap:4px;letter-spacing:-.01em}}}
+/* período e o que ele compara, no centro como o resto do cabeçalho */
+main .painel-periodo{justify-content:center}main .painel-periodo .dia{margin-inline:0}.painel-nota{text-align:center;text-wrap:balance}
+/* linha curta no centro nunca deixa uma palavra sozinha embaixo */
+.palco:is(.meio,.so) p{text-wrap:balance}
+/* no computador o conteúdo dos lados fica no meio da altura, sem vão entre o número e a barra */
+@media(min-width:960px){.palco.meio>.lado{justify-content:center}.palco.meio>.lado .prog{margin-top:0;padding-top:12px}}
+/* lista em duas colunas: a faixa de cor vale para a linha inteira */
+@media(min-width:760px){.aj-areas,.pp-atencao{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+  :is(.aj-areas,.pp-atencao)>.item.item:nth-child(n):not(:hover){background:none}:is(.aj-areas,.pp-atencao)>.item.item:is(:nth-child(4n+1),:nth-child(4n+2)):not(:hover){background:color-mix(in srgb,var(--tx) 4.5%,transparent)}}
+/* Dieta: calorias e o que comer */
+.di-macros{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}.di-macros span{display:grid}.di-macros b{font-weight:600;font-variant-numeric:lining-nums tabular-nums}.di-macros small{color:var(--mu);font-size:13px}
+.di-refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px;margin-top:12px}
+.di-refs>article{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px 16px;border:1px solid var(--ln);border-radius:18px;background:var(--campo)}
+.di-refs p{margin:4px 0 0}.di-refs small{margin-top:auto;padding-top:8px;font-weight:600}
+.di-refs>.feita{background:color-mix(in srgb,var(--ac2) 14%,transparent);border-color:color-mix(in srgb,var(--ac2) 45%,transparent)}
+/* Evolução: os dois números dentro do quadro da frente, o gráfico do período na 2ª camada e as listas */
+.ev-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin-top:14px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--tx) 14%,transparent)}
+.palco .ev-par p{display:grid;align-content:start;justify-items:center;margin:0}.ev-par span{font-size:13px;opacity:.82}.ev-par b{font-size:22px;line-height:1.2;font-variant-numeric:lining-nums tabular-nums}.ev-par small{font-size:13px}
+.segunda.ev-segunda{margin:0 0 var(--vao,20px);padding:16px}.ev-segunda>.card.card{margin:0;padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ev-itens{display:grid;gap:12px;margin:6px 0 10px}.ev-semana{text-align:center}.ev-semana .acoes{justify-content:center}
+.cargas-filtros{width:min(100%,600px);margin-inline:auto}.cargas-filtros:not(:has(>:nth-child(2))){width:min(100%,320px)}.cargas-filtros .campo>span{text-align:center}
+.hist-lista>div>.item.item:not(:hover){background:none}.hist-lista>div:nth-child(odd)>.item.item:not(:hover){background:color-mix(in srgb,var(--tx) 4.5%,transparent)}.hist-lista .item>b{text-align:right}
+/* Painel principal */
+.pp-calmo{text-align:center}.area-num:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Ajustes: cabeçalho e escolha da parte no centro; foto e nome no quadro da frente */
+.ajustes-partes{display:flex;justify-content:center}.ajustes-partes>.escolha{max-width:100%}.ajustes-parte>.escolha{margin-inline:auto}
+main .ajustes-parte>.titulo.titulo-parte{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;text-wrap:balance}
+main .ajustes-parte>.titulo.titulo-parte>*{margin:0}main .ajustes-parte>.titulo.titulo-parte>div:first-child{display:block}
+.aj-conta .avatar{width:112px;height:112px;font-size:38px;margin-bottom:8px;box-shadow:0 0 0 5px color-mix(in srgb,var(--v2) 26%,transparent),var(--alto3)}.aj-conta :is(h2,.aj-email){overflow-wrap:anywhere}
+.aj-conta .acoes{justify-content:center;margin:8px 0 2px}.aj-meio{text-align:center;margin-bottom:14px}.arm-limites>h3{margin-bottom:12px}
+.palco .saude-q{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;flex:1}.palco .card.saude-q{flex:none;width:auto}.palco .saude-q>.saude-selo{margin:4px 0}.palco .saude-q>button{margin-top:auto}.palco .saude-q>.prog{margin-top:0}
+@media(min-width:960px){.palco .lado>.saude-q{justify-content:center}.palco .lado>.saude-q>button{margin-top:8px}}

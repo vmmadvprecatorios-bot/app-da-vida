@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { atualizar, sb, useDados } from '../dados'
 import { Titulo } from '../ui'
+import { Anel, Palco, Progresso } from '../progresso'
+import './frente.css'
 import { irAjustes } from './Mais'
 import { versaoNova } from '../versao'
 import { useSaga } from '../modulos/agenda/saga'
@@ -16,14 +18,11 @@ const NOME_COR: Record<Cor, string> = { bom: 'Tudo bem', atencao: 'Atenção', r
 const corDoUso = (p: number): Cor => p >= 90 ? 'ruim' : p >= 70 ? 'atencao' : 'bom'
 
 function Quadro({ titulo, cor, children }: { titulo: string; cor: Cor; children: ReactNode }) {
-  return <section className={'card saude-q saude-' + cor}><div className="row"><h3>{titulo}</h3><span className="saude-selo"><i aria-hidden="true" />{NOME_COR[cor]}</span></div>{children}</section>
+  return <section className={'card saude-q saude-' + cor}><div className="row"><h3>{titulo}</h3><Selo cor={cor} /></div>{children}</section>
 }
-function Uso({ usado, limite, rotulo }: { usado: number; limite: number; rotulo: string }) {
-  const p = Math.min(100, usado / limite * 100)
-  return <><div className="row"><b className="gde">{mb(usado)}</b><span className="mu">de {mb(limite)} · {p < 1 ? 'menos de 1' : Math.round(p)}%</span></div>
-    <div className="trilho saude-trilho" role="meter" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}><i style={{ width: `${Math.max(p, .6)}%` }} /></div>
-    <p className="mu">Livre: {mb(Math.max(0, limite - usado))}.</p></>
-}
+const Selo = ({ cor }: { cor: Cor }) => <span className="saude-selo"><i aria-hidden="true" />{NOME_COR[cor]}</span>
+/** "8%", "0,4%": abaixo de 1% ainda mostra que há algo. */
+const parte = (p: number) => p > 0 && p < .1 ? 'menos de 0,1%' : p.toLocaleString('pt-BR', { maximumFractionDigits: p < 1 ? 1 : 0 }) + '%'
 
 export function SaudeSistema() {
   const { banco: b, pendentes, erro, pronto, lido_em, enviado_em } = useDados(), saga = useSaga('2000-01-01', '2000-01-01')
@@ -42,20 +41,19 @@ export function SaudeSistema() {
   const recarregarTudo = async () => { setVai(true); try { await atualizar() } catch { /* o erro aparece em Gravações */ } await conferir() }
 
   const lim = s?.limites, pb = s && lim ? s.banco_bytes / (lim.banco_mb * 1024 ** 2) * 100 : 0, pa = s && lim ? s.arquivos_bytes / (lim.arquivos_mb * 1024 ** 2) * 100 : 0
+  const corBanco: Cor = s ? corDoUso(pb) : falha ? 'ruim' : 'cinza', corArq: Cor = s ? corDoUso(pa) : falha ? 'ruim' : 'cinza'
   const corGrav: Cor = erro ? (pendentes ? 'ruim' : 'atencao') : pendentes ? 'atencao' : 'bom'
   const porArea = AREAS.map(([nome, re]) => ({ nome, n: Object.entries(s?.linhas || {}).filter(([t]) => re.test(t)).reduce((t, [, v]) => t + v, 0) }))
   const jeitos = (s?.conta?.jeitos || []).map(j => j === 'google' ? 'Google' : j === 'email' ? 'e-mail e senha' : j)
   const corSaga: Cor = !saga.link ? 'cinza' : saga.erro ? 'atencao' : 'bom'
   return <><Titulo sub={quando_ ? `Conferido ${quando(quando_)}` : 'Conferindo…'} acao={<button type="button" disabled={vai} onClick={() => void conferir()}>{vai ? 'Conferindo…' : 'Conferir agora'}</button>}>Saúde do sistema</Titulo>
     {falha && <p className="warn" role="alert">{falha}</p>}
+    <Palco className="meio" frente={<section className={'card frente saude-q saude-' + corBanco}><h2>Banco de dados</h2>{s && lim ? <><Anel valor={pb / 100} /><p className="frente-conta">{mb(s.banco_bytes)} de {mb(lim.banco_mb * 1024 ** 2)}</p><Selo cor={corBanco} /><p className="mu">Livre: {mb(Math.max(0, lim.banco_mb * 1024 ** 2 - s.banco_bytes))}, no plano gratuito do Supabase. O banco respondeu em {ms} ms.</p><p className="mu">Acima de 70% o aviso fica amarelo; acima de 90%, vermelho.</p></> : <><Selo cor={corBanco} /><p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p></>}</section>}
+      esq={<div className={'saude-q saude-' + corArq}><h3>Arquivos</h3><Selo cor={corArq} />{s && lim ? <><Progresso nome={`${mb(s.arquivos_bytes)} de ${mb(lim.arquivos_mb * 1024 ** 2)}`} texto={parte(pa)} valor={pa / 100} atraso={120} /><p className="mu">Fotos e PDFs. Livre: {mb(Math.max(0, lim.arquivos_mb * 1024 ** 2 - s.arquivos_bytes))}. Seus: {s.meus_arquivos} {s.meus_arquivos === 1 ? 'arquivo' : 'arquivos'}, {mb(s.meus_arquivos_bytes)}.</p><button type="button" onClick={() => irAjustes('armazenamento')}>Ver por pessoa</button></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p>}</div>}
+      dir={<div className={'saude-q saude-' + corGrav}><h3>Gravações</h3><Selo cor={corGrav} /><p>{pendentes ? `${pendentes} ${pendentes === 1 ? 'anotação esperando' : 'anotações esperando'} para ir ao banco` : 'Tudo o que foi marcado já está no banco.'}</p>
+        {erro && <p className="warn" role="alert">{erro}</p>}<p className="mu">Última leitura: {quando(lido_em)}</p><p className="mu">Última gravação: {quando(enviado_em)}</p><button type="button" disabled={vai || !pronto} onClick={() => void recarregarTudo()}>Buscar de novo</button></div>} />
+    <section className="card segunda"><h3>Seus dados por área</h3>{s ? <><div className="aj-areas">{porArea.map(a => <div className="item" key={a.nome}><span>{a.nome}</span><b>{a.n.toLocaleString('pt-BR')} {a.n === 1 ? 'anotação' : 'anotações'}</b></div>)}</div><p className="mu">Contam só as suas anotações. Na cópia deste aparelho: {Object.values(b).reduce((t, l) => t + (Array.isArray(l) ? l.length : 0), 0).toLocaleString('pt-BR')}.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Contando…'}</p>}</section>
     <div className="painel-grade">
-      <Quadro titulo="Banco de dados" cor={s ? corDoUso(pb) : falha ? 'ruim' : 'cinza'}>{s && lim ? <><Uso usado={s.banco_bytes} limite={lim.banco_mb * 1024 ** 2} rotulo="Espaço usado no banco" /><p className="mu">Plano gratuito do Supabase. O banco respondeu em {ms} ms. Acima de 70% este quadro fica amarelo; acima de 90%, vermelho.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p>}</Quadro>
-      <Quadro titulo="Arquivos (fotos e PDFs)" cor={s ? corDoUso(pa) : falha ? 'ruim' : 'cinza'}>{s && lim ? <><Uso usado={s.arquivos_bytes} limite={lim.arquivos_mb * 1024 ** 2} rotulo="Espaço usado pelos arquivos" /><div className="acoes"><button type="button" onClick={() => irAjustes('armazenamento')}>Ver quanto cada pessoa usa</button></div><p className="mu">Seus: {s.meus_arquivos} {s.meus_arquivos === 1 ? 'arquivo' : 'arquivos'}, {mb(s.meus_arquivos_bytes)}.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Perguntando ao banco…'}</p>}</Quadro>
-      <Quadro titulo="Gravações" cor={corGrav}>
-        <p><b>{pendentes ? `${pendentes} ${pendentes === 1 ? 'anotação esperando' : 'anotações esperando'} para ir ao banco` : 'Tudo o que foi marcado já está no banco.'}</b></p>
-        {erro && <p className="warn" role="alert">{erro}</p>}
-        <div className="item"><span>Última leitura do banco</span><b>{quando(lido_em)}</b></div><div className="item"><span>Última gravação</span><b>{quando(enviado_em)}</b></div>
-        <div className="acoes"><button type="button" disabled={vai || !pronto} onClick={() => void recarregarTudo()}>Buscar tudo de novo</button></div></Quadro>
       <Quadro titulo="Entrada no app" cor={sessao ? 'bom' : 'ruim'}>{sessao ? <><div className="item"><span>Conta</span><b>{sessao.email}</b></div><div className="item"><span>Entra com</span><b>{jeitos.join(' ou ') || 'Não informado'}</b></div><div className="item"><span>Última entrada</span><b>{quando(s?.conta?.ultimo_login)}</b></div><p className="mu">A entrada se renova sozinha enquanto o app está aberto.</p></> : <p className="warn">Este aparelho saiu da conta. Entre de novo.</p>}</Quadro>
       <Quadro titulo="Agenda do SAGA" cor={corSaga}>{!saga.link ? <p className="mu">Não ligada. Ligue em Agenda &gt; Ajustes &gt; Ligar a agenda do SAGA.</p> : <><div className="item"><span>Última busca</span><b>{quando(saga.buscado_em)}</b></div>{saga.erro ? <p className="warn" role="alert">{saga.erro}</p> : <p className="mu">Funcionando. O app busca a agenda do escritório de tempos em tempos.</p>}</>}</Quadro>
       <Quadro titulo="Este aparelho" cor={!ap.online ? 'atencao' : ap.versao ? 'atencao' : 'bom'}>
@@ -64,6 +62,5 @@ export function SaudeSistema() {
         {ap.usado !== undefined && <div className="item"><span>Espaço do app neste aparelho</span><b>{mb(ap.usado)}</b></div>}
         {ap.versao && <div className="acoes"><button type="button" onClick={() => location.reload()}>Abrir a versão nova</button></div>}
         {!ap.online && <p className="mu">O que marcar fica guardado aqui e vai sozinho para o banco quando a internet voltar.</p>}</Quadro>
-    </div>
-    <section className="card"><h3>Seus dados por área</h3>{s ? <>{porArea.map(a => <div className="item" key={a.nome}><span>{a.nome}</span><b>{a.n.toLocaleString('pt-BR')} {a.n === 1 ? 'anotação' : 'anotações'}</b></div>)}<p className="mu">Contam só as suas anotações. Na cópia deste aparelho: {Object.values(b).reduce((t, l) => t + (Array.isArray(l) ? l.length : 0), 0).toLocaleString('pt-BR')}.</p></> : <p className="mu">{falha ? 'Sem resposta do banco.' : 'Contando…'}</p>}</section></>
+    </div></>
 }

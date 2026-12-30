@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { sb } from '../dados'
 import { CORES } from '../cores'
 import { Apagar, Campo, Titulo, Vazio } from '../ui'
+import './frente.css'
 // Pessoas com acesso: o dono do app convida (cria a conta com senha provisória), troca a senha de quem esqueceu
 // e tira ou devolve o acesso. Quem não é o dono não vê o item no menu, e o banco recusa as funções.
 
@@ -50,7 +51,7 @@ export function Convites() {
           <Campo rotulo="E-mail" dica="Se for um Gmail, a pessoa também pode entrar com o Google."><input type="email" value={email} autoCapitalize="none" autoComplete="off" onChange={e => setEmail(e.target.value)} /></Campo>
           <Campo rotulo="Tema ao entrar pela primeira vez" dica="A pessoa pode trocar depois, em Ajustes."><select value={cor} onChange={e => setCor(e.target.value)}>{grupos.map(g => <optgroup key={g} label={g}>{CORES.filter(c => c.grupo === g).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</optgroup>)}</select></Campo>
           <div className="acoes"><button className="pri" disabled={vai || !nome.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())}>{vai ? 'Criando…' : 'Convidar'}</button></div></form></section>
-      <section className="card"><h3>Quem tem acesso</h3>{!lista ? <p className="mu">Carregando…</p> : <Rola nome="Quem tem acesso">{lista.map(p => <div className="convite-pessoa" key={p.email}>
+      <section className="card segunda"><h3>Quem tem acesso</h3>{!lista ? <p className="mu">Carregando…</p> : <Rola nome="Quem tem acesso">{lista.map(p => <div className="convite-pessoa" key={p.email}>
         <div><b>{p.nome || p.email}{p.eu && <span className="tag">você</span>}{p.dono && <span className="tag">dono</span>}</b><small className="mu">{p.email}</small>
           <small className={p.tirado_em ? 'perigo' : 'mu'}>{p.tirado_em ? `Sem acesso desde ${data(p.tirado_em)}` : !p.tem_conta ? 'Ainda não criou a conta' : p.ultimo_login ? `Entrou pela última vez em ${data(p.ultimo_login)}` : 'Ainda não entrou'}{!p.tirado_em && p.jeitos.length > 0 && ` · entra com ${p.jeitos.map(j => j === 'google' ? 'Google' : 'senha').join(' ou ')}`}</small></div>
         {!p.dono && <div className="acoes">{p.tirado_em ? <button type="button" disabled={vai} onClick={() => void faz(() => sb.rpc('vida_acesso', { p_email: p.email, p_ativo: true }))}>Devolver acesso</button>
