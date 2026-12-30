@@ -77,6 +77,8 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, comeco, casos = 
     const largo = caso.startsWith('computador'), esc = caso.endsWith('escuro'), db = JSON.parse(JSON.stringify({ ...vazias(), ...base(), ...tabelas })), rede = { cair: false }, rpc = { vida_dono: () => false, vida_armazenamento: () => null, orc_acesso: () => ({ com: [], de: [] }), orc_abrir_mes: () => null, inv_precos_atualizar: () => null, inv_anuncios_atualizar: () => null, inv_proventos_ativo: () => null, inv_proventos_mapa: () => [], inv_proventos_pedir: () => 'na_fila', lig_gastos_cartao: () => null, lig_situacao: () => ({ fim: null, contas: [] }), push_meus: () => [], push_chave_publica: () => null, mer_atualizar: mercado, mer_grafico: () => ({ pontos: Array.from({ length: 60 }, (_, i) => [Date.parse('2026-12-24T13:00:00Z') + i * 48e4, 20 + Math.sin(i / 6)]), dia: '2026-12-24', fonte: 'B3', em: AGORA, erro: null, ocupado: false }), inv_indices_atualizar: () => null }
     // carteira previdenciária (0041)
     rpc.inv_prev_atualizar = () => null
+    // proventos de 5 anos e lucros antigos (0051)
+    rpc.inv_renda_atualizar = () => null
     // relatórios das empresas: sem nada guardado, a não ser que o teste troque
     Object.assign(rpc, { rel_ver: () => null, rel_atualizar: () => null, inv_indicadores: () => null })
     Object.assign(rpc, { op_grade: gradeOpcoes, op_cotar: cotarOpcoes })
