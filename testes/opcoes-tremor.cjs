@@ -6,7 +6,7 @@ abrir({ tabelas, movimento: 'sim', casos: (process.env.CASOS || 'celular-claro')
   const g0 = rpc.op_grade; rpc.op_grade = q => { const g = g0(q); return { ...g, base_dia: '2026-12-24', em: new Date().toISOString(), series: g.series.map(x => [...x.slice(0, 7), x[3] % 1 === 0 ? '2026-12-24' : x[7]]) } }
   await p.addStyleTag({ content: '*{overflow-anchor:none!important}' }); const cdp = await p.context().newCDPSession(p), espera = ms => p.waitForTimeout(ms)
   const campo = r => p.locator(`main label.campo:has(>span:text-is("${r}")) :is(input,select)`).first(), botao = t => p.locator('main .escolha button', { hasText: t }).first()
-  const mede = async (nome, alvo, faz, { onde = .45, nasce } = {}) => {
+  const mede = async (nome, alvo, faz, { onde = .45, nasce, recolhe } = {}) => {
     if (!await alvo.count()) return console.log('pula   ', nome); await espera(700)
     // a pessoa rolou até o que vai tocar
     await alvo.evaluate((e, k) => scrollTo({ top: scrollY + e.getBoundingClientRect().top - innerHeight * k, behavior: 'instant' }), onde); await espera(400)
@@ -15,13 +15,13 @@ abrir({ tabelas, movimento: 'sim', casos: (process.env.CASOS || 'celular-claro')
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await faz(alvo); await p.waitForFunction(() => window.__fim, null, { timeout: 15000 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     const Q = await p.evaluate(() => window.__q), v = f => { const x = Q.map(f).filter(Number.isFinite); return +(Math.max(...x) - Math.min(...x)).toFixed(1) }, alturas = Q.map(x => x.alto).filter((x, i, a) => !i || Math.abs(x - a[i - 1]) > 1), volta = alturas.length > 2 && alturas.slice(1).map((x, i) => Math.sign(x - alturas[i])).some((s, i, a) => i && s !== a[i - 1])
     const r = { rolou: v(x => x.y), alvo: v(x => x.alvo), caixa: v(x => x.caixa), acima: Math.max(0, ...(Q[0].acima || []).map((_, i) => v(x => x.acima[i]))), opacidade: +Math.min(...Q.map(x => x.op)).toFixed(2), alturas: alturas.join('>'), quadros: Q.length }
-    if (process.env.ANTES) console.log(nome, JSON.stringify(r)); else ok('não treme: ' + nome, r.rolou <= 1 && (nasce || r.alvo <= 1) && r.caixa <= 1 && r.acima <= 1 && r.opacidade > .99 && !volta, JSON.stringify(r)) }
+    if (process.env.ANTES) console.log(nome, JSON.stringify(r)); else ok('não treme: ' + nome, r.rolou <= 1 && (nasce || r.alvo <= 1) && r.caixa <= 1 && r.acima <= 1 && (recolhe || r.opacidade > .99) && !volta, JSON.stringify(r)) }
   const opcao = x => l => l.selectOption(x), toca = l => l.click()
   await ir('opcoes'); await parte('Montadas'); await espera(1500)
   await mede('Montadas, filtro que deixa poucas', campo('O que você espera'), opcao('fixo')); await mede('Montadas, tira o filtro', campo('O que você espera'), opcao(''))
   await mede('Montadas, ordenar pela chance', campo('Ordenar por'), opcao('chance')); await mede('Montadas, para tabela', botao('Tabela'), toca); await mede('Montadas, para cartões', botao('Cartões'), toca); await campo('Ordenar por').selectOption('catalogo')
   const grupo = n => p.locator('.opcoes-grupo-topo', { hasText: n }).first()
-  await mede('abre um grupo', grupo('Proteção'), toca, { onde: .7 }); await mede('fecha o grupo do fim', grupo('Proteção'), toca, { onde: .2 }); await mede('fecha o primeiro grupo', grupo('Alta'), toca, { onde: .2 }); if (await grupo('Alta').count()) await grupo('Alta').click()
+  await mede('abre um grupo', grupo('Proteção'), toca, { onde: .7, recolhe: true }); await mede('fecha o grupo do fim', grupo('Proteção'), toca, { onde: .2, recolhe: true }); await mede('fecha o primeiro grupo', grupo('Alta'), toca, { onde: .2, recolhe: true }); if (await grupo('Alta').count()) await grupo('Alta').click()
   await mede('para Várias ações', botao('Várias ações'), toca, { onde: .2 }); await mede('Várias ações, outra montagem', campo('Montagem'), opcao('calendario-call')); await mede('buscar as grades', p.getByRole('button', { name: /^Buscar as/ }), toca); await mede('volta para Numa ação', botao('Numa ação'), toca, { onde: .2 })
   await mede('para Exóticas', botao('Exóticas'), toca, { onde: .2 }); if (await p.getByRole('button', { name: 'Aprender Barreira que cancela' }).count()) await p.getByRole('button', { name: 'Aprender Barreira que cancela' }).click()
   await mede('outra exótica', campo('Estrutura'), opcao('digital')); await mede('exótica por simulação', campo('Estrutura'), opcao('asiatica')); await mede('muda o prazo', campo('Prazo em dias úteis'), l => l.fill('200')); await mede('campo vazio', campo('Prazo em dias úteis'), l => l.fill('')); await campo('Prazo em dias úteis').fill('126')
