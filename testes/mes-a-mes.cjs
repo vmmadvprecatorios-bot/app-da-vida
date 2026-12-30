@@ -4,7 +4,8 @@ const dados = dono => { let n = 700; const L = (mes, secao, descricao, valor, x 
   return { orc_config: [{ user_id: dono, id: u(699), inicio: N, ate: D, saldo_inicial: 100, saidas: ['Moradia', 'Mercado', 'Lazer'], entradas: ['Salário', 'Honorários'] }],
     orc_lancamentos: [L(N, 'entrada', 'Salário', 1000, { categoria: 'Salário', repete: true }), L(N, 'fixa', 'Aluguel', 500, { categoria: 'Moradia' }), L(N, 'parcela', 'Sofá', 50, { parcela: 4, parcelas: 10 }), L(N, 'dia', 'Feira', 25.5, { categoria: 'Mercado' }),
       L(D, 'entrada', 'Salário', 1000, { categoria: 'Salário', repete: true }), L(D, 'entrada', 'Honorário inventado', 200, { categoria: 'Honorários', parcela: 3, parcelas: 5, feito: false }), L(D, 'fixa', 'Aluguel', 500, { categoria: 'Moradia' }), L(D, 'fixa', 'Energia inventada', 80, { feito: false }), L(D, 'parcela', 'Sofá', 50, { parcela: 5, parcelas: 10, obs: 'Observação inventada um pouco mais comprida para ver como a linha se comporta no celular.' }), L(D, 'dia', 'Farmácia', 30.25)] } }
-const num = async (p, r) => (await p.locator('.painel-nums .card', { hasText: r }).first().innerText()).replace(/\s+/g, ' ')
+// cada número do alto: o quadro da frente ou um dos blocos dos lados
+const num = async (p, r) => (await p.locator('.palco :is(.frente,.fin-num)', { hasText: r }).first().innerText()).replace(/\s+/g, ' ')
 abrir({ prints: process.env.PRINTS && process.env.PRINTS + '/dona', tabelas: dados(UID) }, async ({ p, db, ok, ir, parte, foto, rpc }) => {
   let lig = false; const ac = () => ({ com: [{ id: OUTRA, nome: 'Fulano', ligado: lig }], de: [] }); rpc.orc_acesso = ac; rpc.orc_compartilhar = q => { lig = q.p_ligar; return ac() }
   const d = p.locator('dialog[open]'), bt = n => p.getByRole('button', { name: n, exact: true })

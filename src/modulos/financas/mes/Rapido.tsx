@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useDados, type Banco } from '../../../dados'
 import { dataBr, reais } from '../../../ui'
 import { entenderComprovante, lerComprovante } from '../comprovante'
@@ -19,7 +19,7 @@ export function categoriaDe(b: Banco, c: OrcConfig, descricao: string, entrada: 
   return lista.includes(p) ? p : null
 }
 /** "gastei 50 no posto", ou a foto do comprovante: o app preenche, a pessoa confere e guarda. */
-export function RapidoOrc({ c, mes, nomes: quem, aoGuardar }: { c: OrcConfig; mes: string; nomes: Record<string, string>; aoGuardar?: (l: Orc) => void }) {
+export function RapidoOrc({ c, mes, nomes: quem, aoGuardar, palco }: { c: OrcConfig; mes: string; nomes: Record<string, string>; aoGuardar?: (l: Orc) => void; palco?: (form: ReactNode) => ReactNode }) {
   const { banco: b } = useDados(), [t, setT] = useState(''), [ab, setAb] = useState<{ l: Orc; nota?: string } | null>(null), [lendo, setLendo] = useState(''), [msg, setMsg] = useState('')
   const monta = (secao: Secao, dia: string | null, p: Partial<Orc>, nota?: string) => {
     const m = dia ? mesDe(dia) : mes, cabe = m >= c.inicio && m <= c.ate
@@ -39,9 +39,10 @@ export function RapidoOrc({ c, mes, nomes: quem, aoGuardar }: { c: OrcConfig; me
     } catch (e) { setMsg(`${(e as Error).message} Escreva o gasto aqui em cima.`) }
     setLendo('')
   }
-  return <><form className="card orc-rapido" onSubmit={ler}><label htmlFor="orc-frase"><b>O que gastou ou recebeu?</b></label>
+  const form = <form key="lancar" className={(palco ? 'segunda' : 'card') + ' orc-rapido'} onSubmit={ler}><label htmlFor="orc-frase"><b>O que gastou ou recebeu?</b></label>
     <div className="financas-caixa"><input id="orc-frase" value={t} onChange={e => setT(e.target.value)} placeholder="Ex.: gastei 50 no posto" autoComplete="off" enterKeyHint="go" /><button className="pri">Lançar</button></div>
     <div className="acoes duas"><EscolheArquivo rotulo={lendo || 'Foto do comprovante'} aceita="image/*,application/pdf" aoEscolher={f => { if (!lendo) void foto(f) }} /><button type="button" onClick={() => monta('dia', null, {})}>Preencher à mão</button></div>
     {msg && <p role="status" className="mu">{msg}</p>}</form>
+  return <>{palco ? palco(form) : form}
     {ab && <FormOrc key={ab.l.id} inicial={ab.l} nova nota={ab.nota} c={c} nomes={quem} aoFechar={() => setAb(null)} aoGuardar={l => { setT(''); setMsg(`Guardado: ${l.descricao}${l.valor === null ? '' : `, ${reais(l.valor)}`}${l.dia ? `, em ${dataBr(l.dia)}` : ''}.`); aoGuardar?.(l) }} />}</>
 }

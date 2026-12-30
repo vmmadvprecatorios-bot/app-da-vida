@@ -1,7 +1,7 @@
-.ciclo-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.ciclo-dia{display:flex;flex-direction:column;align-items:center;min-width:96px}
-.ciclo-dia b{font-family:"Cormorant Garamond",Georgia,serif;font-size:56px;line-height:1;font-weight:600}
-.ciclo-fase{flex:1;min-width:220px}.ciclo-fase p{margin:8px 0 0}
+.ciclo-dia{display:grid;justify-items:center;gap:2px}.ciclo-dia b{font-size:54px;line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:lining-nums tabular-nums}.ciclo-dia small{font-size:13px;opacity:.82}
+.ciclo-ovu{display:grid;justify-items:center;margin-top:auto!important;padding-top:10px}.ciclo-ovu b{font-size:17px;font-variant-numeric:lining-nums tabular-nums}
+.palco .ciclo-tag{display:inline-block;white-space:normal;font-size:15px;padding:4px 14px}.ciclo-cal .ciclo-legenda{justify-content:center}
+@media(min-width:960px){.palco .ciclo-ovu{margin-top:10px!important}}
 .ciclo-tag{font-size:13px}
 .ciclo-mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;font-variant-numeric:lining-nums tabular-nums}
 .ciclo-mes b{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);text-align:center;padding:6px 0}

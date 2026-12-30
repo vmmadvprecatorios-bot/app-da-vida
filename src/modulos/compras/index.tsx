@@ -3,12 +3,14 @@ import { Rola } from '../../rola'
 import { impedida, lancada, lancar, lembrarLancar, querLancar, tirar } from './financas'
 import { Prontas } from './Prontas'
 import { useLembrado } from '../../volta'
-import { PainelCompras } from './painel'
+import { Cabe, PainelCompras } from './painel'
 import { queimar } from '../../movimento'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados, type Banco } from '../../dados'
-import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, Numero, reais, Titulo, Vazio } from '../../ui'
+import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, Numero, reais, Titulo } from '../../ui'
+import { Frente, Palco, Progresso } from '../../progresso'
+import { Vivo } from '../../vivo'
 import { adicionar, apagarCompra, apagarLista, conhecidos, finalizar, guardarCompra, guardarProduto, historico, hoje, itensDa, listas, noCarrinho, novaLista, pendentes, produto, refazerTotal, secaoDe, secoes, textoDaLista, trazer, ultimosPrecos, type Compra, type CompraItem, type Item, type Lista } from './acoes'
 import { chave, classificar, dividir, lerItem, peloUltimo, quantidade, soma, totalLinha, UNIDADES, type ComPreco } from './regras'
 import './estilo.css'
@@ -26,12 +28,13 @@ function Compras() {
   const prontas = <Prontas lista={lista} aoFechar={fechar} aoPor={(l, a) => { abrir(l); setAviso(a); fechar() }} />
   const [parte, setParte] = useLembrado('compras:parte', 'lista', ['lista', 'gastos'] as const), partes = <Escolha rotulo="Parte das compras" valor={parte} aoMudar={setParte} opcoes={[['lista', 'Lista'], ['gastos', 'Gastos']]} />
   if (parte === 'gastos') return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma.">Compras</Titulo>{partes}<PainelCompras b={b} /></>
-  if (!lista) return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma.">Compras</Titulo>{partes}<Vazio>Crie a primeira lista. Comece por uma lista pronta, toque em uma sugestão ou escreva o nome.</Vazio><div className="acoes"><button className="pri" onClick={() => setAberta('prontas')}>Listas prontas</button></div>{aberta === 'prontas' && prontas}<NovaLista b={b} aoCriar={abrir} />
+  if (!lista) return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma.">Compras</Titulo>{partes}<Palco className="pl-centro" frente={<Frente titulo="Primeira lista" nota="Comece por uma lista pronta, toque em uma sugestão ou escreva o nome."><button className="pri compras-faz" onClick={() => setAberta('prontas')}>Listas prontas</button></Frente>} />{aberta === 'prontas' && prontas}<section className="segunda" aria-label="Nova lista"><NovaLista b={b} aoCriar={abrir} /></section>
     {b.cmp_compras.length > 0 && <div className="acoes"><button onClick={() => setAberta('historico')}>Compras feitas</button></div>}
     {aberta === 'historico' && <Historico b={b} aoFechar={fechar} aoRepetir={c => { const l = novaLista(b, c.lista_nome); abrir(l.id); setAviso(trazer(b, l.id, itensDa(b, c.id))); fechar() }} />}</>
   const falta = pendentes(b, lista.id), carrinho = noCarrinho(b, lista.id), precos = ultimosPrecos(b), total = soma(carrinho), semPreco = carrinho.filter(i => i.preco === null).length
   const fixos = b.cmp_produtos.filter(p => p.fixo_lista_id === lista.id), naLista = new Set([...falta, ...carrinho].map(i => chave(i.nome))), fixosFora = fixos.filter(p => !naLista.has(p.chave))
   const diferenca = carrinho.reduce<number | null>((s, i) => { const u = precos.get(chave(i.nome)), t = totalLinha(i), a = u ? peloUltimo(i, u) : null; return t === null || a === null ? s : (s ?? 0) + t - a }, null)
+  const m = falta.length + carrinho.length, doMes = b.cmp_compras.filter(c => c.data.slice(0, 7) === hoje().slice(0, 7))
   const linha = (i: Item) => <LinhaItem key={i.id} i={i} ultimo={precos.get(chave(i.nome))} aoAbrir={() => setAberta({ item: i })} />
   const compartilhar = async () => {
     const texto = textoDaLista(b, lista)
@@ -40,13 +43,18 @@ function Compras() {
   }
   return <><Titulo sub="Listas de compras e quanto foi gasto em cada uma." acao={<button onClick={() => setAberta('listas')}>Listas</button>}>Compras</Titulo>{partes}
     {todas.length > 1 && <Escolha quieto rotulo="Lista" valor={lista.id} aoMudar={abrir} opcoes={todas.map(l => { const n = pendentes(b, l.id).length; return [l.id, n ? `${l.nome} (${n})` : l.nome] as const })} />}
-    <Adicionar key={lista.id} b={b} lista={lista} aoAvisar={setAviso} />
+    <div className="palco pl-centro pl-usa">
+      {!m ? <Frente titulo={lista.nome} nota="Nada nesta lista ainda. Escreva ou dite aqui embaixo, por exemplo: 2 kg de arroz, leite 6, ovos."><button className="pri compras-faz" onClick={() => setAberta('prontas')}>Usar uma lista pronta</button></Frente>
+        : <Frente titulo={lista.nome} valor={carrinho.length / m} conta={<><Vivo>{carrinho.length} de {m}</Vivo> {m === 1 ? 'item pego' : 'itens pegos'}</>} nota={!falta.length ? 'Tudo no carrinho. Agora é só finalizar.' : falta.length === 1 ? 'Falta 1 item.' : `Faltam ${falta.length} itens.`} />}
+      <section className="segunda compras-usa" aria-label="Lista de compras"><Adicionar key={lista.id} b={b} lista={lista} aoAvisar={setAviso} />
     {aviso && <div className="compras-aviso" role="status"><span>{aviso}</span><button className="x" aria-label="Fechar o aviso" onClick={() => setAviso('')}>×</button></div>}
     {fixosFora.length > 0 && <button onClick={() => setAviso(trazer(b, lista.id, fixosFora))}>Trazer os de sempre ({fixosFora.length})</button>}
     <section aria-label="Falta pegar">
-      {!falta.length && <Vazio>{carrinho.length ? 'Tudo no carrinho.' : `Nada na lista ${lista.nome}. Escreva ou dite acima, por exemplo: 2 kg de arroz, leite 6, ovos.`}</Vazio>}{!falta.length && !carrinho.length && <button className="pri" onClick={() => setAberta('prontas')}>Começar por uma lista pronta</button>}
       {falta.length > 0 && <Grade>{secoes(b).map(s => { const d = falta.filter(i => secaoDe(b, i.nome) === s.id); return d.length > 0 && <div className="card compras-sec" key={s.id}><h3>{s.nome}</h3><Rola nome={s.nome}>{d.map(linha)}</Rola></div> })}</Grade>}
-    </section>{carrinho.length > 0 && <section aria-label="No carrinho"><div className="card compras-sec"><h3>No carrinho</h3>{carrinho.map(linha)}</div></section>}
+    </section></section>
+      <section className="card lado esq"><p className="mu">Já deu</p><p className="lado-num"><Cabe>{real(total)}</Cabe></p>{carrinho.length > 0 ? <Progresso nome="Com preço" texto={`${carrinho.length - semPreco} de ${carrinho.length}`} valor={(carrinho.length - semPreco) / carrinho.length} atraso={120} /> : <p className="mu">nada no carrinho ainda</p>}</section>
+      <section className="card lado dir"><p className="mu">Gasto neste mês</p><p className="lado-num"><Cabe>{real(doMes.reduce((s, c) => s + Math.round(c.total * 100), 0))}</Cabe></p><p className="mu">{!doMes.length ? 'nenhuma compra fechada' : doMes.length === 1 ? 'em 1 compra' : `em ${doMes.length} compras`}</p></section></div>
+    {carrinho.length > 0 && <section aria-label="No carrinho"><div className="card compras-sec"><h3>No carrinho</h3>{carrinho.map(linha)}</div></section>}
     {carrinho.length > 0 && <div className="compras-tot row"><div><b>{real(total)}</b><p className="mu">{carrinho.length} no carrinho{semPreco > 0 && `, ${semPreco} sem preço`}</p>{!!diferenca && <p className={diferenca > 0 ? 'mu' : 'mu bom'}>{real(Math.abs(diferenca))} {diferenca > 0 ? 'a mais' : 'a menos'} que antes</p>}</div><button className="pri" onClick={() => setAberta('fim')}>Finalizar</button></div>}
     <div className="acoes compras-atalhos"><button disabled={!falta.length} onClick={() => void compartilhar()}>Compartilhar</button><button onClick={() => setAberta('historico')}>Compras feitas</button><button onClick={() => setAberta('prontas')}>Listas prontas</button><button onClick={() => setAberta('fixos')}>Itens de sempre</button><button onClick={() => setAberta('secoes')}>Ordem das seções</button></div>
     {aberta === 'listas' && <Janela titulo="Listas" aoFechar={fechar}>{todas.map(l => <LinhaLista key={l.id} b={b} l={l} />)}<h2>Nova lista</h2><NovaLista b={b} aoCriar={id => { abrir(id); fechar() }} /></Janela>}

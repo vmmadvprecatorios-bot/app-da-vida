@@ -45,7 +45,7 @@ export function queimar(el: Element | null | undefined, guardar: () => void) {
 /** Troca de aba dentro da tela: a parte nova entra suave, sem nunca ficar em branco (nada de piscar). */
 export function entrarDepois(el: HTMLElement) {
   if (!temMovimento() || el.closest('.card,dialog')) return
-  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,.tm,dialog')) n.animate({ opacity: [.4, 1], transform: ['translateY(4px)', 'none'] }, { duration: 240, easing: CURVA })
+  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (!n.matches('.escolha,dialog')) n.animate({ opacity: [.4, 1], transform: ['translateY(4px)', 'none'] }, { duration: 240, easing: CURVA })
 }
 /** A tela chega como no SAGA: cada quadro aparece no próprio lugar, linha por linha de cima para baixo, subindo 10 px. Nada anda para o lado.
     (lá os cartões também crescem um pouco; aqui não, para as bordas não se mexerem) */

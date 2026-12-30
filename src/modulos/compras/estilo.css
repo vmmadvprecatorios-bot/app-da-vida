@@ -10,3 +10,9 @@
 .compras-ord{display:flex;gap:6px}.compras-ord button{width:44px;padding:0}.compras-linha{display:flex;gap:8px;align-items:center;margin:8px 0}.compras-linha>button{flex:none}.compras-linha>span{flex:1;min-width:0;overflow-wrap:anywhere}
 [data-mov=sim] .compras-it{animation:compras-entra .28s cubic-bezier(.22,.78,.25,1)}@keyframes compras-entra{from{opacity:0;transform:translateY(-8px)}}
 @media(min-width:960px){.compras-tot{bottom:20px}}
+
+/* camadas (30/12): quanto da lista já foi pego, na frente; pôr na lista e pegar, logo atrás */
+.compras-faz{width:auto;margin-top:12px}.frente>.compras-faz{align-self:center}.compras-cabe{white-space:nowrap;font-size:min(1em,calc(162cqi/var(--n)))}.palco>:is(.frente,.lado):has(.compras-cabe){container-type:inline-size}
+.compras-dif{font-size:13px;line-height:1.3}.frente .compras-dif.perigo{color:color-mix(in srgb,var(--perigo) 45%,var(--tx))}.frente .compras-dif.bom{color:color-mix(in srgb,var(--bom) 45%,var(--tx))}.lado .compras-dif{display:block;min-height:2.6em}
+.compras-usa .compras-add{margin-top:0}.compras-usa .compras-add textarea{background:var(--campo)}.compras-usa .painel-grade{margin:12px 0 0}.compras-usa .card.compras-sec{background:var(--campo);box-shadow:none}
+@media(max-width:760px){.compras-usa .painel-grade{gap:8px}.compras-usa .card.compras-sec{padding:0;border:0;background:none}.compras-usa .compras-sec .rola{margin:0;padding:0}}

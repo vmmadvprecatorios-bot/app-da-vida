@@ -1,33 +1,32 @@
 import { useLembrado } from '../../volta'
 import { useState, type FormEvent } from 'react'
 import { apagar, gravar, novoId, useDados } from '../../dados'
-import { Apagar, Campo, Escolha, EscolheDia, Janela, Vazio } from '../../ui'
+import { Apagar, Campo, Escolha, EscolheDia, Janela } from '../../ui'
 import { blocoDeAgora, blocosDoDia, semanaDe, type Bloco, type Regra, type SituacaoBloco } from './contas'
 import { DIAS, DIAS_LONGOS, pinta, useAgora } from './partes'
+import { PalcoRotina } from './alto'
 const SITUACOES: [SituacaoBloco, string][] = [['planejado', 'Planejado'], ['concluido', 'Concluído'], ['parcial', 'Parcial'], ['deslocado', 'Deslocado'], ['cancelado', 'Cancelado']]
 const COR = { planejado: 'cinza', concluido: 'verde', parcial: 'ambar', deslocado: 'roxo', cancelado: 'vermelho' } as const
 type Aberta = { tipo: 'situacao'; bloco: Bloco; dia: string } | { tipo: 'editar'; bloco: Bloco } | { tipo: 'novo'; dias: number[] } | { tipo: 'copiar'; de: number } | { tipo: 'regra'; regra: Regra }
 
 export function Rotina() {
   const { banco: b } = useDados(), agora = useAgora(), [dia, setDia] = useState(agora.dia), [ver, setVer] = useLembrado('agenda:rotina', 'dia', ['dia', 'semana'] as const), [j, setJ] = useState<Aberta | null>(null), [regra, setRegra] = useState('')
-  const s = semanaDe(dia), lista = blocosDoDia(b.ag_blocos, s), hoje = dia === agora.dia, na = blocoDeAgora(b.ag_blocos, agora.dia, agora.hora), fechar = () => setJ(null)
+  const s = semanaDe(dia), lista = blocosDoDia(b.ag_blocos, s), na = blocoDeAgora(b.ag_blocos, agora.dia, agora.hora), fechar = () => setJ(null)
   const sit = (x: Bloco, d = dia) => b.ag_bloco_dias.find(y => y.dia === d && y.bloco_id === x.id)
   const criarRegra = (e: FormEvent) => { e.preventDefault(); if (!regra.trim()) return; gravar('ag_regras', { id: novoId(), texto: regra.trim(), ordem: Math.max(-1, ...b.ag_regras.map(r => r.ordem)) + 1 }); setRegra('') }
   const linha = (x: Bloco, d: string, curto?: boolean) => { const y = sit(x, d), st = y?.situacao || 'planejado', eh = d === agora.dia && na.agora?.bloco.id === x.id && na.agora.dia === d
     return <div key={x.id} className={`item agenda-ev${st === 'concluido' || st === 'cancelado' ? ' feito' : ''}${eh ? ' agora' : ''}`} style={pinta(curto ? undefined : COR[st])}><button type="button" onClick={() => setJ(curto ? { tipo: 'editar', bloco: x } : { tipo: 'situacao', bloco: x, dia: d })}><small>{x.de} a {x.ate}{eh && ' · agora'}</small><b>{x.nome}</b>{!curto && x.obs && <small>{x.obs}</small>}{!curto && st !== 'planejado' && <small>{SITUACOES.find(z => z[0] === st)![1]}{y?.motivo && `: ${y.motivo}`}</small>}</button>
       {!curto && <button type="button" className="ok" aria-pressed={st === 'concluido'} aria-label={`${x.nome}: ${st === 'concluido' ? 'voltar para planejado' : 'concluir'}`} onClick={() => gravar('ag_bloco_dias', { dia: d, bloco_id: x.id, situacao: st === 'concluido' ? 'planejado' : 'concluido', motivo: y?.motivo || null })}>✓</button>}</div> }
   return <>
-    {!b.ag_blocos.length ? <div className="card vazio"><p>A rotina da semana ainda está em branco. Comece pelos blocos que se repetem de segunda a sexta; depois ajuste cada dia.</p><button type="button" className="pri" onClick={() => setJ({ tipo: 'novo', dias: [1, 2, 3, 4, 5] })}>Começar a rotina</button></div>
-      : <><Escolha quieto rotulo="Ver a rotina" valor={ver} aoMudar={setVer} opcoes={[['dia', 'Meu dia'], ['semana', 'Semana inteira']]} /></>}
+    {b.ag_blocos.length > 0 && <><Escolha quieto rotulo="Ver a rotina" valor={ver} aoMudar={setVer} opcoes={[['dia', 'Meu dia'], ['semana', 'Semana inteira']]} />{ver === 'dia' && <EscolheDia dia={dia} aoMudar={setDia} />}</>}
+    <PalcoRotina dia={ver === 'dia' ? dia : agora.dia} comecar={() => setJ({ tipo: 'novo', dias: [1, 2, 3, 4, 5] })} />
     {ver === 'semana' && b.ag_blocos.length > 0 ? <><div className="acoes agenda-curto"><button type="button" className="pri" onClick={() => setJ({ tipo: 'novo', dias: [1, 2, 3, 4, 5] })}>+ Bloco</button><button type="button" onClick={() => setJ({ tipo: 'copiar', de: s })}>Copiar um dia</button></div>
-      <div className="agenda-semana" data-rotina>{DIAS_LONGOS.map((n, i) => <section key={n} className={`card${semanaDe(agora.dia) === i + 1 ? ' hoje' : ''}`}><div className="row"><b>{n}</b><button type="button" className="x" aria-label={`Novo bloco: ${n}`} onClick={() => setJ({ tipo: 'novo', dias: [i + 1] })}>+</button></div>{blocosDoDia(b.ag_blocos, i + 1).map(x => linha(x, i + 1 === semanaDe(agora.dia) ? agora.dia : '', true))}</section>)}</div></>
-      : <>{b.ag_blocos.length > 0 && <><EscolheDia dia={dia} aoMudar={setDia} />
-        {hoje && (na.agora || na.depois) && <section className="card hero"><p className="mu">{na.agora ? `Agora, até ${na.agora.bloco.ate}` : 'Agora, tempo livre'}</p><h2>{na.agora?.bloco.nome || 'Sem bloco'}</h2>{na.agora?.bloco.obs && <p className="mu">{na.agora.bloco.obs}</p>}{na.depois && <p className="mu">Depois, às {na.depois.de}: {na.depois.nome}</p>}</section>}</>}
+      <div className="agenda-semana segunda" data-rotina>{DIAS_LONGOS.map((n, i) => <section key={n} className={`card${semanaDe(agora.dia) === i + 1 ? ' hoje' : ''}`}><div className="row"><b>{n}</b><button type="button" className="x" aria-label={`Novo bloco: ${n}`} onClick={() => setJ({ tipo: 'novo', dias: [i + 1] })}>+</button></div>{blocosDoDia(b.ag_blocos, i + 1).map(x => linha(x, i + 1 === semanaDe(agora.dia) ? agora.dia : '', true))}</section>)}</div></>
+      : <>{lista.length > 0 && <section className="segunda agenda-lista"><h2>Blocos do dia</h2>{lista.map(x => linha(x, dia))}</section>}
         <div className="grade"><section><h2>3 prioridades do dia</h2><div className="card">{[1, 2, 3].map(n => { const p = b.ag_prioridades.find(x => x.dia === dia && x.numero === n)
           return <div className="agenda-pri" key={n}><input className={p?.feito ? 'feito' : undefined} aria-label={`Prioridade ${n}`} placeholder={`Prioridade ${n}`} maxLength={300} value={p?.texto || ''} onChange={e => { const texto = e.target.value; if (!texto) { if (p) apagar('ag_prioridades', p) } else gravar('ag_prioridades', { dia, numero: n, texto, feito: p?.feito || false }) }} /><button type="button" className="ok" disabled={!p} aria-pressed={!!p?.feito} aria-label={`Prioridade ${n} feita`} onClick={() => p && gravar('ag_prioridades', { ...p, feito: !p.feito })}>✓</button></div> })}</div></section>
-          {b.ag_blocos.length > 0 && <section><h2>Blocos do dia{lista.length > 0 && ` · ${lista.filter(x => sit(x)?.situacao === 'concluido').length} de ${lista.length}`}</h2>{lista.length ? <div className="card">{lista.map(x => linha(x, dia))}</div> : <Vazio>Nenhum bloco na {DIAS_LONGOS[s - 1].toLowerCase()}. Em Semana inteira dá para criar ou copiar de outro dia.</Vazio>}</section>}</div>
-        <h2>Regras da rotina</h2><div className="card">{[...b.ag_regras].sort((x, y) => x.ordem - y.ordem).map(r => <button type="button" className="item" key={r.id} onClick={() => setJ({ tipo: 'regra', regra: r })}><span>{r.texto}</span></button>)}
-          <form className="agenda-linha" onSubmit={criarRegra}><input aria-label="Nova regra" placeholder="Escreva uma regra" maxLength={500} value={regra} onChange={e => setRegra(e.target.value)} /><button className="salvar" disabled={!regra.trim()}>Pôr</button></form></div></>}
+          <section><h2>Regras da rotina</h2><div className="card">{[...b.ag_regras].sort((x, y) => x.ordem - y.ordem).map(r => <button type="button" className="item" key={r.id} onClick={() => setJ({ tipo: 'regra', regra: r })}><span>{r.texto}</span></button>)}
+          <form className="agenda-linha" onSubmit={criarRegra}><input aria-label="Nova regra" placeholder="Escreva uma regra" maxLength={500} value={regra} onChange={e => setRegra(e.target.value)} /><button className="salvar" disabled={!regra.trim()}>Pôr</button></form></div></section></div></>}
     {j?.tipo === 'situacao' && <JanelaSituacao bloco={j.bloco} dia={j.dia} aoFechar={fechar} editar={() => setJ({ tipo: 'editar', bloco: j.bloco })} />}
     {j?.tipo === 'novo' && <FormBloco dias={j.dias} aoFechar={fechar} />}{j?.tipo === 'editar' && <FormBloco bloco={j.bloco} dias={[j.bloco.dia_semana]} aoFechar={fechar} />}
     {j?.tipo === 'copiar' && <Copiar de={j.de} aoFechar={fechar} />}{j?.tipo === 'regra' && <FormRegra r={j.regra} aoFechar={fechar} />}</>

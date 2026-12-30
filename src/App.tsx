@@ -9,6 +9,7 @@ import { guardarRolagem, rolagemDe } from './volta'
 import { entrarComSenha } from './senha'
 import { chegar, mover } from './movimento'
 import { AvisoGuardado } from './AvisoGuardado'
+import { Cronometro } from './Cronometro'
 import { abrirGuardado, carregar, configurado, guardada, sb, useDados } from './dados'
 
 const daUrl = () => ABAS.find(a => a.tela && a.id === location.hash.slice(1))?.id || 'painel'
@@ -43,7 +44,7 @@ export function App() {
   return <><Moldura aba={aba} email={s.user.email || ''} nome={String(s.user.user_metadata?.full_name || '')} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
     {!mostra ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} ref={r}><Tela ir={ir} /></div>}
-  </main><AvisoGuardado /></>
+  </main><Cronometro aba={aba} ir={ir} /><AvisoGuardado /></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>
 /** Fundo da entrada, como no SAGA: rede de pontos de luz na cor do tema, no máximo 30 quadros/s; parada sem "Efeitos de movimento". */

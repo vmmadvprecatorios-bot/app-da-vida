@@ -4,7 +4,7 @@ const MB = 1024 ** 2, resp = (banco, arq) => ({ agora: '2026-12-24T21:00:00Z', b
 abrir({ prints: process.env.PRINTS }, async ({ p, ok, ir, foto, rpc, rede }) => {
   rpc.vida_saude = () => resp(40, 950)
   await p.click('button.avatar'); ok('menu da foto sem Saúde do sistema (fica em Ajustes)', !(await p.locator('.eu-menu').getByText('Saúde do sistema').count())); await p.keyboard.press('Escape'); await ir('mais:saude'); await p.locator('main h2', { hasText: 'Saúde do sistema' }).waitFor(); await p.waitForTimeout(400)
-  const q = t => p.locator('.saude-q').filter({ has: p.locator('h3', { hasText: t }) })
+  const q = t => p.locator('.saude-q').filter({ has: p.locator('h2,h3', { hasText: t }) })
   ok('banco: 40 MB de 500 MB, tudo bem', (await q('Banco de dados').innerText()).includes('40 MB') && (await q('Banco de dados').getAttribute('class')).includes('saude-bom'))
   ok('arquivos acima de 90%: vermelho', (await q('Arquivos').getAttribute('class')).includes('saude-ruim'))
   ok('login mostra os dois jeitos de entrar', (await q('Entrada').innerText()).includes('e-mail e senha ou Google'))

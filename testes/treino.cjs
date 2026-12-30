@@ -15,7 +15,7 @@ abrir({ prints: process.env.PRINTS }, async ({ p, parte, db, ok, ir, foto, rede,
   await p.selectOption('#treino-2026-12-24', u(1)); await S(); let t = await txt(); ok('rodada 3 orienta', /Rodada 3 de 4\.\s*Vá até 1 repetição antes/.test(t)); ok('sugere repetir', /repetir 45 kg até fazer 10/.test(t)); await foto('treino-sugestao')
   db.treino_series.filter(s => s.dia === '2026-12-14').forEach(s => { s.reps = 10 }); await recarregar(); ok('bateu o topo: sugere subir', /tentar 47,5 kg/.test(await txt()))
   await p.click('[aria-label="Subir a carga de Exercício A T1"]'); await S(300); ok('sobe com um toque', db.treino_series.filter(s => s.dia === '2026-12-24' && s.exercicio_id === u(100) && s.kg === 47.5).length === 3)
-  await p.click('[aria-label="Série 1 de Exercício A T1 feita"]'); ok('descanso corre', await p.locator('.tm').isVisible()); await p.click('.tm button')
+  await p.click('[aria-label="Série 1 de Exercício A T1 feita"]'); ok('descanso corre', await p.locator('.cron').isVisible()); await p.click('.cron-pula'); await p.waitForTimeout(400)
   db.treino_dias.push({ dia: '2026-12-16', ficha_id: u(1), situacao: 'feito' }); await recarregar(); t = await txt(); ok('rodada 4 é descarga e não sugere subir', /Rodada 4 de 4\.\s*Descarga/.test(t) && !/Sugestão/.test(t))
   await p.click('[aria-label="Evolução de Exercício A T1"]'); await S(); t = await jan().innerText(); ok('gráfico e recorde', /47,5 kg\s+recorde em 24\/12\/2026/.test(t) && await p.locator('dialog svg circle').count() === 4, t.slice(0, 160)); await larg('exercicio'); await p.click('dialog >> text=Volume (kg × reps)'); ok('volume por dia', /07\/12: 960 kg/.test(await jan().innerText())); await fechar()
   // 4. editar fichas
