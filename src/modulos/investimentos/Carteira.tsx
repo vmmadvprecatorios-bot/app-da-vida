@@ -8,7 +8,7 @@ import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { carteira, classes, hojeIso, LIMITE_DIAS, nomeAtivo, nomeClasse, qtdBr, r2, todasClasses, TODAS, type Resumo } from './contas'
 import { venceu } from './datas'
-import { Lugares } from './filtro'
+import { Lugares, soDe } from './filtro'
 import { Grafico } from './graficos'
 import { apagarAtivos, executar } from './importacoes'
 import { Importacoes } from './ListaImportacoes'
@@ -35,7 +35,7 @@ export function Carteira(v: V) {
   const { b, todo, onde, ir, trocar, abrir } = v, c = carteira(b), lista = onde.c === 'lista', nv = useNivel(b, c, lista ? '' : onde.c)
   if (!todo.inv_ativos.length) return <><Palco frente={<Frente titulo="Sua carteira" nota="Comece pelo primeiro ativo: uma ação, um CDB ou o saldo da conta. Se já investe pela B3, a planilha de lá traz tudo de uma vez."><button type="button" className="pri" onClick={() => abrir({ t: 'editar' })}>Novo ativo</button></Frente>} /><div className="acoes investimentos-comeco"><button type="button" onClick={() => abrir({ t: 'cripto' })}>Adicionar cripto</button><button type="button" onClick={() => ir({ v: 'importar' })}>Importar da B3</button><button type="button" onClick={() => abrir({ t: 'ligar' })}>Ligar corretora</button></div><Ajustes {...v} /></>
   return <>{!nv.raiz && <div role="navigation" className="investimentos-caminho" aria-label="Caminho"><ol>{nv.nomes.map(([x, n], i) => <li key={x}>{i < nv.nomes.length - 1 ? <button type="button" onClick={() => ir({ c: x })}>{n}</button> : <b aria-current="page">{n}</b>}</li>)}</ol></div>}
-    <Topo b={b} c={c} nv={nv} />
+    <Topo b={b} c={c} nv={nv} so={soDe(todo, onde)} inteira={carteira(todo).total} />
     <div className="ferramentas investimentos-ver"><Escolha rotulo="Ver a carteira" valor={lista ? 'lista' : 'areas'} aoMudar={x => trocar({ c: x === 'lista' ? 'lista' : '' })} opcoes={[['areas', 'Por área'], ['lista', 'Lista']]} />
       {(lista || !onde.c) && <div className="investimentos-atalhos"><button type="button" onClick={() => ir({ v: 'precos' })}>Digitar preços</button><button type="button" onClick={() => abrir({ t: 'editar' })}>Novo ativo</button><button type="button" onClick={() => abrir({ t: 'cripto' })}>Adicionar cripto</button><button type="button" onClick={() => ir({ v: 'importar' })}>Importar da B3</button><button type="button" onClick={() => abrir({ t: 'ligar' })}>Ligar corretora</button></div>}</div>
     {lista ? <><ListaInteira {...v} /><PrecosAuto abrirChave={() => abrir({ t: 'chave' })} /></> : <Nivel {...v} c={c} nv={nv} />}</>
@@ -57,12 +57,12 @@ function useNivel(b: Banco, c: ReturnType<typeof carteira>, caminho: string) {
   return { porta, itens, grupos, nomes, k: contas(itens), titulo: nomes.at(-1)![1], raiz: !porta, oQue: !porta ? 'Onde está o dinheiro' : porta === 'rf' ? 'Por tipo' : setor ? n2 === 'fii' ? 'Por segmento' : 'Por setor' : 'Por classe' }
 }
 /** O alto da Carteira: quanto vale o que se está vendo, com o ganho de um lado e os proventos do outro. */
-function Topo({ b, c, nv }: { b: Banco; c: ReturnType<typeof carteira>; nv: NivelDe }) {
+function Topo({ b, c, nv, so, inteira }: { b: Banco; c: ReturnType<typeof carteira>; nv: NivelDe; so: string; inteira: number }) {
   const din = useDin(), { k, raiz } = nv, daqui = useMemo(() => new Set(nv.itens.map(r => r.a.id)), [nv.itens]), hoje = hojeIso(), x = raiz ? c : k, ultimo = c.itens.flatMap(r => r.aberto && r.preco ? [r.preco.dia] : []).sort()[0]
   const noAno = useMemo(() => r2(b.inv_proventos.filter(p => p.dia >= hoje.slice(0, 4) && p.dia <= hoje && (raiz || daqui.has(p.ativo_id))).reduce((s, p) => s + p.valor, 0)), [b.inv_proventos, daqui, raiz, hoje])
   const fora = k.falta ? ` ${k.falta === 1 ? 'Um ativo fica' : `${k.falta} ativos ficam`} de fora do investido e do ganho: falta o que foi pago.` : ''
   const tudo = din(r2(x.ganho + x.realizado + x.proventos), true)
-  return <Palco className="investimentos-resumo" frente={<Frente titulo={raiz ? 'Patrimônio' : nv.titulo} numero={<Valor>{din(raiz ? c.total : k.total)}</Valor>} conta={raiz ? `Ao todo ${tudo}` : `${p1(c.total ? k.total / c.total * 100 : 0)} da carteira · ${k.n} ${k.n === 1 ? 'ativo' : 'ativos'}`}
+  return <Palco className="investimentos-resumo" frente={<Frente titulo={raiz ? so ? `Só ${so}` : 'Patrimônio' : nv.titulo} numero={<Valor>{din(raiz ? c.total : k.total)}</Valor>} conta={raiz ? so ? `Parte dos ${din(inteira)} da carteira inteira` : `Ao todo ${tudo}` : `${p1(c.total ? k.total / c.total * 100 : 0)} da carteira · ${k.n} ${k.n === 1 ? 'ativo' : 'ativos'}`}
       nota={junto(raiz ? `Com proventos e ${din(x.realizado, true)} de vendas. ${ultimo ? `Preço mais antigo: ${dataBr(ultimo)}` : 'Sem preços: vale o que foi pago'}.${fora}` : `Ao todo ${tudo}, com proventos e ${din(x.realizado, true)} de vendas do que está aqui hoje.${fora}`)} />}
     esq={<Lado rotulo="Resultado" titulo={k.ganho < 0 ? 'Perda de hoje' : 'Ganho de hoje'} valor={din(k.ganho, true)} dif={k.base > 0 ? { texto: pct(k.ganho / k.base), ...k.ganho ? { bom: k.ganho > 0 } : {} } : undefined}><p className="mu">Investido: {din(k.investido)}</p></Lado>}
     dir={<Lado rotulo={`Em ${hoje.slice(0, 4)}`} titulo="Proventos" valor={din(noAno)}><p className="mu">{raiz ? 'Desde o começo' : 'Do que está aqui, desde o começo'}: {din(x.proventos)}</p></Lado>} />
