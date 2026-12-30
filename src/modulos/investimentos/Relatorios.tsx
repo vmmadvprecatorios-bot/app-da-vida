@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDados, type Banco } from '../../dados'
 import { Frente, Palco } from '../../progresso'
-import { Escolha } from '../../ui'
+import { Escolha, Janela } from '../../ui'
+import { recado, semRecado } from '../../volta'
 import { Vivo } from '../../vivo'
 import type { Ativo } from './contas'
 import { comparaTri, conferePapel, curto, grande, indicadores, isoBr, mudou, nomeTri, oficial, trimestres, type Ficha, type Indicador, type Par, type Tri } from './indicadores'
@@ -29,6 +30,12 @@ function Doc({ d, codigo, novo, lida }: { d: Documento; codigo?: string; novo?: 
 }
 const Pausas = ({ l, falha }: { l: Pausa[]; falha: string }) => <>{falha && <p className="warn" role="alert">{falha}</p>}{l.map(p => <p className="warn" key={p.fonte}>A busca parou por um tempo: {p.erro}. Tenta de novo às {horaDe(p.ate)}. O que já veio continua valendo.</p>)}</>
 
+/** O documento de um aviso: os importantes que a empresa entregou até aquele dia (o aviso sai em até 3 dias). */
+function DoAviso({ chave, docs, buscando, falha, nome, fechar }: { chave: string; docs?: Documento[]; buscando: boolean; falha: string; nome?: string; fechar: () => void }) {
+  const [, raiz, dia] = chave.split(':'), fim = Date.parse(dia + 'T23:59:59-03:00'), da = (docs || []).filter(d => d.raiz === raiz), l = da.filter(d => ['fato', 'resultado', 'aviso'].includes(d.grupo) && !d.re && Date.parse(d.em) <= fim && Date.parse(d.em) > fim - 4 * 864e5), mostra = l.length ? l : da.slice(0, 3)
+  return <Janela titulo={`${nome || raiz}: documentos do aviso`} aoFechar={fechar}>{mostra.length ? <>{!l.length && <p className="mu">O documento deste aviso não está na lista. Estes são os últimos da empresa.</p>}<ul className="relatorios-lista">{mostra.map(d => <Doc key={d.id} d={d} lida={lerDoc(d, tituloDoc(d), [])} />)}</ul></> : <p className="mu" role="status">{falha || (buscando ? 'Procurando o documento…' : 'Nenhum documento desta empresa está guardado.')}</p>}</Janela>
+}
+
 /** Aba Relatórios: os documentos das empresas e dos fundos que estão na carteira. */
 export function Relatorios({ b }: { b: Banco }) {
   const { banco, pronto } = useDados(), s = useRelatorios(), es = useMemo(() => empresas(b), [b]), [emp, setEmp] = useState(TODAS), [tipo, setTipo] = useState<string>(TODAS), [leit, setLeit] = useState<string>(TODAS), [busca, setBusca] = useState(''), [quantos, setQuantos] = useState(LOTE)
@@ -38,14 +45,17 @@ export function Relatorios({ b }: { b: Banco }) {
   useEffect(() => { if (pronto && chave) { void buscarLista(); void buscarFichas(chave.split(','), false) } }, [pronto, chave])
   const lidas = useMemo(() => { const t = new Map<string, Tri[]>(); for (const e of es) for (const c of e.codigos) { const l = serie(s.fichas[c] || null, renda.itens[c]?.lucros || null).tris; if (l.length > (t.get(e.raiz)?.length || 0)) t.set(e.raiz, l) } return new Map((s.lista?.docs || []).map(d => [d.id, lerDoc(d, tituloDoc(d), t.get(d.raiz) || [])])) }, [es, s.lista, s.fichas, renda.itens])
   useEffect(() => { if (pronto && s.lista) marcarVisto(banco) }, [pronto, s.lista])
+  // veio de um aviso do sino ("rel:HGLG:2026-12-30"): mostra o documento dele, mesmo com a carteira filtrada
+  const [alvo, setAlvo] = useState(() => recado('investimentos:rel-aviso')); useEffect(() => semRecado('investimentos:rel-aviso'), [])
+  const janela = alvo && <DoAviso chave={alvo} docs={s.lista?.docs} buscando={!!s.buscando || !s.lista} falha={s.falha} nome={empresas(banco).find(e => e.raiz === alvo.split(':')[1])?.codigos.join(', ')} fechar={() => setAlvo('')} />
   const nome = new Map(es.map(e => [e.raiz, e.codigos.join(', ')])), meus = (s.lista?.docs || []).filter(d => nome.has(d.raiz)), empOk = nome.has(emp) ? emp : TODAS, daEmp = meus.filter(d => empOk === TODAS || d.raiz === empOk)
   const tipos = (Object.keys(NOME_DOC) as GrupoDoc[]).map(g => [g, daEmp.filter(d => d.grupo === g).length] as const).filter(x => x[1] || x[0] === tipo), termo = sem(busca.trim()).split(/\s+/).filter(Boolean)
   const vis = daEmp.filter(d => (tipo === TODAS || d.grupo === tipo) && (leit === TODAS || lidas.get(d.id)!.leitura === leit) && termo.every(t => sem(`${nome.get(d.raiz)} ${tituloDoc(d)} ${d.tipo} ${NOME_DOC[d.grupo]} ${diaDe(d.em)}`).includes(t))), novos = meus.filter(d => ehNovo(d, s.visto)).length, pref = banco.inv_relatorios_pref[0], avisar = pref?.avisar ?? true
   const erros = (s.lista?.itens || []).filter(i => i.erro && nome.has(i.codigo.slice(0, 4))), ult = (s.lista?.itens || []).reduce((m, i) => i.em && i.em > m ? i.em : m, ''), mudar = (f: () => void) => { f(); setQuantos(LOTE) }
-  if (!es.length) return <Palco frente={<Frente titulo="Documentos das empresas" nota="Quando houver uma ação ou um fundo com código da bolsa na carteira, os documentos da empresa aparecem aqui." />} />
+  if (!es.length) return <>{janela}<Palco frente={<Frente titulo="Documentos das empresas" nota="Quando houver uma ação ou um fundo com código da bolsa na carteira, os documentos da empresa aparecem aqui." />} /></>
   const semana = meus.filter(d => !d.re && Date.parse(d.em) > Date.now() - 7 * 864e5).map(d => lidas.get(d.id)!.leitura), somam = conta(semana), doTipo = (l: Leitura) => daEmp.filter(d => (tipo === TODAS || d.grupo === tipo) && lidas.get(d.id)!.leitura === l).length
   const fatos = meus.filter(d => d.grupo === 'fato').length, milhar = (n: number) => n.toLocaleString('pt-BR')
-  return <><Palco frente={!meus.length ? <Frente titulo="Documentos" nota={s.buscando ? 'Procurando os documentos. Na primeira vez leva alguns minutos.' : 'Os documentos das empresas aparecem aqui assim que a busca achar o primeiro.'} /> : <Frente titulo={novos ? 'Documentos novos' : 'Documentos'} numero={<Valor>{milhar(novos || meus.length)}</Valor>} conta={novos ? `de ${milhar(meus.length)} guardados` : 'nenhum novo desde a última visita'} nota={s.buscando === 'lista' ? 'Procurando agora…' : ult ? `Última busca ${quandoPreco(ult)}.` : undefined} />}
+  return <>{janela}<Palco frente={!meus.length ? <Frente titulo="Documentos" nota={s.buscando ? 'Procurando os documentos. Na primeira vez leva alguns minutos.' : 'Os documentos das empresas aparecem aqui assim que a busca achar o primeiro.'} /> : <Frente titulo={novos ? 'Documentos novos' : 'Documentos'} numero={<Valor>{milhar(novos || meus.length)}</Valor>} conta={novos ? `de ${milhar(meus.length)} guardados` : 'nenhum novo desde a última visita'} nota={s.buscando === 'lista' ? 'Procurando agora…' : ult ? `Última busca ${quandoPreco(ult)}.` : undefined} />}
       esq={<Lado rotulo="Na carteira" titulo="Empresas" valor={milhar(es.length)} dif={{ texto: 'ações e fundos com código' }} />} dir={<Lado rotulo="Guardados" titulo="Fatos relevantes" valor={milhar(fatos)} dif={{ texto: 'de todas as empresas' }} />} />
   <section className="card segunda relatorios">
     <h3>Documentos das empresas</h3>

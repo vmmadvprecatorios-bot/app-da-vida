@@ -8,7 +8,9 @@ import { irAjustes } from './telas/Mais'
 import { lembrar } from './volta'
 
 /** Abre a tela do aviso: "mercado" ou, já na parte certa, "mercado:alarmes" (a parte é a que a tela lembra em "<tela>:parte"). */
-export function abrirDestino(d: string) {
+export function abrirDestino(d: string, chave = '') {
+  // aviso de documento: a tela abre o próprio documento, não só a lista
+  if (chave.startsWith('rel:')) lembrar('investimentos:rel-aviso', chave)
   const [t, parte] = d.split(':'), tela = ABAS.some(a => a.id === t && a.tela) ? t : 'painel'
   if (d === 'mais:preferencias') return irAjustes('preferencias')
   if (parte && t === tela) lembrar(tela + ':parte', parte)
@@ -21,10 +23,10 @@ export function Sino() {
   const { banco, lido_em } = useDados(), [aberto, setAberto] = useState(false), [quantos, setQuantos] = useState(PASSO), [novo, setNovo] = useState<Aviso[]>([])
   const r = useRef<HTMLDivElement>(null), bt = useRef<HTMLButtonElement>(null), vistos = useRef<Set<string> | null>(null), ler = useRef(''), aberto_ = useRef(aberto); aberto_.current = aberto
   const lista = banco.avisos.filter(a => !a.apagado).sort((a, b) => b.quando.localeCompare(a.quando)), falta = lista.filter(a => !a.lido_em), n = falta.length
-  const abrir = (a: Aviso) => { setAberto(false); setNovo([]); lerAviso(a); abrirDestino(a.destino) }
+  const abrir = (a: Aviso) => { setAberto(false); setNovo([]); lerAviso(a); abrirDestino(a.destino, a.chave) }
   // de 30 em 30 segundos com o app à vista; na hora, quando o aparelho recebe a notificação; e o toque nela abre a tela
   useEffect(() => {
-    const vai = (aviso: string, destino: string) => { const ja = bancoAgora().avisos.find(a => a.id === aviso); setNovo([]); if (ja) lerAviso(ja); else ler.current = aviso; if (/^[\w-]+(:[\w-]+)?$/.test(destino)) abrirDestino(destino); void conferirAvisos() }
+    const vai = (aviso: string, destino: string) => { const ja = bancoAgora().avisos.find(a => a.id === aviso); setNovo([]); if (ja) lerAviso(ja); else ler.current = aviso; if (/^[\w-]+(:[\w-]+)?$/.test(destino)) abrirDestino(destino, ja?.chave); void conferirAvisos() }
     const q = new URLSearchParams(location.search)
     if (q.has('destino')) { history.replaceState(null, '', location.pathname + location.hash); vai(q.get('aviso') || '', q.get('destino')!) }
     const t = setInterval(() => void conferirAvisos(), 30000), volta = () => void conferirAvisos()
@@ -33,7 +35,7 @@ export function Sino() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', volta); navigator.serviceWorker?.removeEventListener('message', m) }
   }, [])
   useEffect(() => {
-    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa) }
+    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (deLa.chave.startsWith('rel:')) abrirDestino(deLa.destino, deLa.chave) }
     if (!lido_em) return
     // o que já estava lá ao abrir o app só conta no número; o que chega depois aparece na tela
     if (vistos.current) { const c = falta.filter(a => !vistos.current!.has(a.id) && a !== deLa); if (c.length && !aberto_.current) setNovo(c) }

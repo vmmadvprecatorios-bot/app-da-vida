@@ -7,6 +7,9 @@ const pôr = (k: string, v: string) => { try { sessionStorage.setItem(K + k, v) 
 /** useState que se lembra. chave = "<tela>:<nome>"; opcoes são os valores aceitos (um valor velho que não existe mais volta ao inicial). */
 /** Grava a escolha de uma tela por fora (ex.: o menu da foto abre Ajustes numa parte). */
 export const lembrar = (chave: string, v: string) => pôr(chave, v)
+/** Um recado para a próxima tela: lê uma vez só. */
+export const recado = (chave: string) => ler(chave) || ''
+export const semRecado = (chave: string) => { try { sessionStorage.removeItem(K + chave) } catch { /* nada guardado */ } }
 export function useLembrado<T extends string>(chave: string, inicial: T, opcoes: readonly T[]): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => { const x = ler(chave) as T | null; return x && opcoes.includes(x) ? x : inicial })
   return [v, x => { pôr(chave, x); setV(x) }]
