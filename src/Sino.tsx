@@ -11,6 +11,7 @@ import { lembrar } from './volta'
 export function abrirDestino(d: string, chave = '') {
   // aviso de documento: a tela abre o próprio documento, não só a lista
   if (chave.startsWith('rel:')) lembrar('investimentos:rel-aviso', chave)
+  if (chave.startsWith('inv:hora:')) lembrar('investimentos:sug-tela', 'oportunidades')
   const [t, parte] = d.split(':'), tela = ABAS.some(a => a.id === t && a.tela) ? t : 'painel'
   if (d === 'mais:preferencias') return irAjustes('preferencias')
   if (parte && t === tela) lembrar(tela + ':parte', parte)
