@@ -1,0 +1,10 @@
+/* O alto do Simular, de Várias ações e das Exóticas tem a mesma altura em TODAS as escolhas do menu (30/12): trocar nunca empurra a tela. */
+const { abrir, u } = require('./simulado.cjs')
+const tabelas = { inv_ativos: [{ id: u(9001), nome: 'INVT3', ticker: 'INVT3', classe: 'acoes', controle: 'cotas', instituicao_id: null, vencimento: null, taxa: null, obs: null, preco_auto: true }], inv_operacoes: [{ id: u(9101), ativo_id: u(9001), dia: '2026-01-05', tipo: 'compra', quantidade: 150, preco: 10, custos: 0, fator: null, instituicao_id: null, obs: null }] }
+abrir({ tabelas, casos: (process.env.CASOS || 'celular-claro,computador-claro').split(',') }, async ({ p, ok, ir, parte, rpc }) => {
+  const g0 = rpc.op_grade; rpc.op_grade = q => { const g = g0(q); return { ...g, base_dia: '2026-12-24', em: new Date().toISOString(), series: g.series.map(x => [...x.slice(0, 7), x[3] % 1 === 0 ? '2026-12-24' : x[7]]) } }
+  const espera = ms => p.waitForTimeout(ms), campo = r => p.locator(`main label.campo:has(>span:text-is("${r}")) select`).first(), botao = t => p.locator('main .escolha button', { hasText: t }).first()
+  // o alto tem a mesma altura em TODAS as escolhas: trocar o menu nunca empurra a tela
+  const alto = async (nome, c) => { const l = await c.locator('option').evaluateAll(o => o.map(x => x.value)), H = new Map(); for (const x of l) { await c.selectOption(x); await espera(90); const h = await c.evaluate(e => Math.round(e.getBoundingClientRect().top + scrollY)); H.set(h, [...(H.get(h) || []), x]) } ok(`${nome}: o menu fica no mesmo lugar nas ${l.length} escolhas`, H.size === 1, JSON.stringify([...H])) }
+  await ir('opcoes'); await parte('Simular'); await espera(900); await alto('Simular', campo('Estratégia')); await parte('Montadas'); await botao('Várias ações').click(); await espera(300); await alto('Várias ações', campo('Montagem')); await botao('Exóticas').click(); await espera(300); await p.locator('.opcoes-exotica button').first().click(); await alto('Exóticas', campo('Estrutura'))
+})

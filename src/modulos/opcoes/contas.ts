@@ -69,7 +69,7 @@ export type Onde = 'dentro' | 'no' | 'fora'
 /** Dentro, no ou fora do dinheiro. "No": a menos de meio por cento do preço do ativo. */
 export const ondeEsta = (tipo: Tipo, s: number, k: number): Onde => Math.abs(k / s - 1) < .005 ? 'no' : noExercicio(tipo, s, k) > 0 ? 'dentro' : 'fora'
 
-// ---- estratégia: até 4 pernas do mesmo ativo. Quando há dois vencimentos, a conta é feita no dia do PRIMEIRO: a perna mais longa ainda vale o que o modelo der (estimativa)
+// ---- estratégia: até 6 pernas do mesmo ativo. Quando há dois vencimentos, a conta é feita no dia do PRIMEIRO: a perna mais longa ainda vale o que o modelo der (estimativa)
 /** resta: anos entre o primeiro vencimento da operação e o desta perna (sem nada: vence no primeiro). */
 export type Perna = { tipo: Tipo | 'acao'; lado: 'compra' | 'venda'; qtd: number; preco: number; k: number; vol: number | null; resta?: number }
 const sinal = (p: Perna) => (p.lado === 'compra' ? 1 : -1) * p.qtd

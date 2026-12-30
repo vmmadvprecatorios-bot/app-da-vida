@@ -39,7 +39,7 @@ export function aplicar(e: Estrutura, v: Vista, v2?: Vista | null, qtd = 100): A
 
 export type Coluna = 'catalogo' | 'custo' | 'ganho' | 'perda' | 'relacao' | 'empate' | 'chance'
 export const COLUNAS: { id: Coluna; nome: string; criterio: string; /** o primeiro toque: maior primeiro */ maior: boolean; de: (c: Conta) => number | null }[] = [
-  { id: 'catalogo', nome: 'Catálogo', criterio: 'Por família, das mais conhecidas para as mais raras.', maior: false, de: () => 0 },
+  { id: 'catalogo', nome: 'Catálogo', criterio: 'Das mais simples para as mais avançadas.', maior: false, de: () => 0 },
   { id: 'custo', nome: 'Custo ou crédito', criterio: 'Pelo dinheiro que sai ao montar: primeiro as que pagam a você (crédito).', maior: false, de: c => c.r.custo },
   { id: 'ganho', nome: 'Ganho máximo', criterio: 'Pelo maior ganho possível no vencimento, sem olhar a chance dele.', maior: true, de: c => c.r.lucro },
   { id: 'perda', nome: 'Perda máxima', criterio: 'Pela menor perda possível no vencimento. Sem limite fica no fim.', maior: false, de: c => c.r.perda },
