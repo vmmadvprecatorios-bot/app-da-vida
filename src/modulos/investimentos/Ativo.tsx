@@ -11,7 +11,8 @@ import { fatosDe, mesCurto, type Fato } from './linhas'
 import { useCurto, useDin, useOculto, usePreco } from './partes'
 import { quandoPreco } from './PrecosAuto'
 import { RelatoriosDoAtivo } from './Relatorios'
-import { IndicadoresDoAtivo } from './TelaIndicadores'
+import { SinalDoAtivo } from './SinaisPartes'
+import { IndicadoresDoAtivo, MediaDoAtivo } from './TelaIndicadores'
 import { setorDe, tipoRF } from './setores'
 
 const LOTE = 20
@@ -31,12 +32,14 @@ export function VerAtivo({ id, abrir, voltar }: { id: string; abrir: (j: Jan) =>
   const mudar = (v: typeof ver) => { setVer(v); setQuantos(LOTE) }, area = a.classe === 'acoes' || a.classe === 'fii' ? setorDe(b, a) : a.classe === 'renda_fixa' ? tipoRF(a) : ''
   return <Janela titulo={nomeAtivo(a)} aoFechar={voltar}>
     <p className="mu">{[a.ticker && a.nome !== a.ticker && a.nome, nomeClasse(b, a.classe), area, a.instituicao_id && nomeLugar(b, a.instituicao_id), a.taxa, a.vencimento && 'vence em ' + dataBr(a.vencimento)].filter(Boolean).join(' · ')}</p>{a.obs && <p>{a.obs}</p>}
+    {cotas && a.classe !== 'cripto' && <MediaDoAtivo a={a} />}
     {temPrecoAuto(a) && <GraficoPreco mercado={a.classe === 'cripto' ? 'cripto' : 'bolsa'} codigo={(a.classe === 'cripto' ? codigoMoeda(a.ticker) : codigoBolsa(a.ticker))!} altura={230} pm={r.pos && r.pos.qtd && !r.pos.semCusto ? r.pos.pm : null} />}
     <div className="row"><div><b className="gde">{din(r.atual)}</b><p className="mu">{r.preco ? r.preco.origem === 'auto' && r.preco.hora ? `automático, ${r.preco.fonte}, ${quandoPreco(r.preco.hora)}` : `${cotas ? 'preço' : 'saldo'} de ${dataBr(r.preco.dia)}${temPrecoAuto(a) ? ', digitado' : ''}` : cotas ? 'sem preço: vale o que foi pago' : 'pelos lançamentos'}</p></div>
       <div className="investimentos-num"><b className={cor(r.ganho) || ''}>{r.ganho === null ? cotas ? 'Falta o que foi pago' : 'Sem aporte lançado' : din(r.ganho, true)}</b>{r.ganho !== null && r.base > 0 && <p className="mu">{pct(r.ganho / r.base)}</p>}</div></div>
     {r.pos ? <p className="mu">Quantidade {q(r.pos.qtd)}{r.pos.semCusto || !r.pos.qtd ? null : <> · preço médio {preco(r.pos.pm, a)}{a.classe === 'cripto' && r.preco && <> · agora {preco(r.preco.valor, a)}</>}</>}</p> : r.ganho !== null && <p className="mu">Aplicado {din(r.base)} · ainda aplicado {din(r.custo)}</p>}
     {quadro.length > 0 && <dl className="investimentos-quadro">{quadro.map(([n, v, c]) => <div key={n}><dt>{n}</dt><dd className={c}>{v}</dd></div>)}</dl>}
     <div className="acoes investimentos-botoes"><button type="button" onClick={() => abrir(cotas ? { t: a.classe === 'cripto' ? 'cripto' : 'op', a } : { t: 'mov', a })}>{cotas ? 'Compra ou venda' : 'Aporte ou resgate'}</button><button type="button" onClick={() => abrir({ t: 'preco', a })}>{cotas ? 'Preço de hoje' : 'Saldo de hoje'}</button><button type="button" onClick={() => abrir({ t: 'provento', a })}>Provento</button><button type="button" onClick={() => abrir({ t: 'editar', a })}>Editar o ativo</button></div>
+    {r.aberto && <SinalDoAtivo a={a} />}
     {cotas && <IndicadoresDoAtivo a={a} />}
     {comHoje.length > 1 && <Grafico sozinho titulo={graf === 'pago' ? 'Quanto foi pago' : 'Quantidade'} altura={190} degrau pontos={comHoje.map(p => ({ curto: mesCurto(p.dia), longo: dataBr(p.dia) }))} pos={comHoje.map(p => diasEntre(inicio!, p.dia) / tempo)} linhas={[{ nome: graf === 'pago' ? 'Pago pelo que está na carteira' : 'Quantidade', valores: comHoje.map(p => graf === 'pago' ? p.custo : p.qtd) }]} formato={n => graf === 'pago' ? din(n) : q(n)} eixo={n => graf === 'pago' ? curto(n) : q(n)} marcas={marcas} acao={<Escolha quieto rotulo="Gráfico" valor={graf} aoMudar={setGraf} opcoes={[['pago', 'Valor pago'], ['qtd', 'Quantidade']]} />} sub={<>As setas marcam as <span className="investimentos-seta sobe">compras</span> e as <span className="investimentos-seta desce">vendas</span>.</>} />}
     {anos.size > 0 && <><h3 className="investimentos-h">Proventos por ano</h3><Barras formato={n => din(n)} itens={[...anos].sort().reverse().map(([nome, valor]) => ({ nome, valor }))} /></>}
