@@ -1,7 +1,7 @@
 // Peso de hoje: Salvar (botão ou Enter) grava e confirma na tela; Alterar abre os campos, atualiza e salva; Cancelar não muda nada; sem internet diz que ainda não subiu.
 const { abrir } = require('./simulado.cjs')
 abrir({ prints: process.env.PRINTS, casos: ['computador-escuro', 'celular-claro', 'celular-escuro'] }, async ({ p, db, ok, ir, parte, foto, rede, recarregar }) => {
-  const q = p.locator('main section.card').first(), bt = n => q.getByRole('button', { name: n, exact: true }), kg = () => q.getByLabel('Peso (kg)'), hoje = () => db.pesos.find(x => x.dia === '2026-12-24'), esp = n => p.waitForTimeout(n || 450)
+  const q = p.locator('main section.card.segunda').filter({ has: p.locator('h3', { hasText: 'Peso de hoje' }) }), bt = n => q.getByRole('button', { name: n, exact: true }), kg = () => q.getByLabel('Peso (kg)'), hoje = () => db.pesos.find(x => x.dia === '2026-12-24'), esp = n => p.waitForTimeout(n || 450)
   await ir('evolucao'); await parte('Medidas'); await foto('vazio')
   await bt('Salvar').click(); ok('sem o peso, avisa', /Digite o peso/.test(await q.innerText()) && !hoje())
   await kg().fill('85'); await bt('Salvar').click(); await esp()
