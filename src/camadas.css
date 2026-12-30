@@ -63,3 +63,5 @@ main .palco>.card.lado,main .hj-palco>.hj-semana{border-color:color-mix(in srgb,
 /* peso das letras: número principal, título, número dos lados, rótulo */
 main .frente>h2{font-size:24px}main .porcento{font-weight:700}main .frente-num{font-weight:800}main .palco .frente-conta{font-weight:700}main .lado-num{font-weight:700}main .lado>.mu:first-child{font-weight:500}
 @media(min-width:960px){.palco>.card.lado>:last-child:not(.prog,.faz){margin-bottom:auto}}
+/* o mesmo vão entre todos os quadros, em pé e deitado */
+main .palco.palco{gap:16px;margin:16px 0}main .palco.palco>*{margin:0}
