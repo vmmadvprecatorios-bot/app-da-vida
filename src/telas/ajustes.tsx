@@ -1,3 +1,4 @@
+import { largarCampo } from '../digitar'
 import { useState } from 'react'
 import { apagar, bancoAgora, gravar, novoId, useDados, type Ajuste, type Exercicio } from '../dados'
 import { ajusteDe, br, cargaLeve, exerciciosDoDia, pontosDeCarga, type NoDia } from '../regras'
@@ -21,7 +22,7 @@ export function Adaptacao({ e, dia, kg, antes, depois }: { e: Exercicio; dia: st
   const a = ajusteDe(useDados().banco, dia, e.id), por = (m: Partial<Ajuste>) => { antes(); ajustar(dia, e.id, m) }, pulou = !!a?.ad_pular
   return <div className={`tr-ad${a?.ad_feita ? ' feita' : ''}`} role="group" aria-label={`Série de adaptação de ${e.nome}`}><div className="tr-ad-topo"><span className="tag">Adaptação</span><small className="mu">{pulou ? 'pulada' : 'opcional'}</small>{!a?.ad_feita && <button type="button" onClick={() => por({ ad_pular: !pulou })} aria-label={pulou ? `Fazer a adaptação de ${e.nome}` : `Pular a adaptação de ${e.nome}`}>{pulou ? 'Fazer' : 'Pular'}</button>}</div>
     <Recolhe aberto={!pulou}><div className="tr-ad-linha"><span aria-hidden="true">•</span><Numero rotulo={`Carga da adaptação, ${e.nome}`} dica={kg ? `leve: ${br(cargaLeve(kg))}` : 'peso leve'} valor={a?.ad_kg ?? null} max={1000} aoMudar={ad_kg => por({ ad_kg })} /><Numero rotulo={`Repetições da adaptação, ${e.nome}`} dica="reps" valor={a?.ad_reps ?? null} max={1000} inteiro aoMudar={ad_reps => por({ ad_reps })} />
-      <button type="button" className="ok" aria-label={`Adaptação de ${e.nome} feita`} aria-pressed={!!a?.ad_feita} onClick={() => { const fez = !a?.ad_feita; por({ ad_feita: fez }); depois(fez) }}>✓</button></div></Recolhe></div>
+      <button type="button" className="ok" aria-label={`Adaptação de ${e.nome} feita`} aria-pressed={!!a?.ad_feita} onClick={() => { largarCampo(); const fez = !a?.ad_feita; por({ ad_feita: fez }); depois(fez) }}>✓</button></div></Recolhe></div>
 }
 
 /** − N + : quantas séries neste dia. Tirar leva a última; série já feita não sai. */
