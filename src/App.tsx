@@ -1,3 +1,4 @@
+import { Protege } from './Protege'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ABAS } from './abas'
@@ -42,7 +43,7 @@ export function App() {
   const ir = (id: string) => { location.hash = id }, Tela = ABAS.find(a => a.id === aba)!.tela!
   return <><Moldura aba={aba} email={s.user.email || ''} nome={String(s.user.user_metadata?.full_name || '')} /><main>
     {d.erro && <div className="warn" role="alert">{d.erro}</div>}
-    {!mostra ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} ref={r}><Tela ir={ir} /></div>}
+    {!mostra ? <div className="esqueleto" role="status" aria-label="Carregando os seus dados"><i /><i /><i /></div> : <div className="tela" key={aba + limpa} ref={r}><Protege><Tela ir={ir} /></Protege></div>}
   </main><AvisoGuardado /></>
 }
 const Aviso = ({ texto }: { texto: string }) => <main className="centro"><p>{texto}</p></main>
