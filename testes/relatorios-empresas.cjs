@@ -38,7 +38,8 @@ abrir({ tabelas, prints: process.env.PRINTS }, async ({ p, db, ok, ir, parte, fo
   rpc.rel_atualizar = q => { pedidos.push(q); if (erroB3) return { buscou: 0, novos: 0, ocupado: false, faltam: 0, pausas: [{ fonte: 'b3', erro: erroB3, ate: '2026-12-24T22:00:00Z' }] }; docs = [...novo, ...antigos]; return { buscou: 1, novos: 1, ocupado: false, faltam: volta > 0 ? volta-- : 0, pausas: [] } }
   rpc.inv_indicadores = q => [{ INVT4: { ...petr, codigo: 'INVT4' }, FIXA11: D.ficha('HGLG11', 'fundo', { codigo: 'FIXA11' }) }[q.p_codigos[0]] || D.ficha(q.p_codigos[0], 'empresa')]
   await ir('investimentos'); await parte('Relatórios'); await espera(900)
-  ok('pede só o que está na carteira, até acabar', pedidos.length === 3 && pedidos[0].p_codigos.join() === 'FIXA11,INVT3,INVT4' && !pedidos[0].p_numeros, JSON.stringify(pedidos))
+  const docsPed = pedidos.filter(q => !q.p_numeros) // os números dos Sinais (p_numeros) são outro pedido, e incluem as ações do radar
+  ok('pede só o que está na carteira, até acabar', docsPed.length === 3 && pedidos[0].p_codigos.join() === 'FIXA11,INVT3,INVT4' && !pedidos[0].p_numeros, JSON.stringify(pedidos))
   const l = p.locator('.relatorios-doc'); ok('mostra 20 e o resto no botão', await l.count() === 20); await quer('mostrar mais', 'Mostrar mais (9 restantes)')
   const um = limpo(await l.first().innerText()); ok('o mais novo primeiro, com data, código, tipo e Novo', /^23\/12\/2026/.test(um) && um.includes('INVT3, INVT4') && um.includes('Fato relevante') && um.includes('Novo'), um); ok('o velho não é novo', await p.locator('.relatorios-doc .relatorios-novo').count() === 2)
   const a = l.first().locator('a'); ok('abre em outra aba, no site oficial', await a.getAttribute('href') === cvm(50) && await a.getAttribute('target') === '_blank' && /noopener/.test(await a.getAttribute('rel'))); ok('endereço de fora não vira link', await l.nth(1).locator('a').count() === 0)
