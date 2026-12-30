@@ -10,4 +10,4 @@ export function FrenteAcao({ acao, v }: { acao: string; v: Vista }) {
   const q = usePrecos().bolsa.itens[acao]
   return <NaFrente codigo={acao} nome={acao} sub={q?.nome || ''} x={q} preco={v.s} variacao={q?.preco != null ? q.variacao : null} V={reais} quando={noDia('bolsa', q)}><p className="mu">{q?.hora ? `Preço de ${quando(q.hora)}, ${q.fonte}.` : v.sDia ? `Preço do pregão de ${dataBr(v.sDia)}.` : ''}</p></NaFrente>
 }
-export const LadoVenc = ({ v }: { v: Vista }) => { const d = v.grade?.vencimento; return <Resumo rotulo={v.grade?.vencimentos.find(x => x.dia === d)?.mensal === false ? 'Opções semanais' : 'Opções mensais'} nome="Vencimento" valor={d ? dataBr(d) : 'sem data'} diz={v.du > 1 ? `faltam ${uteis(v.du)}` : uteis(v.du)} /> }
+export const LadoVenc = ({ v }: { v: Vista }) => { const d = v.grade?.vencimento; return <Resumo rotulo={(v.grade?.vencimentos || []).find(x => x.dia === d)?.mensal === false ? 'Opções semanais' : 'Opções mensais'} nome="Vencimento" valor={d ? dataBr(d) : 'sem data'} diz={v.du > 1 ? `faltam ${uteis(v.du)}` : uteis(v.du)} /> }

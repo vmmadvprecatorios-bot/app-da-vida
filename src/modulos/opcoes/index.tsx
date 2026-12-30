@@ -1,5 +1,5 @@
 import './estilo.css'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { Modulo } from '../../abas'
 import { Escolha, Titulo } from '../../ui'
 import { useLembrado } from '../../volta'
@@ -8,7 +8,7 @@ import { Aprender } from './Aprender'
 import { acaoLembrada, lembrarAcao, useOpcoes, useVista, type Opcao, type Posicao } from './dados'
 import { Grade, VerOpcao } from './Grade'
 import { daGrade, FormEncerrar, FormPosicao, Minhas, type Rascunho } from './Minhas'
-import { Escolhas, Fonte, useAcoes } from './partes'
+import { Escolhas, Fonte, useAcoes, useSeguraAltura } from './partes'
 import { Montadas } from './Montadas'
 import { Radar } from './Radar'
 import { deOpcao, NOVA, Simular, type Sim } from './Simular'
@@ -16,7 +16,7 @@ import { deOpcao, NOVA, Simular, type Sim } from './Simular'
 type Parte = 'grade' | 'radar' | 'montadas' | 'simular' | 'minhas' | 'aprender'
 type Jan = { t: 'ver'; o: Opcao } | { t: 'pos'; p?: Posicao; r?: Rascunho } | { t: 'fim'; p: Posicao } | null
 function Tela() {
-  const [parte, setParte] = useLembrado<Parte>('opcoes:parte', 'grade', ['grade', 'radar', 'montadas', 'simular', 'minhas', 'aprender']), [jan, setJan] = useState<Jan>(null), fechar = () => setJan(null)
+  useSeguraAltura(); const [parte, setParte] = useLembrado<Parte>('opcoes:parte', 'grade', ['grade', 'radar', 'montadas', 'simular', 'minhas', 'aprender']), [jan, setJan] = useState<Jan>(null), fechar = () => setJan(null)
   const { minhas, outras } = useAcoes(), [onde, setOnde] = useState<{ acao: string; venc: string | null }>(() => ({ acao: acaoLembrada() || minhas[0] || outras[0], venc: null })), [sim, setSim] = useState<Sim>(NOVA), daTela = parte === 'grade' || parte === 'montadas' || parte === 'simular'
   return <><Titulo sub="Opções de compra e de venda de ações" acao={<Olho />}>Opções</Titulo>
     <Escolha rotulo="Parte das Opções" opcoes={[['grade', 'Grade'], ['radar', 'Radar'], ['montadas', 'Montadas'], ['simular', 'Simular'], ['minhas', 'Minhas opções'], ['aprender', 'Aprender']]} valor={parte} aoMudar={setParte} />
@@ -27,10 +27,11 @@ function Tela() {
 }
 function Mercado({ acao, venc, parte, sim, setSim, jan, setJan, abrirSim, mudar, simular }: { abrirSim: (s: Sim, acao?: string, venc?: string) => void; acao: string; venc: string | null; parte: Parte; sim: Sim; setSim: (s: Sim) => void; jan: Jan; setJan: (j: Jan) => void; mudar: (a: string, v: string | null) => void; simular: (o: Opcao, lado: 'compra' | 'venda') => void }) {
   const v = useVista(acao, venc), { falhaB3 } = useOpcoes(), o = jan?.t === 'ver' ? v.opcoes.find(x => x.codigo === jan.o.codigo) || jan.o : null
+  const ver = useCallback((o: Opcao) => setJan({ t: 'ver', o }), [])
   return <><Escolhas acao={acao} venc={venc} mudar={mudar} v={v} />{(v.falha || v.grade?.erro) && <Fonte v={v} so="erro" />}
-    {parte === 'grade' ? <Grade acao={acao} v={v} abrir={o => setJan({ t: 'ver', o })} /> : parte === 'montadas' ? <Montadas acao={acao} v={v} abrir={abrirSim} /> : <Simular acao={acao} v={v} sim={sim} mudar={setSim} />}
+    {parte === 'grade' ? <Grade acao={acao} v={v} abrir={ver} /> : parte === 'montadas' ? <Montadas acao={acao} v={v} abrir={abrirSim} /> : <Simular acao={acao} v={v} sim={sim} mudar={setSim} />}
     {falhaB3 && <p className="warn" role="alert">{falhaB3} Os preços das opções são os do último pregão da grade.</p>}<Fonte v={v} so="fonte" />
-    {o && <VerOpcao o={o} acao={acao} v={v} aoFechar={() => setJan(null)} simular={simular} registrar={o => setJan({ t: 'pos', r: daGrade(o, acao, v.grade!.vencimento!) })} />}</>
+    {o && <VerOpcao o={o} acao={acao} v={v} aoFechar={() => setJan(null)} simular={simular} registrar={o => setJan({ t: 'pos', r: daGrade(o, acao, v.grade?.vencimento || '') })} />}</>
 }
 export const modulo: Modulo = {
   aba: { id: 'opcoes', nome: 'Opções', icone: 'M4 20V4M4 20h16M7 16h5l7-9M12 16v-3', tela: Tela, ordem: 52, resumo: 'Grade, radar, operações montadas, simulação e as suas opções de compra e de venda' },

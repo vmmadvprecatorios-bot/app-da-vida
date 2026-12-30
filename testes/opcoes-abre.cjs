@@ -1,11 +1,24 @@
-// toda opção da grade abre, com qualquer falta de dado que a fonte mande (sem dia, sem hora, sem preço), e uma falha nunca apaga o app
+// toda opção da Grade e do Radar abre, com qualquer falta de dado que a fonte mande (sem dia, sem hora, sem preço, listas nulas), e uma falha nunca apaga o app
 const { abrir } = require('./simulado.cjs'), dia = '2026-12-24', series = []
 ;[[null, null, null, null], [.26, 45, 41152, null], [.26, 45, 41152, dia], [.26, 45, 41152, '2026-12-10'], [.3, null, null, null], [0, 0, 0, null]].forEach(([p, n, v, d], i) => { const k = 14 + i * .25; series.push(['INVTA' + (140 + i), 'C', i % 2 ? 'A' : 'E', k, p, n, v, d], ['INVTM' + (140 + i), 'V', 'E', k, p, n, v, d]) })
-const grade = q => ({ acao: q.p_acao, vencimentos: [{ dia: '2027-01-15', mensal: true }], tem: true, vencimento: '2027-01-15', series, base: 15.03, base_dia: dia, em: '2026-12-24T21:00:00Z', erro: null, pausa_ate: null, ocupado: false, aberto: false, hoje: dia, selic: 15 })
-abrir({ rpc: { op_grade: grade, op_cotar: () => ({ aberto: false, hoje: dia, erro: null, pausa_ate: null, ocupado: false, faltam: 0, itens: [] }), op_em_aberto: () => null } }, async ({ p, ok, ir, parte, largo }) => {
-  const erros = []; p.on('pageerror', e => erros.push(e.message)); await ir('opcoes'); await p.waitForTimeout(600)
-  const bts = p.locator(largo ? '.opcoes-grade .cod button' : '.opcoes-lista .opcoes-cartao'), n = await bts.count(); let abriu = 0
-  for (let i = 0; i < n; i++) { await bts.nth(i).click(); await p.waitForTimeout(120); if (await p.locator('dialog[open] h2').count() && await p.locator('.topo,header').first().isVisible()) abriu++; await p.keyboard.press('Escape'); await p.waitForTimeout(80) }
-  ok('todas as opções abrem', n >= 5 && abriu === n && !erros.length, `${abriu} de ${n} ${erros.slice(0, 2)}`)
-  ok('nada de "null" nem data torta', !/null|undefined|NaN/.test(await p.locator('main').innerText()))
+const grade = q => ({ acao: q.p_acao, vencimentos: [{ dia: '2027-01-15', mensal: true }, { dia: null, mensal: false }], tem: true, vencimento: '2027-01-15', series: [...series, [null, 'C', 'A', 15, 1, 1, 1, dia], ['INVTA999', 'C', 'A', null, 1, 1, 1, dia]], base: 15.03, base_dia: dia, em: '2026-12-24T21:00:00Z', erro: null, pausa_ate: null, ocupado: false, aberto: false, hoje: dia, selic: 15 })
+// radar: as mesmas faltas, mais negócio de hoje sem hora, sem preço da ação e sem contratos em aberto; e ações com tudo nulo
+const cruas = series.map((s, i) => { const h = i % 5; return [...s, ...(h === 1 ? [.31, 12, 15.1, dia, '2026-12-24T17:03:00Z'] : h === 2 ? [.31, null, null, dia, null] : h === 3 ? [.31, 9, 15.1, null, null] : [null, null, null, null, null]), i % 3 ? 1200 : null] })
+const venc = (x = {}) => ({ dia: '2027-01-15', base: 15.03, base_dia: dia, em: null, erro: null, abertos_dia: null, abertos: { call: 100, put: 0, mais: null }, series: cruas, ...x })
+const item = (acao, x = {}) => ({ acao, tem: true, cheio: false, erro: null, vol_erro: null, vol: null, historico: null, vencimentos: [venc()], ...x })
+const radar = q => ({ hoje: dia, aberto: false, ultimo: dia, agora: '2026-12-24T21:30:00Z', selic: null, fonte: { erro: 'A fonte não respondeu.', pausa_ate: null }, abertos: null,
+  itens: q.p_acoes.map((a, i) => [item(a, { vol: { dia, vencimento: null, vol: .3, v21: .01, v63: .02, salto: .2, salto_dia: null } }), item(a, { vencimentos: null }), item(a, { vol: { dia: null, vol: null, v21: null, v63: null, salto: null, salto_dia: null }, vencimentos: [venc({ base: null }), venc({ dia: null }), venc({ series: null, abertos: null })] }), item(a, { vol: { dia, vencimento: null, vol: .2, v21: 0, v63: null, salto: null, salto_dia: null }, historico: [], vencimentos: [] })][i % 4]) })
+abrir({ casos: ['celular-claro', 'computador-claro'] }, async ({ p, ok, ir, parte, largo, rpc, recarregar }) => {
+  rpc.op_grade = grade; rpc.op_radar = radar; rpc.op_em_aberto = q => q.p_acao === 'PETR4' ? { dia: null, mapa: null } : null
+  const erros = []; p.on('pageerror', e => erros.push(e.message)); const limpa = async n => { const t = await p.locator('main').innerText(); ok(n + ': nada de "null" nem data torta', !/null|undefined|NaN|Infinity|Esta parte não abriu/.test(t), (/.{40}(null|undefined|NaN|Infinity).{20}/s.exec(t) || [''])[0]) }
+  const todas = async (nome, bts, minimo) => { const n = await bts.count(); let abriu = 0, ruim = ''
+    for (let i = 0; i < n; i++) { await bts.nth(i).click(); await p.waitForTimeout(140); const j = p.locator('dialog[open]'); if (await j.locator('h2').count() && await p.locator('.topo,header').first().isVisible()) abriu++; const t = await j.innerText().catch(() => ''); if (/null|undefined|NaN|Infinity/.test(t)) ruim = t.slice(0, 200); await p.keyboard.press('Escape'); await p.waitForTimeout(80) }
+    ok(nome + ': todas as opções abrem', n >= minimo && abriu === n && !erros.length && !ruim, `${abriu} de ${n} ${erros.slice(0, 2)} ${ruim}`) }
+  await ir('opcoes'); await p.waitForTimeout(600); await limpa('grade'); await todas('grade', p.locator(largo ? '.opcoes-grade .cod button' : '.opcoes-lista .opcoes-cartao'), 5)
+  await parte('Radar'); await p.waitForTimeout(700); await limpa('radar')
+  const L = p.locator('.opcoes-radar-lista'), itens = i => L.nth(i).locator(largo ? 'tbody tr' : '.opcoes-radar-cartoes>button'), campo = r => p.locator('main').locator(`label.campo:has(>span:text-is("${r}")) select`)
+  await campo('Negócios no dia').selectOption('1'); await todas('radar, negociadas', itens(0), 1); await todas('radar, evitar', itens(1), 5)
+  for (const v of ['Venda de put com caixa', 'Prêmio fora da curva', 'Proteção (put)', 'Venda coberta']) { if (largo) await L.nth(0).getByRole('button', { name: v, exact: true }).click(); else await L.nth(0).locator('select.qual').selectOption({ label: v }); await p.waitForTimeout(200); await limpa(v); await todas('radar, ' + v, itens(0), 0) }
+  // o que ficou guardado no aparelho, com as mesmas faltas, também abre
+  await recarregar(); await ir('opcoes'); await p.waitForTimeout(500); await limpa('de novo, do aparelho'); await parte('Minhas opções'); await p.waitForTimeout(300); await limpa('minhas'); ok('nenhum erro na página', !erros.length, erros[0])
 })
