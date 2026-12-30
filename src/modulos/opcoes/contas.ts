@@ -40,12 +40,12 @@ export function preco(tipo: Tipo, s: number, k: number, t: number, r: number, v:
   const q = v * Math.sqrt(t), d1 = (Math.log(s / k) + (r + v * v / 2) * t) / q, d2 = d1 - q, w = tipo === 'call' ? 1 : -1
   return w * (s * N(w * d1) - k * Math.exp(-r * t) * N(w * d2))
 }
-/** teta: por dia útil. vega: para 1 ponto a mais de volatilidade (30% para 31%). */
-export type Gregas = { delta: number; gama: number; teta: number; vega: number }
+/** teta: por dia útil. vega: para 1 ponto a mais de volatilidade (30% para 31%). ro: para 1 ponto a mais de juros ao ano (13% para 14%, na taxa contínua do modelo). */
+export type Gregas = { delta: number; gama: number; teta: number; vega: number; ro: number }
 export function gregas(tipo: Tipo, s: number, k: number, t: number, r: number, v: number): Gregas | null {
   if (!(t > 0 && v > 0 && s > 0)) return null
   const raiz = Math.sqrt(t), q = v * raiz, d1 = (Math.log(s / k) + (r + v * v / 2) * t) / q, d2 = d1 - q, w = tipo === 'call' ? 1 : -1, f = densidade(d1)
-  return { delta: w * N(w * d1), gama: f / (s * q), teta: (-s * f * v / (2 * raiz) - w * r * k * Math.exp(-r * t) * N(w * d2)) / UTEIS_ANO, vega: s * f * raiz / 100 }
+  return { delta: w * N(w * d1), gama: f / (s * q), teta: (-s * f * v / (2 * raiz) - w * r * k * Math.exp(-r * t) * N(w * d2)) / UTEIS_ANO, vega: s * f * raiz / 100, ro: w * k * t * Math.exp(-r * t) * N(w * d2) / 100 }
 }
 /** Volatilidade que faz o modelo dar o preço do negócio. Sem solução (preço fora do que o modelo permite, ou quase sem valor no tempo): nulo. */
 export function volImplicita(tipo: Tipo, premio: number, s: number, k: number, t: number, r: number) {
