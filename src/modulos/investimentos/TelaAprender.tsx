@@ -12,11 +12,12 @@ import './aprender.css'
 const sem = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), pc = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%', vz = (n: number | null) => n === null ? 'não existe' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 /** Os campos de cada continha: nome, valor de começo e se é dinheiro. Tudo inventado. */
 const CAMPOS: Record<Continha, [string, number, boolean?][]> = {
-  renda: [['Valor aplicado', 1000, true], ['Taxa por ano, em %', 10], ['Dias aplicado', 365]], isento: [['CDB, em % do CDI', 110], ['Dias aplicado', 365]], marcacao: [['Taxa da compra, em %', 12], ['Taxa de agora, em %', 13], ['Anos que faltam', 5]],
+  renda: [['Valor aplicado', 1000, true], ['Taxa por ano, em %', 10], ['Dias aplicado', 365]], isento: [['CDB, em % do CDI', 110], ['Dias aplicado', 365]], poupanca: [['Valor guardado', 1000, true], ['CDI por ano, em %', 14], ['CDB, em % do CDI', 100], ['TR por ano, em %', 1.8], ['Dias guardado', 365]], marcacao: [['Taxa da compra, em %', 12], ['Taxa de agora, em %', 13], ['Anos que faltam', 5]],
   seis: [['Pago por ano, por ação', 2.6, true], ['Preço de hoje', 38, true], ['Sua meta, em %', 6]], empresa: [['Preço da ação', 20, true], ['Lucro por ação', 2, true], ['Patrimônio por ação', 16, true]], queda: [['Quanto caiu, em %', 50]] }
 function resposta(c: Continha, v: number[]): string {
   if (c === 'renda') { const r = calculos.renda(v); return `Antes do imposto: ${reais(r.bruto)}. Com ${pc(r.ir)} de imposto sobre o ganho, sobram ${reais(r.liquido)}.` }
   if (c === 'isento') return `Um título isento empata pagando ${pc(calculos.isento(v))} do CDI.`
+  if (c === 'poupanca') { const r = calculos.poupanca(v), d = r.cdb - r.poup; return `Poupança: ${reais(r.poup)}. CDB, já sem o imposto: ${reais(r.cdb)}. ${Math.abs(d) < .005 ? 'Dá no mesmo.' : `${d > 0 ? 'O CDB' : 'A poupança'} fica ${reais(Math.abs(d))} na frente.`}` }
   if (c === 'marcacao') { const r = calculos.marcacao(v); return Math.abs(r) < .05 ? 'O preço fica quase igual.' : `Vendendo hoje, o preço ${r > 0 ? 'subiu' : 'caiu'} cerca de ${pc(Math.abs(r))}.` }
   if (c === 'seis') { const r = calculos.seis(v); return `Rende ${pc(r.pct)} ao ano: ${r.pct >= v[2] - 1e-9 ? 'cumpre' : 'não cumpre'} a meta de ${pc(v[2])}. Preço teto: ${reais(r.teto)}.` }
   if (c === 'empresa') { const r = calculos.empresa(v); return `P/L ${vz(r.pl)}, P/VP ${vz(r.pvp)} e ROE ${r.roe === null ? 'não existe' : pc(r.roe)}.` }
