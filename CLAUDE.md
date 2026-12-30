@@ -22,6 +22,8 @@ Aplicativo pessoal do dono deste repositório, separado do sistema do escritóri
 - Trabalho em partes: use ajudantes em paralelo, cada um num worktree e num ramo `mod/<nome>` (regras em `ferramentas/REGRAS_AJUDANTES.md`). O principal confere, junta, publica e só então avisa.
 
 ## Estética e movimento
+- Tudo o que abre e recolhe tem animação nos dois sentidos, em qualquer aparelho: `<details>` já ganha sozinho (`src/recolher.tsx`); o que abre por botão usa `<Recolhe aberto={...}>`. Nunca só por CSS (o Safari do iPhone não anima altura automática). O teste `recolhe` confere.
+- Tudo no app deve poder ser editado pela pessoa: acrescentar, remover, mudar o nome.
 - Tudo igual ao sistema do escritório: menu, barra, janelas, botões, letras, movimento. Simetria e alinhamento em todas as telas; menus suspensos quando há muitas opções; nada de faixa ou bloco cheio de cor.
 - **Camadas, a mesma hierarquia em toda aba** (30/12, aprovada pelo dono; `src/progresso.tsx` e `src/camadas.css`): 1ª, o quadro da frente (`Frente`), de vidro transparente na cor do tema, no centro, com o número que mais importa e o anel; 2ª, o que se usa agora (`.segunda`); 3ª, os resumos dos lados (`Palco esq dir`); 4ª, o resto, sem sombra e com título menor. Nenhum quadro fica por cima do outro: a profundidade vem da cor, da luz e da sombra. Cabeçalho da tela no centro. Listas, tabelas e formulários continuam à esquerda. Na tela Hoje todos os itens do dia valem igual.
 - **Progresso enche** ao abrir a tela e anda quando algo muda (`Anel`, `Porcento`, `Progresso`, `useEnche`; elemento que enche leva `data-enche`). Anel de linha contínua, nunca em pedaços. Com os efeitos desligados, aparece pronto.
