@@ -3,6 +3,10 @@ import { Component, type ReactNode } from 'react'
 export class Protege extends Component<{ children: ReactNode }, { erro: Error | null }> {
   state = { erro: null as Error | null }
   static getDerivedStateFromError(erro: unknown) { return { erro: erro instanceof Error ? erro : new Error(String(erro)) } }
+  // o botão Atualizar tenta de novo a parte que não abriu
+  denovo = () => { if (this.state.erro) this.setState({ erro: null }) }
+  componentDidMount() { addEventListener('vida-atualizar', this.denovo) }
+  componentWillUnmount() { removeEventListener('vida-atualizar', this.denovo) }
   componentDidCatch() { document.documentElement.classList.remove('janela-aberta') } // a falha pode ter sido dentro de uma janela
   render() {
     const { erro } = this.state; if (!erro) return this.props.children

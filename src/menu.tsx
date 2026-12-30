@@ -6,14 +6,14 @@ import { Calendario } from './Calendario'
 // no celular ele entra pela esquerda. Ao trocar de tela, os dois ficam parados: só o conteúdo muda.
 import { useEffect, useRef, useState } from 'react'
 import { ABAS, type Aba } from './abas'
-import { atualizar, sair, useDados } from './dados'
-import { temMovimento, trocarTema } from './movimento'
+import { atualizando, atualizarTela } from './atualizar'
+import { sair, useDados } from './dados'
+import { trocarTema } from './movimento'
 import { useFoto } from './perfil'
 import { irAjustes } from './telas/Mais'
 import { Busca } from './Busca'
 import { Sino } from './Sino'
 import { escolherTema, useTema } from './tema'
-import { versaoNova } from './versao'
 
 const GRUPOS: [string, string[]][] = [['Início', ['painel']], ['Dia a dia', ['hoje', 'agenda', 'compras']], ['Saúde', ['treino', 'dieta', 'evolucao', 'ciclo']], ['Dinheiro', ['financas', 'investimentos', 'mercado', 'opcoes', 'imposto']]]
 const postos = GRUPOS.flatMap(g => g[1])
@@ -56,7 +56,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
   const rotulo = cel ? (aberto ? 'Fechar o menu' : 'Abrir o menu') : curto ? 'Abrir o menu' : 'Recolher o menu'
   return <><header className="topo"><button id="botao-menu" type="button" className="menu-bt" aria-label={rotulo} title={rotulo} aria-expanded={cel ? aberto : !curto} aria-controls="menu" onClick={botao}><i /><i /><i /></button>
-      <a className="marca" href="#painel"><img src={ICONE} alt="" width="30" height="30" decoding="sync" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><Calendario /><Metais />
+      <a className="marca" href="#painel"><img src={ICONE} alt="" width="30" height="30" decoding="sync" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><i id="fio" aria-hidden="true" /><Calendario /><Metais />
     <div className="veu" onClick={() => setAberto(false)} />
     <nav id="menu" className={espia ? 'espia' : undefined} aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.map(([n, as]): [string, Aba[]] => [n, as.filter(a => !a.mostrar || a.mostrar(banco))]).filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>
@@ -67,17 +67,11 @@ function Situacao() {
   const { pendentes: n, erro, pronto } = useDados(), t = !pronto ? 'Carregando' : n ? (erro ? `${n} esperando` : 'Guardando…') : erro ? 'Atenção' : 'Tudo guardado'
   return <span className={'situacao' + (n || erro ? ' espera' : '')} role="status" title={erro || t}><i /><span>{t}</span></span>
 }
-/** Dá a volta inteira, busca tudo de novo no banco e, se houver versão nova do app, abre a nova. */
+/** Dá a volta inteira e renova o conteúdo, com a barra e o menu parados (o caminho todo está em atualizar.ts). */
 function Atualizar() {
   const [vai, setVai] = useState(false), r = useRef<HTMLButtonElement>(null)
-  const clique = async () => {
-    if (vai) return
-    setVai(true)
-    const giro = temMovimento() ? r.current!.querySelector('svg')!.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 620, easing: 'cubic-bezier(.22,.78,.25,1)' }) : undefined
-    const [, tem] = await Promise.all([atualizar().catch(e => console.error('Atualizar', e)), versaoNova(), giro?.finished.catch(() => {})])
-    if (tem) location.reload(); else setVai(false)
-  }
-  return <button ref={r} type="button" className="girar" aria-label="Atualizar" title="Atualizar" aria-busy={vai} onClick={() => void clique()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" /></svg></button>
+  const clique = () => { if (atualizando()) return; setVai(true); void atualizarTela(r.current?.querySelector('svg')).finally(() => setVai(false)) }
+  return <button ref={r} type="button" className="girar" aria-label="Atualizar" title="Atualizar" aria-busy={vai} onClick={clique}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5" /></svg></button>
 }
 function Tema() {
   const [, esc] = useTema(), e = esc === 'true', n = e ? 'Mudar para o claro' : 'Mudar para o escuro'
