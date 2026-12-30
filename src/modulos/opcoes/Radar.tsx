@@ -14,6 +14,7 @@ import { Num, Resumo } from '../mercado/Palco'
 import { quando } from '../mercado/partes'
 import { cobertura, gradeDe, montarVista, useNegocios, useOpcoes, useVista, type Opcao, type Vista } from './dados'
 import { VerOpcao } from './Grade'
+import { relatorioDe } from './lerOpcao'
 import { casa, dataDe as dataBr, dm, pc, uteis, volume } from './partes'
 import { acoesDoRadar, coberta, comCaixa, cuidados, foraDaCurva, LIMITE, linhas, MINIMO, MOTIVOS, noHistorico, protecao, regua, useRadar, type Item, type Linha, type Motivo, type Radar as Dados } from './radarContas'
 
@@ -57,7 +58,7 @@ export function Radar({ simular, registrar }: { simular: (o: Opcao, lado: 'compr
       dir={<Resumo rotulo="Em aberto na bolsa" nome="Contratos" valor={abertos.length ? volume(emAberto[0] + emAberto[1]) : 'sem dado'} diz={abertos.length ? emAberto[0] ? `${casa(emAberto[1] / emAberto[0])} put para cada call` : 'só puts' : 'A B3 publica uma vez por dia.'} />} />}
     {falha && <p className="warn" role="alert">{falha}</p>}{erros.length > 0 && <div className="warn" role="alert">{erros.slice(0, 3).map(x => <p key={x}>{x}</p>)}{erros.length > 3 && <p>E mais {erros.length - 3} avisos parecidos.</p>}</div>}
     {semGrade.length > 0 && <p className="mu opcoes-radar-fila">Na fila: {semGrade.map(i => i.acao).join(', ')}. O app busca uma de cada vez, a cada 2 minutos, para não pesar na fonte.</p>}{sem.length > 0 && <p className="mu opcoes-radar-fila">Sem opções na bolsa: {sem.map(i => i.acao).join(', ')}.</p>}{cheias.length > 0 && <p className="warn">O radar está cheio. Esperam a vez: {cheias.map(i => i.acao).join(', ')}.</p>}
-    {r && todas.length > 0 && <><div className="opcoes-radar-altos"><Quadros><Prontas l={l} todas={todas} abrir={abrir} /></Quadros></div>
+    {r && todas.length > 0 && <><Quadros><PorAcao itens={soEsta} todas={todas} /></Quadros><div className="opcoes-radar-altos"><Quadros><Prontas l={l} todas={todas} abrir={abrir} /></Quadros></div>
       <Quadros><Volatilidade itens={soEsta} /><Abertos r={r} l={abertos} /></Quadros>
       <div className="opcoes-radar-altos"><Quadros><Evitar l={l} abrir={abrir} /></Quadros></div></>}
     <p className="mu opcoes-fonte">Grades: opcoes.net.br, fonte não oficial, que só mostra o último pregão já fechado. Negócios de hoje: B3, com atraso de até 15 minutos, lidos só para as mais negociadas de cada ação. Fechamentos: Yahoo. Volatilidade, chance e tempo: conta do app (Black-Scholes, {r?.selic ? 'SELIC do Banco Central' : 'com 13% ao ano porque a SELIC ainda não foi lida'}); nas americanas é uma aproximação. Corretagem, emolumentos e imposto ficam fora das contas. Tudo parte do último negócio: a oferta de agora pode ser outra, confira na corretora.</p>
@@ -76,6 +77,13 @@ function Abrir({ l, aoFechar, simular, registrar }: { l: Linha; aoFechar: () => 
     return { ...x, opcoes: x.opcoes.map(o => o.codigo === l.codigo && o.dia === l.dia ? { ...o, negocios: o.negocios ?? l.negocios, volume: o.volume ?? l.volume } : o) } }, [grades, n, cheia, l])
   const o = v.opcoes.find(o => o.codigo === l.codigo); return o ? <VerOpcao o={o} acao={l.acao} v={v} aoFechar={aoFechar} simular={(o, lado) => simular(o, lado, l.acao, l.venc)} registrar={o => registrar(o, l.acao, l.venc)} /> : <Janela titulo={l.codigo} aoFechar={aoFechar}><p>A fonte não mandou os dados desta opção.</p></Janela>
 }
+
+/** O resumo de cada ação, em palavras. A leitura só tem lado quando a volatilidade foge 20% do costume. */
+const PorAcao = memo(function PorAcao({ itens, todas }: { itens: Item[]; todas: Linha[] }) {
+  const l = useMemo(() => itens.filter(i => i.tem !== false && i.vencimentos.some(v => v.base_dia)).map(i => relatorioDe(i, todas.filter(x => x.acao === i.acao))).sort((a, b) => a.ordem - b.ordem || a.acao.localeCompare(b.acao)), [itens, todas]), c = useCurta(l)
+  return <section className="card largo leit-rel"><h3>Relatório por ação</h3><p className="mu">Leitura para quem compra opção: <b>positiva</b> quando a volatilidade embutida está 20% ou mais abaixo da média da ação, <b>negativa</b> quando está 20% ou mais acima, <b>neutra</b> no meio. Para quem vende é o contrário. Não diz para onde a ação vai.</p>
+    <Rola nome="Relatório por ação">{c.l.map(x => <div className="linha" key={x.acao}><div className="leit-topo"><b>{x.acao}</b><span className={'tag v-' + x.nome.split(' ')[0].toLowerCase()}>{x.nome}</span></div><ul>{x.frases.map(f => <li key={f}>{f}</li>)}</ul></div>)}{c.mais}</Rola></section>
+})
 
 /** Volatilidade embutida nos preços contra a que a ação teve de verdade. */
 const Volatilidade = memo(function Volatilidade({ itens }: { itens: Item[] }) {
