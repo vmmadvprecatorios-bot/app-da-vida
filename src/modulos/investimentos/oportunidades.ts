@@ -24,19 +24,19 @@ export function listaFundos(meus: FundoMeu[] = []): { codigo: string; segmento: 
 }
 
 // ---------- quanto tem e quanto devia ter ----------
-export type Posicao = { ids: string[]; valor: number; /** nulo: sem meta que se possa usar */ alvo: number | null; meta: number | null; /** dinheiro da parte inteira */ total: number; qtd: number; preco: number | null; pm: number | null; parado: boolean; onde: string }
+export type Posicao = { ids: string[]; valor: number; /** nulo: sem meta que se possa usar */ alvo: number | null; meta: number | null; /** dinheiro da parte inteira */ total: number; qtd: number; preco: number | null; pm: number | null; parado: boolean; onde: string; /** ninguém definiu a meta: a conta divide por igual, e isso sozinho não vira venda */ suposta?: boolean }
 /** Lugar onde entra um papel que ainda não se tem. */
 export type Lugar = { nome: string; valor: number; alvo: number | null; vazia: boolean }
 const dinheiroDaParte = (gs: GrupoArca[], parte: string) => gs.filter(g => g.parte === parte).reduce((s, g) => s + valorDe(g.areas.flatMap(a => a.folhas)), 0)
 export function posicoes(gs: GrupoArca[]): Map<string, Posicao> {
   return new Map(equilibrio(gs).alvos.map(({ f, g, a, alvo, meta }) => { const vale = g.sub !== null && !f.saldo && !!f.preco && metasDasAreas(g.areas).vale && metasDe(a.folhas.map(x => x.meta)).vale
-    return [f.id, { ids: [f.id], valor: f.valor, alvo: vale ? alvo : null, meta: vale ? meta : null, total: dinheiroDaParte(gs, g.parte), qtd: f.qtd, preco: f.preco, pm: f.pm, parado: f.parado, onde: g.comAreas ? a.nome : g.nome }] as const }))
+    return [f.id, { ids: [f.id], valor: f.valor, alvo: vale ? alvo : null, meta: vale ? meta : null, total: dinheiroDaParte(gs, g.parte), qtd: f.qtd, preco: f.preco, pm: f.pm, parado: f.parado, onde: g.comAreas ? a.nome : g.nome, suposta: a.folhas.length > 1 && a.folhas.every(x => x.meta === null) || g.comAreas && g.areas.length > 1 && g.areas.every(x => x.meta === null) }] as const }))
 }
 /** O mesmo papel em dois lugares conta uma vez. */
 export function somar(l: Posicao[]): Posicao | null {
   if (!l.length) return null; if (l.length === 1) return l[0]
   const s = (f: (p: Posicao) => number) => l.reduce((t, p) => t + f(p), 0), qtd = s(p => p.qtd)
-  return { ...l[0], ids: l.flatMap(p => p.ids), valor: s(p => p.valor), alvo: l.some(p => p.alvo === null) ? null : s(p => p.alvo!), meta: l.some(p => p.meta === null) ? null : s(p => p.meta!), qtd, pm: qtd && l.every(p => p.pm !== null) ? s(p => p.pm! * p.qtd) / qtd : null, parado: l.every(p => p.parado) }
+  return { ...l[0], ids: l.flatMap(p => p.ids), valor: s(p => p.valor), alvo: l.some(p => p.alvo === null) ? null : s(p => p.alvo!), meta: l.some(p => p.meta === null) ? null : s(p => p.meta!), qtd, pm: qtd && l.every(p => p.pm !== null) ? s(p => p.pm! * p.qtd) / qtd : null, parado: l.every(p => p.parado), suposta: l.some(p => p.suposta) }
 }
 export function lugarDe(gs: GrupoArca[], parte: string, sub: string, area?: string): Lugar | null {
   const g = gs.find(x => x.parte === parte && x.sub === sub); if (!g) return null
@@ -82,25 +82,25 @@ export function daMeta(p: Posicao, folga: number): number | null { if (p.alvo ==
 const LONGE = .4
 export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
   const s = c.av.sinal, rf = c.grupo === 'rf', p = c.pos, q = rf || !p ? null : p.alvo, falta = q === null ? null : q - p!.valor, votos = (l: 'compra' | 'venda') => c.av.votos.filter(v => v.zona === l).map(v => fraseVoto(v, l, j.oculto)).join('; ')
-  const passou = q !== null && p!.valor > q * (1 + r.folga / 100) + E && p!.valor - q >= r.minimo, preco = c.preco ?? p?.preco ?? null, pm = p?.pm ?? null, semMeta = q !== null && q < E, abaixo = !rf && !semMeta && r.so_lucro && pm !== null && preco !== null && preco < pm - E
+  const suposta = !!p?.suposta, sm = suposta ? 'divisão por igual' : 'sua meta', passou = !suposta && q !== null && p!.valor > q * (1 + r.folga / 100) + E && p!.valor - q >= r.minimo, preco = c.preco ?? p?.preco ?? null, pm = p?.pm ?? null, semMeta = q !== null && q < E, abaixo = !rf && !semMeta && r.so_lucro && pm !== null && preco !== null && preco < pm - E
   const sai = (hora: Hora, motivo: string, vira: (string | null)[] = [], perto: (number | null)[] = []): Leitura => { const l = perto.filter((x): x is number => x !== null).map(k => Math.abs(k - 1) * 100); return { hora, motivo: maiuscula(motivo), vira: vira.filter((x): x is string => !!x), perto: l.length ? Math.min(...l) : null, falta } }
   // ---- o que falta para virar ----
   const valor = (k: number) => preco === null ? null : j.preco(preco * k), anda = (k: number) => Math.abs(k - 1) < .0005 ? 'o preço de hoje' : `${pc(Math.abs(k - 1) * 100)} ${k < 1 ? 'abaixo' : 'acima'} de hoje`
-  const kc = s === 'compra' || rf ? null : limite(c, 'compra'), kvS = rf ? null : s === 'venda' ? 1 : limite(c, 'venda'), kvM = p && !rf ? daMeta(p, r.folga) : null
+  const kc = s === 'compra' || rf ? null : limite(c, 'compra'), kvS = rf ? null : s === 'venda' ? 1 : limite(c, 'venda'), kvM = p && !rf && !suposta ? daMeta(p, r.folga) : null
   const fimCompra = s === 'compra' && !rf ? limite(c, 'compra', 'compra', folgaSinal) : null, piso = abaixo || r.so_lucro && pm !== null && preco && !semMeta ? pm! / preco! : 0
   // passar da meta não vende o que ainda tem sinal de compra
   const kv = [kvS, kvM === null ? null : Math.max(kvM, fimCompra ?? kc ?? 0)].filter((x): x is number => x !== null).reduce<number | null>((m, x) => m === null || x < m ? x : m, null), alvoVenda = kv === null ? null : Math.max(kv, piso)
   const trava = Object.values(c.vals).map(v => v.trava).find(Boolean)
   const dizCompra = () => { if (rf || s === 'compra') return null
     if (kc === null || kc > 1 || kc < LONGE) { const l = c.seg.inds.filter(i => i.liga && !DO_PRECO.includes(i.id) && c.av.votos.find(v => v.id === i.id && v.zona !== 'compra' && v.zona !== 'na')).map(i => DEFS[i.id].nome); return kc !== null && kc < LONGE ? 'Longe de virar compra: o preço teria de cair mais de 60%.' : l.length ? `O preço sozinho não faz virar compra: depende também de ${l.slice(0, 3).join(', ')}.` : 'O preço sozinho não faz virar compra agora.' }
-    return `Vira compra a cerca de ${valor(kc) ?? 'um preço'}${valor(kc) ? ' ou menos' : ''} (${anda(kc)})${falta !== null && falta < r.minimo ? ', se também faltar para a sua meta' : ''}.` }
+    return `Vira compra a cerca de ${valor(kc) ?? 'um preço'}${valor(kc) ? ' ou menos' : ''} (${anda(kc)})${falta !== null && falta < r.minimo ? `, se também faltar para a ${sm}` : ''}.` }
   const dizVenda = () => alvoVenda === null || !c.tenho || p?.parado ? null : alvoVenda > 1 / LONGE ? null : `Vira venda a cerca de ${valor(alvoVenda) ?? 'um preço'}${valor(alvoVenda) ? ' ou mais' : ''} (${anda(alvoVenda)}).`
   const perto = [kc !== null && kc <= 1 && kc >= LONGE ? kc : null, c.tenho && !p?.parado ? alvoVenda : null]
 
   if (rf) return s === 'compra' ? sai('comprar', `pelos seus limites, vale aplicar mais: ${votos('compra')}.`) : s === 'venda' ? sai('vender', `${votos('venda')}. Aqui, vender quer dizer não renovar ou resgatar.`) : s === 'sem' ? sai('sem', c.av.porque) : sai('esperar', trava || c.av.porque, ['Depende da taxa e do prazo do título, não do preço.'])
   if (c.tenho) {
     if (p?.parado) return sai('esperar', 'Você marcou este ativo como parado: ele não entra em compra nem em venda.')
-    const sobra = falta === null ? 0 : -falta, quanto = semMeta ? 'a meta dele é 0%' : `passou ${j.din(sobra)} da sua meta, mais que a folga de ${pc(r.folga)}`
+    const sobra = falta === null ? 0 : -falta, quanto = semMeta ? 'a meta dele é 0%' : `passou ${j.din(sobra)} da ${sm}, mais que a folga de ${pc(r.folga)}`
     if (s === 'venda' || passou && s !== 'compra') {
       const por = [s === 'venda' ? `${votos('venda')}` : '', passou ? quanto : ''].filter(Boolean).join('; ')
       if (abaixo) return sai('esperar', `Seria venda (${por}), mas o preço está ${pc((1 - preco! / pm!) * 100)} abaixo do seu preço médio, e a sua regra é não vender com prejuízo.`, [`Vira venda acima do seu preço médio, ${j.preco(pm!)}.`], [pm! / preco!])
@@ -110,11 +110,11 @@ export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
     if (s === 'compra') {
       const vale = fimCompra !== null && fimCompra >= 1 && fimCompra < 1 / LONGE && valor(fimCompra) ? `A compra vale até cerca de ${valor(fimCompra)} (${anda(fimCompra)}).` : null
       if (falta === null) return sai('comprar', `${votos('compra')}. Ele não tem meta que dê para usar: defina em Minhas metas.`, [vale], [fimCompra])
-      if (falta >= r.minimo && !semMeta) return sai('comprar', `${votos('compra')}; faltam ${j.din(falta)} para a sua meta.`, [vale], [fimCompra])
-      return sai('esperar', semMeta ? 'Os números dão compra, mas a meta dele é 0%.' : `Os números dão compra, mas ele já ${passou ? `passou ${j.din(sobra)} da` : 'está na'} sua meta.`, [semMeta ? null : 'Vira compra quando voltar a faltar para a meta.', dizVenda()], [alvoVenda])
+      if (falta >= r.minimo && !semMeta) return sai('comprar', `${votos('compra')}; faltam ${j.din(falta)} para a ${sm}.`, [vale], [fimCompra])
+      return sai('esperar', semMeta ? 'Os números dão compra, mas a meta dele é 0%.' : `Os números dão compra, mas ele já ${passou ? `passou ${j.din(sobra)} da` : 'está na'} ${sm}.`, [semMeta ? null : `Vira compra quando voltar a faltar para a ${suposta ? sm : 'meta'}.`, dizVenda()], [alvoVenda])
     }
     if (s === 'sem') return sai('sem', c.av.porque)
-    const meta = falta === null ? '' : falta >= r.minimo ? ` Faltam ${j.din(falta)} para a sua meta.` : sobra >= r.minimo ? ` Passou ${j.din(sobra)} da meta, dentro da folga.` : ' Está na sua meta.'
+    const meta = falta === null ? '' : falta >= r.minimo ? ` Faltam ${j.din(falta)} para a ${sm}.` : sobra >= r.minimo ? ` Passou ${j.din(sobra)} da ${suposta ? 'divisão por igual, que é só uma suposição: defina a meta para isto contar' : 'meta, dentro da folga'}.` : ` Está na ${sm}.`
     return sai('esperar', c.av.porque + meta, [dizCompra(), dizVenda()], perto)
   }
   // ---- ainda não tem ----
