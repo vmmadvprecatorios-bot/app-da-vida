@@ -24,23 +24,24 @@ const ouvintes = new Set<() => void>(), mudar = (m: Mercado, p: Partial<Lado>) =
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); estado = { bolsa: limpo(), cripto: limpo(), mundo: limpo() }; ouvintes.forEach(f => f()) } })
 export const usePrecos = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 export const precoDe = (m: Mercado, c: string): Cotacao | undefined => estado[m].itens[c]
-const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
+/** O banco atende até 80 códigos por pedido: lista maior vai em lotes. */
+const LOTE = 70, espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 /** Pede ao banco os últimos preços. Quem fala com as fontes é ele, no máximo uma vez por minuto por código (cripto: 9 segundos; mundo: 5 minutos). */
 export async function atualizar(m: Mercado, codigos: string[]) {
   if (estado[m].buscando) return
   mudar(m, { buscando: true }); let falha = ''
   try {
-    for (let i = 0, vezes = 0; i < 40; i++) {
-      const { data, error } = await sb.rpc('mer_atualizar', { p_mercado: m, p_codigos: codigos })
+    for (let n = 0; !n || n < codigos.length && !falha; n += LOTE) for (let i = 0, vezes = 0; i < 40; i++) {
+      const { data, error } = await sb.rpc('mer_atualizar', { p_mercado: m, p_codigos: codigos.slice(n, n + LOTE) })
       if (error) { falha = erroDe(error); break }
       if (!data) break
-      const r = data as Resposta; if (r.pares) guardarMoedas(r.pares)
+      const veio = data as Resposta, r = { ...veio, faltam: veio.faltam + codigos.slice(n + LOTE).filter(c => !estado[m].itens[c]).length }; if (r.pares) guardarMoedas(r.pares)
       // a tela pede só o que mostra; o que já estava na memória continua valendo
       mudar(m, { r, itens: { ...estado[m].itens, ...Object.fromEntries(r.itens.map(x => [x.codigo, x])) }, falha: '' })
       if (r.disparo && !bancoAgora().mer_disparos.some(d => d.em >= r.disparo!)) await rebaixar(['mer_disparos', 'mer_alarmes'])
       if (r.ocupado && vezes++ < 3) { await espera(1500); continue }
-      if (!r.faltam) break
+      if (!veio.faltam) break
       await espera(300)
     }
     try { localStorage.setItem(K, JSON.stringify({ bolsa: estado.bolsa.itens, cripto: estado.cripto.itens, mundo: estado.mundo.itens })) } catch { /* sem espaço: vale só agora */ }
