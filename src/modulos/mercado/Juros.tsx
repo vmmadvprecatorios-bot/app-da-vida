@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sb } from '../../dados'
 import { temMovimento } from '../../movimento'
 import { Grade, Numeros } from '../../painel'
+import { Frente, Palco } from '../../progresso'
 import { Rola } from '../../rola'
 import { Escolha } from '../../ui'
 import { useLembrado } from '../../volta'
@@ -10,6 +11,7 @@ import type { Rascunho } from './Alarmes'
 import { Grafico } from './Grafico'
 import { useMercado, type Cotacao } from './dados'
 import { precoMundo } from './fora'
+import { Num, Resumo } from './Palco'
 import { diaDe, quando, useEscolhido } from './partes'
 // Juros: as taxas de hoje (Banco Central), o juro real e a curva dos juros futuros (B3). Quem busca é o banco (0046).
 type Taxa = { valor?: number; mes?: number; dia?: string; em: string | null; erro: string | null }
@@ -50,13 +52,16 @@ export function Juros({ alarme }: { alarme: (r: Rascunho) => void }) {
   const { r, falha } = useJuros(), us = useMercado('mundo', ['US10A']).itens.US10A as Cotacao | undefined, [quais, setQuais] = useLembrado<'janeiros' | 'todos'>('mercado:di', 'janeiros', ['janeiros', 'todos']), [guardado, setSel] = useEscolhido('di'), alto = useRef<HTMLElement>(null)
   const x = r?.itens, di = x?.di, todos = di?.itens || [], fortes = todos.filter(d => (d.abertos || 0) >= 1000), jan = todos.filter(d => d.codigo[3] === 'F'), l = quais === 'todos' ? todos : jan, sel = todos.find(d => d.codigo === guardado) || [...jan].sort((a, b) => (b.abertos || 0) - (a.abertos || 0))[0]
   const v = (k: '432' | '4389' | '433' | '189') => x?.[k].valor, falta = (k: '432' | '4389' | '433' | '189') => x?.[k].erro ? 'veja o motivo abaixo' : 'ainda não veio', real = v('432') !== undefined && v('433') !== undefined ? juroReal(v('432')!, v('433')!) : null
-  const conta = (nome: string, k: '433' | '189') => ({ rotulo: nome, valor: v(k) === undefined ? '…' : N(v(k)!) + '%', dif: { texto: v(k) === undefined ? falta(k) : `até ${mes(x![k].dia!)}, ${N(x![k].mes!)}% no mês` } })
+  const conta = (nome: string, k: '433' | '189') => ({ nome, valor: v(k) === undefined ? '…' : N(v(k)!) + '%', diz: v(k) === undefined ? falta(k) : `até ${mes(x![k].dia!)}, ${N(x![k].mes!)}% no mês` })
   const erros = [...new Set([falha, ...x ? (['di', '432', '4389', '433', '189'] as const).map(k => x[k].erro || '') : []])].filter(Boolean)
   const ver = (c: string) => { setSel(c); requestAnimationFrame(() => { const e = alto.current?.getBoundingClientRect(); if (e && (e.top < 56 || e.top > innerHeight / 2)) alto.current!.scrollIntoView({ block: 'start', behavior: temMovimento() ? 'smooth' : 'auto' }) }) }
-  return <><Numeros itens={[{ rotulo: 'Selic', valor: v('432') === undefined ? '…' : N(v('432')!) + '%', dif: { texto: v('432') === undefined ? falta('432') : 'ao ano, definida pelo Banco Central' } }, { rotulo: 'CDI', valor: v('4389') === undefined ? '…' : N(v('4389')!) + '%', dif: { texto: v('4389') === undefined ? falta('4389') : `ao ano, em ${dm(x!['4389'].dia!)}` } }, conta('IPCA em 12 meses', '433'), conta('IGP-M em 12 meses', '189'),
-      { rotulo: 'Juro real', valor: real === null ? '…' : N(real) + '%', dif: { texto: 'ao ano: a Selic depois de descontar o IPCA' } }, { rotulo: 'Juro americano, 10 anos', valor: us?.preco != null ? precoMundo('US10A', us.preco) : '…', dif: { texto: us?.preco != null ? `ao ano, ${us.abertura === null ? '' : `${us.preco < us.abertura ? '−' : '+'}${N(Math.abs(us.preco - us.abertura))} ponto no dia, `}${us.hora ? quando(us.hora) : ''}` : us?.erro || 'ainda não veio' } }]} />
+  // a Selic na frente; dos lados, a conta que ela conta: a inflação e o que sobra
+  return <><Palco className="mercado-palco" frente={<Frente titulo="Selic" numero={v('432') === undefined ? '…' : <Num>{N(v('432')!) + '%'}</Num>} conta={v('432') === undefined ? falta('432') : 'ao ano'} nota="A taxa básica de juros, definida pelo Banco Central." />}
+      esq={<Resumo rotulo="Inflação em 12 meses" {...conta('IPCA', '433')} />} dir={<Resumo rotulo="O que sobra" nome="Juro real" valor={real === null ? '…' : N(real) + '%'} diz="ao ano: a Selic depois de descontar o IPCA" />} />
+    <Numeros itens={[{ rotulo: 'CDI', valor: v('4389') === undefined ? '…' : N(v('4389')!) + '%', dif: { texto: v('4389') === undefined ? falta('4389') : `ao ano, em ${dm(x!['4389'].dia!)}` } }, (c => ({ rotulo: c.nome, valor: c.valor, dif: { texto: c.diz } }))(conta('IGP-M em 12 meses', '189')),
+      { rotulo: 'Juro americano, 10 anos', valor: us?.preco != null ? precoMundo('US10A', us.preco) : '…', dif: { texto: us?.preco != null ? `ao ano, ${us.abertura === null ? '' : `${us.preco < us.abertura ? '−' : '+'}${N(Math.abs(us.preco - us.abertura))} ponto no dia, `}${us.hora ? quando(us.hora) : ''}` : us?.erro || 'ainda não veio' } }]} />
     {erros.map(e => <p className="warn" role="alert" key={e}>{e} {e !== falha && 'Vale o último número que veio.'}</p>)}
-    {todos.length > 0 && sel ? <><Grade><section className="card painel-graf"><div className="row"><h3>Curva dos juros futuros</h3><div className="painel-legenda"><span><i className="s0" />agora</span><span><i className="mercado-curva-i" />dia anterior</span></div></div>
+    {todos.length > 0 && sel ? <><Grade><section className="card segunda painel-graf"><div className="row"><h3>Curva dos juros futuros</h3><div className="painel-legenda"><span><i className="s0" />agora</span><span><i className="mercado-curva-i" />dia anterior</span></div></div>
           <Desenho l={fortes.length > 2 ? fortes : todos} sel={sel.codigo} ver={ver} /><p className="mercado-curva-diz">{explica(jan, v('4389'))}</p></section>
         <section className="card"><div className="row"><h3>Vencimentos</h3><Escolha quieto rotulo="Quais vencimentos" opcoes={[['janeiros', 'Janeiros'], ['todos', 'Todos']]} valor={quais} aoMudar={setQuais} /></div>
           <Rola nome="Vencimentos dos juros futuros"><div className="mercado-di mercado-di-cab" aria-hidden="true"><span>Vence em</span><span>Taxa</span><span>Mudou</span><span>Em aberto</span></div>

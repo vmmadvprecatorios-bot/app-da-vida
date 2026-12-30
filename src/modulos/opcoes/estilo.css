@@ -1,5 +1,5 @@
 .opcoes-dois{display:grid;gap:10px 12px}.opcoes-dois .campo{margin:0}.opcoes-dois select{width:100%}.opcoes-busca{display:flex;gap:8px;margin-top:12px}.opcoes-busca input{flex:1;min-width:0}
-.opcoes-ativo{display:flex;justify-content:space-between;gap:12px;align-items:start}.opcoes-ativo p{margin:4px 0 0}.opcoes-ativo>div{min-width:0}.opcoes-s{font-size:22px;font-variant-numeric:lining-nums tabular-nums;margin:0 4px}.opcoes-venc{text-align:right;flex:none}
+
 .opcoes-filtros{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:12px 0}.opcoes-filtros .escolha{margin:0}.opcoes-filtros select{width:100%}
 .opcoes-espera{min-height:220px;display:grid;place-items:center;text-align:center}.opcoes-so-pc{display:none}
 /* celular: um cartão por opção */
@@ -36,6 +36,9 @@
 .opcoes-mont .opcoes-alerta{font-size:14px;border-left:3px solid var(--perigo);padding-left:10px;margin:6px 0}.opcoes-alerta b{color:var(--perigo)}.opcoes-mont .opcoes-alerta.velho{border-color:var(--warn)}.opcoes-alerta.velho b{color:var(--warn)}
 .opcoes-mont details{border-top:1px solid var(--ln)}.opcoes-mont summary{padding:10px 0;min-height:44px}.opcoes-mont summary::after{content:'›';color:var(--mu);transition:transform .22s var(--cv)}.opcoes-mont [open]>summary::after{transform:rotate(90deg)}.opcoes-mont details :is(p,ul){margin:0 0 8px}.opcoes-mont ul{padding-left:18px}
 .opcoes-mont-filtros,.opcoes-exo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}.opcoes-mont-filtros .campo,.opcoes-exo .campo{margin:0;min-width:0}:is(.opcoes-mont-filtros,.opcoes-exo) :is(select,input:not([type=checkbox])){width:100%}.opcoes-mont-filtros .checks{grid-column:1/-1;margin:0}.opcoes-exo{margin:12px 0}
-.opcoes-lista-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.opcoes progress,.opcoes-lista-acoes~progress{width:100%;accent-color:var(--ac2)}.opcoes-dif{margin:10px 0}
+.opcoes-lista-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.opcoes-dif{margin:10px 0}
 .opcoes-tabela .rola{overflow-x:auto}.opcoes-tabela table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:lining-nums tabular-nums}.opcoes-tabela :is(th,td){padding:8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--ln);font-weight:400}.opcoes-tabela tr>:first-child{text-align:left}.opcoes-tabela button{border:0;background:none;padding:0 4px;min-height:44px;min-width:44px;font-size:inherit;font-weight:500;color:var(--ac2);white-space:nowrap}.opcoes-tabela tbody button{text-align:left}.opcoes-filtros>p{flex:1 1 260px;min-width:0;margin:0}.opcoes-tabela tbody th small{display:block;color:var(--warn);font-size:12px;padding-left:4px}.opcoes-tabela .parada td{color:var(--mu)}.opcoes-tabela tr:last-child>*{border-bottom:0}
 @media(min-width:1120px){.opcoes-mont-filtros{grid-template-columns:repeat(4,minmax(0,1fr))}.opcoes-exo{grid-template-columns:repeat(3,minmax(0,1fr))}.opcoes-monts .opcoes-nums{grid-template-columns:repeat(2,minmax(0,1fr))}.opcoes-tabela tbody button{min-height:32px}}
+/* o alto em camadas */
+.opcoes-lidas{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:lining-nums tabular-nums}.opcoes-palco .anel-meio>small{font-size:14px}
+main .card:is(.opcoes-escolhas,.opcoes-radar-topo){max-width:720px;margin-inline:auto}@media(min-width:1120px){.segunda .opcoes-dois{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr))}}

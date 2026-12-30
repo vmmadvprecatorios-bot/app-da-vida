@@ -1,16 +1,17 @@
 import { useMemo } from 'react'
+import { Palco } from '../../progresso'
 import { dataBr, Escolha, Janela, reais, Vazio } from '../../ui'
 import { useLembrado } from '../../volta'
 import { Rola } from '../../rola'
-import { quando, Var } from '../mercado/partes'
-import { usePrecos } from '../mercado/dados'
-import { Vivo } from '../../vivo'
+import { Resumo } from '../mercado/Palco'
+import { quando } from '../mercado/partes'
 import { ondeEsta, preco as modelo } from './contas'
 import { useAbertos, useNegocios, type Opcao, type Vista } from './dados'
-import { casa, NOME, ONDE, pc, uteis, volume } from './partes'
+import { FrenteAcao, LadoVenc } from './Palco'
+import { casa, NOME, ONDE, pc, volume } from './partes'
 type Quais = 'perto' | 'negociadas' | 'todas'
 export function Grade({ acao, v, abrir }: { acao: string; v: Vista; abrir: (o: Opcao) => void }) {
-  const [lado, setLado] = useLembrado<'call' | 'put'>('opcoes:lado', 'call', ['call', 'put']), [ver, setVer] = useLembrado<'precos' | 'gregas'>('opcoes:ver', 'precos', ['precos', 'gregas']), [quais, setQuais] = useLembrado<Quais>('opcoes:quais', 'perto', ['perto', 'negociadas', 'todas']), q = usePrecos().bolsa.itens[acao]
+  const [lado, setLado] = useLembrado<'call' | 'put'>('opcoes:lado', 'call', ['call', 'put']), [ver, setVer] = useLembrado<'precos' | 'gregas'>('opcoes:ver', 'precos', ['precos', 'gregas']), [quais, setQuais] = useLembrado<Quais>('opcoes:quais', 'perto', ['perto', 'negociadas', 'todas'])
   const s = v.s, todos = useMemo(() => [...new Set(v.opcoes.map(o => o.k))].sort((a, b) => a - b), [v.opcoes]), por = useMemo(() => new Map(v.opcoes.map(o => [o.tipo + o.k, o])), [v.opcoes])
   const meio = s === null ? 0 : todos.reduce((m, k, i) => Math.abs(k - s) < Math.abs(todos[m] - s) ? i : m, 0), ks = quais === 'perto' ? todos.slice(Math.max(0, meio - 8), meio + 9) : quais === 'negociadas' ? todos.filter(k => por.get('call' + k)?.hoje || por.get('put' + k)?.hoje) : todos
   // o negócio do dia vem da B3 só para as que estão perto do preço
@@ -23,18 +24,18 @@ export function Grade({ acao, v, abrir }: { acao: string; v: Vista; abrir: (o: O
   const Lado = ({ o, lista }: { o?: Opcao; lista: string[][] }) => <>{lista.map(([c]) => <td key={c} className={(o && !o.hoje ? 'parada ' : '') + (c === 'preco' ? 'preco' : '')}>{cel(o, c)}</td>)}</>
   const Cod = ({ o }: { o?: Opcao }) => <td className={'cod' + (o && !o.hoje ? ' parada' : '')}>{o && <button type="button" onClick={() => abrir(o)} aria-label={`${o.codigo}, ${NOME[o.tipo]}, exercício ${reais(o.k)}`}>{o.codigo}</button>}</td>
   return <>
-    <section className="card opcoes-ativo"><div><b>{acao}</b> {s !== null && <><b className="opcoes-s"><Vivo>{reais(s)}</Vivo></b> {q?.preco != null && <Var v={q.variacao} />}</>}<p className="mu">{q?.hora ? `Preço de ${quando(q.hora)}, ${q.fonte}.` : v.sDia ? `Preço do pregão de ${dataBr(v.sDia)}.` : ''}</p></div>
-      <div className="opcoes-venc"><b>{v.grade!.vencimento && dataBr(v.grade!.vencimento)}</b><p className="mu">{v.du > 1 ? `faltam ${uteis(v.du)}` : uteis(v.du)}</p></div></section>
+    <Palco className="opcoes-palco" frente={<FrenteAcao acao={acao} v={v} />} esq={<LadoVenc v={v} />} dir={lados[0] + lados[1] > 0 ? <Resumo rotulo="Em aberto na bolsa" nome="Contratos" valor={volume(lados[0] + lados[1])} diz={lados[0] ? `${volume(lados[0])} calls e ${volume(lados[1])} puts: ${casa(lados[1] / lados[0])} put para cada call` : 'só puts'} />
+      : <Resumo rotulo="Nesta grade" nome="Preços de exercício" valor={casa(todos.length, 0)} diz={`${casa(v.opcoes.filter(o => o.hoje).length, 0)} de ${casa(v.opcoes.length, 0)} opções com negócio no último pregão`} />} />
     <div className="opcoes-filtros"><div className="opcoes-so-cel"><Escolha quieto rotulo="Tipo de opção" opcoes={[['call', 'Compra (call)'], ['put', 'Venda (put)']]} valor={lado} aoMudar={setLado} /></div>
       <div className="opcoes-so-pc"><Escolha quieto rotulo="O que mostrar" opcoes={[['precos', 'Preços'], ['gregas', 'Gregas']]} valor={ver} aoMudar={setVer} /></div>
       <select aria-label="Quais opções" value={quais} onChange={e => setQuais(e.target.value as Quais)}><option value="perto">Perto do preço da ação</option><option value="negociadas">Com negócio no último pregão</option><option value="todas">Todas ({todos.length} exercícios)</option></select></div>
-    <section className="card opcoes-so-pc opcoes-grade"><Rola nome="Grade de opções" className="opcoes-rola"><table className={cols.length > 4 ? 'com-ab' : undefined}><thead><tr><th colSpan={cols.length + 1} scope="colgroup">Opções de compra (call)</th><th /><th colSpan={cols.length + 1} scope="colgroup">Opções de venda (put)</th></tr><tr><th scope="col">Código</th>{cols.map(c => <th scope="col" key={c[0]}>{c[1]}</th>)}<th scope="col">Exercício</th>{[...cols].reverse().map(c => <th scope="col" key={c[0]}>{c[1]}</th>)}<th scope="col">Código</th></tr></thead>
+    <section className="card segunda opcoes-so-pc opcoes-grade"><Rola nome="Grade de opções" className="opcoes-rola"><table className={cols.length > 4 ? 'com-ab' : undefined}><thead><tr><th colSpan={cols.length + 1} scope="colgroup">Opções de compra (call)</th><th /><th colSpan={cols.length + 1} scope="colgroup">Opções de venda (put)</th></tr><tr><th scope="col">Código</th>{cols.map(c => <th scope="col" key={c[0]}>{c[1]}</th>)}<th scope="col">Exercício</th>{[...cols].reverse().map(c => <th scope="col" key={c[0]}>{c[1]}</th>)}<th scope="col">Código</th></tr></thead>
       <tbody>{ks.map((k, i) => { const c = por.get('call' + k), p = por.get('put' + k), onde = s === null ? null : ondeEsta('call', s, k); return <tr key={k} className={(onde ? 'o-' + onde : '') + (i === linha ? ' corte' : '')}><Cod o={c} /><Lado o={c} lista={cols} /><th scope="row"><span>{casa(k)}</span>{onde === 'no' && <small>no dinheiro</small>}</th><Lado o={p} lista={[...cols].reverse()} /><Cod o={p} /></tr> })}</tbody></table></Rola></section>
-    <section className="card opcoes-so-cel opcoes-lista">{ks.map((k, i) => { const o = por.get(lado + k); if (!o) return null; const onde = s === null ? null : ondeEsta(lado, s, k); return <div key={k}>{i === linha && s !== null && <p className="opcoes-corte"><span>{acao} em {reais(s)}</span></p>}
+    <section className="card segunda opcoes-so-cel opcoes-lista">{ks.map((k, i) => { const o = por.get(lado + k); if (!o) return null; const onde = s === null ? null : ondeEsta(lado, s, k); return <div key={k}>{i === linha && s !== null && <p className="opcoes-corte"><span>{acao} em {reais(s)}</span></p>}
       <button type="button" className={'opcoes-cartao' + (o.hoje ? '' : ' parada')} onClick={() => abrir(o)}><span className="l1"><b>{reais(k)}</b>{onde && <small className={'tag o-' + onde}>{ONDE[onde]}</small>}</span><span className="v1"><b>{o.preco === null ? 'sem negócio' : reais(o.preco)}</b></span>
         <small className="l2">{o.codigo} · {o.estilo}</small><small className="v2">{o.preco !== null && !o.hoje && o.dia ? `de ${dataBr(o.dia).slice(0, 5)}` : o.hora ? `às ${quando(o.hora)}` : ''}</small>
         <small className="l3">{[o.hoje && o.negocios ? `${casa(o.negocios, 0)} ${o.negocios === 1 ? 'negócio' : 'negócios'}` : '', !o.volEstimada && o.vol !== null ? `volat. ${pc(o.vol)}` : '', o.g ? `delta ${casa(o.g.delta)}` : '', ab(o) ? `${volume(ab(o))} em aberto` : ''].filter(Boolean).join(' · ')}</small></button></div> })}{!ks.length && <p className="mu">Nenhuma opção com negócio neste vencimento.</p>}</section>
-    <p className="mu opcoes-legenda"><small className="opcoes-so-pc"><i /> dentro do dinheiro (já valeria a pena exercer)</small><span>Apagada: sem negócio no último pregão, o preço é antigo.</span>{aberto && <span>Em aberto: opções vendidas e não encerradas, posição de {dataBr(aberto.dia)} no arquivo oficial da B3.{lados[0] > 0 && ` São ${volume(lados[0])} calls e ${volume(lados[1])} puts neste vencimento: ${casa(lados[1] / lados[0])} put para cada call.`}</span>}{falhaAb && <span>Contratos em aberto: {falhaAb}</span>}</p></>
+    <p className="mu opcoes-legenda"><small className="opcoes-so-pc"><i /> dentro do dinheiro (já valeria a pena exercer)</small><span>Apagada: sem negócio no último pregão, o preço é antigo.</span>{aberto && <span>Em aberto: opções vendidas e não encerradas, posição de {dataBr(aberto.dia)} no arquivo oficial da B3.</span>}{falhaAb && <span>Contratos em aberto: {falhaAb}</span>}</p></>
 }
 
 /** Tudo de uma opção: o que ela é numa frase, os números e o que dá para fazer com ela. */

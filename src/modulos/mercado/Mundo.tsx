@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { apagar, gravar, useDados, type Banco } from '../../dados'
 import { temMovimento } from '../../movimento'
+import { Palco } from '../../progresso'
 import { Campo, Escolha, Janela } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
@@ -9,6 +10,7 @@ import type { Rascunho } from './Alarmes'
 import { Grafico } from './Grafico'
 import { atualizar, precoDe, useMercado, type Alarme, type Cotacao } from './dados'
 import { acoesDaLista, curtoDe, GRUPOS, itemDe, ITENS, precoMundo, type Grupo } from './fora'
+import { doDia, NaFrente, Ponta, pontas, temLugar } from './Palco'
 import { frase, Pisca, preco, quando, useEscolhido, Var } from './partes'
 
 type AoAlarme = (a?: Alarme, r?: Rascunho) => void
@@ -17,20 +19,22 @@ const ORDEM = GRUPOS.map(g => g[0]), CODIGO = /^[A-Z]{1,5}(-[A-Z]{1,2})?$/
 const unidade = (c: string) => { const x = itemDe(c); return x.g === 'commodity' ? `US$ por ${x.por}` : x.g === 'acao' ? 'em dólar' : x.por || '' }
 
 export function Mundo({ alarme }: { alarme: AoAlarme }) {
-  const { banco: b } = useDados(), [g, setG] = useLembrado<Grupo>('mercado:mundo', 'moeda', ORDEM), [guardado, setSel] = useEscolhido('mundo-' + g), [mais, setMais] = useState(false), alto = useRef<HTMLElement>(null)
+  const { banco: b } = useDados(), [g, setG] = useLembrado<Grupo>('mercado:mundo', 'moeda', ORDEM), [guardado, setSel] = useEscolhido('mundo-' + g), [mais, setMais] = useState(false), alto = useRef<HTMLDivElement>(null)
   const todos = g === 'acao' ? acoesDaLista(b) : ITENS.filter(x => x.g === g).map(x => x.c), e = useMercado('mundo', todos), l = todos.filter(c => !e.r?.fora?.includes(c)), sel = guardado && l.includes(guardado) ? guardado : l[0], q = (c: string) => e.itens[c] as Cotacao | undefined, dolar = q('USD')
   const reais = (c: string, v: number) => itemDe(c).un === 'USD' && dolar?.preco ? preco(v * dolar.preco) : ''
   const ver = (c: string) => { setSel(c); const r = alto.current?.getBoundingClientRect(); if (r && (r.top < 56 || r.top > innerHeight / 2)) alto.current!.scrollIntoView({ block: 'start', behavior: temMovimento() ? 'smooth' : 'auto' }) }
-  const emReais = g === 'commodity' || g === 'acao', x = sel ? q(sel) : undefined, it = sel ? itemDe(sel) : null, als = b.mer_alarmes.filter(a => a.mercado === 'mundo' && a.codigo === sel)
+  const emReais = g === 'commodity' || g === 'acao', x = sel ? q(sel) : undefined, it = sel ? itemDe(sel) : null, als = b.mer_alarmes.filter(a => a.mercado === 'mundo' && a.codigo === sel), nome = (c: string) => itemDe(c).nome || q(c)?.nome || curtoDe(c), lados = pontas(doDia('mundo', l.map(q)))
   return <><Escolha rotulo="Grupo" opcoes={GRUPOS} valor={g} aoMudar={setG} />
-    {sel && it && <section className="card mercado-destaque" ref={alto} aria-label="Ativo em destaque"><Grafico mercado="mundo" codigo={sel} altura={360} acompanha={false} nome={it.vezes ? `${it.nome}, preço de 1 unidade` : `${it.nome || x?.nome || ''}${it.g === 'commodity' ? `, por ${it.por}` : ''}`} />
-      <div className="mercado-lado">{x?.preco != null ? <><h3>{it.vezes ? `Quanto custam ${it.por}` : 'No dia'}</h3><div className="mercado-num dois">{([['Agora', x.preco], ['Fechou antes em', x.abertura], ['Mínima', x.minima], ['Máxima', x.maxima]] as const).map(([n, v]) => <div key={n}><span>{n}</span><b>{v === null ? 'a fonte não dá' : precoMundo(sel, v)}</b></div>)}
+    {sel && it && <><div className="mercado-alto" ref={alto}><Palco frente={<NaFrente codigo={sel} nome={nome(sel)} sub={it.vezes ? `Quanto custam ${it.por}` : it.g === 'acao' ? `${curtoDe(sel)}, em dólar` : unidade(sel)} unidade={it.un === 'pontos' ? 'pontos' : ''} x={x} V={v => precoMundo(sel, v)} quando="no dia" />}
+      esq={lados && <Ponta x={lados[0]} topo nome={nome(lados[0].codigo)} V={v => precoMundo(lados[0].codigo, v)} quando="no dia" ver={ver} />} dir={lados && <Ponta x={lados[1]} topo={false} nome={nome(lados[1].codigo)} V={v => precoMundo(lados[1].codigo, v)} quando="no dia" ver={ver} />} /></div>
+    <section className={'card segunda mercado-destaque' + (it.vezes ? '' : ' com-palco')} aria-label="Gráfico e números do ativo escolhido"><Grafico mercado="mundo" codigo={sel} altura={360} acompanha={false} nome={it.vezes ? `${it.nome}, preço de 1 unidade` : `${it.nome || x?.nome || ''}${it.g === 'commodity' ? `, por ${it.por}` : ''}`} />
+      <div className="mercado-lado">{x?.preco != null ? <><h3>{it.vezes ? `Quanto custam ${it.por}` : 'No dia'}</h3><div className="mercado-num dois">{([['Fechou antes em', x.abertura], ...(temLugar(x) ? [] : [['Mínima', x.minima], ['Máxima', x.maxima]] as const)] as const).map(([n, v]) => <div key={n}><span>{n}</span><b>{v === null ? 'a fonte não dá' : precoMundo(sel, v)}</b></div>)}
             {it.un === 'USD' && <div><span>Em reais, agora</span><b>{reais(sel, x.preco) || 'falta o dólar'}</b></div>}</div>
           {it.un === 'USD' && dolar?.preco && <p className="mu">Preço em dólar por {it.g === 'acao' ? '1 ação' : it.por}. Em reais pelo dólar de {precoMundo('USD', dolar.preco)}{dolar.hora && `, das ${quando(dolar.hora)}`}.</p>}
           {it.vezes && <p className="mu">O app divide o dólar em reais pelo dólar em {it.nome.toLowerCase()}, porque a fonte dá poucas casas para esta moeda.</p>}
           {x.erro && <p className="warn" role="alert">Preço antigo: {x.erro}.</p>}</> : <p className={x?.erro ? 'warn' : 'mu'} role="status">{x?.erro ? `Sem preço: ${x.erro}.` : 'O preço ainda não veio.'}</p>}
         {als.length > 0 && <><h3>Alarmes</h3>{als.map(a => <button type="button" className="item" key={a.id} onClick={() => alarme(a)}><span>Quando {frase(a)}<small>{a.ligado ? 'ligado' : 'desligado'}</small></span><span aria-hidden="true">›</span></button>)}</>}
-        <div className="acoes"><button type="button" className="pri" onClick={() => alarme(undefined, { mercado: 'mundo', codigo: sel })}>Criar alarme</button>{it.g === 'acao' && <button type="button" onClick={() => tirar(b, sel)}>Tirar da lista</button>}</div></div></section>}
+        <div className="acoes"><button type="button" className="pri" onClick={() => alarme(undefined, { mercado: 'mundo', codigo: sel })}>Criar alarme</button>{it.g === 'acao' && <button type="button" onClick={() => tirar(b, sel)}>Tirar da lista</button>}</div></div></section></>}
     {(e.falha || e.r?.erro) && <p className="warn" role="alert">{e.falha || <>{e.r!.erro} Valem os últimos preços que vieram, com a hora de cada um.{e.r!.pausa_ate && ` Nova tentativa a partir de ${quando(e.r!.pausa_ate)}.`}</>}</p>}
     <section className="card mercado-mundo"><div className="row"><h3>{g === 'acao' ? 'Ações de fora' : GRUPOS.find(z => z[0] === g)![1]}</h3>{g === 'acao' && <button type="button" onClick={() => setMais(true)}>Incluir</button>}</div>
       <div className="mercado-cab" aria-hidden="true"><span>Ativo</span><span>{emReais ? 'Em dólar' : g === 'moeda' ? 'Em reais' : 'Pontos'}</span><span>No dia</span><span>Mínima</span><span>Máxima</span><span>{emReais ? 'Em reais' : 'Fechou antes'}</span><span>Hora</span></div>

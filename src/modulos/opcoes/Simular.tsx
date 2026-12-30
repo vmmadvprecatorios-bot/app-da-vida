@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useDados } from '../../dados'
+import { Frente, Palco, Porcento } from '../../progresso'
 import { Campo, dataBr, Numero, reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { qtdBr } from '../investimentos/contas'
 import { Casas } from '../investimentos/partes'
 import { posses } from '../mercado/dados'
+import { Num, Resumo } from '../mercado/Palco'
 import { longeDe, seriesDe, vencLonge, volNoDinheiro } from './aplicar'
 import { chanceDeLucro, doisPrazos, resumo, volImplicita, type Tipo } from './contas'
 import { cobertura, useVista, type Opcao, type Vista } from './dados'
@@ -39,13 +41,18 @@ export function Simular({ acao, v, sim, mudar }: { acao: string; v: Vista; sim: 
   const semPreco = l.some(p => !(p.preco > 0) || !(p.qtd > 0)), velhas = l.filter(p => p.codigo && !p.mao && !por.get(p.codigo)?.hoje), americana = l.some(p => p.codigo && por.get(p.codigo)?.estilo === 'americana'), vol = volNoDinheiro(v), semModelo = l.some(p => p.resta && p.vol === null), estima = doisPrazos(l), ok = l.length > 0 && !semPreco && !semModelo && v.s !== null, r = ok ? resumo(l, v.r) : null
   if (v.grade?.tem === false) return <p className="card vazio mu">{acao} não tem opções na bolsa. Escolha outra ação no menu acima.</p>
   if (!pronta) return <div className="card opcoes-espera mu" role="status">{v.falha ? 'Sem grade para simular.' : v.buscando || !v.grade ? 'Buscando a grade…' : 'A fonte não mostra opções deste vencimento.'}</div>
-  const fixo = !!modelo?.fixo && !!r && !r.empates.length, chance = r && vol && !fixo ? chanceDeLucro(l, v.s!, v.t, v.r, vol) : null
+  const fixo = !!modelo?.fixo && !!r && !r.empates.length, chance = r && vol && !fixo ? chanceDeLucro(l, v.s!, v.t, v.r, vol) : null, nome = modelo?.nome || 'Montagem livre', redonda = chance === null ? 0 : Math.round(chance * 100) / 100
   return <>
-    <section className="card"><Campo rotulo="Estratégia"><select value={sim.modelo} onChange={e => montar(e.target.value)}>{FAMILIAS.map(f => <optgroup key={f} label={FAMILIA[f]}>{ESTRUTURAS.filter(m => m.familia === f).map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</optgroup>)}<option value="">Montagem livre</option></select></Campo>
+    <Palco className="opcoes-palco" frente={!r ? <Frente titulo={nome} numero={<Num>{reais(v.s!)}</Num>} conta={`${acao} agora`} nota="Com todas as partes preenchidas, o resultado aparece aqui." />
+        : fixo ? <Frente titulo={nome} numero={<Num cor={r.lucro > 0 ? 'bom' : r.lucro < 0 ? 'perigo' : ''}>{din(r.lucro, true)}</Num>} conta="Resultado fixo" nota="O mesmo em qualquer preço, antes dos custos." />
+        : chance === null ? <Frente titulo={nome} numero={<Num>{din(Math.abs(r.custo))}</Num>} conta={r.custo >= 0 ? 'Custo para montar' : 'Crédito ao montar'} nota="Sem a volatilidade não dá para estimar a chance de lucro." />
+        : <Frente titulo={nome} valor={redonda} meio={<><small>perto de</small><Porcento valor={redonda} /></>} conta="Chance de lucro" nota="É a conta do modelo, não uma promessa." />}
+      esq={r && <Resumo rotulo="No melhor caso" nome="Lucro máximo" cor="bom" valor={r.lucro === Infinity ? 'sem limite' : din(Math.max(0, r.lucro))} />} dir={r && <Resumo rotulo="No pior caso" nome="Perda máxima" cor="perigo" valor={r.perda === Infinity ? 'sem limite' : din(r.perda)} />} />
+    {r && r.descoberta > 0 && <section className="opcoes-perigo" role="alert"><b>Venda descoberta: a perda não tem limite</b><p>Há {qtdBr(r.descoberta)} {l.some(p => p.tipo === 'acao' && p.lado === 'venda') ? 'ações ou opções de compra vendidas' : 'opções de compra vendidas'} sem nada que as cubra nesta montagem. Se a ação disparar, você terá de entregar ações que não tem, comprando ao preço do dia.{livres >= r.descoberta ? ` Você tem ${qtdBr(livres)} ${acao} livres na carteira, que cobririam: inclua a parte "Ação" para ver a conta certa.` : livres > 0 ? ` As ${qtdBr(livres)} ${acao} livres da sua carteira cobrem só uma parte.` : ''}</p></section>}
+    <section className="card segunda"><Campo rotulo="Estratégia"><select value={sim.modelo} onChange={e => montar(e.target.value)}>{FAMILIAS.map(f => <optgroup key={f} label={FAMILIA[f]}>{ESTRUTURAS.filter(m => m.familia === f).map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</optgroup>)}<option value="">Montagem livre</option></select></Campo>
       {modelo ? <><p>{modelo.ideia}</p><p className="mu"><b>O risco:</b> {modelo.risco}</p><p className="mu">Em inglês: {modelo.ingles}. Nível {modelo.nivel}.{modelo.margem && ` Garantia: ${modelo.margem.charAt(0).toLowerCase() + modelo.margem.slice(1)}`}</p></> : <p className="mu">Monte com até 4 partes: comprar ou vender call, put e a própria ação.</p>}
       {modelo?.doisPrazos && !longe && (segundo && !v2.falha && !v2.grade?.erro ? <p className="mu" role="status">Buscando a grade do vencimento seguinte…</p> : <p className="warn" role="alert">{segundo ? v2.falha || v2.grade?.erro : 'Não há outro vencimento depois deste para montar esta operação. Escolha um mais próximo.'}</p>)}
       {naoDeu && <p className="warn" role="alert">{naoDeu}</p>}</section>
-    {r && r.descoberta > 0 && <section className="opcoes-perigo" role="alert"><b>Venda descoberta: a perda não tem limite</b><p>Há {qtdBr(r.descoberta)} {l.some(p => p.tipo === 'acao' && p.lado === 'venda') ? 'ações ou opções de compra vendidas' : 'opções de compra vendidas'} sem nada que as cubra nesta montagem. Se a ação disparar, você terá de entregar ações que não tem, comprando ao preço do dia.{livres >= r.descoberta ? ` Você tem ${qtdBr(livres)} ${acao} livres na carteira, que cobririam: inclua a parte "Ação" para ver a conta certa.` : livres > 0 ? ` As ${qtdBr(livres)} ${acao} livres da sua carteira cobrem só uma parte.` : ''}</p></section>}
     <section className="card"><h3>Partes da operação</h3>{l.map((p, i) => <fieldset className="opcoes-perna" key={i}><legend>{p.lado === 'compra' ? 'Compra' : 'Venda'} de {p.tipo === 'acao' ? acao : p.codigo}{p.venc && <small className="mu"> · vence em {dataBr(p.venc)}</small>}</legend>
         <Campo rotulo="Fazer"><select value={p.lado} onChange={e => por1(i, { lado: e.target.value as PernaSim['lado'] }, true)}><option value="compra">Comprar</option><option value="venda">Vender</option></select></Campo>
         <Campo rotulo="O quê"><select value={p.tipo} onChange={e => trocar(i, e.target.value as PernaSim['tipo'])}><option value="call">Call</option><option value="put">Put</option><option value="acao">Ação</option></select></Campo>
@@ -59,10 +66,7 @@ export function Simular({ acao, v, sim, mudar }: { acao: string; v: Vista; sim: 
       {l.length > 0 && semPreco && <p className="warn" role="alert">Falta o preço ou a quantidade de uma das partes. Digite para ver o resultado.</p>}{semModelo && <p className="warn" role="alert">Falta a volatilidade da opção que vence depois: sem ela não dá para estimar o resultado.</p>}</section>
     {r && <><section className="card"><h3>O que pode acontecer{estima && ' no primeiro vencimento'}</h3>{estima && <p className="warn">É uma estimativa em {dataBr(v.grade!.vencimento!)}: nesse dia a opção mais longa ainda vale o que o mercado quiser. A conta supõe a volatilidade de hoje ({l.filter(p => p.resta).map(p => pc(p.vol!)).join(', ')}).</p>}<div className="opcoes-nums grandes">
         <div><span>{r.custo >= 0 ? 'Custo para montar' : 'Crédito ao montar'}</span><b><Vivo>{din(Math.abs(r.custo))}</Vivo></b></div>
-        <div><span>Lucro máximo</span><b className="bom">{r.lucro === Infinity ? 'sem limite' : <Vivo>{din(Math.max(0, r.lucro))}</Vivo>}</b></div>
-        <div><span>Perda máxima</span><b className="perigo">{r.perda === Infinity ? 'sem limite' : <Vivo>{din(r.perda)}</Vivo>}</b></div>
         <div><span>{r.empates.length > 1 ? 'Pontos de empate' : 'Ponto de empate'}</span><b>{r.empates.length ? r.empates.map(reais).join(' e ') : 'não tem'}</b></div>
-        <div><span>Chance de lucro, pelo modelo</span><b>{fixo ? 'resultado fixo' : chance === null ? 'sem dado' : <Vivo>{`perto de ${casa(chance * 100, 0)}%`}</Vivo>}</b></div>
         <div><span>Prazo</span><b>{uteis(v.du)}</b></div></div>
         {fixo && <p className="warn">Resultado fixo de {din(r.lucro, true)} em qualquer preço, antes dos custos. Se parece ganho certo, quase sempre é preço velho ou de horários diferentes.</p>}
         {r.caixa > 0 && <p>Para honrar a venda de put, deixe <b>{reais(r.caixa)}</b> separados: é o que custa comprar as ações pelo preço de exercício.</p>}

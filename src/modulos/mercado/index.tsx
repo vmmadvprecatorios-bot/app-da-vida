@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados, type Banco } from '../../dados'
 import { temMovimento } from '../../movimento'
+import { Palco } from '../../progresso'
 import { Campo, Comeco, Escolha, Janela, Titulo } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
@@ -13,6 +14,7 @@ import { Alarmes, FormAlarme, type Rascunho } from './Alarmes'
 import { Grafico, valorDe } from './Grafico'
 import { Juros } from './Juros'
 import { Mundo } from './Mundo'
+import { doDia, NaFrente, noDia, Ponta, pontas, temLugar } from './Palco'
 import { Destaques } from './Destaques'
 import { DIGITAIS, Digital, ligarDolar } from './Digital'
 import { atualizar, daLista, posses, precoDe, useMercado, type Alarme, type Cotacao, type Mercado, type Posse } from './dados'
@@ -31,14 +33,16 @@ function Tela() {
 
 function Lista({ m, b, tem, abrir }: { m: Mercado; b: Banco; tem: Map<string, Posse>; abrir: (j: Jan) => void }) {
   const l = daLista(b, m, tem), [guardado, setSel] = useEscolhido(m), sel = guardado && (guardado === 'IBOV' && m === 'bolsa' || m === 'cripto' && DIGITAIS.includes(guardado) || l.includes(guardado)) ? guardado : m === 'bolsa' ? 'IBOV' : l[0] || 'BTC', e = useMercado(m, m === 'cripto' ? [...l, sel, ...DIGITAIS] : sel === 'IBOV' || l.includes(sel) ? l : [...l, sel]), r = e.r, q = (c: string) => e.itens[c] as Cotacao | undefined
-  const ibov = q('IBOV'), alto = useRef<HTMLElement>(null), [vez, setVez] = useState(0)
-  // o ativo tocado vai para o destaque; se ele não está à vista, a tela sobe até lá
+  const ibov = q('IBOV'), alto = useRef<HTMLDivElement>(null), [vez, setVez] = useState(0)
+  // o ativo tocado vai para a frente; se ela não está à vista, a tela sobe até lá
   const ver = (c: string) => { setSel(c); const r = alto.current?.getBoundingClientRect(); if (r && (r.top < 56 || r.top > innerHeight / 2)) alto.current!.scrollIntoView({ block: 'start', behavior: temMovimento() ? 'smooth' : 'auto' }) }
   // o gráfico lê as comparações guardadas ao nascer: só renasce quando o dólar entrou agora
   const comDolar = (c: string) => { const r = ligarDolar(); if (r === 'cheio') return false; if (r === 'ligou') setVez(vez + 1); ver(c); return true }
-  const extremos = l.length > 1
+  const extremos = l.length > 1, x = q(sel), lados = pontas(doDia(m, l.map(q))), nomeLado = (c: string) => m === 'cripto' && NOMES[c] || c
   return <>
-    <section className="card mercado-destaque" ref={alto} aria-label="Ativo em destaque"><Grafico key={vez} mercado={m} codigo={sel} altura={360} acompanha={false} pm={(t => t && !t.semCusto && t.qtd ? t.custo / t.qtd : null)(tem.get(sel))} /><Lado m={m} c={sel} x={q(sel)} b={b} tem={tem.get(sel)} alarme={(a, r) => abrir({ t: 'alarme', a, r })} /></section>
+    <div className="mercado-alto" ref={alto}><Palco frente={<NaFrente codigo={sel} nome={sel === 'IBOV' ? 'Ibovespa' : m === 'cripto' ? NOMES[sel] || sel : sel} sub={sel === 'IBOV' ? 'As ações mais negociadas da bolsa' : m === 'cripto' ? NOMES[sel] ? sel : '' : x?.nome || ''} unidade={sel === 'IBOV' ? 'pontos' : ''} x={x} V={valorDe(sel)} quando={noDia(m, x)} de={m === 'cripto' ? 'em 24 h' : 'do dia'} />}
+      esq={lados && <Ponta x={lados[0]} topo nome={nomeLado(lados[0].codigo)} V={preco} quando={m === 'cripto' ? 'em 24 h' : noDia(m, lados[0])} ver={ver} />} dir={lados && <Ponta x={lados[1]} topo={false} nome={nomeLado(lados[1].codigo)} V={preco} quando={m === 'cripto' ? 'em 24 h' : noDia(m, lados[1])} ver={ver} />} /></div>
+    <section className="card segunda mercado-destaque com-palco" aria-label="Gráfico e números do ativo escolhido"><Grafico key={vez} mercado={m} codigo={sel} altura={360} acompanha={false} pm={(t => t && !t.semCusto && t.qtd ? t.custo / t.qtd : null)(tem.get(sel))} /><Lado m={m} c={sel} x={x} b={b} tem={tem.get(sel)} alarme={(a, r) => abrir({ t: 'alarme', a, r })} /></section>
     {(e.falha || r?.erro) && <p className="warn" role="alert">{e.falha || <>{r!.erro} Valem os últimos preços que vieram, com a hora de cada um.{r!.pausa_ate && ` Nova tentativa a partir de ${quando(r!.pausa_ate)}.`}</>}</p>}
     {m === 'cripto' && <Digital itens={e.itens} tem={tem} sel={sel} ver={ver} comparar={comDolar} alarme={r => abrir({ t: 'alarme', r })} />}
     {!l.length ? <Comeco titulo={m === 'bolsa' ? 'Acompanhe os seus ativos' : 'Acompanhe as criptomoedas'} texto={m === 'bolsa' ? 'O que for lançado em Investimentos aparece aqui sozinho. Também dá para incluir qualquer ação, FII, ETF ou BDR pelo código.' : 'Escolha as moedas que quer ver. O que estiver na classe Cripto de Investimentos aparece aqui sozinho.'}>
@@ -82,7 +86,7 @@ function Incluir({ m, b, tem, aoFechar }: { m: Mercado; b: Banco; tem: Map<strin
 /** Ao lado do gráfico: os números do dia, o que a pessoa tem, os alarmes e os botões. */
 function Lado({ m, c, x, b, tem, alarme }: { m: Mercado; c: string; x?: Cotacao; b: Banco; tem?: Posse; alarme: (a?: Alarme, r?: Rascunho) => void }) {
   const din = useDin(), oculto = useOculto(), V = valorDe(c), p = x?.preco ?? null, vale = tem && p !== null ? tem.qtd * p : null, ganho = tem && vale !== null && !tem.semCusto ? vale - tem.custo : null, als = b.mer_alarmes.filter(a => a.mercado === m && a.codigo === c), indice = c === 'IBOV', naLista = daLista(b, m, new Map(tem ? [[c, tem]] : [])).includes(c)
-  return <div className="mercado-lado">{x && p !== null ? <><h3>{m === 'bolsa' ? 'No pregão' : 'Em 24 horas'}</h3><div className="mercado-num">{([[m === 'bolsa' ? 'Abertura' : 'Há 24 horas', x.abertura], ['Mínima', x.minima], ['Máxima', x.maxima]] as const).map(([n, v]) => <div key={n}><span>{n}</span><b>{v === null ? 'sem dado' : V(v)}</b></div>)}</div>{x.erro && <p className="warn" role="alert">Preço antigo: {x.erro}.</p>}</> : <p className={x?.erro ? 'warn' : 'mu'} role="status">{x?.erro ? `Sem preço: ${x.erro}.` : 'O preço ainda não veio.'}</p>}
+  return <div className="mercado-lado">{x && p !== null ? <><h3>{m === 'bolsa' ? 'No pregão' : 'Em 24 horas'}</h3><div className="mercado-num">{([[m === 'bolsa' ? 'Abertura' : 'Há 24 horas', x.abertura], ...(temLugar(x) ? [] : [['Mínima', x.minima], ['Máxima', x.maxima]] as const)] as const).map(([n, v]) => <div key={n}><span>{n}</span><b>{v === null ? 'sem dado' : V(v)}</b></div>)}</div>{x.erro && <p className="warn" role="alert">Preço antigo: {x.erro}.</p>}</> : <p className={x?.erro ? 'warn' : 'mu'} role="status">{x?.erro ? `Sem preço: ${x.erro}.` : 'O preço ainda não veio.'}</p>}
     {tem && <><h3>Na sua carteira</h3><div className="mercado-num dois"><div><span>Quantidade</span><b>{oculto ? '••••' : qtdBr(tem.qtd)}</b></div><div><span>Custo médio</span><b>{tem.semCusto ? 'sem dado' : oculto ? din(0) : preco(tem.custo / tem.qtd)}</b></div>{vale !== null && <div><span>Vale agora</span><b><Vivo>{din(vale)}</Vivo></b></div>}
       {ganho !== null && <div><span>{ganho < 0 ? 'Prejuízo' : 'Ganho'} neste preço</span><b className={'mercado-var ' + (ganho > 0 ? 'sobe' : ganho < 0 ? 'cai' : '')}><Vivo>{din(ganho, true)}</Vivo></b>{tem.custo > 0 && <> <Var v={ganho / tem.custo * 100} /></>}</div>}</div></>}
     {als.length > 0 && <><h3>Alarmes de {c}</h3>{als.map(a => <button type="button" className="item" key={a.id} onClick={() => alarme(a)}><span>Quando {frase(a)}<small>{a.ligado ? 'ligado' : 'desligado'}</small></span><span aria-hidden="true">›</span></button>)}</>}
