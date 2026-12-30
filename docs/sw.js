@@ -6,7 +6,11 @@ for(const q of await c.keys()){const n=new URL(q.url).pathname.split('/').pop();
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./tema.js'])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return
-if(e.request.mode==='navigate')e.respondWith(fetch(e.request.url,{cache:'no-cache'}).then(r=>{if(r.ok){const k=r.clone();e.waitUntil(guarda(k))}return r}).catch(()=>caches.match('./')))
+if(e.request.mode==='navigate'){
+// internet presa: em 5 segundos abre a página guardada, em vez de uma tela branca à espera
+let velha=false // abriu a guardada: os arquivos dela ficam até a próxima vez
+const rede=fetch(e.request.url,{cache:'no-cache'}),salva=rede.then(r=>r.ok&&!velha?guarda(r.clone()):0);e.waitUntil(salva.catch(()=>{}))
+e.respondWith(Promise.race([rede,new Promise(ok=>setTimeout(ok,5000)).then(()=>caches.match('./')).then(m=>{velha=!!m;return m||rede})]).catch(()=>caches.match('./')))}
 else if(u.pathname.endsWith('/tema.js')||u.pathname.includes('/assets/'))e.respondWith(caches.match(e.request).then(m=>m||fetch(e.request).then(r=>{if(r.ok){const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(e.request,k)))}return r}).catch(x=>{if(u.pathname.endsWith('/tema.js'))return caches.match('./tema.js');throw x})))})
 // Aviso no aparelho: mostra a notificação mesmo com o app fechado e, se ele estiver aberto, manda conferir o sino na hora.
 const janelas=()=>self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.filter(c=>c.url.startsWith(self.registration.scope)))
