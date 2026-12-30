@@ -4,7 +4,17 @@ import { gravou } from './gravou'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY
 export const configurado = !!(URL_ && KEY)
-export const sb = createClient(URL_ || 'https://exemplo.supabase.co', KEY || 'x')
+// Pedido preso (o iPhone voltando do segundo plano, rede que some no meio) nunca devolvia resposta: quem esperava por ele parava para sempre, e a fila junto.
+// Agora todo pedido ao banco tem limite. Arquivo (foto, documento) fica de fora: pode demorar de verdade.
+const limite = (url: string) => url.includes('/storage/') ? 0 : url.includes('/rpc/') ? 40000 : 15000
+const comLimite: typeof fetch = (alvo, op) => {
+  const ms = limite(typeof alvo === 'string' ? alvo : alvo instanceof URL ? alvo.href : alvo.url); if (!ms) return fetch(alvo, op)
+  const c = new AbortController(), fora = op?.signal; if (fora?.aborted) c.abort(fora.reason); else fora?.addEventListener('abort', () => c.abort(fora.reason), { once: true })
+  // o relógio continua depois do começo da resposta: ela também pode parar no meio
+  setTimeout(() => c.abort(new DOMException('network: sem resposta a tempo', 'AbortError')), ms)
+  return fetch(alvo, { ...op, signal: c.signal })
+}
+export const sb = createClient(URL_ || 'https://exemplo.supabase.co', KEY || 'x', { global: { fetch: comLimite } })
 
 export type Ficha = { id: string; codigo: string; nome: string; dieta_tipo: string; descanso_seg: number; ordem: number; na_sequencia: boolean; aviso: string | null; ativo: boolean; feitas_antes?: number; bloco?: string | null }
 export type Exercicio = { id: string; ficha_id: string; nome: string; volume: string; series: number; obs: string | null; cargas_antigas: string | null; ordem: number; ativo: boolean }
@@ -43,25 +53,28 @@ const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: f
 export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave; if (d.so) SO[t] = d.so } mudar({ banco: { ...vazio(), ...estado.banco } }) }
 export const meuId = () => uid
 export const bancoAgora = () => estado.banco
+export const estadoAgora = () => estado
 /** Tabelas que podem ser de outra pessoa que liberou (finanças mês a mês): a linha leva o dono dela. */
 const donoDa = (p: Pendente) => p.t.startsWith('orc_') && typeof p.linha.user_id === 'string' ? p.linha.user_id : uid
 export const novoId = () => crypto.randomUUID()
 export const useDados = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 
 const ler = <T,>(k: string, padrao: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T } catch { return padrao } }
-const guardar = () => { try { localStorage.setItem('vida-banco-' + uid, JSON.stringify(estado.banco)); localStorage.setItem('vida-fila-' + uid, JSON.stringify(fila)) } catch { mudar({ erro: 'Este aparelho está sem espaço para guardar a cópia do app.' }) } }
+const guardar = () => { try { /* a fila primeiro: se faltar espaço, é a cópia que fica de fora, nunca o que ainda não subiu */ localStorage.setItem('vida-fila-' + uid, JSON.stringify(fila)); localStorage.setItem('vida-banco-' + uid, JSON.stringify(estado.banco)) } catch { mudar({ erro: 'Este aparelho está sem espaço para guardar a cópia do app.' }) } }
 const id = (t: Tabela, l: Record<string, unknown>) => (CHAVE[t] || ['id']).map(c => l[c]).join('|')
 const aplicar = (b: Banco, p: Pendente): Banco => {
   const lista = b[p.t] as unknown as Record<string, unknown>[], k = id(p.t, p.linha), i = lista.findIndex(x => id(p.t, x) === k)
   if (p.apagar) return { ...b, [p.t]: lista.filter((_, j) => j !== i) }
   return { ...b, [p.t]: i < 0 ? [...lista, p.linha] : lista.map((x, j) => j === i ? { ...x, ...p.linha } : x) }
 }
-const explicar = (e: { message: string; code?: string }) => /fetch|network|load failed/i.test(e.message) ? 'Sem internet. O que marcar fica guardado neste aparelho e vai sozinho quando ela voltar.' : `O banco recusou: ${e.message}${e.code ? ` (código ${e.code})` : ''}`
+/** O que espera para subir está guardado neste aparelho? (só então a página pode abrir de novo) */
+export const filaSegura = () => { if (!uid || !fila.length) return true; guardar(); try { return localStorage.getItem('vida-fila-' + uid) === JSON.stringify(fila) } catch { return false } }
+const explicar = (e: { message: string; code?: string }) => /abort|a tempo/i.test(e.message) ? 'A internet demorou a responder. O que marcar fica guardado neste aparelho e vai sozinho quando ela melhorar.' : /fetch|network|load failed/i.test(e.message) ? 'Sem internet. O que marcar fica guardado neste aparelho e vai sozinho quando ela voltar.' : `O banco recusou: ${e.message}${e.code ? ` (código ${e.code})` : ''}`
 
-async function baixar(t: Tabela) {
+async function baixar(t: Tabela, insiste = true) {
   const tudo: unknown[] = []
   for (let de = 0; ; de += 1000) {
-    let q = sb.from(t).select('*')
+    let q = sb.from(t).select('*').retry(insiste)
     for (const c of ORDEM[t]) q = q.order(c)
     const { data, error } = await q.range(de, de + 999)
     if (error) throw error
@@ -73,21 +86,32 @@ async function baixar(t: Tabela) {
 export const guardada = (() => { try { const s = ler<Session | null>(`sb-${new URL(URL_).hostname.split('.')[0]}-auth-token`, null); return s?.user?.id ? s : null } catch { return null } })()
 /** Mostra a cópia deste aparelho (não fala com o banco). */
 export function abrirGuardado(s: Session) { if (uid === s.user.id) return; uid = s.user.id; fila = ler('vida-fila-' + uid, []); const c = ler<Banco | null>('vida-banco-' + uid, null); mudar({ banco: { ...vazio(), ...c }, pronto: !!c, erro: '' }) }
-export async function carregar(s: Session) {
-  abrirGuardado(s)
+type Trocar = (aplicar: () => void) => void | Promise<void>
+const espera = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+let leituras = 0, valeu = 0; const subindo = new Set<Pendente[]>()
+/** Busca tudo no banco. Devolve o motivo se algo não veio. trocar: como a informação nova entra na tela (o botão Atualizar apaga e acende o conteúdo). */
+export async function carregar(s: Session, trocar?: Trocar): Promise<string> {
+  abrirGuardado(s); const eu = ++leituras
   await enviar()
-  const partes = await Promise.allSettled(tabelas().map(async t => [t, await baixar(t)] as const))
-  if (uid !== s.user.id) return
+  // o que subir enquanto a leitura anda pode não estar nela: entra por cima, senão a marca sumiria da tela
+  const subiu: Pendente[] = []; subindo.add(subiu)
+  // pelo botão, falha rápido: uma nova tentativa só (a de fábrica insiste por 7 segundos calada)
+  const pegar = (t: Tabela) => trocar ? baixar(t, false).catch(() => espera(700).then(() => baixar(t, false))) : baixar(t)
+  const partes = await Promise.allSettled(tabelas().map(async t => [t, await pegar(t)] as const))
+  if (uid !== s.user.id || eu < valeu) { subindo.delete(subiu); return '' }
   const ok = partes.flatMap(p => p.status === 'fulfilled' ? [p.value] : []), ruim = partes.find(p => p.status === 'rejected') as PromiseRejectedResult | undefined
-  mudar({ banco: fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '', ...(ruim ? {} : { lido_em: Date.now() }) }); guardar()
+  const poe = () => { subindo.delete(subiu); if (uid !== s.user.id) return; if (!ruim) valeu = eu
+    mudar({ banco: [...subiu, ...fila].reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '', ...(ruim ? {} : { lido_em: Date.now() }) }); guardar() }
+  if (trocar && ok.length) await trocar(poe); else poe()
   dispatchEvent(new Event('vida-carregou'))
+  return ruim ? explicar(ruim.reason) : ''
 }
 /** Lê de novo só estas tabelas (o banco mudou algo por conta própria, ex.: abriu um mês). */
 export async function rebaixar(ts: Tabela[]) { const dono = uid, l = await Promise.all(ts.map(async t => [t, await baixar(t)] as const)); if (uid !== dono) return; const b = fila.reduce(aplicar, { ...estado.banco, ...Object.fromEntries(l) } as Banco); if (ts.every(t => JSON.stringify(b[t]) === JSON.stringify(estado.banco[t]))) return; mudar({ banco: b }); guardar() }
 /** Mostra na hora o que o banco já sabe (preço ao vivo), sem gravar nem pôr na fila. */
 export function mostrar<T extends Tabela>(t: T, linhas: Banco[T][number][]) { if (linhas.length) mudar({ banco: linhas.reduce((b, linha) => aplicar(b, { t, linha: linha as unknown as Record<string, unknown> }), estado.banco) }) }
-/** Botão Atualizar: manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). */
-export async function atualizar() { const { data } = await sb.auth.getSession(); if (data.session) { await carregar(data.session); dispatchEvent(new Event('vida-atualizar')) } }
+/** Manda o que espera, busca tudo de novo no banco e avisa os módulos (evento 'vida-atualizar'). Devolve o motivo se algo não veio. O botão da barra é o atualizar.ts. */
+export async function atualizar(trocar?: Trocar): Promise<string> { const { data, error } = await sb.auth.getSession(); if (!data.session) return error ? explicar(error) : 'O login terminou. Entre de novo.'; const m = await carregar(data.session, trocar); dispatchEvent(new Event('vida-atualizar')); return m }
 /** Cria ou altera uma linha: aparece na hora, fica guardada no aparelho e vai para o banco. Mande a linha inteira. */
 export function gravar<T extends Tabela>(t: T, linha: Banco[T][number]) { por({ t, linha: linha as unknown as Record<string, unknown> }) }
 /** Apaga uma linha. Confirme com a pessoa antes. Apague os filhos antes do pai. */
@@ -119,6 +143,7 @@ async function enviar() {
       if (error && /^2[23]/.test(error.code || '')) recusa = `Uma anotação não foi aceita e não ficou guardada: ${error.message} (código ${error.code}). Confira e escreva de novo.`
       else if (error && error.code && !/^(PGRST30|57|53|08)/.test(error.code)) { parou = error; presos.add(grupo(p.t)); continue }
       else if (error) throw error
+      if (!error) subindo.forEach(l => l.push(p))
       fila = fila.filter(x => x !== p); mudar({ erro: recusa, enviado_em: Date.now() }); guardar()
     }
     if (parou) mudar({ erro: explicar(parou) })

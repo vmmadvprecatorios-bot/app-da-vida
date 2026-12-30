@@ -33,7 +33,7 @@ export function SaudeSistema() {
     const t0 = performance.now(), [r, est, nova, ses] = await Promise.all([sb.rpc('vida_saude'), navigator.storage?.estimate?.().catch(() => undefined), versaoNova(), sb.auth.getSession()])
     setMs(Math.round(performance.now() - t0))
     if (r.error) setFalha(/fetch|network|load failed/i.test(r.error.message) ? 'Sem internet: não deu para perguntar ao banco agora.' : `O banco não respondeu: ${r.error.message}${r.error.code ? ` (código ${r.error.code})` : ''}`); else setS(r.data as Saude)
-    setAp({ usado: est?.usage, total: est?.quota, versao: nova, online: navigator.onLine })
+    setAp({ usado: est?.usage, total: est?.quota, versao: nova || '', online: navigator.onLine })
     const x = ses.data.session; setSessao(x ? { email: x.user.email || '', expira: (x.expires_at || 0) * 1000 } : null)
     setQuando(Date.now()); setVai(false)
   }, [])

@@ -1,10 +1,12 @@
+import { flushSync } from 'react-dom'
 // Efeitos de movimento: ligados por padrão em todo aparelho; só a escolha em Ajustes desliga (o "Reduzir Movimento" do iPhone não desliga: pedido do Dr. Victor).
 export const temMovimento = () => document.documentElement.dataset.mov === 'sim'
 export const ligarMovimento = (sim: boolean) => { document.documentElement.dataset.mov = sim ? 'sim' : 'nao'; try { localStorage.setItem('vida-movimento', sim ? 'sim' : 'nao') } catch { /* sem espaço: vale só agora */ } }
 let soltar = () => {}, relogio = 0, espera: (() => void) | undefined
-/** Troca de tela: o conteúdo apaga, a tela troca e a nova entra. */
-export function mover(troca: () => void) {
-  if (!temMovimento()) return troca()
+/** Troca de tela: o conteúdo apaga, a tela troca e a nova entra. Outra troca no meio do apagar não derruba a primeira: as duas valem. */
+export function mover(nova: () => void) {
+  if (!temMovimento()) return nova()
+  const antes = espera, troca = antes ? () => { antes(); nova() } : nova
   clearTimeout(relogio)
   document.documentElement.classList.add('saindo'); espera = troca
   // espera o apagar terminar de verdade (aparelho lento começa depois), com um limite
@@ -12,6 +14,12 @@ export function mover(troca: () => void) {
   soltar(); soltar = () => m?.removeEventListener('transitionend', fim)
   m?.addEventListener('transitionend', fim); relogio = window.setTimeout(ja, 260)
 }
+/** Atualizar, como no SAGA: barra e menu parados; só o conteúdo apaga e volta com a informação nova, no mesmo ponto da tela. Quem está escrevendo não vê a tela apagar. */
+export const renovar = (troca: () => void) => new Promise<void>(ok => {
+  const e = document.activeElement, tela = document.querySelector<HTMLElement>('main .tela')
+  if (!tela || document.querySelector('dialog[open]') || (e && tela.contains(e) && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))) { troca(); return ok() }
+  mover(() => { try { flushSync(troca); const t = document.querySelector<HTMLElement>('main .tela'); if (t) chegar(t) } finally { ok() } })
+})
 /** Claro: a luz sai do botão e se espalha em círculo. Escuro: a luz volta e se recolhe para dentro dele (o mesmo efeito do SAGA). */
 let trocando = false
 export function trocarTema(paraClaro: boolean, troca: () => void) {
