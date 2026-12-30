@@ -3,7 +3,7 @@
 type Linha = { describle: string; value: string; value2?: string }
 type Quadro = { title: string | null; dateInicial: string | null; dateFinal: string | null; results: Linha[] | null }
 export type Balanco = { juntas: Quadro[] | null; sozinha: Quadro[] | null; acoes: { title: string; results: Linha[] | null } | null }
-export type Retrato = { fim: string; fonte: 'b3' | 'fundamentus'; dados: Balanco | Record<string, string | null> }
+export type Retrato = { fim: string; fonte: 'b3' | 'fundamentus' | 'papel'; dados: Balanco | Record<string, string | null> }
 export type Ficha = { codigo: string; tipo: 'empresa' | 'bdr' | 'fundo' | null; nome: string | null; numeros: Balanco | null; numeros_em: string | null; papel: Record<string, string> | null; papel_em: string | null; proventos: { total: number | null; mudou: string | null } | null; historia: Retrato[] | null; erros: { fonte: string; erro: string }[] }
 
 /** "504.698.000", "(923.886)", "-1,8%" → número; "-" e vazio → nada. */

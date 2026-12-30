@@ -6,11 +6,14 @@ import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { nomeClasse, type Ativo } from './contas'
 import { avisosSeis, fontes, LIMITES, NOME_CRITERIO, NOME_NOTA, NOME_SEIS, type Criterio, type Ind, type Limites, type Nota, type Seis } from './criterio'
-import { analisar, comRenda, doRadar, limitesDe, meusPapeis, porLimites, useAnalise, useRenda, type Analise } from './criterio-dados'
+import { analisar, comRenda, doRadar, limitesDe, meusPapeis, porLimites, useAnalise, useAnaliseDe, useRenda, type Analise } from './criterio-dados'
 import type { Jan } from './janelas'
 import { Lado, Valor } from './lado'
 import { useLargo } from './Lista'
 import { Erro } from './partes'
+import { JanelaComparar } from './comparar'
+import { JanelaHistorico, Perfil, TetoEmLinha } from './perfil'
+import { SEM_HISTORICO } from './perfil-historico'
 import { configDe } from './previdencia-dados'
 import { NOME_CONTA } from './renda'
 import { buscarFichas, useRelatorios } from './relatorios'
@@ -32,14 +35,14 @@ const Anos = ({ s }: { s: Seis }) => <span className="indicadores-anos">{s.anos.
 
 // ---------- a conta dos 6% ----------
 /** A conta inteira à vista, ano a ano. */
-export function DetalheSeis({ s, preco, conta, fii }: { s: Seis; preco: number | null; conta: string; fii: boolean }) {
+export function DetalheSeis({ s, preco, conta, fii, x }: { s: Seis; preco: number | null; conta: string; fii: boolean; x: Analise }) {
   const um = fii ? 'cota' : 'ação', vale = s.anos.filter(a => a.existia), avisos = avisosSeis(s)
   return <div className="indicadores-seis"><p className="indicadores-titulo"><Dois s={s} />{s.motivo && <span className="mu">{s.motivo}</span>}</p>
     {s.pct !== null && preco && <><dl className="indicadores-quadro"><div><dt>Média por ano</dt><dd><Vivo>{p2(s.pct)}</Vivo></dd></div><div><dt>Preço teto</dt><dd><Vivo>{reais(s.teto)}</Vivo></dd></div><div><dt>Preço de hoje</dt><dd><Vivo>{reais(preco)}</Vivo></dd></div><div><dt>{(s.sobra ?? 0) >= 0 ? 'Sobra até o teto' : 'Passou do teto'}</dt><dd>{reais(Math.abs(s.sobra ?? 0))}</dd></div></dl>
       <table className="investimentos-tab indicadores-tab"><caption>Quanto cada ano pagou por {um} e quanto isso rende no preço de hoje.</caption><thead><tr><th scope="col">Ano</th><th scope="col">Pago</th><th scope="col">Sobre o preço</th><th scope="col">{num(s.meta)}%?</th></tr></thead><tbody>{s.anos.map(a => <tr key={a.ano}><td>{a.ano}</td><td>{a.existia ? porAcao(a.valor) : 'não havia'}{a.fora && <small>fora do costume</small>}</td><td>{a.existia ? p1(a.pct) : ''}</td><td>{a.existia ? a.chegou ? <Selo nota="bom">chegou</Selo> : <Selo nota="sem">não</Selo> : ''}</td></tr>)}</tbody></table>
       <p className="indicadores-conta">({vale.map(a => num(a.valor, 4)).join(' + ')}) ÷ {vale.length} = {porAcao(s.media)} por ano. Dividido por {reais(preco)}, dá {num(s.pct)}%. Teto: {porAcao(s.media)} ÷ {num(s.meta)}% = {reais(s.teto)}.</p>
       {!fii && s.ambos !== null && <p className="mu">Contando {conta.toLowerCase()}. Com dividendos e JCP juntos (o JCP já sem o imposto), a média é {p1(s.ambos)}{s.ambos >= s.meta && s.estado === 'nao' ? `, e cumpriria os ${num(s.meta)}%` : ''}.</p>}
-      {avisos.map(a => <p className="warn" key={a}>{a}</p>)}</>}
+      <TetoEmLinha x={x} />{avisos.map(a => <p className="warn" key={a}>{a}</p>)}</>}
     <p className="mu indicadores-fonte">{fii ? 'Só rendimento entra; amortização é devolução do que foi investido. ' : ''}{s.fonte && `Proventos: ${s.fonte}. `}Vale a data em que se ganhou o direito, já na {um} de hoje. {AVISO}</p></div>
 }
 /** Onde o rendimento está, com a linha da meta. A mesma escala na lista toda. */
@@ -50,7 +53,7 @@ const CartaoSeis = ({ x, ver, ate }: { x: Analise; ver: () => void; ate: number 
       <span className="pe">{s.estado === 'curto' ? s.motivo : `${sobra(s)}.`}{s.estado === 'nao' && ` ${s.motivo}`}{s.ambos !== null && Math.abs(s.ambos - s.pct) >= .05 && ` Com dividendos e JCP: ${p1(s.ambos)}.`}{avisos.length > 0 && ` ${avisos.join(' ')}`}</span></> : <span className="pe">{s.motivo}</span>}</button> }
 
 // ---------- indicadores de um papel ----------
-const Linha = ({ i }: { i: Ind }) => <li className={'indicadores-linha' + (i.id === 'resultado' ? ' longa' : '')}><div><b>{i.nome}</b><p>{i.diz}</p></div><div className="indicadores-num"><b className={i.n === null && i.nota !== 'info' && i.id !== 'resultado' ? 'nada' : undefined}><Vivo>{i.valor}</Vivo></b><Selo nota={i.nota}>{NOME_NOTA[i.nota]}</Selo></div><small>{i.regra}</small></li>
+const Linha = ({ i, ver }: { i: Ind; ver?: () => void }) => <li className={'indicadores-linha' + (i.id === 'resultado' ? ' longa' : i.id === 'tipo' ? ' tipo' : '')}><div><b>{i.nome}</b>{ver && <button type="button" className="perfil-abre" onClick={ver}><span className="so-leitor">Ver o histórico: {i.nome}</span></button>}<p>{i.diz}</p></div><div className="indicadores-num"><b className={i.n === null && i.nota !== 'info' && i.id !== 'resultado' ? 'nada' : undefined}><Vivo>{i.valor}</Vivo></b><Selo nota={i.nota}>{NOME_NOTA[i.nota]}</Selo></div><small>{i.regra}</small></li>
 /** O valor exato ao lado de cumprir ou não. */
 const quanto = (x: Analise, id: string) => { const s = x.p.seis, n = doInd(x, id)?.n ?? null; return id === 'seis' ? s.pct === null ? '' : `${p2(s.pct)} ao ano` : id === 'teto' ? s.pct === null || !x.preco ? '' : reais(x.preco) : n === null ? '' : id === 'roe' || id === 'vacancia' ? p2(n) : num(n) }
 const ListaCrit = ({ x, l }: { x: Analise; l: Criterio[] }) => <ul className="indicadores-crit">{l.map(c => <li key={c.id}><span className="indicadores-dois"><Selo nota={c.estado === 'cumpre' ? 'bom' : c.estado === 'nao' ? 'ruim' : c.estado === 'na' ? 'na' : 'sem'}>{NOME_CRITERIO[c.estado]}</Selo>{quanto(x, c.id) && <b>{quanto(x, c.id)}</b>}</span><div><b>{c.nome}</b><small>{c.conta}</small></div></li>)}</ul>
@@ -64,14 +67,14 @@ export function MediaDoAtivo({ a }: { a: Ativo }) {
 }
 /** Dentro da janela do ativo. Cada linha já nasce do tamanho certo: o número chega depois e nada anda. */
 export function IndicadoresDoAtivo({ a }: { a: Ativo }) {
-  const { banco } = useDados(), x = useAnalise(a), [parte, setParte] = useState<'num' | 'seis' | 'crit'>('num'), [limites, setLimites] = useState(false); if (!x) return null
+  const { banco } = useDados(), x = useAnalise(a), [parte, setParte] = useState<'num' | 'seis' | 'crit'>('num'), [limites, setLimites] = useState(false), [hist, setHist] = useState(''); if (!x) return null
   const simples = x.tipo === 'etf' || x.tipo === 'bdr', cfg = configDe(banco)
   return <section className="indicadores-ativo" aria-label="Indicadores"><h3 className="investimentos-h">Indicadores</h3>
     {!simples && <Escolha quieto rotulo="O que ver dos indicadores" valor={parte} aoMudar={setParte} opcoes={[['num', 'Números'], ['seis', `${num(cfg.meta)}% em 5 anos`], ['crit', 'Critérios']]} />}
-    {parte === 'num' || simples ? <><ul className="indicadores-lista">{x.inds.map(i => <Linha key={i.id} i={i} />)}</ul><p className="mu indicadores-fonte">{fontes(x.p)} {AVISO}</p></>
-      : parte === 'seis' ? <DetalheSeis s={x.p.seis} preco={x.preco} conta={NOME_CONTA[cfg.conta]} fii={x.tipo === 'fii'} />
+    {parte === 'num' || simples ? <><ul className="indicadores-lista">{x.inds.map(i => <Linha key={i.id} i={i} ver={simples || SEM_HISTORICO.includes(i.id) ? undefined : () => setHist(i.id)} />)}</ul><p className="mu indicadores-fonte">{!simples && 'Toque em um número para ver o histórico. '}{fontes(x.p)} {AVISO}</p></>
+      : parte === 'seis' ? <DetalheSeis s={x.p.seis} preco={x.preco} conta={NOME_CONTA[cfg.conta]} fii={x.tipo === 'fii'} x={x} />
       : <><p className="indicadores-titulo"><b>Dentro dos seus critérios: <Placar x={x} /></b><button type="button" onClick={() => setLimites(true)}>Mudar os limites</button></p><ListaCrit x={x} l={x.crit} /><p className="mu indicadores-fonte">{AVISO}</p></>}
-    {limites && <JanelaLimites fechar={() => setLimites(false)} />}</section>
+    {limites && <JanelaLimites fechar={() => setLimites(false)} />}{hist && <JanelaHistorico x={x} id={hist} fechar={() => setHist('')} />}</section>
 }
 
 // ---------- limites da pessoa ----------
@@ -111,7 +114,7 @@ function Comparar({ l, b, ver }: { l: Analise[]; b: Banco; ver: (x: Analise) => 
 type Ver = 'seis' | 'comparar' | 'criterios'
 const Grupo = ({ nome, vazio, l, ver, ate }: { nome: string; vazio: string; l: Analise[]; ver: (x: Analise) => void; ate: number }) => <section className="card indicadores-grupo"><h3>{nome} <span className="mu">({l.length})</span></h3>{l.length ? <div className="indicadores-cartoes">{l.map(x => <CartaoSeis key={x.codigo} x={x} ate={ate} ver={() => ver(x)} />)}</div> : <p className="mu">{vazio}</p>}</section>
 export function Indicadores({ b, abrir }: { b: Banco; abrir: (j: Jan) => void }) {
-  const { banco: todo, pronto } = useDados(), [parte, setParte] = useLembrado<Ver>('investimentos:indicadores', 'seis', ['seis', 'comparar', 'criterios']), [de, setDe] = useLembrado<'carteira' | 'radar'>('investimentos:indicadores-de', 'carteira', ['carteira', 'radar']), [limites, setLimites] = useState(false), [radarVer, setRadarVer] = useState(''), caixa = useRef<HTMLDivElement>(null)
+  const { banco: todo, pronto } = useDados(), [parte, setParte] = useLembrado<Ver>('investimentos:indicadores', 'seis', ['seis', 'comparar', 'criterios']), [de, setDe] = useLembrado<'carteira' | 'radar'>('investimentos:indicadores-de', 'carteira', ['carteira', 'radar']), [limites, setLimites] = useState(false), [compara, setCompara] = useState(false), [radarVer, setRadarVer] = useState(''), caixa = useRef<HTMLDivElement>(null)
   const meus = useMemo(() => meusPapeis(b), [b]), todos = useMemo(() => b === todo ? meus : meusPapeis(todo), [b, todo, meus]), radar = useMemo(() => doRadar(todo, todos), [todo, todos]), est = useRenda(useMemo(() => [...meus.filter(comRenda).map(m => m.codigo), ...radar], [meus, radar])), rel = useRelatorios(), cfg = configDe(todo), chave = todos.map(m => m.codigo).join()
   useEffect(() => { if (pronto && chave) void buscarFichas(chave.split(','), true) }, [pronto, chave])
   const l = useMemo(() => meus.map(m => analisar(todo, m.codigo, m, est, rel.fichas, !!rel.buscando)), [todo, meus, est, rel.fichas, rel.buscando]), noRadar = useMemo(() => radar.map(c => analisar(todo, c, null, est, {}, false)), [todo, radar, est])
@@ -119,7 +122,7 @@ export function Indicadores({ b, abrir }: { b: Banco; abrir: (j: Jan) => void })
   const base = mais(de === 'carteira' ? contam : noRadar), nao = base.filter(x => x.p.seis.estado === 'nao' && !x.p.seis.perto), curto = base.filter(x => x.p.seis.estado === 'curto'), sem = base.filter(x => x.p.seis.estado === 'sem'), ver = (x: Analise) => x.meu ? abrir({ t: 'ativo', id: x.meu.a.id }) : setRadarVer(x.codigo), visto = noRadar.find(x => x.codigo === radarVer), meta = num(cfg.meta), ate = Math.max(cfg.meta * 1.5, ...base.map(pctDe)), falhas = [...new Set([est.falha, rel.falha].filter(Boolean))], pausas = [...est.pausas, ...rel.pausas.filter(p => p.fonte === 'fundamentus' && !est.pausas.some(q => q.fonte === p.fonte))]
   return <><Palco frente={<Frente titulo={`Critério dos ${meta}%`} valor={contam.length ? cumpre(contam).length / contam.length : 0} meio={<b className="porcento"><span><Vivo>{String(cumpre(contam).length)}</Vivo></span></b>} conta={contam.length ? `${cumpre(contam).length === 1 ? 'cumpre' : 'cumprem'}, de ${contam.length} ${contam.length === 1 ? 'ação ou fundo' : 'ações e fundos'} da carteira` : 'nenhuma ação ou fundo com código na carteira'} nota={est.buscando || rel.buscando ? 'Conferindo os números…' : 'Conferido com o preço de hoje.'} />}
       esq={<Lado rotulo="Na carteira" titulo="Quase lá" valor={String(perto(contam).length)} dif={{ texto: 'falta até 1 ponto' }} />} dir={<Lado rotulo="No radar" titulo={`Cumprem os ${meta}%`} valor={String(cumpre(noRadar).length)} dif={{ texto: `de ${noRadar.length} que você não tem` }} />} />
-    <div className="indicadores-topo segunda"><Escolha quieto rotulo="O que comparar" valor={parte} aoMudar={v => { segura(caixa.current); setParte(v) }} opcoes={[['seis', `${meta}% em 5 anos`], ['comparar', 'Tabela'], ['criterios', 'Seus critérios']]} /><button type="button" onClick={() => setLimites(true)}>Mudar os limites</button></div>
+    <div className="indicadores-topo segunda"><Escolha quieto rotulo="O que comparar" valor={parte} aoMudar={v => { segura(caixa.current); setParte(v) }} opcoes={[['seis', `${meta}% em 5 anos`], ['comparar', 'Tabela'], ['criterios', 'Seus critérios']]} /><button type="button" onClick={() => setLimites(true)}>Mudar os limites</button><button type="button" onClick={() => setCompara(true)}>Comparar empresas</button></div>
     {falhas.map(f => <p className="warn" role="alert" key={f}>{f}</p>)}{pausas.map(p => <p className="warn" key={p.fonte}>A busca parou por um tempo ({FONTE[p.fonte] || p.fonte}): {p.erro} Tenta de novo às {hora(p.ate)}. O que já veio continua valendo.</p>)}
     <div ref={caixa} onClickCapture={fechaSemLevantar}>{parte === 'seis' ? <><section className="card indicadores-regra"><p>Soma do que foi pago por ação nos 5 últimos anos completos, dividida por 5 e pelo preço de hoje. Deu {meta}% ou mais: cumpre. A conta usa {NOME_CONTA[cfg.conta].toLowerCase()} e mostra ao lado a conta com os dois.</p><Escolha quieto rotulo="De onde" valor={de} aoMudar={v => { segura(caixa.current); setDe(v) }} opcoes={[['carteira', `Carteira (${contam.length})`], ['radar', `Radar (${noRadar.length})`]]} /><p className="mu">{de === 'radar' ? 'Ações conhecidas que você não tem, só para acompanhar. ' : ''}{AVISO}</p></section>
         <Grupo nome="Cumprem o critério" vazio={est.buscando ? 'Buscando os dados…' : 'Nenhuma no preço de hoje.'} l={cumpre(base)} ver={ver} ate={ate} /><Grupo nome="Perto de cumprir" vazio={est.buscando ? 'Buscando os dados…' : 'Nenhuma a até 1 ponto da meta.'} l={perto(base)} ver={ver} ate={ate} />
@@ -128,5 +131,13 @@ export function Indicadores({ b, abrir }: { b: Banco; abrir: (j: Jan) => void })
       : parte === 'comparar' ? <Comparar l={l} b={todo} ver={ver} />
       : <section className="card indicadores-quadros"><h3>Dentro dos seus critérios</h3><p className="mu investimentos-sub">Abra um ativo para ver a lista: cumpre, não cumpre ou sem dado, com a conta. {AVISO}</p>{[...contam].sort((x, y) => y.placar.cumpre / y.placar.de - x.placar.cumpre / x.placar.de || x.codigo.localeCompare(y.codigo)).map(x => <details key={x.codigo}><summary><span><b>{x.codigo}</b><small className="mu">{x.setor}</small></span><span className="indicadores-placar"><span className="indicadores-pontos" aria-hidden="true">{x.crit.map(c => <i key={c.id} className={c.estado} />)}</span><b><Placar x={x} /></b></span></summary><ListaCrit x={x} l={x.crit} /><button type="button" onClick={() => ver(x)}>Ver o ativo</button></details>)}{l.length > contam.length && <p className="mu">ETFs e BDRs ficam de fora: as fontes grátis não mostram os números deles.</p>}</section>}</div>
     {limites && <JanelaLimites fechar={() => setLimites(false)} />}
-    {visto && <Janela titulo={visto.codigo} aoFechar={() => setRadarVer('')}><p className="mu">{[visto.nome, visto.setor].filter(Boolean).join(' · ')}</p><DetalheSeis s={visto.p.seis} preco={visto.preco} conta={NOME_CONTA[cfg.conta]} fii={false} /><p className="mu">Os outros indicadores aparecem para o que está na carteira.</p></Janela>}</>
+    {compara && <JanelaComparar fechar={() => setCompara(false)} />}{visto && <DoRadar codigo={visto.codigo} fechar={() => setRadarVer('')} />}</>
 }
+/** O que só se acompanha: a conta dos 5 anos, o perfil e os mesmos indicadores. */
+function DoRadar({ codigo, fechar }: { codigo: string; fechar: () => void }) {
+  const { banco } = useDados(), x = useAnaliseDe(codigo), [hist, setHist] = useState('')
+  return <Janela titulo={x.codigo} aoFechar={fechar}><p className="mu">{[x.nome, x.setor].filter(Boolean).join(' · ')}</p><DetalheSeis s={x.p.seis} preco={x.preco} conta={NOME_CONTA[configDe(banco).conta]} fii={x.tipo === 'fii'} x={x} /><Perfil x={x} />
+    <section className="indicadores-ativo" aria-label="Indicadores"><h3 className="investimentos-h">Indicadores</h3><ul className="indicadores-lista">{x.inds.map(i => <Linha key={i.id} i={i} ver={SEM_HISTORICO.includes(i.id) ? undefined : () => setHist(i.id)} />)}</ul><p className="mu indicadores-fonte">Toque em um número para ver o histórico. {fontes(x.p)} {AVISO}</p></section>{hist && <JanelaHistorico x={x} id={hist} fechar={() => setHist('')} />}</Janela>
+}
+/** O perfil dentro da janela do ativo. */
+export function PerfilDoAtivo({ a }: { a: Ativo }) { const x = useAnalise(a); return x ? <Perfil x={x} /> : null }

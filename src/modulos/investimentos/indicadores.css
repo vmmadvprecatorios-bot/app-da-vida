@@ -16,7 +16,7 @@
 .indicadores-linha{display:grid;grid-template-columns:minmax(0,1fr) 118px;grid-template-rows:auto 1fr;gap:4px 12px;padding:12px 0;border-top:1px solid var(--ln)}.indicadores-linha b{font-weight:600}.indicadores-linha p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:var(--mu)}
 .indicadores-num{text-align:right}.indicadores-num>b{display:block;height:26px;line-height:26px;font-size:18px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}.indicadores-num>b.nada{font-size:14px;font-weight:400;color:var(--mu)}
 .indicadores-linha>small{grid-column:1/-1;min-height:2.8em;font-size:13px;line-height:1.4;color:var(--mu)}.indicadores-linha.longa>small{min-height:5.6em}
-.indicadores-linha.longa .indicadores-num>b{font-size:14px;white-space:normal;height:auto;min-height:26px;line-height:1.3}
+.indicadores-linha:is(.longa,.tipo) .indicadores-num>b{font-size:14px;white-space:normal;height:auto;min-height:26px;line-height:1.3}
 .indicadores-fonte{font-size:13px;line-height:1.45;margin:10px 0 0}
 .indicadores-titulo{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0}.indicadores-titulo .mu{font-size:14px;line-height:1.4}.indicadores-titulo button{margin-left:auto}
 .indicadores-quadro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--tx) 4%,transparent)}.indicadores-quadro dt{font-size:12.5px;color:var(--mu)}.indicadores-quadro dd{margin:2px 0 0;font-size:18px;font-weight:600;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
