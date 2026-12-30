@@ -28,7 +28,7 @@ const NADA: Estado = { lista: null, fichas: {}, docsDe: {}, buscando: '', falha:
 let estado = NADA, dono = ''
 const ouvintes = new Set<() => void>(), mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach(f => f()) }
 const abre = () => { const u = meuId(); if (u && u !== dono) { dono = u; let g: Partial<Estado> = {}; try { g = JSON.parse(localStorage.getItem(K + u) || '{}') } catch { /* cópia estragada: começa sem ela */ } estado = { ...NADA, lista: g.lista || null, fichas: g.fichas || {} } } return estado }
-const guarda = () => { try { const nomes = Object.keys(estado.fichas).slice(-12); localStorage.setItem(K + dono, JSON.stringify({ lista: estado.lista && { ...estado.lista, docs: estado.lista.docs.slice(0, 200) }, fichas: Object.fromEntries(nomes.map(k => [k, estado.fichas[k]])) })) } catch { /* sem espaço: vale só agora */ } }
+const guarda = () => { try { const nomes = Object.keys(estado.fichas).slice(-60); localStorage.setItem(K + dono, JSON.stringify({ lista: estado.lista && { ...estado.lista, docs: estado.lista.docs.slice(0, 200) }, fichas: Object.fromEntries(nomes.map(k => [k, estado.fichas[k]])) })) } catch { /* sem espaço: vale só agora */ } }
 export const useRelatorios = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, abre)
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { try { Object.keys(localStorage).filter(k => k.startsWith(K)).forEach(k => localStorage.removeItem(k)) } catch { /* nada guardado */ } dono = ''; mudar(NADA) } })
 const erroDe = (e: { message: string; code?: string }) => /fetch|network|load failed/i.test(e.message) ? 'Sem internet: vale o que já estava guardado.' : `O banco recusou: ${e.message}${e.code ? ` (código ${e.code})` : ''}`
@@ -71,6 +71,16 @@ export async function buscarEmpresa(codigo: string) {
   mudar({ buscando: codigo, falha: '' })
   try { await ler(); await buscar([codigo], true, ler) } catch (e) { mudar({ falha: erroDe(e as Error) }) }
   if (quem === dono && estado.buscando === codigo) mudar({ buscando: '' })
+}
+/** Os números já guardados de vários papéis de uma vez. pedir: também manda buscar o que está velho (a aba Indicadores); sem ele, só lê. */
+export async function buscarFichas(cods: string[], pedir: boolean) {
+  abre(); const quem = dono; if (!cods.length) return
+  const ler = async () => { const f = await chamar<Ficha[] | null>('inv_indicadores', { p_codigos: cods.slice(0, 100), p_historia: true }); if (f?.length && quem === dono) { mudar({ fichas: { ...estado.fichas, ...Object.fromEntries(f.map(x => [x.codigo, x])) } }); guarda() } }
+  if (!pedir) { try { await ler() } catch (e) { mudar({ falha: erroDe(e as Error) }) } return }
+  if (estado.buscando) { try { await ler() } catch { /* a busca que está andando mostra o motivo */ } return }
+  mudar({ buscando: 'fichas', falha: '' })
+  try { await ler(); await buscar(cods, true, ler) } catch (e) { mudar({ falha: erroDe(e as Error) }) }
+  if (quem === dono && estado.buscando === 'fichas') mudar({ buscando: '' })
 }
 /** Abriu a lista: guarda que viu agora. O selo "Novo" continua até meia hora depois, para não sumir ao trocar de parte. */
 export function marcarVisto(b: Banco) {

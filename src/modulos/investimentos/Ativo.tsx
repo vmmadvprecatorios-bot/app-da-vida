@@ -11,6 +11,7 @@ import { fatosDe, mesCurto, type Fato } from './linhas'
 import { useCurto, useDin, useOculto, usePreco } from './partes'
 import { quandoPreco } from './PrecosAuto'
 import { RelatoriosDoAtivo } from './Relatorios'
+import { IndicadoresDoAtivo } from './TelaIndicadores'
 import { setorDe, tipoRF } from './setores'
 
 const LOTE = 20
@@ -36,6 +37,7 @@ export function VerAtivo({ id, abrir, voltar }: { id: string; abrir: (j: Jan) =>
     {r.pos ? <p className="mu">Quantidade {q(r.pos.qtd)}{r.pos.semCusto || !r.pos.qtd ? null : <> · preço médio {preco(r.pos.pm, a)}{a.classe === 'cripto' && r.preco && <> · agora {preco(r.preco.valor, a)}</>}</>}</p> : r.ganho !== null && <p className="mu">Aplicado {din(r.base)} · ainda aplicado {din(r.custo)}</p>}
     {quadro.length > 0 && <dl className="investimentos-quadro">{quadro.map(([n, v, c]) => <div key={n}><dt>{n}</dt><dd className={c}>{v}</dd></div>)}</dl>}
     <div className="acoes investimentos-botoes"><button type="button" onClick={() => abrir(cotas ? { t: a.classe === 'cripto' ? 'cripto' : 'op', a } : { t: 'mov', a })}>{cotas ? 'Compra ou venda' : 'Aporte ou resgate'}</button><button type="button" onClick={() => abrir({ t: 'preco', a })}>{cotas ? 'Preço de hoje' : 'Saldo de hoje'}</button><button type="button" onClick={() => abrir({ t: 'provento', a })}>Provento</button><button type="button" onClick={() => abrir({ t: 'editar', a })}>Editar o ativo</button></div>
+    {cotas && <IndicadoresDoAtivo a={a} />}
     {comHoje.length > 1 && <Grafico sozinho titulo={graf === 'pago' ? 'Quanto foi pago' : 'Quantidade'} altura={190} degrau pontos={comHoje.map(p => ({ curto: mesCurto(p.dia), longo: dataBr(p.dia) }))} pos={comHoje.map(p => diasEntre(inicio!, p.dia) / tempo)} linhas={[{ nome: graf === 'pago' ? 'Pago pelo que está na carteira' : 'Quantidade', valores: comHoje.map(p => graf === 'pago' ? p.custo : p.qtd) }]} formato={n => graf === 'pago' ? din(n) : q(n)} eixo={n => graf === 'pago' ? curto(n) : q(n)} marcas={marcas} acao={<Escolha quieto rotulo="Gráfico" valor={graf} aoMudar={setGraf} opcoes={[['pago', 'Valor pago'], ['qtd', 'Quantidade']]} />} sub={<>As setas marcam as <span className="investimentos-seta sobe">compras</span> e as <span className="investimentos-seta desce">vendas</span>.</>} />}
     {anos.size > 0 && <><h3 className="investimentos-h">Proventos por ano</h3><Barras formato={n => din(n)} itens={[...anos].sort().reverse().map(([nome, valor]) => ({ nome, valor }))} /></>}
     <h3 className="investimentos-h">Linha do tempo</h3><Escolha quieto rotulo="O que mostrar" valor={ver} aoMudar={mudar} opcoes={[['tudo', 'Tudo'], ['negocios', cotas ? 'Operações' : 'Aportes'], ['proventos', 'Proventos'], ['precos', cotas ? 'Preços' : 'Saldos']]} />
