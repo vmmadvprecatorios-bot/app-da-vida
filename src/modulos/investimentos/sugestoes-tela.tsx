@@ -9,7 +9,7 @@ import { COR, Partes, Subdivisoes } from './arca-janelas'
 import type { Sinais } from './arca-tela'
 import type { V } from './Carteira'
 import { hojeIso, qtdBr } from './contas'
-import { crescer, equilibrio, metasDasAreas, metasDe, planejar, valorDe, type Area, type Folha, type Grupo, type MetaNo, type Plano, type Regras, type Troca } from './equilibrio'
+import { crescer, equilibrio, metasDasAreas, metasDe, planejar, suposta, valorDe, type Area, type Folha, type Grupo, type MetaNo, type Plano, type Regras, type Troca } from './equilibrio'
 import { guardarMetas, metaDoNo, noAtivo, useEquilibrio } from './equilibrio-dados'
 import { Enche, Lado } from './lado'
 import { Metodos } from './metodos-tela'
@@ -31,11 +31,15 @@ export function Sugestoes(p: P) {
   return <><div className="sug-ver"><Escolha quieto rotulo="Parte de Sugestões" valor={ver} aoMudar={setVer} opcoes={VER} /></div>
     {ver === 'oportunidades' ? <Oportunidades {...p} /> : ver === 'metodos' ? <Metodos {...p} /> : <MinhasMetas {...p} />}</>
 }
+const rolar = () => document.querySelector('.sug-metas')?.scrollIntoView({ behavior: document.documentElement.dataset.mov === 'sim' ? 'smooth' : 'auto', block: 'start' })
+const lista = (l: string[]) => l.length > 4 ? `${l.slice(0, 3).join(', ')} e mais ${l.length - 3} lugares` : l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0]
 function MinhasMetas({ todo, ir, abrir, sinais }: P) {
   const { grupos, ret, plano, regras, vendidoNoMes, noComeco } = useEquilibrio(todo, sinais), din = useDin(), oculto = useOculto(), hoje = hojeIso(), [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
   const [escopo, setEscopo] = useLembrado<'dentro' | 'tudo'>('investimentos:sug-escopo', 'dentro', ['dentro', 'tudo']), [modo, setModo] = useLembrado<'trocar' | 'comprar'>('investimentos:sug-modo', 'trocar', ['trocar', 'comprar']), [novo, setNovo] = useState<number | null>(null)
   const pl = useMemo(() => planejar(grupos, ret, { novo: novo || 0, escopo, vender: modo === 'trocar', regras, vendidoNoMes }), [grupos, ret, novo, escopo, modo, regras, vendidoNoMes]), cr = crescer(pl.acoesAntes, regras.meta_acoes, regras.meta_ate, hoje), ano = pl.acoesAntes - noComeco
   const exemplo = !todo.inv_equilibrio_metas?.some(m => m.meta !== null || m.parado)
+  // onde a meta de cada ativo ainda é suposta e há troca sugerida
+  const mexidos = new Set([...pl.vendas, ...pl.compras].map(t => t.f.id)), faltam = [...new Set(grupos.flatMap(g => g.areas.filter(a => suposta(a, g) && a.folhas.some(f => mexidos.has(f.id))).map(a => g.comAreas ? a.nome : g.nome)))]
   const n = pl.vendas.length + pl.compras.length + pl.aplicar.length, num = (x: number) => oculto ? '••••' : n0(x)
   if (!grupos.some(g => g.areas.some(a => a.folhas.length))) return <Palco frente={<Frente titulo="Sugestões" nota="Ponha os ativos na Carteira e o app mostra o que trocar para manter tudo equilibrado."><button type="button" className="pri" onClick={() => ir({ v: 'carteira' })}>Abrir a Carteira</button></Frente>} />
   return <><p className="mu arca-inteira">Compara o que você tem com as suas metas e sugere as trocas. Vale para a carteira inteira: os filtros não contam aqui.</p>
@@ -46,7 +50,8 @@ function MinhasMetas({ todo, ir, abrir, sinais }: P) {
       <div className="sug-escolhas"><Escolha quieto rotulo="Onde equilibrar" valor={escopo} aoMudar={setEscopo} opcoes={[['dentro', 'Dentro de cada parte'], ['tudo', 'Carteira inteira']]} /><Escolha quieto rotulo="Como" valor={modo} aoMudar={setModo} opcoes={[['trocar', 'Vender e comprar'], ['comprar', 'Só comprar']]} />
         <label><span className="mu">Dinheiro novo para investir (opcional)</span><Dinheiro rotulo="Dinheiro novo para investir" valor={novo} aoMudar={setNovo} /></label></div>
       {escopo === 'tudo' && !ret.vale && <p className="warn">As metas da ARCA não somam 100%: por enquanto, só dá para equilibrar dentro de cada parte. <button type="button" onClick={() => setJan({ t: 'partes' })}>Acertar</button></p>}
-      {exemplo && n > 0 && <div className="warn sug-exemplo"><p><b>Isto ainda é um exemplo.</b> Você não definiu metas para as áreas e os ativos, então o app supôs tudo dividido por igual. Defina as suas antes de seguir a lista.</p><button type="button" onClick={() => document.querySelector('.sug-metas')?.scrollIntoView({ behavior: document.documentElement.dataset.mov === 'sim' ? 'smooth' : 'auto', block: 'start' })}>Definir as metas</button></div>}
+      {exemplo && n > 0 && <div className="warn sug-exemplo"><p><b>Isto ainda é um exemplo.</b> Você não definiu metas para as áreas e os ativos, então o app supôs tudo dividido por igual. Defina as suas antes de seguir a lista.</p><button type="button" onClick={rolar}>Definir as metas</button></div>}
+      {!exemplo && faltam.length > 0 && <div className="warn sug-exemplo"><p><b>Parte desta lista ainda é um exemplo.</b> Falta escrever a meta de cada ativo em {lista(faltam)}. Ali o app supôs tudo dividido por igual.</p><button type="button" onClick={rolar}>Definir as metas</button></div>}
       <Lista pl={pl} sinais={sinais} abrir={abrir} novo={novo || 0} modo={modo} folga={regras.folga} />{grupos.flatMap(g => g.areas.filter(a => a.meta && !a.folhas.length).map(a => <p className="mu sug-nota" key={a.no}>{a.nome} tem meta de {p1(a.meta!)} e nenhuma ação. Compre a primeira e lance na Carteira para ela entrar nas trocas; até lá, a parte dela fica dividida entre as outras áreas.</p>))}</section>
     <Metas grupos={grupos} partes={ret.partes.filter(p => grupos.some(g => g.parte === p.id))} abrir={setJan} />
     <section className="card sug-cresce"><div className="row"><h3>Meta de ações</h3><button type="button" onClick={() => setJan({ t: 'crescer' })}>{cr ? 'Mudar a meta' : 'Criar a meta'}</button></div>

@@ -45,6 +45,9 @@ export function equilibrio(gs: Grupo[]): { alvos: Alvo[]; pct: number | null } {
   return { alvos, pct: t ? Math.max(0, 100 - soma(l.map(x => Math.max(0, x.f.valor - x.alvo))) / t * 100) : null }
 }
 
+/** A meta daqui ninguém escreveu: o app só supõe que é tudo por igual (os ativos da área, ou as áreas entre si). */
+export const suposta = (a: Area, g: Grupo) => a.folhas.length > 1 && a.folhas.every(f => f.meta === null) || g.comAreas && g.areas.length > 1 && g.areas.every(x => x.meta === null)
+
 export type Escopo = 'dentro' | 'tudo'
 export type Troca = { f: Folha; onde: string; parte: string; qtd: number; valor: number; alvo: number }
 export type Pedido = { novo: number; escopo: Escopo; vender: boolean; regras: Regras; /** ações já vendidas neste mês, em reais */ vendidoNoMes: number }

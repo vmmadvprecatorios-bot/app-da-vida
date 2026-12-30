@@ -1,4 +1,4 @@
-import { equilibrio, metasDasAreas, metasDe, valorDe, type Area, type Grupo as GrupoArca, type Regras } from './equilibrio'
+import { equilibrio, metasDasAreas, metasDe, valorDe, type Area, type Grupo as GrupoArca, type Regras, suposta } from './equilibrio'
 import { avaliar, DEFS, DE_PRECO, escreve, fraseVoto, type Avaliacao, type Grupo, type Segmento, type Sinal, type Valor } from './sinais-contas'
 // Oportunidades: junta a meta, o sinal pelos limites da pessoa e o preço médio numa leitura só. Contas puras, conferidas em testes/oportunidades.cjs.
 // Não há nota nem peso escondido: compra pede sinal de compra e falta para a meta; venda pede sinal de venda ou passar da folga. O resto espera.
@@ -30,7 +30,7 @@ export type Lugar = { nome: string; valor: number; alvo: number | null; vazia: b
 const dinheiroDaParte = (gs: GrupoArca[], parte: string) => gs.filter(g => g.parte === parte).reduce((s, g) => s + valorDe(g.areas.flatMap(a => a.folhas)), 0)
 export function posicoes(gs: GrupoArca[]): Map<string, Posicao> {
   return new Map(equilibrio(gs).alvos.map(({ f, g, a, alvo, meta }) => { const vale = g.sub !== null && !f.saldo && !!f.preco && metasDasAreas(g.areas).vale && metasDe(a.folhas.map(x => x.meta)).vale
-    return [f.id, { ids: [f.id], valor: f.valor, alvo: vale ? alvo : null, meta: vale ? meta : null, total: dinheiroDaParte(gs, g.parte), qtd: f.qtd, preco: f.preco, pm: f.pm, parado: f.parado, onde: g.comAreas ? a.nome : g.nome, suposta: a.folhas.length > 1 && a.folhas.every(x => x.meta === null) || g.comAreas && g.areas.length > 1 && g.areas.every(x => x.meta === null) }] as const }))
+    return [f.id, { ids: [f.id], valor: f.valor, alvo: vale ? alvo : null, meta: vale ? meta : null, total: dinheiroDaParte(gs, g.parte), qtd: f.qtd, preco: f.preco, pm: f.pm, parado: f.parado, onde: g.comAreas ? a.nome : g.nome, suposta: suposta(a, g) }] as const }))
 }
 /** O mesmo papel em dois lugares conta uma vez. */
 export function somar(l: Posicao[]): Posicao | null {
@@ -82,11 +82,11 @@ export function daMeta(p: Posicao, folga: number): number | null { if (p.alvo ==
 const LONGE = .4
 export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
   const s = c.av.sinal, rf = c.grupo === 'rf', p = c.pos, q = rf || !p ? null : p.alvo, falta = q === null ? null : q - p!.valor, votos = (l: 'compra' | 'venda') => c.av.votos.filter(v => v.zona === l).map(v => fraseVoto(v, l, j.oculto)).join('; ')
-  const suposta = !!p?.suposta, sm = suposta ? 'divisão por igual' : 'sua meta', passou = !suposta && q !== null && p!.valor > q * (1 + r.folga / 100) + E && p!.valor - q >= r.minimo, preco = c.preco ?? p?.preco ?? null, pm = p?.pm ?? null, semMeta = q !== null && q < E, abaixo = !rf && !semMeta && r.so_lucro && pm !== null && preco !== null && preco < pm - E
+  const semDefinir = !!p?.suposta, sm = semDefinir ? 'divisão por igual' : 'sua meta', passou = !semDefinir && q !== null && p!.valor > q * (1 + r.folga / 100) + E && p!.valor - q >= r.minimo, preco = c.preco ?? p?.preco ?? null, pm = p?.pm ?? null, semMeta = q !== null && q < E, abaixo = !rf && !semMeta && r.so_lucro && pm !== null && preco !== null && preco < pm - E
   const sai = (hora: Hora, motivo: string, vira: (string | null)[] = [], perto: (number | null)[] = []): Leitura => { const l = perto.filter((x): x is number => x !== null).map(k => Math.abs(k - 1) * 100); return { hora, motivo: maiuscula(motivo), vira: vira.filter((x): x is string => !!x), perto: l.length ? Math.min(...l) : null, falta } }
   // ---- o que falta para virar ----
   const valor = (k: number) => preco === null ? null : j.preco(preco * k), anda = (k: number) => Math.abs(k - 1) < .0005 ? 'o preço de hoje' : `${pc(Math.abs(k - 1) * 100)} ${k < 1 ? 'abaixo' : 'acima'} de hoje`
-  const kc = s === 'compra' || rf ? null : limite(c, 'compra'), kvS = rf ? null : s === 'venda' ? 1 : limite(c, 'venda'), kvM = p && !rf && !suposta ? daMeta(p, r.folga) : null
+  const kc = s === 'compra' || rf ? null : limite(c, 'compra'), kvS = rf ? null : s === 'venda' ? 1 : limite(c, 'venda'), kvM = p && !rf && !semDefinir ? daMeta(p, r.folga) : null
   const fimCompra = s === 'compra' && !rf ? limite(c, 'compra', 'compra', folgaSinal) : null, piso = abaixo || r.so_lucro && pm !== null && preco && !semMeta ? pm! / preco! : 0
   // passar da meta não vende o que ainda tem sinal de compra
   const kv = [kvS, kvM === null ? null : Math.max(kvM, fimCompra ?? kc ?? 0)].filter((x): x is number => x !== null).reduce<number | null>((m, x) => m === null || x < m ? x : m, null), alvoVenda = kv === null ? null : Math.max(kv, piso)
@@ -111,10 +111,10 @@ export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
       const vale = fimCompra !== null && fimCompra >= 1 && fimCompra < 1 / LONGE && valor(fimCompra) ? `A compra vale até cerca de ${valor(fimCompra)} (${anda(fimCompra)}).` : null
       if (falta === null) return sai('comprar', `${votos('compra')}. Ele não tem meta que dê para usar: defina em Minhas metas.`, [vale], [fimCompra])
       if (falta >= r.minimo && !semMeta) return sai('comprar', `${votos('compra')}; faltam ${j.din(falta)} para a ${sm}.`, [vale], [fimCompra])
-      return sai('esperar', semMeta ? 'Os números dão compra, mas a meta dele é 0%.' : `Os números dão compra, mas ele já ${passou ? `passou ${j.din(sobra)} da` : 'está na'} ${sm}.`, [semMeta ? null : `Vira compra quando voltar a faltar para a ${suposta ? sm : 'meta'}.`, dizVenda()], [alvoVenda])
+      return sai('esperar', semMeta ? 'Os números dão compra, mas a meta dele é 0%.' : `Os números dão compra, mas ele já ${passou ? `passou ${j.din(sobra)} da` : 'está na'} ${sm}.`, [semMeta ? null : `Vira compra quando voltar a faltar para a ${semDefinir ? sm : 'meta'}.`, dizVenda()], [alvoVenda])
     }
     if (s === 'sem') return sai('sem', c.av.porque)
-    const meta = falta === null ? '' : falta >= r.minimo ? ` Faltam ${j.din(falta)} para a ${sm}.` : sobra >= r.minimo ? ` Passou ${j.din(sobra)} da ${suposta ? 'divisão por igual, que é só uma suposição: defina a meta para isto contar' : 'meta, dentro da folga'}.` : ` Está na ${sm}.`
+    const meta = falta === null ? '' : falta >= r.minimo ? ` Faltam ${j.din(falta)} para a ${sm}.` : sobra >= r.minimo ? ` Passou ${j.din(sobra)} da ${semDefinir ? 'divisão por igual, que é só uma suposição: defina a meta para isto contar' : 'meta, dentro da folga'}.` : ` Está na ${sm}.`
     return sai('esperar', c.av.porque + meta, [dizCompra(), dizVenda()], perto)
   }
   // ---- ainda não tem ----

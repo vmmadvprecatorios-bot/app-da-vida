@@ -6,7 +6,7 @@ import { Campo, Escolha, Janela, Numero, reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { lembrar, useLembrado } from '../../volta'
 import { codigoBolsa } from '../investimentos/cotacoes'
-import { equilibrio } from '../investimentos/equilibrio'
+import { equilibrio, suposta } from '../investimentos/equilibrio'
 import { useEquilibrio } from '../investimentos/equilibrio-dados'
 import { Erro, useDin, useOculto } from '../investimentos/partes'
 import { posses } from '../mercado/dados'
@@ -42,7 +42,7 @@ function usePosicoes() {
     const cod = new Map(b.inv_ativos.map(a => [a.id, codigoBolsa(a.ticker)])), dela = (c: string) => alvos.filter(x => cod.get(x.f.id) === c)
     const l = [...tem].map(([acao, x]): Posicao & { fii: boolean; vende: boolean } => { const fs = dela(acao), valor = fs.reduce((s, y) => s + y.f.valor, 0), alvo = fs.length ? fs.reduce((s, y) => s + y.alvo, 0) : null
       return { acao, qtd: x.qtd, livres: Math.max(0, Math.floor(x.qtd + 1e-9) - (presas.get(acao) || 0)), pm: x.semCusto || !x.qtd ? null : x.custo / x.qtd, valor, alvo, estado: estadoDe(valor, alvo, regras, fs.some(y => y.f.parado)), fii: fs.some(y => y.f.tipo === 'fii'), vende: regras.sinais && b.inv_sinais?.some(s => s.papel === 'bolsa:' + acao && s.sinal === 'venda') || false } }).sort((x, y) => y.valor - x.valor || x.acao.localeCompare(y.acao))
-    return { l, protegidas, prometido, caixa: Math.max(0, alvos.filter(x => x.f.livre).reduce((s, x) => s + x.f.valor, 0) - [...prometido.values()].reduce((s, n) => s + n, 0)), exemplo: !b.inv_equilibrio_metas?.some(m => m.meta !== null || m.parado) }
+    return { l, protegidas, prometido, caixa: Math.max(0, alvos.filter(x => x.f.livre).reduce((s, x) => s + x.f.valor, 0) - [...prometido.values()].reduce((s, n) => s + n, 0)), exemplo: alvos.some(x => x.f.tipo === 'acao' && suposta(x.a, x.g)) }
   }, [b, alvos, regras])
 }
 
@@ -59,11 +59,11 @@ export function Sugestoes({ simular, registrar }: { simular: (o: Opcao, lado: 'c
   const erro = falha || r?.fonte?.erro
   return <><Palco className="opcoes-palco" frente={<Frente titulo="Prêmio das vendas cobertas" numero={<Num>{din(soma)}</Num>} conta={melhores.length ? `em ${plural(melhores.length, 'ação', 'ações')}, antes de taxas e imposto` : 'nenhuma sugestão agora'} nota={melhores.length ? 'Em troca, você aceita vender as ações pelo preço combinado.' : cob.length ? 'Nada passou nos seus critérios com negócio no último pregão.' : 'É preciso ter 100 ações livres da mesma empresa.'} />}
       esq={<Resumo rotulo="Ações que você tem" nome="Lotes livres" valor={n(lotes)} diz={quase[0] ? `Quase lá: ${quase[0].acao}, ${oculto ? 'faltam ••' : `${faltaParaLote(quase[0].livres) === 1 ? 'falta' : 'faltam'} ${faltaParaLote(quase[0].livres)}`}` : '1 lote são 100 ações'} />}
-      dir={<Resumo rotulo="Reequilíbrio" nome="Abaixo da meta" valor={casa(cx.length, 0)} diz={pos.exemplo ? 'supondo tudo por igual' : 'ações que você quer aumentar'} />} />
+      dir={<Resumo rotulo="Reequilíbrio" nome="Abaixo da meta" valor={casa(cx.length, 0)} diz={pos.exemplo ? 'parte ainda é suposição' : 'ações que você quer aumentar'} />} />
     {erro && <p className="warn" role="alert">{erro}{r ? ' Vale o que já tinha sido lido.' : ''}</p>}
     <section className="segunda osug"><Escolha quieto rotulo="Tipo de sugestão" opcoes={QUAIS} valor={qual} aoMudar={setQual} />
       {qual !== 'aluguel' && <div className="osug-regua"><p className="mu">{qual === 'protecao' ? <>Seguro a partir de até <b>{casa(c.queda, 0)}%</b> de queda, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis.</> : <>Chance de exercício até <b>{casa(c.chance, 0)}%</b>, prêmio de <b>{casa(c.premio, 1)}%</b> ao mês ou mais, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis{qual === 'coberta' && c.medio && ', só acima do seu preço médio'}.</>} {<Hora ls={todas} lendo={buscando && !r} />}</p><button type="button" onClick={() => setJan(true)}>Critérios</button></div>}
-      {qual !== 'protecao' && qual !== 'aluguel' && pos.exemplo && <p className="warn">Você ainda não definiu metas em Investimentos, Sugestões: aqui o app supõe tudo dividido por igual, só como exemplo.</p>}
+      {qual !== 'protecao' && qual !== 'aluguel' && pos.exemplo && <p className="warn">Falta definir a meta de cada ação em Investimentos, Sugestões. Onde ela falta, o app supõe tudo dividido por igual, só como exemplo.</p>}
       {qual === 'coberta' && <><p className="osug-diz">É vender uma opção de compra (call) de ações que você já tem. O prêmio é seu na hora. Se for exercido, você entrega as ações pelo preço combinado, mesmo que elas valham mais. Se a ação cair, a perda dela continua sua.</p>
         {cob.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={quantas(l)} sub={`${n(lotesDe(p.livres))} ${lotesDe(p.livres) === 1 ? 'lote livre' : 'lotes livres'} de ${n(p.qtd)} ações`}>
           <p className={'osug-meta ' + p.estado}>{p.estado === 'acima' ? <><b>Acima da meta:</b> passa {din(p.valor - p.alvo!)}. Vender coberto combina com reduzir: ou fica o prêmio, ou a ação sai pelo preço combinado.</> : p.estado === 'abaixo' ? <><b>Abaixo da meta:</b> faltam {din(p.alvo! - p.valor)}. Se for exercido, você perde ações que quer aumentar.</> : p.estado === 'parado' ? <><b>Você marcou para não mexer:</b> se for exercido, as ações saem.</> : p.estado === 'certo' ? 'Perto da meta: se for exercido, ela fica abaixo.' : 'Sem meta de reequilíbrio para comparar.'}{p.pm === null && ' Sem o que você pagou por ela, não dá para comparar com o preço médio.'}</p>
