@@ -45,7 +45,7 @@ main .card:is(.opcoes-escolhas,.opcoes-radar-topo){max-width:720px;margin-inline
 /* o alto das partes: quem troca de escolha não pode mexer no tamanho do que está acima */
 .opcoes-segura>.escolha{margin-inline:auto}.opcoes-lugar{min-height:44px;display:grid;place-items:center}
 .opcoes-grupo{margin:16px 0}.opcoes-grupo-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;margin:0;padding:12px 16px;text-align:left;font-weight:400}.opcoes-grupo-topo>span:first-child{min-width:0}.opcoes-grupo-topo b{display:block;font-size:17px;font-weight:650}.opcoes-grupo-topo small{display:block;font-size:14px}.opcoes-grupo-topo .tag::after{content:'›';display:inline-block;margin-left:8px;transform:rotate(90deg)}.opcoes-grupo-topo[aria-expanded=true] .tag::after{transform:rotate(-90deg)}
-.opcoes-grupo>.opcoes-monts{margin-top:16px}
+.opcoes-grupo>.recolhe>.opcoes-monts{margin-top:16px}
 /* cartões do mesmo tamanho: mesmas linhas em todos, e a fileira mais alta manda */
 .opcoes-monts{gap:16px;grid-auto-rows:1fr}.opcoes-mont>h3{margin:0}.opcoes-mont .opcoes-tags{justify-content:flex-start;margin-top:8px}.opcoes-mont .tag.velho{color:var(--warn)}.opcoes-mont .toda{grid-column:1/-1}.opcoes-mont .opcoes-limite{font-size:14px;margin:4px 0 0}.opcoes-limite.sem b{color:var(--perigo)}.opcoes-mont>.opcoes-mini{margin-top:auto}.opcoes-mont>.acoes{margin-top:0}.opcoes-forma .f0{stroke:var(--ac2)}.opcoes-forma .f1{stroke:var(--mu);stroke-dasharray:5 4}
 /* exótica por dentro */

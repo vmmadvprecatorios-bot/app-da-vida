@@ -25,7 +25,7 @@
 @container(max-width:560px){.orc-tab td{text-align:left}.orc-tab tr{padding:6px 0 12px}.orc-tab tbody tr td{font-weight:600}.orc-tab td::before{font-weight:400}}
 .orc-titulo{padding:0 10px;margin-left:-10px}
 .compras-nota{display:block}dialog .orc-repete{margin:10px 0}.orc-repete input{flex:none}
-.financas-ligado.linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}.financas-ligado.linha>p{margin:0;flex:1 1 200px}.financas-ligado.linha>.card{flex:1 1 100%}
+.financas-ligado.linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}.financas-ligado.linha>p{margin:0;flex:1 1 200px}.financas-ligado.linha>.recolhe{flex:1 1 100%}
 /* camadas (30/12): na frente, quanto saiu (ou o saldo do mês) com o anel; o campo de lançar logo atrás; dos lados, o que entrou e o que falta */
 /* as finanças vêm dentro de .financas-tela: o cabeçalho e os seletores ficam no centro como nas outras telas */
 main .financas-tela>.titulo:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance;gap:8px}main .financas-tela>.titulo:first-child>*{margin:0}

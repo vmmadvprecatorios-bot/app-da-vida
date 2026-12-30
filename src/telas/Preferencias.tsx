@@ -1,3 +1,4 @@
+import { Recolhe } from '../recolher'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AMOSTRAS } from '../amostras'
 import { CORES, GRUPOS_CORES } from '../cores'
@@ -50,7 +51,7 @@ function Vidro() {
     <Escolha rotulo="Fundo do vidro" valor={a.fundo} aoMudar={fundo => { if (fundo !== 'foto' || temFundo()) mudar({ fundo }); else document.querySelector<HTMLElement>('.fundo-add')?.click() }} opcoes={[['liso', 'Limpo'], ['montanhas', 'Montanhas à noite'], ['cidade', 'Cidade'], ['grade', 'Grade técnica'], ['foto', 'Imagem']]} />
     <Galeria mudar={mudar} usaFoto={a.fundo === 'foto'} />
     <Escolha rotulo="Vidro mais fosco" valor={a.fosco ? 'sim' : 'nao'} aoMudar={x => mudar({ fosco: x === 'sim' })} opcoes={[['nao', 'Vidro normal'], ['sim', 'Vidro mais fosco']]} />
-    {a.fundo === 'foto' && <div className="entra"><p className="cor-rot">Véu da foto</p><Escolha rotulo="Véu da foto" valor={a.veu} aoMudar={veu => mudar({ veu })} opcoes={[['nenhum', 'Nenhum'], ['leve', 'Leve'], ['forte', 'Forte']]} /><p className="mu">Com "Nenhum", a foto aparece como ela é. Leve e Forte cobrem a foto com a cor do tema.</p></div>}
+    <Recolhe aberto={a.fundo === 'foto'}><div className="entra"><p className="cor-rot">Véu da foto</p><Escolha rotulo="Véu da foto" valor={a.veu} aoMudar={veu => mudar({ veu })} opcoes={[['nenhum', 'Nenhum'], ['leve', 'Leve'], ['forte', 'Forte']]} /><p className="mu">Com "Nenhum", a foto aparece como ela é. Leve e Forte cobrem a foto com a cor do tema.</p></div></Recolhe>
     <div className="opcao-larga"><p className="cor-rot">Fundo animado</p><Escolha rotulo="Fundo animado" valor={a.efeito} aoMudar={efeito => mudar({ efeito })} opcoes={EFEITOS} />
       <div className={'cor-graus' + (a.efeito === 'nenhum' ? ' apagado' : '')} inert={a.efeito === 'nenhum'}><div><p className="cor-rot">Intensidade</p><Escolha rotulo="Intensidade" valor={String(a.forca)} aoMudar={x => mudar({ forca: +x })} opcoes={[['1', 'Leve'], ['2', 'Média'], ['3', 'Forte']]} /></div><div><p className="cor-rot">Velocidade</p><Escolha rotulo="Velocidade" valor={String(a.ritmo)} aoMudar={x => mudar({ ritmo: +x })} opcoes={[['1', 'Lenta'], ['2', 'Normal'], ['3', 'Rápida']]} /></div></div>
       <p className="mu">{a.efeito === 'nenhum' ? 'O fundo fica parado. Ligado, ele usa um pouco mais de bateria no celular.' : temMovimento() ? 'Usa um pouco mais de bateria no celular. Para sozinho quando o app sai da tela.' : 'Os "Efeitos de movimento" estão desligados: o fundo aparece parado.'}</p></div></>

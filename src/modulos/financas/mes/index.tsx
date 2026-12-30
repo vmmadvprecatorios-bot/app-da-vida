@@ -1,3 +1,4 @@
+import { Recolhe } from '../../../recolher'
 import { Rola } from '../../../rola'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { gravar, meuId, rebaixar, useDados } from '../../../dados'
@@ -26,7 +27,7 @@ export function LinhaOrc({ l, abrir }: { l: Orc; abrir: (l: Orc) => void }) {
 function Parte({ s, nome, itens, total, lancar, abrir }: { s: Secao; nome: string; itens: Orc[]; total: number; lancar: () => void; abrir: (l: Orc) => void }) {
   const [v, setV] = useLembrado<'sim' | 'nao'>('financas:orc-' + s, 'sim', ['sim', 'nao']), aberta = v === 'sim', falta = itens.filter(x => !x.feito).length
   return <section className="card" aria-label={nome}><div className="row"><button type="button" className="orc-titulo" aria-expanded={aberta} onClick={() => setV(aberta ? 'nao' : 'sim')}><h3>{nome}</h3><i aria-hidden="true" />{!aberta && <small>{itens.length} {itens.length === 1 ? 'linha' : 'linhas'}{falta > 0 && ` · ${falta} em aberto`}</small>}</button><button type="button" aria-label={`Lançar em ${nome}`} onClick={lancar}>+ Lançar</button></div>
-    {aberta && (itens.length ? <Rola nome={nome}>{itens.map(y => <LinhaOrc key={y.id} l={y} abrir={abrir} />)}</Rola> : <p className="mu">Nada aqui neste mês.</p>)}<div className="row orc-total"><span>Total</span><b><Vivo>{reais(total)}</Vivo></b></div></section>
+    <Recolhe aberto={aberta}>{itens.length ? <Rola nome={nome}>{itens.map(y => <LinhaOrc key={y.id} l={y} abrir={abrir} />)}</Rola> : <p className="mu">Nada aqui neste mês.</p>}</Recolhe><div className="row orc-total"><span>Total</span><b><Vivo>{reais(total)}</Vivo></b></div></section>
 }
 function Mes({ c, l, x, mes, setMes, abrir }: { c: OrcConfig; l: Orc[]; x: Resumo; mes: string; setMes: (m: string) => void; abrir: (l: Orc, nova?: boolean) => void }) {
   const atual = mesDe(hojeIso()), doMes = l.filter(y => y.mes === mes), [vai, setVai] = useState(false), [erro, setErro] = useState('')

@@ -84,7 +84,7 @@ main{padding-bottom:60px}}
 [data-mov=sim] :is(button,.btn,.mod){transition:background .2s,border-color .2s,color .2s,transform .16s var(--cv),opacity .2s}[data-mov=sim] :is(button,.btn,.mod):active:not(:disabled){transform:scale(.97)}
 [data-mov=sim] .ck i{transition:background .2s,border-color .2s}[data-mov=sim] .ck[aria-pressed=true] i,[data-mov=sim] .ok[aria-pressed=true]{animation:pula .32s var(--cv)}@keyframes pula{40%{transform:scale(1.16)}}
 [data-mov=sim] .trilho i{animation:surge .6s var(--cv);transition:width .4s var(--cv)}@keyframes surge{from{opacity:0}}
-[data-mov=sim]{interpolate-size:allow-keywords}[data-mov=sim] details::details-content{height:0;overflow:clip;opacity:0;transition:height .3s var(--cv),opacity .24s,content-visibility .3s allow-discrete}[data-mov=sim] details[open]::details-content{height:auto;opacity:1}
+/* abrir e recolher: src/recolher.tsx (o Safari não anima altura automática por CSS) */.recolhe{display:flow-root;min-width:0}
 [data-mov=sim] .esqueleto{animation:surge .3s .26s var(--cv) backwards}[data-mov=sim] .esqueleto i{animation:pulsa 1.2s ease-in-out infinite alternate}@keyframes pulsa{to{opacity:.55}}
 [data-mov=sim] .tema i{transition:transform .42s cubic-bezier(.34,1.45,.64,1)}[data-mov=sim] .girar[aria-busy=true] svg{animation:gira 1s .62s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 [data-mov=sim] .eu-menu{transform-origin:top right;transform:translateY(-8px) scale(.97);transition:opacity .2s,transform .24s var(--cv),visibility .2s}[data-mov=sim] .eu-menu.aberto{transform:none}

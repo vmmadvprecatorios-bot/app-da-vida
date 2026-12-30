@@ -1,3 +1,4 @@
+import { Recolhe } from '../../recolher'
 import { useMemo, useState } from 'react'
 import { useDados } from '../../dados'
 import { Apagar, reais } from '../../ui'
@@ -23,7 +24,7 @@ function Um({ f, lendo }: { f: Feito; lendo: boolean }) {
       <div className="acoes"><button type="button" className="pri" disabled={lendo} onClick={() => void sincronizar(f)}>{lendo ? 'Lançando…' : 'Lançar nas Finanças'}</button></div></section>
   }
   return <section className="financas-ligado linha"><p className="mu" role="status">{lendo ? `Conferindo ${nome}…` : l!.ligado ? `${nome}: lança sozinho. Lido em ${quando(f.em)}.` : `${nome}: parado. As compras novas não entram.`}</p><button type="button" aria-expanded={abre} onClick={() => setAbre(!abre)}>{abre ? 'Fechar' : 'Detalhes'}</button>
-    {abre && <div className="card">{falta.length > 0 && <><p>Em algumas faturas o banco mandou compras que não somam o total:</p>{falta.map(x => <div className="item" key={x.mes}><span>{nomeMes(x.mes)}</span><b>{x.falta > 0 ? `faltam ${reais(x.falta)}` : `sobram ${reais(-x.falta)}`}</b></div>)}<p className="mu">Confira na fatura do banco. Se quiser, lance a diferença à mão.</p></>}
+    <Recolhe aberto={abre}><div className="card">{falta.length > 0 && <><p>Em algumas faturas o banco mandou compras que não somam o total:</p>{falta.map(x => <div className="item" key={x.mes}><span>{nomeMes(x.mes)}</span><b>{x.falta > 0 ? `faltam ${reais(x.falta)}` : `sobram ${reais(-x.falta)}`}</b></div>)}<p className="mu">Confira na fatura do banco. Se quiser, lance a diferença à mão.</p></>}
       <p className="mu">Mudou a categoria de uma compra? A mudança fica, e vale para as próximas do mesmo lugar. Apagou uma compra? Ela não volta.</p>
-      <div className="acoes">{l!.ligado ? <Apagar aoConfirmar={() => void ligarCartao(l!, false)}>Parar de lançar sozinho</Apagar> : <button type="button" className="pri" onClick={() => void ligarCartao(l!, true)}>Voltar a lançar sozinho</button>}</div></div>}</section>
+      <div className="acoes">{l!.ligado ? <Apagar aoConfirmar={() => void ligarCartao(l!, false)}>Parar de lançar sozinho</Apagar> : <button type="button" className="pri" onClick={() => void ligarCartao(l!, true)}>Voltar a lançar sozinho</button>}</div></div></Recolhe></section>
 }

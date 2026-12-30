@@ -1,3 +1,4 @@
+import { Recolhe } from '../../recolher'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, useDados, type Banco } from '../../dados'
 import { useLembrado } from '../../volta'
@@ -39,7 +40,7 @@ function Um({ l, hoje }: { l: LinhaMapa; hoje: string }) {
   const [aberto, setAberto] = useState(-1), mesAgora = +hoje.slice(5, 7) - 1, m = l.meses[aberto], nada = l.meses.every(x => !x.com.length && !x.paga.length)
   return <article className="proventos-mapa-l"><div><b>{l.codigo}</b>{l.nome !== l.codigo && <small>{l.nome}</small>}</div>
     {nada ? <p className="mu proventos-mapa-diz">{l.buscando ? 'Buscando na B3…' : 'Sem provento conhecido no período.'}</p> : <div className="proventos-doze"><b><i /><span>Com direito</span><span>Pagamento</span></b>{l.meses.map((x, i) => <button type="button" key={i} disabled={!x.com.length && !x.paga.length} className={i === mesAgora ? 'agora' : ''} aria-pressed={i === aberto} aria-label={`${l.codigo}, ${dizer(x, i)}`} title={dizer(x, i)} onClick={() => setAberto(i === aberto ? -1 : i)}><i>{MESES[i].slice(0, 3).toLowerCase()}</i><Marcas l={x.com} /><Marcas l={x.paga} /></button>)}</div>}
-    {m && <p className="mu proventos-mapa-diz entra" role="status">{dizer(m, aberto)}</p>}</article>
+    <Recolhe aberto={!!m}>{m && <p className="mu proventos-mapa-diz" role="status">{dizer(m, aberto)}</p>}</Recolhe></article>
 }
 const Marcas = ({ l }: { l: Marca12[] }) => <span>{l.map(m => <em key={m.cor} data-cor={m.cor} data-ja={m.agora.length > 0 || undefined}>{m.n || '•'}</em>)}</span>
 function dizer(x: LinhaMapa['meses'][number], i: number) {

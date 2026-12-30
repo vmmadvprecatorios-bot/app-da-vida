@@ -1,3 +1,4 @@
+import { Recolhe } from '../../recolher'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sb } from '../../dados'
 import { Janela } from '../../ui'
@@ -79,7 +80,7 @@ function Menu({ principal, com, troca, meus, cat, aviso, lugar }: { principal: s
     {aviso && <p className="warn" role="status">{aviso}</p>}{cat.falha && <p className="warn" role="alert">{cat.l.length ? 'Vale a última lista que veio. ' : 'A lista de indicadores não veio. '}{cat.falha}</p>}
     <div className="mercado-ops">{solto && item({ k: solto, nome: `Usar ${cod}`, sub: 'código da B3' })}
       {com.filter(k => q === '' && !cat.l.some(x => 'mundo:' + x.codigo === k) && !meus.includes(k) && !['bolsa:IBOV', 'cripto:BTC'].includes(k)).map(k => item({ k, nome: parte(k)[1] }))}
-      {grupos.map(g => { const ab = !!q || abertos.includes(g.id), n = g.itens.filter(i => com.includes(i.k)).length; return <div key={g.id}><button type="button" className="mercado-grupo" aria-expanded={ab} onClick={() => setAbertos(ab ? abertos.filter(x => x !== g.id) : [...abertos, g.id])}><span>{g.nome}</span>{n > 0 && <small className="mu">{n} no gráfico</small>}<i aria-hidden="true" /></button>{ab && g.itens.map(item)}</div> })}
+      {grupos.map(g => { const ab = !!q || abertos.includes(g.id), n = g.itens.filter(i => com.includes(i.k)).length; return <div key={g.id}><button type="button" className="mercado-grupo" aria-expanded={ab} onClick={() => setAbertos(ab ? abertos.filter(x => x !== g.id) : [...abertos, g.id])}><span>{g.nome}</span>{n > 0 && <small className="mu">{n} no gráfico</small>}<i aria-hidden="true" /></button><Recolhe aberto={ab}>{g.itens.map(item)}</Recolhe></div> })}
       {!grupos.length && !solto && <p className="mu">Nada com esse nome. Um código da bolsa tem 4 letras e um número, como PETR4.</p>}</div></div>
 }
 const linhaDe = (x: DoCatalogo): Linha => ({ k: x.codigo === 'IBOV' ? 'bolsa:IBOV' : 'mundo:' + x.codigo, nome: x.nome, sub: x.grupo === 'acao_fora' ? x.codigo.replace('US:', '') : undefined })
