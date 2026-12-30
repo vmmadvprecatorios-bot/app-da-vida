@@ -10,7 +10,7 @@ import { lembrar, useLembrado } from '../../volta'
 import type { Ativo } from '../investimentos/contas'
 import { codigoBolsa, erroDe } from '../investimentos/cotacoes'
 import { EH_ACAO } from '../investimentos/previdencia-dados'
-import { grupoDoSetor, nomeGrupo, type Grupo } from '../investimentos/renda'
+import { grupoDoSetor, GRUPOS, setoresDe, type Grupo } from '../investimentos/renda'
 import { SEM_SEGMENTO, SEM_SETOR, setorDe } from '../investimentos/setores'
 import type { Cotacao, Mercado, Posse, useMercado } from './dados'
 import { Firme } from './firme'
@@ -70,7 +70,7 @@ function tipoDe(b: Banco, c: string, q: Cotacao | undefined, a: Ativo | undefine
   if (a?.classe === 'etf' || ETF.test(c) || /\bETF\b|ISHARE|IT NOW/.test(n)) return fixo('ETF, fundo de índice', 'ETFs')
   if (/3[2-9]$/.test(c)) return fixo('BDR, empresa de fora', 'BDRs')
   if (a?.classe === 'fii' || /11B?$/.test(c) && (/^(FII|FDO|FIAGRO)\b|IMOB/.test(n) || !a?.setor && acao === SEM_SETOR && fii !== SEM_SEGMENTO)) return fixo(fii === SEM_SEGMENTO ? 'Fundo imobiliário' : `Fundo: ${fii}`, 'Fundos imobiliários')
-  if (EH_ACAO.test(c) && acao !== SEM_SETOR) { const p = b.inv_prev_ativos?.find(x => x.codigo === c)?.grupo, g = p && p !== 'outros' ? p : grupoDoSetor(acao), s = g === 'outros' ? acao : nomeGrupo(g); return { nome: s, area: s, besst: g === 'outros' ? null : g } }
+  if (EH_ACAO.test(c) && acao !== SEM_SETOR) { const p = b.inv_prev_ativos?.find(x => x.codigo === c)?.grupo, S = setoresDe(b.inv_prev_setores), g = S.de(p && p !== 'outros' ? p : null, grupoDoSetor(acao)), s = g === 'outros' ? acao : S.nome(g); return { nome: s, area: s, besst: g !== 'outros' && GRUPOS.some(x => x.id === g) ? g : null } }
   return fixo(/11B?$/.test(c) ? 'Fundo ou unit, setor não informado' : 'Setor não informado', 'Setor não informado')
 }
 /** O que é cada ativo da lista (a área é a mesma no Por setor e no filtro da lista). */

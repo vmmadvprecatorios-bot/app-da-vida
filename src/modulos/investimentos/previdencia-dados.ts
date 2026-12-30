@@ -3,18 +3,18 @@ import { bancoAgora, meuId, sb, useDados, type Banco } from '../../dados'
 import { diasEntre, hojeIso, posDe, resumir, r2, type Ativo } from './contas'
 import { erroDe } from './cotacoes'
 import { codigoDe, type Anunciado } from './previstos'
-import { anosFaltando, grupoDoSetor, proximo, renda, type Base, type Conta, type Grupo, type ItemBolsa, type Renda } from './renda'
+import { anosFaltando, completar, grupoDoSetor, proximo, renda, setoresDe, type Base, type Conta, type Grupo, type ItemBolsa, type Renda, type SetorMeu } from './renda'
 import { setorDe } from './setores'
 // O que a aba Previdenciária sabe de cada ação escolhida: a carteira da pessoa + os dados públicos que o banco buscou.
 // Os dados públicos ficam também guardados neste aparelho, para abrir na hora e sem internet.
 
 export type ConfigPrev = { id: number; conta: Conta; base: Base; /** quanto a pessoa quer de dividendos por ano, em % do preço */ meta: number; renda_mes: number | null }
 export type AtivoPrev = { codigo: string; /** nulo: sai do setor da B3 */ grupo: Grupo | null }
-declare module '../../dados' { interface Banco { inv_prev_config: ConfigPrev[]; inv_prev_ativos: AtivoPrev[] } }
+declare module '../../dados' { interface Banco { inv_prev_config: ConfigPrev[]; inv_prev_ativos: AtivoPrev[]; inv_prev_setores: SetorMeu[] } }
 export const CONFIG: ConfigPrev = { id: 1, conta: 'div', base: 'cinco', meta: 6, renda_mes: null }
 export const configDe = (b: Banco): ConfigPrev => ({ ...CONFIG, ...b.inv_prev_config?.[0] })
 
-type Resposta = { ocupado: boolean; buscou: number; faltam: number; erro: string | null; pausa_ate: string | null; itens: ItemBolsa[]; anunciados: Anunciado[] }
+type Resposta = { ocupado: boolean; buscou: number; faltam: number; erro: string | null; pausa_ate: string | null; si_pausa?: { erro: string; ate: string } | null; itens: ItemBolsa[]; anunciados: Anunciado[] }
 type Estado = { dados: Resposta | null; buscando: boolean; falha: string }
 const NADA: Estado = { dados: null, buscando: false, falha: '' }, K = 'vida-previdencia-'
 let estado = NADA, dono = '', vista = 0, pedido = '', tentou = 0
@@ -70,29 +70,29 @@ export function minhasAcoes(b: Banco): Map<string, Minha> {
   }
   return m
 }
-export type LinhaPrev = { codigo: string; nome: string; setor: string; grupo: Grupo; /** o que sai do setor da B3 */ grupoB3: Grupo; minha: Minha | null; qtd: number; pm: number | null; preco: number | null; diaPreco: string | null; atual: number; bolsa: ItemBolsa | null; l: Anunciado[]; r: Renda | null; /** por que não há conta */ motivo: string; prox: Anunciado | undefined; /** por ano, na média escolhida */ rendaAno: number }
+export type LinhaPrev = { codigo: string; nome: string; setor: string; grupo: Grupo; /** o que sai do setor da B3 */ grupoB3: Grupo; minha: Minha | null; qtd: number; pm: number | null; preco: number | null; diaPreco: string | null; atual: number; bolsa: ItemBolsa | null; l: Anunciado[]; /** anos completados pelo Status Invest */ si: number[]; /** anos com parcelas iguais */ iguais: number[]; r: Renda | null; /** por que não há conta */ motivo: string; prox: Anunciado | undefined; /** por ano, na média escolhida */ rendaAno: number }
 const lista = (l: (string | number)[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`
 export { lista as juntar }
 
 export function useLinhas(b: Banco, todo: Banco, dados: Resposta | null, buscando: boolean, cfg: ConfigPrev): LinhaPrev[] {
   const empresas = useMemo(() => [...todo.inv_empresas || [], ...(dados?.itens || []).filter(i => i.setor && !(todo.inv_empresas || []).some(e => e.codigo === i.codigo)).map(i => ({ codigo: i.codigo, nome: i.nome || i.codigo, setor: i.setor, subsetor: i.subsetor, segmento: i.segmento, atualizado_em: '' }))], [todo.inv_empresas, dados])
   return useMemo(() => {
-    const hoje = hojeIso(), minhas = minhasAcoes(b), tudo = b === todo ? minhas : minhasAcoes(todo), be = { ...todo, inv_empresas: empresas }, itens = new Map((dados?.itens || []).map(i => [i.codigo, i])), por = new Map<string, Anunciado[]>()
+    const hoje = hojeIso(), S = setoresDe(todo.inv_prev_setores), minhas = minhasAcoes(b), tudo = b === todo ? minhas : minhasAcoes(todo), be = { ...todo, inv_empresas: empresas }, itens = new Map((dados?.itens || []).map(i => [i.codigo, i])), por = new Map<string, Anunciado[]>()
     for (const x of dados?.anunciados || []) { const g = por.get(x.codigo); if (g) g.push(x); else por.set(x.codigo, [x]) }
     // com o filtro do alto, o que a pessoa tem em outro lugar não aparece
     return (todo.inv_prev_ativos || []).filter(p => !tudo.has(p.codigo) || minhas.has(p.codigo)).map(({ codigo, grupo }): LinhaPrev => {
-      const m = minhas.get(codigo) || null, bolsa = itens.get(codigo) || null, l = por.get(codigo) || [], diaBolsa = bolsa?.hora?.slice(0, 10) || ''
+      const m = minhas.get(codigo) || null, bolsa = itens.get(codigo) || null, daB3 = por.get(codigo) || [], { l, anos: si, iguais } = bolsa ? completar(daB3, bolsa, hoje) : { l: daB3, anos: [], iguais: [] }, diaBolsa = bolsa?.hora?.slice(0, 10) || ''
       // vale o preço da carteira; se ele parou no tempo, o da bolsa
       const velho = !m?.preco || !m.diaPreco || !!bolsa?.preco && !!diaBolsa && diasEntre(m.diaPreco, diaBolsa) > 7, preco = velho ? bolsa?.preco ?? m?.preco ?? null : m!.preco, diaPreco = velho ? bolsa?.preco ? diaBolsa : m?.diaPreco || null : m!.diaPreco
       let r = bolsa ? renda(l, bolsa, { conta: cfg.conta, base: cfg.base, meta: cfg.meta, preco, pm: m?.pm ?? null, hoje }) : null, motivo = ''
       if (!bolsa || !bolsa.em && !bolsa.erro) motivo = buscando ? 'Buscando os dados desta ação…' : 'Ainda sem os dados desta ação. O app tenta de novo sozinho.'
       else if (!r) motivo = `Não consegui conferir se esta ação foi desdobrada ou agrupada${bolsa.erro ? ` (${bolsa.erro})` : ''}. Sem isso a conta poderia sair errada, então ela não aparece.`
-      else if (!l.length) motivo = bolsa.pagos?.length ? 'O histórico de dividendos da B3 ainda não chegou. O app tenta de novo sozinho.' : 'Nenhum dividendo achado nos últimos 5 anos.'
-      else if (r.faltam.length) motivo = `Faltam dividendos de ${lista(r.faltam)} no histórico guardado. A média sairia menor que a de verdade, então a conta espera ele chegar.`
+      else if (!l.length) motivo = bolsa.pagos?.length ? 'O histórico de dividendos da B3 ainda não chegou. O app tenta de novo sozinho.' : bolsa.si_erro ? `Nenhum dividendo achado nos últimos 5 anos: a B3 não mostra, e ${bolsa.si_erro}.` : 'Nenhum dividendo achado nos últimos 5 anos.'
+      else if (r.faltam.length) motivo = `Faltam dividendos de ${lista(r.faltam)} no histórico guardado${bolsa.si_erro ? `, e ${bolsa.si_erro}` : bolsa.si ? ', e o Status Invest também não completa' : ''}. A média sairia menor que a de verdade, então a conta espera ele chegar.`
       if (motivo) r = null
       const a = m?.ativos[0] || { id: codigo, nome: bolsa?.nome || codigo, ticker: codigo, classe: 'acoes', controle: 'cotas' as const, instituicao_id: null, vencimento: null, taxa: null, obs: null }
-      const grupoB3 = grupoDoSetor(setorDe(be, { ...a, id: codigo, ticker: codigo, setor: null } as Ativo))
-      return { codigo, nome: bolsa?.nome || m?.ativos[0].nome || '', setor: setorDe(be, a), grupo: grupo || grupoB3, grupoB3, minha: m, qtd: m?.qtd || 0, pm: m?.pm ?? null, preco, diaPreco, atual: m && preco ? r2(m.qtd * preco) : 0, bolsa, l, r, motivo, prox: proximo(l, hoje), rendaAno: m && r ? m.qtd * r.media : 0 }
+      const daB3s = grupoDoSetor(setorDe(be, { ...a, id: codigo, ticker: codigo, setor: null } as Ativo)), grupoB3 = S.de(null, daB3s)
+      return { codigo, nome: bolsa?.nome || m?.ativos[0].nome || '', setor: setorDe(be, a), grupo: S.de(grupo, daB3s), grupoB3, minha: m, qtd: m?.qtd || 0, pm: m?.pm ?? null, preco, diaPreco, atual: m && preco ? r2(m.qtd * preco) : 0, bolsa, l, si, iguais, r, motivo, prox: proximo(daB3, hoje), rendaAno: m && r ? m.qtd * r.media : 0 }
     })
   }, [b, todo, dados, buscando, empresas, cfg.conta, cfg.base, cfg.meta])
 }
