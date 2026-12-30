@@ -1,7 +1,7 @@
 import { cento, conferePapel, curto, indicadores, isoBr, nomeTri, oficial, real, trimestres, vezes, type Ficha, type Indicador, type Tri } from './indicadores'
 import { lerResultado, NOME_LEITURA, type Resultado } from './leitura'
 import type { Anunciado } from './previstos'
-import { anosCompletos, fatorDesde, renda, type Conta, type ItemBolsa } from './renda'
+import { anosCompletos, completar, fatorDesde, renda, siBate, type Conta, type ItemBolsa } from './renda'
 // O critério dos 6% em 5 anos, a leitura de cada indicador e a lista "dentro dos seus critérios". Só contas, sem tela.
 // Conta fixa: (soma do que foi pago por ação nos 5 últimos anos completos ÷ 5) ÷ preço de hoje.
 
@@ -27,6 +27,7 @@ export type Seis = { estado: 'cumpre' | 'nao' | 'curto' | 'sem'; /** falta até 
   teto: number; /** teto menos preço, em reais */ sobra: number | null; /** o mesmo, em % do preço */ dist: number | null; /** pontos que faltam para a meta */ faltam: number | null; doze: number; dy12: number | null; chegaram: number; fonte: string; meta: number }
 export const NOME_SEIS = (s: Seis) => s.estado === 'cumpre' ? `Cumpre os ${num(s.meta)}%` : s.estado === 'nao' ? s.perto ? 'Perto de cumprir' : 'Não cumpre' : s.estado === 'curto' ? 'Histórico curto' : 'Sem dado'
 const NADA = (motivo: string, meta: number): Seis => ({ estado: 'sem', perto: false, motivo, anos: [], temAnos: 0, media: 0, pct: null, ambos: null, teto: 0, sobra: null, dist: null, faltam: null, doze: 0, dy12: null, chegaram: 0, fonte: '', meta })
+const doSite = (i: ItemRenda) => `Status Invest (não oficial)${i.si_em ? `, visto em ${new Date(i.si_em).toLocaleDateString('pt-BR')}` : ''}`
 const mediana = (l: number[]) => { const o = [...l].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2 }
 export function contaSeis(o: { fii: boolean; l: Anunciado[]; item: ItemRenda | null; conta: Conta; meta: number; preco: number | null; hoje: string; buscando?: boolean }): Seis {
   const { item, meta, preco, hoje } = o, cinco = anosCompletos(hoje), nada = (m: string) => NADA(m, meta)
@@ -35,18 +36,21 @@ export function contaSeis(o: { fii: boolean; l: Anunciado[]; item: ItemRenda | n
   let valores: number[], doze: number, ambosV: number | null = null, primeiro = 9999, fonte = 'B3'
   if (o.fii) {
     // fundo: a B3 só mostra os pagamentos recentes; os antigos vêm da Fundamentus. Amortização não entra: é devolução do que foi investido.
-    const f = item.fatores, tudo = item.fundo ? item.fundo.filter(x => /rend/.test(x[1])).map(x => ({ d: x[0], v: x[3] })) : o.l.filter(x => x.tipo === 'rendimento').map(x => ({ d: x.data_com, v: x.valor_cota }))
-    if (!tudo.length) return nada(item.fundo_erro ? `Rendimentos antigos: ${item.fundo_erro}.` : 'O histórico de rendimentos ainda não chegou. O app tenta de novo sozinho.')
-    if (!item.fundo) { const ini = tudo.reduce((m, x) => x.d < m ? x.d : m, '9'); if (+(item.desde || '9999').slice(0, 4) < +ini.slice(0, 4)) return nada(`Só há rendimentos guardados desde ${isoBr(ini)}${item.fundo_erro ? ` (${item.fundo_erro})` : ''}. A conta espera o histórico chegar.`) }
+    // faltou a Fundamentus: o Status Invest, inteiro no lugar (nunca somado ao da B3, para não contar duas vezes)
+    const f = item.fatores, daB3 = o.l.filter(x => x.tipo === 'rendimento').map(x => ({ d: x.data_com, v: x.valor_cota })), ini = daB3.reduce((m, x) => x.d < m ? x.d : m, '9'), pouco = !daB3.length || +(item.desde || '9999').slice(0, 4) < +ini.slice(0, 4), si = !item.fundo && pouco && item.si?.length && item.si.every(x => siBate(x, f, hoje)) ? item.si : null, porque = item.si_erro || item.fundo_erro
+    const tudo = item.fundo ? item.fundo.filter(x => /rend/.test(x[1])).map(x => ({ d: x[0], v: x[3] })) : si ? si.filter(x => x[1] === 'rendimento').map(x => ({ d: x[0], v: x[3] })) : daB3
+    if (!tudo.length) return nada(porque ? `Rendimentos antigos: ${porque}.` : 'O histórico de rendimentos ainda não chegou. O app tenta de novo sozinho.')
+    if (!item.fundo && !si && pouco) return nada(`Só há rendimentos guardados desde ${isoBr(ini)}${porque ? ` (${porque})` : ''}. A conta espera o histórico chegar.`)
     const l = tudo.filter(x => x.d <= hoje).map(x => ({ d: x.d, v: x.v / fatorDesde(f, x.d, hoje) })), de = umAnoAntes(hoje)
     valores = cinco.map(a => casas(soma(l.filter(x => +x.d.slice(0, 4) === a).map(x => x.v)))); doze = casas(soma(l.filter(x => x.d > de).map(x => x.v)))
     // o 1º ano só conta inteiro se já pagava em janeiro
-    const ini = l.reduce((m, x) => x.d < m ? x.d : m, '9'); primeiro = +ini.slice(0, 4) + (ini.slice(5, 7) > '01' ? 1 : 0); fonte = item.fundo ? 'Fundamentus (não oficial)' : 'B3'
+    const pr = l.reduce((m, x) => x.d < m ? x.d : m, '9'); primeiro = +pr.slice(0, 4) + (pr.slice(5, 7) > '01' ? 1 : 0); fonte = item.fundo ? 'Fundamentus (não oficial)' : si ? doSite(item) : 'B3'
   } else {
-    const com = (conta: Conta) => renda(o.l, item, { conta, base: 'cinco', meta, preco, pm: null, hoje })!, r = com(o.conta), dois = o.conta === 'ambos' ? r : com('ambos')
-    if (!o.l.length && item.pagos?.length) return nada('O histórico de dividendos da B3 ainda não chegou. O app tenta de novo sozinho.')
-    if (r.faltam.length) return nada(`Faltam dividendos de ${junta(r.faltam)} no histórico guardado. A média sairia menor que a de verdade, então a conta espera.`)
-    valores = r.anos.map(a => a.valor); doze = r.doze; ambosV = dois.media5; primeiro = o.l.reduce((m, x) => Math.min(m, +x.data_com.slice(0, 4)), 9999)
+    const { l, anos, iguais } = completar(o.l, item, hoje), com = (conta: Conta) => renda(l, item, { conta, base: 'cinco', meta, preco, pm: null, hoje })!, r = com(o.conta), dois = o.conta === 'ambos' ? r : com('ambos')
+    if (!l.length && item.pagos?.length) return nada('O histórico de dividendos da B3 ainda não chegou. O app tenta de novo sozinho.')
+    if (r.faltam.length) return nada(`Faltam dividendos de ${junta(r.faltam)} no histórico guardado${item.si_erro ? `, e ${item.si_erro}` : item.si ? ', e o Status Invest também não completa' : ''}. A média sairia menor que a de verdade, então a conta espera.`)
+    fonte = `B3${iguais.length ? `, com as parcelas iguais de ${junta(iguais)} conferidas no Yahoo` : ''}${anos.length ? ` e, em ${junta(anos)}, ${doSite(item)}` : ''}`
+    valores = r.anos.map(a => a.valor); doze = r.doze; ambosV = dois.media5; primeiro = l.reduce((m, x) => Math.min(m, +x.data_com.slice(0, 4)), 9999)
   }
   const desde = item.desde ? +item.desde.slice(0, 4) + (item.desde.slice(5) > '01-31' ? 1 : 0) : 9999, nasceu = Math.min(desde, primeiro), existia = (a: number) => nasceu === 9999 || a >= nasceu, temAnos = cinco.filter(existia).length
   const pagou = valores.filter(v => v > 0), limite = pagou.length >= 3 ? 2 * mediana(pagou) : Infinity, pct = (v: number) => preco && preco > 0 ? v / preco * 100 : null
