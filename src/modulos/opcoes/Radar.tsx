@@ -66,7 +66,7 @@ export function Radar({ simular, registrar }: { simular: (o: Opcao, lado: 'compr
 }
 
 /** Abre a opção como na Grade. Enquanto a grade inteira não chega, vale o que o radar já tem. */
-function Abrir({ l, aoFechar, simular, registrar }: { l: Linha; aoFechar: () => void; simular: (o: Opcao, lado: 'compra' | 'venda', acao: string, venc: string) => void; registrar: (o: Opcao, acao: string, venc: string) => void }) {
+export function Abrir({ l, aoFechar, simular, registrar }: { l: Linha; aoFechar: () => void; simular: (o: Opcao, lado: 'compra' | 'venda', acao: string, venc: string) => void; registrar: (o: Opcao, acao: string, venc: string) => void }) {
   const cheia = useVista(l.acao, l.venc), e = useOpcoes(); useNegocios([l.codigo])
   const k = l.acao + '|' + l.venc, grades = e.grades[k], n = e.negocios[l.codigo]
   const v = useMemo((): Vista => {
