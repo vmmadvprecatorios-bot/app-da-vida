@@ -6,11 +6,11 @@ const n = t => { const m = /\d[\d.]*(?:,\d+)?/.exec(t); return m ? +m[0].replace
 for (const movimento of ['sim', 'nao']) abrir({ tabelas: { fin_lancamentos: L }, casos: ['computador-claro', 'celular-escuro'], movimento }, async ({ p, ok, ir, parte }) => {
   const grava = (nome, seletor) => p.evaluate(([nome, s]) => new Promise(fim => { const b = [...document.querySelectorAll('.painel-periodo button')].find(x => (x.getAttribute('aria-label') || x.innerText.trim()) === nome), q = [], g = [], t0 = performance.now(), ve = () => { q.push(document.querySelector(s).textContent.replace(/\u00a0/g, ' ')); g.push([...document.querySelectorAll('.painel-svg path')].map(x => x.getAttribute('d')).join()); if (performance.now() - t0 < 900) requestAnimationFrame(ve); else fim({ q, graf: new Set(g).size }) }; ve(); b.click(); requestAnimationFrame(ve) }), [nome, seletor])
   const vivo = movimento === 'sim'
-  for (const [tela, sel, bs] of [['painel', '.areas .area:nth-child(2) .area-num>div:nth-child(2) b', ['Trimestre', 'Mês', 'Ano']], ['financas', '.painel-nums .card:nth-child(2) b', ['Trimestre', 'Mês', 'Semestre']]]) { await ir(tela); if (tela !== 'painel') await parte('Painel'); await p.waitForTimeout(1100)
+  for (const [tela, sel, bs] of [['painel', '.areas .area:nth-child(2) .area-num>div:nth-child(2) b', ['Trimestre', 'Mês', 'Ano']], ['financas', '.palco .frente-num', ['Trimestre', 'Mês', 'Semestre']]]) { await ir(tela); if (tela !== 'painel') await parte('Painel'); await p.waitForTimeout(1100)
     for (const b of bs) { const { q, graf } = await grava(b, sel), v = q.map(n), de = v[0], ate = v.at(-1), d = Math.sign(ate - de), dist = new Set(v).size, folga = Math.max(1, Math.abs(ate) * .02)
       if (de === ate) { ok(`${tela}, ${b}: mudou`, false, q[0]); continue }
       if (vivo) ok(`${tela}, ${b}: conta de ${q[0]} a ${q.at(-1)}`, dist >= 5 && v.slice(1).every((x, i) => (x - v[i]) * d >= -folga), dist + ' valores'); else ok(`${tela}, ${b}: sem movimento, troca na hora`, dist === 2, q[0] + ' > ' + q.at(-1))
       if (tela === 'financas') ok(`${tela}, ${b}: colunas ${vivo ? 'deslizam' : 'trocam na hora'}`, vivo ? graf >= 5 : graf <= 3, graf + ' desenhos') } }
   // o valor final é o mesmo de quem abre a tela já nesse período
-  const fim = (await p.locator('.painel-nums').innerText()); await ir('hoje'); await ir('financas'); await p.waitForTimeout(1200); ok('o número final é exato', (await p.locator('.painel-nums').innerText()) === fim)
+  const fim = (await p.locator('.palco').innerText()); await ir('hoje'); await ir('financas'); await p.waitForTimeout(1200); ok('o número final é exato', (await p.locator('.palco').innerText()) === fim)
 })

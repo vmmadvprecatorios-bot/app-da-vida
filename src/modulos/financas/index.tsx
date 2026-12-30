@@ -1,7 +1,7 @@
 import { Rola } from '../../rola'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type { Modulo } from '../../abas'
 import { meuId, useDados } from '../../dados'
 import { useAcesso } from './mes/acesso'
@@ -9,12 +9,14 @@ import { minhaConfig } from './mes/contas'
 import { HojeOrc, MesAMes } from './mes'
 import { dataBr, Escolha, reais, Titulo } from '../../ui'
 import { Ajustes } from './menu'
-import { emAberto, mesDe, somaDia, totais } from './contas'
+import { contas } from './categorias'
+import { emAberto, mesDe, nomeMes, somaDia, somaMes, totais } from './contas'
 import { hojeIso, Rapido } from './Lancar'
-import { Ano, APagar, Faturas, Mes } from './Telas'
+import { Anda, Ano, APagar, Faturas, Mes, pagarCom, useAbrir } from './Telas'
 import { Painel } from './Painel'
+import { FrenteAno, FrenteFatura, FrenteMes, FrentePagar, FrentePainel, LadosAno, LadosFatura, LadosMes, LadosPagar, LadosPainel, verFatura } from './alto'
 import { CartoesLigados } from './CartaoLigado'
-import { noComputador } from '../../painel'
+import { EscolhePeriodo, noComputador, usePeriodo } from '../../painel'
 import './estilo.css'
 type Parte = 'painel' | 'mes' | 'pagar' | 'faturas' | 'ano'
 /** Quem usa o mês a mês vê o dela; quem recebeu acesso escolhe no alto de quem são as finanças. */
@@ -27,9 +29,20 @@ function Financas() {
 }
 function Minhas() {
   const [parte, setParte] = useLembrado<Parte>('financas:parte', noComputador() ? 'painel' : 'mes', ['painel', 'mes', 'pagar', 'faturas', 'ano']), [mes, setMes] = useState(mesDe(hojeIso())), [cartao, setCartao] = useState(false)
-  return <><Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} /><CartoesLigados />
-    <Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />
-    {parte === 'painel' ? <Painel /> : parte === 'mes' ? <Mes key="mes" mes={mes} aoMudar={setMes} /> : parte === 'pagar' ? <APagar /> : parte === 'faturas' ? <Faturas novoCartao={() => setCartao(true)} /> : <Ano aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} />}
+  const { banco: b } = useDados(), hoje = hojeIso(), atual = mesDe(hoje), esteAno = Number(hoje.slice(0, 4)), [ano, setAno] = useState(esteAno), per = usePeriodo('financas'), [qual, setQual] = useState({ id: '', f: '' }), v = verFatura(b, qual), { abrir, janela } = useAbrir()
+  const pagar = () => v.c && v.x && abrir(pagarCom({ chave: '', nome: '', tipo: 'saida', valor: v.x.resta, vence: v.x.vence, mes: v.mes, cartao: v.c }, contas(b).find(k => k.ativo && k.tipo === 'conta')?.id || null), false)
+  // o mês, o ano, o período e a fatura escolhidos moram aqui: valem para o quadro da frente e para o que vem embaixo
+  const P: Record<Parte, { escolhe?: ReactNode; frente: ReactNode; lados: ReactNode; resto: ReactNode }> = {
+    painel: { escolhe: <EscolhePeriodo per={per} />, frente: <FrentePainel per={per} />, lados: <LadosPainel per={per} />, resto: <Painel per={per} /> },
+    mes: { escolhe: <Anda rotulo="Mês" nome={nomeMes(mes)} atual={mes === atual} voltar={() => setMes(atual)} aoMudar={k => setMes(somaMes(mes, k))} />, frente: <FrenteMes mes={mes} />, lados: <LadosMes mes={mes} />, resto: <Mes mes={mes} aoMudar={setMes} /> },
+    pagar: { frente: <FrentePagar />, lados: <LadosPagar />, resto: <APagar /> },
+    faturas: { escolhe: v.c && <>{v.cs.length > 1 && <Escolha quieto rotulo="Cartão" valor={v.c.id} aoMudar={id => setQual({ id, f: '' })} opcoes={v.cs.map(k => [k.id, k.nome] as const)} />}<Anda rotulo="Mês" nome={nomeMes(v.mes)} atual={v.mes === v.atual} voltar={() => setQual({ ...qual, f: '' })} aoMudar={k => setQual({ ...qual, f: somaMes(v.mes, k) })} /></>, frente: <FrenteFatura v={v} pagar={pagar} cadastrar={() => setCartao(true)} />, lados: <LadosFatura v={v} />, resto: <Faturas v={v} abrir={abrir} /> },
+    ano: { escolhe: <Anda rotulo="Ano" nome={String(ano)} atual={ano === esteAno} voltar={() => setAno(esteAno)} aoMudar={k => setAno(ano + k)} />, frente: <FrenteAno ano={ano} />, lados: <LadosAno ano={ano} />, resto: <Ano ano={ano} aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} /> },
+  }, o = P[parte]
+  // o campo de lançar é o mesmo em toda parte (fica no mesmo lugar da árvore): trocar de parte não apaga o que foi escrito nem o aviso de guardado
+  return <><Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['mes', 'Mês'], ['pagar', 'A pagar'], ['faturas', 'Faturas'], ['ano', 'Ano']]} />{o.escolhe}
+    <Rapido aoGuardar={l => { setParte('mes'); setMes(mesDe(l.dia)) }} palco={form => <div className="palco pl-centro pl-usa fin-palco"><Fragment key={'f' + parte}>{o.frente}</Fragment>{form}<Fragment key={'l' + parte}>{o.lados}</Fragment></div>} /><CartoesLigados />
+    <Fragment key={parte}>{o.resto}</Fragment>{janela}
     <Ajustes cartao={cartao} aoFecharCartao={() => setCartao(false)} /></>
 }
 function NoHoje({ ir }: { ir: (id: string) => void }) { const { banco: b } = useDados(), c = minhaConfig(b); return c ? <HojeOrc c={c} ir={() => ir('financas')} /> : <Rotina ir={ir} /> }

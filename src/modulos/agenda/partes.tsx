@@ -82,7 +82,7 @@ function LinhaTipo({ t, tirar }: { t: AgTipo; tirar: () => void }) {
 }
 export function NovoLembrete({ hoje }: { hoje: string }) {
   const [t, setT] = useState(''), [dia, setDia] = useState(''), [hora, setHora] = useState('')
-  return <form className="card" onSubmit={e => { e.preventDefault(); if (!t.trim()) return; gravar('ag_lembretes', { id: novoId(), texto: t.trim(), dia: dia || (hora ? hoje : null), hora: hora || null, feito_em: null }); setT(''); setDia(''); setHora('') }}>
+  return <form className="segunda" onSubmit={e => { e.preventDefault(); if (!t.trim()) return; gravar('ag_lembretes', { id: novoId(), texto: t.trim(), dia: dia || (hora ? hoje : null), hora: hora || null, feito_em: null }); setT(''); setDia(''); setHora('') }}>
     <input aria-label="Novo lembrete" placeholder="Me lembra de…" maxLength={500} value={t} onChange={e => setT(e.target.value)} />
     <div className="agenda-campos3"><label className="mu"><span>Dia (opcional)</span><input type="date" value={dia} onChange={e => setDia(e.target.value)} /></label><label className="mu"><span>Hora (opcional)</span><input type="time" value={hora} onChange={e => setHora(e.target.value)} /></label><button className="pri salvar" disabled={!t.trim()}>Lembrar</button></div></form>
 }
