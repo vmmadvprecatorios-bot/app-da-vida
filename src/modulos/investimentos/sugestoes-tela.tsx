@@ -12,6 +12,7 @@ import { hojeIso, qtdBr } from './contas'
 import { crescer, equilibrio, metasDasAreas, metasDe, planejar, valorDe, type Area, type Folha, type Grupo, type MetaNo, type Plano, type Regras, type Troca } from './equilibrio'
 import { guardarMetas, metaDoNo, noAtivo, useEquilibrio } from './equilibrio-dados'
 import { Enche, Lado } from './lado'
+import { Metodos } from './metodos-tela'
 import { Dia, Erro, useDin, useOculto, usePreco } from './partes'
 import './arca.css'
 import './sugestoes.css'
@@ -21,7 +22,15 @@ const FRASE = 'Sugestão automática pelas suas metas. A decisão é sua: o app 
 type Jan = { t: 'partes' } | { t: 'subs'; parte: string } | { t: 'areas'; g: string } | { t: 'ativos'; no: string } | { t: 'regras' } | { t: 'crescer' }
 const chave = (g: Grupo) => `${g.parte}/${g.sub}`
 
-export function Sugestoes({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' | 'abrir'> & { sinais?: Sinais }) {
+type P = Pick<V, 'todo' | 'ir' | 'abrir'> & { sinais?: Sinais }
+/** As partes de Sugestões. Parte nova: uma linha em VER e outra aqui embaixo. */
+const VER = [['metas', 'Minhas metas'], ['metodos', 'Métodos']] as const
+export function Sugestoes(p: P) {
+  const [ver, setVer] = useLembrado<typeof VER[number][0]>('investimentos:sug-ver', 'metas', VER.map(x => x[0]))
+  return <><div className="sug-ver"><Escolha quieto rotulo="Parte de Sugestões" valor={ver} aoMudar={setVer} opcoes={VER} /></div>
+    {ver === 'metodos' ? <Metodos {...p} /> : <MinhasMetas {...p} />}</>
+}
+function MinhasMetas({ todo, ir, abrir, sinais }: P) {
   const { grupos, ret, plano, regras, vendidoNoMes, noComeco } = useEquilibrio(todo, sinais), din = useDin(), oculto = useOculto(), hoje = hojeIso(), [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
   const [escopo, setEscopo] = useLembrado<'dentro' | 'tudo'>('investimentos:sug-escopo', 'dentro', ['dentro', 'tudo']), [modo, setModo] = useLembrado<'trocar' | 'comprar'>('investimentos:sug-modo', 'trocar', ['trocar', 'comprar']), [novo, setNovo] = useState<number | null>(null)
   const pl = useMemo(() => planejar(grupos, ret, { novo: novo || 0, escopo, vender: modo === 'trocar', regras, vendidoNoMes }), [grupos, ret, novo, escopo, modo, regras, vendidoNoMes]), cr = crescer(pl.acoesAntes, regras.meta_acoes, regras.meta_ate, hoje), ano = pl.acoesAntes - noComeco

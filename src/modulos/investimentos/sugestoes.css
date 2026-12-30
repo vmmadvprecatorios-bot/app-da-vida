@@ -17,3 +17,4 @@
 @media(max-width:760px){.sug{padding:16px 12px}.sug-escolhas>*{flex:1 1 100%;max-width:none}:is(.sug,.sug-metas,.sug-cresce,.sug-subs,.sug-regras) :is(button,input:not([type=checkbox])){min-height:49px}.sug-lista li button{min-width:49px;text-align:left}}
 .sug-metas :is(.sug-grupo,.sug-area)>summary{display:block}.sug-metas summary>.row,.sug-metas summary>small{width:100%}.sug-metas summary .row>span:first-child{min-width:0;overflow-wrap:anywhere}
 .sug-subs .sug-parado input[type=checkbox]{min-height:0;height:20px;width:20px}
+.sug-ver{display:flex;justify-content:center;margin:10px 0 0}.sug-ver .escolha{max-width:100%}@media(max-width:760px){.sug-ver .escolha button{min-height:49px}}
