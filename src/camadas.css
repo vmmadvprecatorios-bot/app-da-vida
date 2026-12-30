@@ -7,7 +7,7 @@
 :root{--v1:var(--hero);--v2:var(--ac2);--p1:color-mix(in srgb,var(--ac2) 62%,#fff);--p2:var(--ac2);
   --alto1:0 30px 60px -26px color-mix(in srgb,var(--v1) 60%,rgba(4,10,22,.8)),0 2px 10px rgba(6,14,30,.08);--alto2:0 16px 34px -20px rgba(6,14,30,.45);--alto3:0 6px 16px -12px rgba(6,14,30,.35)}
 :root:not([data-tema=escuro]){--p1:var(--ac2);--p2:var(--ac)}
-:root:is([data-cor=fofinho],[data-cor^=fofo-]){--v1:var(--f1);--v2:var(--f2);--p1:var(--f2);--p2:var(--f1)}
+:root:is([data-cor=fofinho],[data-cor^=fofo-]){--v1:var(--f1);--v2:var(--f2);--p1:color-mix(in srgb,var(--f2) 82%,#1b1024);--p2:color-mix(in srgb,var(--f1) 82%,#1b1024)}[data-tema=escuro]:is([data-cor=fofinho],[data-cor^=fofo-]){--p1:color-mix(in srgb,var(--f2) 48%,#fff);--p2:color-mix(in srgb,var(--f1) 48%,#fff)}
 /* cabeçalho da tela no centro; um botão só (olho, voltar) fica no canto; vários botões, na linha de baixo */
 main .tela>.titulo:first-of-type{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;text-wrap:balance;gap:8px}
 main .tela>.titulo:first-of-type>*{margin:0}main .tela>.titulo:first-of-type>div:first-child{display:block}main .tela>.titulo:first-of-type .sb-acoes{justify-content:center}
@@ -46,5 +46,5 @@ main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}m
 @media(min-width:960px){
   .palco{grid-template:"esq frente dir" auto/minmax(0,1fr) minmax(300px,1.12fr) minmax(0,1fr)}.palco.so{grid-template:"frente" auto/minmax(0,460px);justify-content:center}
   .palco>.esq:last-child{grid-column:1}.palco>.dir:nth-child(2){grid-column:3}
-  .card.frente{padding:24px 24px 26px;margin-inline:0}.palco>.card.lado{margin-block:26px;padding:18px 16px}.palco>.card.esq{margin-right:-34px;padding-right:48px}.palco>.card.dir{margin-left:-34px;padding-left:48px}
+  .card.frente{padding:24px 24px 26px;margin-inline:0}.palco>.card.lado{margin-block:26px;padding:18px 16px}.palco>.card.lado>:first-child{margin-top:auto}.palco>.card.esq{margin-right:-34px;padding-right:48px}.palco>.card.dir{margin-left:-34px;padding-left:48px}
 }

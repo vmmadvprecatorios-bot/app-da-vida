@@ -30,14 +30,12 @@ export function Anel({ valor, children, forma = 'anel', atraso }: { valor: numbe
       {forma === 'onda' ? <><circle className="trilha fina" cx="60" cy="60" r="54" /><g clipPath={`url(#${id}c)`}><circle className="copo" cx="60" cy="60" r="50" />{v > .002 && <g transform={`translate(0 ${110 - 104 * v})`}><path className="onda o2" d={ONDA} fill={`url(#${id})`} /><path className="onda" d={ONDA} fill={`url(#${id})`} /></g>}</g></>
         : <><circle className="trilha" cx="60" cy="60" r={R} pathLength={100} style={traco(total)} transform={`rotate(${giro} 60 60)`} />
           {v > .002 && <><circle className="luz" cx="60" cy="60" r={R} pathLength={100} style={traco(total * v)} transform={`rotate(${giro} 60 60)`} stroke={`url(#${id})`} /><circle className="linha" cx="60" cy="60" r={R} pathLength={100} style={traco(total * v)} transform={`rotate(${giro} 60 60)`} stroke={`url(#${id})`} />{!cheio && <circle className="ponta" cx={px} cy={py} r="2.6" />}</>}</>}
-    </svg><div className="anel-meio">{children ?? <Porcento valor={alvo} atraso={atraso} />}</div></div>
+    </svg><div className="anel-meio">{children ?? <Numero v={v} alvo={alvo} />}</div></div>
 }
 const ONDA = 'M-120 4 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V130 H-120 Z'
-/** Porcentagem grande com o sinal menor; o número sobe junto com o anel. */
-export function Porcento({ valor, atraso }: { valor: number; atraso?: number }) {
-  const alvo = perto(valor) * 100, v = useEnche(alvo, atraso), t = Math.abs(v - alvo) < .05 ? alvo : Math.round(v)
-  return <b className="porcento"><span>{t.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</span><small>%</small></b>
-}
+/** Porcentagem grande com o sinal menor, no mesmo movimento do anel. */
+function Numero({ v, alvo }: { v: number; alvo: number }) { const t = Math.abs(v - alvo) < .0005 ? alvo * 100 : Math.round(v * 100); return <b className="porcento"><span>{t.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</span><small>%</small></b> }
+export function Porcento({ valor, atraso }: { valor: number; atraso?: number }) { const alvo = perto(valor); return <Numero v={useEnche(alvo, atraso)} alvo={alvo} /> }
 /** Barra fina que enche, com o nome e o número escritos: o progresso nunca fica só na cor. */
 export function Progresso({ nome, texto, valor, atraso = 0 }: { nome: string; texto: string; valor: number; atraso?: number }) {
   const alvo = perto(valor), v = useEnche(alvo, atraso)

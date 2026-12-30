@@ -17,7 +17,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .ok{padding:0;width:48px;border-radius:12px}.ok[aria-pressed=true]{background:var(--ac);color:var(--on)}.ant{font-size:14px;color:var(--mu);margin:6px 0 0}.warn{background:var(--wbg);color:var(--warn);border-radius:12px;padding:12px;font-size:14px;margin:12px 0}
 details.card{padding:0}summary{padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;list-style:none}summary::-webkit-details-marker{display:none}.in{padding:0 16px 16px}.tag{font-size:13px;background:var(--soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal div{aspect-ratio:1;border-radius:8px;border:1px solid var(--ln);display:grid;place-items:center;font-size:13px;color:var(--mu)}.cal .t{background:var(--ac);color:var(--on);border:0;font-weight:600}.cal .h{outline:2px solid var(--foco);outline-offset:1px}
-.tm{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:4;background:var(--tx);color:var(--bg);border-radius:999px;padding:6px 8px 6px 18px;display:flex;gap:14px;align-items:center;font-variant-numeric:lining-nums tabular-nums}.tm[hidden]{display:none}.tm button{border:0;background:var(--bg);color:var(--tx);min-height:40px}
 li{margin:8px 0}ul{padding-left:18px;margin:6px 0}
 .hero h2{margin:0}.gde{font-size:28px}.btn{display:inline-grid;place-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--ln);border-radius:999px;color:inherit;text-decoration:none}.centro{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center}.centro img{border-radius:20px}
 ::placeholder{color:var(--mu);opacity:1}
@@ -57,7 +56,7 @@ nav a[aria-current=page]{background:var(--soft);color:var(--tx);font-weight:600}
 @media(min-width:761px){[data-menu=curto] .menu-bt i:nth-child(1){transform:translateY(6px) rotate(45deg)}[data-menu=curto] .menu-bt i:nth-child(2){opacity:0}[data-menu=curto] .menu-bt i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}}
 @media(min-width:761px){:root{--lado:232px}:root[data-menu=curto]{--lado:64px}body{padding-left:var(--lado)}
 :root[data-menu=curto] nav:not(.espia){width:64px}:root[data-menu=curto] nav.espia{box-shadow:12px 0 40px rgba(6,12,24,.3)}:root[data-menu=curto] nav:not(.espia) a span{opacity:0}:root[data-menu=curto] nav:not(.espia) .grupo{justify-content:center;padding:4px 0}:root[data-menu=curto] nav:not(.espia) .grupo span{display:none}
-.tm{left:calc(50% + var(--lado) / 2);bottom:24px}main{padding-bottom:60px}}
+main{padding-bottom:60px}}
 @media(min-width:960px){main{max-width:1040px;padding:84px 32px 60px}.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 16px;align-items:start}.mods{grid-template-columns:repeat(3,1fr)}.checks{grid-template-columns:repeat(4,1fr)}}
 .esqueleto{display:grid;gap:12px}.esqueleto i{height:110px;border-radius:16px;background:var(--card);border:1px solid var(--ln)}
 .janela-saindo{position:fixed;z-index:20;pointer-events:none}
@@ -135,7 +134,7 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 /* Metalizado: só camadas de luz por cima das cores do tema */
 .cores-vidro{margin:4px 0 6px}
 .topo .marca b{white-space:nowrap}@media(max-width:430px){[data-letra=grande] .topo .marca b{display:none}}
-/* ===== Temas Fofinhos (cores e letra da planilha de treino da Hevelyn). As cores de cada um (--f1, --f2, --fl1, --fl2, --coracoes) vêm do cores.css ===== */
+/* ===== Temas Fofinhos (cores e letra da planilha de treino). As cores de cada um (--f1, --f2, --fl1, --fl2, --coracoes) vêm do cores.css ===== */
 :root:is([data-cor=fofinho],[data-cor^=fofo-]){--fofo:1}
 :is([data-cor=fofinho],[data-cor^=fofo-]) body{font-family:"Nunito Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(h1,h2,h3,b,.hero h2){font-weight:800;letter-spacing:0}
 :is([data-cor=fofinho],[data-cor^=fofo-]) :is(.card,.ck,.mod,.jan,.escolha,.dia label){border-radius:24px}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(input,select,textarea){border-radius:16px}:is([data-cor=fofinho],[data-cor^=fofo-]) :is(.ok,.ck i,input[type=checkbox]){border-radius:50%}
@@ -515,7 +514,6 @@ dialog form:has(>.acoes:last-child>.salvar)+.nao-guardou,dialog .acoes+.nao-guar
 /* temas fofos: feito é só o coração, no centro (o ✓ do botão some pela cor: com letra zero o navegador ainda o desenha) */
 :is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]{color:transparent!important}:is([data-cor=fofinho],[data-cor^=fofo-]) .ok[aria-pressed=true]::before{position:absolute;inset:0;display:grid;place-items:center;color:var(--on)}
 /* o tempo de descanso numa linha só */
-.tm span{white-space:nowrap}
 :is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i{position:relative;color:transparent!important}:is([data-cor=fofinho],[data-cor^=fofo-]) .ck[aria-pressed=true] i::after{position:absolute;inset:0;display:grid;place-items:center;color:var(--on)}
 /* no celular, tudo o que se toca tem altura de dedo */
 @media(max-width:760px),(pointer:coarse){.card>button.item:last-child{min-height:44px}.area-topo{min-height:44px;margin:-4px 0}dialog details>summary,.painel-tabela>summary{min-height:40px;display:flex;align-items:center}
