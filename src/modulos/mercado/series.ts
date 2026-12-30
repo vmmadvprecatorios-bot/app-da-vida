@@ -50,6 +50,11 @@ async function pedir(k: string, m: Praca, c: string, p: Periodo, i: Intervalo, v
   } catch (e) { return sem(e as Error) }
 }
 const chave = (m: Praca, c: string, p: Periodo, i: Intervalo, velas: boolean) => [m, c, p, i, velas && m === 'bolsa' && p === 'dia'].join()
+/** A mesma série, fora de um gráfico (o simulador do passado pede várias). Texto = o motivo de não ter vindo. */
+export function buscarSerie(m: Praca, c: string, p: Periodo, i: Intervalo): Promise<Serie | string> {
+  const k = chave(m, c, p, i, false), g = tem.get(k); if (g && Date.now() - g.em < (g.s.erro ? 3e4 : 3e5)) return Promise.resolve(g.s)
+  let x = indo.get(k); if (!x) { x = pedir(k, m, c, p, i, false).finally(() => indo.delete(k)); indo.set(k, x) } return x
+}
 /** A série pedida. Enquanto a nova não chega, devolve a anterior com `velha` ligado (a tela esmaece, sem ficar em branco). `tique` muda a cada rodada de preços: só pede de novo se já venceu. */
 export function useSerie(m: Praca, c: string | null, p: Periodo, i: Intervalo, velas: boolean, tique: string | undefined) {
   const k = c ? chave(m, c, p, i, velas) : '', [v, setV] = useState<{ k: string; s: Serie | null; falha: string }>(() => ({ k, s: tem.get(k)?.s || null, falha: '' }))

@@ -79,6 +79,8 @@ async function abrir({ movimento = 'nao', tabelas = {}, prints, comeco, casos = 
     rpc.inv_prev_atualizar = () => null
     // proventos de 5 anos e lucros antigos (0051)
     rpc.inv_renda_atualizar = () => null
+    // simulador do passado (0058): sem histórico, a não ser que o teste troque
+    rpc.inv_passado = () => null
     // relatórios das empresas: sem nada guardado, a não ser que o teste troque
     Object.assign(rpc, { rel_ver: () => null, rel_atualizar: () => null, inv_indicadores: () => null })
     Object.assign(rpc, { op_grade: gradeOpcoes, op_cotar: cotarOpcoes })

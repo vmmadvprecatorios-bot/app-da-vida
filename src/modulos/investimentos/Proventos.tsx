@@ -13,6 +13,8 @@ import { Partes } from './AgendaPartes'
 import { QUAIS, serve, type Qual } from './agenda'
 import { hojeIso, MESES, nomeAtivo, nomeClasse, NOME_PROV, qtdBr, r2, type Provento, type TipoProvento } from './contas'
 import type { Jan } from './janelas'
+import { MetaRenda } from './MetaRenda'
+import { ProventosAno } from './ProventosAno'
 import { corDif, Enche, Lado, Valor } from './lado'
 import { useDin, useOculto } from './partes'
 import { codigoDe, NOME_ANUNCIO, pagoPor, paraLancar, previstos, type Previsto } from './previstos'
@@ -27,8 +29,8 @@ const mesLongo = (m: string) => `${MESES[+m.slice(5, 7) - 1].toLowerCase()} de $
 const voltaMeses = (d: string, n: number) => { const a = +d.slice(0, 4), m = +d.slice(5, 7) - 1 - n, dia = +d.slice(8), x = new Date(Date.UTC(a, m, 1)), fim = new Date(Date.UTC(a, m + 1, 0)).getUTCDate(); x.setUTCDate(Math.min(dia, fim)); return x.toISOString().slice(0, 10) }
 const balde = (m: string): Balde => ({ de: m + '-01', ate: m + '-31', curto: MESES[+m.slice(5) - 1].slice(0, 3).toLowerCase(), longo: mesLongo(m) })
 
-type Visao = 'agenda' | 'mapa' | 'recebidos' | 'ativo'
-const VISOES: [Visao, string][] = [['agenda', 'Agenda'], ['mapa', 'Mapa'], ['recebidos', 'Recebidos'], ['ativo', 'Por ativo']]
+type Visao = 'agenda' | 'ano' | 'mapa' | 'recebidos' | 'ativo' | 'meta'
+const VISOES: [Visao, string][] = [['agenda', 'Agenda'], ['ano', 'Ano'], ['mapa', 'Mapa'], ['recebidos', 'Recebidos'], ['ativo', 'Por ativo'], ['meta', 'Meta de renda']]
 
 export function Proventos({ b, abrir }: P) {
   const din = useDin(), oculto = useOculto(), hoje = hojeIso()
@@ -44,7 +46,7 @@ export function Proventos({ b, abrir }: P) {
       esq={!nada && <Lado rotulo="Recebido" titulo="Neste mês" valor={din(mes)} dif={dif(mes, entre(antes.slice(0, 7) + '-01', antes), 'o mês anterior')} />}
       dir={!nada && <Lado rotulo="Anunciado" titulo="A receber" valor={din(r2(receber.reduce((s, g) => s + g.valor, 0)))} dif={{ texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' }} />} />
     <div className="proventos-topo"><Escolha rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} /><Escolha quieto rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} /><button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
-    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
+    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'meta' ? <MetaRenda /> : visao === 'ano' ? <ProventosAno b={b} qual={qual} abrir={abrir} verMeta={() => setVisao('meta')} verRecebidos={() => setVisao('recebidos')} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
       <Conferir l={prev.filter(g => serve(qual, g.tipo))} abrir={abrir} din={din} oculto={oculto} />
       {!lancados.length ? <Vazio>{provs.length ? 'Nenhum provento deste tipo lançado.' : 'Nenhum provento lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3.'}</Vazio> : <Recebidos b={b} provs={lancados} abrir={abrir} din={din} oculto={oculto} hoje={hoje} />}</>}</>
 }
