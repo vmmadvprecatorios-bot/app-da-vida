@@ -106,5 +106,5 @@ export function Nota({ ir }: { ir: Ir }) {
       {l.map(p => <UmaNota key={p.chave} p={p} resumo={resumo(p)} />)}
       {g.arquivos.length > 0 && !g.lendo && <div className="acoes"><Apagar aoConfirmar={esquecer}>Tirar tudo da tela</Apagar></div>}
       <Erro>{l.length > 0 && !prontas.length && l.some(p => !p.ja && !p.nota.futuros) ? 'Falta resolver o que está marcado acima para lançar.' : ''}</Erro>
-      {prontas.length > 0 && <button type="button" className="pri salvar investimentos-guardar" disabled={!!indo} onClick={() => void lancar()}>{indo || `Lançar ${quantas} ${quantas === 1 ? 'linha' : 'linhas'}${l.length > 1 ? ` de ${prontas.length} ${prontas.length === 1 ? 'nota' : 'notas'}` : ''}`}</button>}</>}</div>
+      {prontas.length > 0 && <button type="button" className="pri salvar nota-lancar" disabled={!!indo} onClick={() => void lancar()}>{indo || `Lançar ${quantas} ${quantas === 1 ? 'linha' : 'linhas'}${l.length > 1 ? ` de ${prontas.length} ${prontas.length === 1 ? 'nota' : 'notas'}` : ''}`}</button>}</>}</div>
 }

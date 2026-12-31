@@ -12,3 +12,4 @@
 .nota-link{border:0;background:none;padding:0 4px;min-height:44px;color:var(--ac2);text-decoration:underline;box-shadow:none}
 .nota-linha .nota-duvida input[type=radio]{width:22px;height:22px;min-height:22px;max-height:22px;align-self:center}
 @media(max-width:760px){.nota-entrada>button{min-height:49px}.nota-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nota-lancar{display:block;width:100%;margin:14px 0 0}
