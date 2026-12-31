@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { sb, useDados, type Banco } from '../../dados'
 import { codigoBolsa, erroDe } from '../investimentos/cotacoes'
+import { tipoDoCodigo } from '../investimentos/escolha'
 import { posses } from '../mercado/dados'
 import { chanceAcima, diasUteis, gregas, noExercicio, taxaContinua, UTEIS_ANO, volVizinha, type Estilo, type Tipo } from './contas'
 import { useRepete, volDe } from './dados'
@@ -12,11 +13,11 @@ declare module '../../dados' { interface Banco { op_radar_acoes: AcaoRadar[] } }
 /** As ações que mais negociam opções na B3 (contratos em aberto e volume, conferido em 28/12/2026). A mesma lista está na 0049. */
 export const CURTA = ['PETR4', 'BOVA11', 'VALE3', 'BBAS3', 'BBDC4', 'ITUB4', 'B3SA3', 'ABEV3']
 export const LIMITE = 40
-export type Origem = 'carteira' | 'previdenciária' | 'mais negociadas' | 'você pôs'
+export type Origem = 'carteira' | 'no Plano' | 'previdenciária' | 'mais negociadas' | 'você pôs'
 /** As ações do radar e de onde cada uma veio. As tiradas ficam à parte, para dar para pôr de volta. */
 export function acoesDoRadar(b: Banco) {
   const fii = new Set(b.inv_ativos.filter(a => a.classe === 'fii').map(a => codigoBolsa(a.ticker))), escolha = new Map(b.op_radar_acoes.map(x => [x.acao, x.mostra])), de = new Map<string, Origem>(), por = (l: string[], o: Origem) => l.forEach(c => { if (/^[A-Z][A-Z0-9]{3}\d{1,2}$/.test(c) && !de.has(c)) de.set(c, o) })
-  por([...posses(b).bolsa.keys()].filter(c => !fii.has(c)).sort(), 'carteira'); por((b.inv_prev_ativos || []).map(x => x.codigo).sort(), 'previdenciária'); por(CURTA, 'mais negociadas'); por([...escolha].filter(x => x[1]).map(x => x[0]).sort(), 'você pôs')
+  por([...posses(b).bolsa.keys()].filter(c => !fii.has(c)).sort(), 'carteira'); por((b.inv_aporte_escolhas || []).map(x => x.codigo).filter(c => tipoDoCodigo(b, c) === 'acao').sort(), 'no Plano'); por((b.inv_prev_ativos || []).map(x => x.codigo).sort(), 'previdenciária'); por(CURTA, 'mais negociadas'); por([...escolha].filter(x => x[1]).map(x => x[0]).sort(), 'você pôs')
   return { de, usa: [...de.keys()].filter(c => escolha.get(c) !== false), tiradas: [...de.keys()].filter(c => escolha.get(c) === false) }
 }
 
