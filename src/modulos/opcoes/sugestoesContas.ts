@@ -5,17 +5,21 @@ import type { Linha } from './radarContas'
 
 export const LOTE = 100, MES = 21
 /** chance, premio e queda em %; de e ate em dias úteis. */
-export type Criterios = { chance: number; de: number; ate: number; premio: number; negocios: number; /** só call com exercício igual ou acima do preço médio */ medio: boolean; /** na proteção, a queda que a pessoa aceita sentir antes de o seguro valer */ queda: number }
-export const CRITERIOS: Criterios = { chance: 30, de: 5, ate: 45, premio: .5, negocios: 5, medio: true, queda: 10 }
-const LIMITES: Record<Exclude<keyof Criterios, 'medio'>, [number, number]> = { chance: [1, 100], de: [0, 250], ate: [1, 250], premio: [0, 100], negocios: [1, 100000], queda: [0, 50] }
+export type Criterios = { chance: number; de: number; ate: number; premio: number; negocios: number; /** só call com exercício igual ou acima do preço médio */ medio: boolean; /** na proteção, a queda que a pessoa aceita sentir antes de o seguro valer */ queda: number
+  /** R$ por ordem */ corretagem: number; /** taxas da bolsa em %, sobre o prêmio e sobre o valor do exercício */ taxaPremio: number; taxaExercicio: number; /** call que atravessa a data provável de dividendo vai para o fim */ evita: boolean; /** o dinheiro separado para a put continua rendendo no CDI */ rende: boolean }
+export const CRITERIOS: Criterios = { chance: 30, de: 5, ate: 45, premio: .5, negocios: 5, medio: true, queda: 10, corretagem: 0, taxaPremio: 0, taxaExercicio: 0, evita: true, rende: true }
+type Marcas = 'medio' | 'evita' | 'rende'
+export type NumeroDeCriterio = Exclude<keyof Criterios, Marcas>
+const LIMITES: Record<NumeroDeCriterio, [number, number]> = { chance: [1, 100], de: [0, 250], ate: [1, 250], premio: [0, 100], negocios: [1, 100000], queda: [0, 50], corretagem: [0, 1000], taxaPremio: [0, 5], taxaExercicio: [0, 5] }
 /** O que veio guardado pode estar velho ou torto: número fora do lugar volta para o de partida. */
 export function lerCriterios(x: unknown): Criterios {
-  const g = (x && typeof x === 'object' ? x : {}) as Partial<Record<keyof Criterios, unknown>>, r = { ...CRITERIOS, medio: typeof g.medio === 'boolean' ? g.medio : CRITERIOS.medio }
+  const g = (x && typeof x === 'object' ? x : {}) as Partial<Record<keyof Criterios, unknown>>, r = { ...CRITERIOS }
+  for (const k of ['medio', 'evita', 'rende'] as const) { const v = g[k]; if (typeof v === 'boolean') r[k] = v }
   for (const k of Object.keys(LIMITES) as (keyof typeof LIMITES)[]) { const n = g[k], [a, b] = LIMITES[k]; if (typeof n === 'number' && n >= a && n <= b) r[k] = n }
   return r.de > r.ate ? { ...r, de: CRITERIOS.de, ate: CRITERIOS.ate } : r
 }
 export function erroCriterios(c: Record<keyof typeof LIMITES, number | null>): string {
-  const nomes: Record<keyof typeof LIMITES, string> = { chance: 'a chance máxima', de: 'o menor prazo', ate: 'o maior prazo', premio: 'o prêmio mínimo', negocios: 'os negócios no dia', queda: 'a queda aceita' }
+  const nomes: Record<keyof typeof LIMITES, string> = { chance: 'a chance máxima', de: 'o menor prazo', ate: 'o maior prazo', premio: 'o prêmio mínimo', negocios: 'os negócios no dia', queda: 'a queda aceita', corretagem: 'a corretagem', taxaPremio: 'a taxa sobre o prêmio', taxaExercicio: 'a taxa sobre o exercício' }
   for (const k of Object.keys(LIMITES) as (keyof typeof LIMITES)[]) { const n = c[k], [a, b] = LIMITES[k]; if (n === null || n < a || n > b) return `Escreva ${nomes[k]}, de ${a.toLocaleString('pt-BR')} a ${b.toLocaleString('pt-BR')}.` }
   return c.de! > c.ate! ? 'O menor prazo não pode passar do maior.' : ''
 }
