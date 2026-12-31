@@ -34,6 +34,12 @@ insert into teste.fonte select '%bcdata.sgs.'||x||'/%',200,jsonb_agg(jsonb_build
 select public.inv_indices_atualizar(),public.inv_indices_atualizar(),public.inv_indices_atualizar() \g /dev/null
 create table teste.antes as select public.inv_indices_atualizar()->'itens' j;
 \i supabase/migrations/0063_plano_de_aportes.sql
+-- quem já tinha plano ganha o mínimo de 300; pode rodar de novo
+insert into public.inv_aporte_plano(reserva,comeco) values(100,'2026-12-05');
+\i supabase/migrations/0064_compra_minima.sql
+\i supabase/migrations/0064_compra_minima.sql
+do $$ declare s text; begin if (select compra_min from public.inv_aporte_plano) is distinct from 300 then raise exception 'mínimo de saída errado'; end if; update public.inv_aporte_plano set compra_min=0;
+  foreach s in array array['-1','null','2000000'] loop begin execute 'update public.inv_aporte_plano set compra_min='||s; raise exception 'aceitou mínimo %',s; exception when check_violation or not_null_violation then null; end; end loop; delete from public.inv_aporte_plano; end $$;
 -- a parte da poupança pode rodar de novo
 \! sed -n '/^-- ===== Poupança/,/^-- ===== fim da poupança/p' supabase/migrations/0063_*.sql > /tmp/plano-ensaio/poupanca.sql
 \i /tmp/plano-ensaio/poupanca.sql

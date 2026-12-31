@@ -32,11 +32,15 @@ function descer<T>(b: number, l: T[], peso: (t: T) => number, preso: (t: T) => n
 }
 export type Alvo = { f: Folha; g: Grupo; a: Area; /** reais */ alvo: number; /** % da área */ meta: number }
 const presoDe = (fs: Folha[]) => fs.some(mexe) ? null : cent(valorDe(fs))
-/** Do dinheiro da parte até o ativo. Grupo com meta que não soma 100% não é dividido: fica como está. */
-function alvosDaParte(b: number, gs: Grupo[]): Alvo[] {
-  const com = gs.filter(g => folhasDe(g).length), pg = descer(b, com, g => g.sub === null ? 0 : g.meta, g => g.sub === null ? cent(valorDe(folhasDe(g))) : presoDe(folhasDe(g)))
+/** Lugar com meta escrita e nada dentro: a subdivisão inteira (a nula) ou uma área dela. */
+export type Vaga = { g: Grupo; a: Area | null; /** centavos */ alvo: number }
+/** Do dinheiro da parte até o ativo. Grupo com meta que não soma 100% não é dividido: fica como está.
+    Sem `vagas`, a parte do lugar vazio fica com os vizinhos (Sugestões e Oportunidades). Com `vagas`, ela é guardada para ele e entra nessa lista (Plano). */
+export function alvosDaParte(b: number, gs: Grupo[], vagas?: Vaga[]): Alvo[] {
+  const com = gs.filter(g => folhasDe(g).length || vagas && g.sub !== null && g.meta > 0), pg = descer(b, com, g => g.sub === null ? 0 : g.meta, g => g.sub === null ? cent(valorDe(folhasDe(g))) : folhasDe(g).length ? presoDe(folhasDe(g)) : null)
   return com.flatMap((g, i) => {
-    const m = metasDasAreas(g.areas), as = g.areas.filter(a => a.folhas.length), pa = m.vale ? descer(pg[i], as, a => m.metas[g.areas.indexOf(a)], a => presoDe(a.folhas)) : as.map(a => cent(valorDe(a.folhas)))
+    const m = metasDasAreas(g.areas), tem = folhasDe(g).length, as = g.areas.filter((a, k) => a.folhas.length || vagas && m.vale && a.meta && m.metas[k] > 0), pa = m.vale ? descer(pg[i], as, a => m.metas[g.areas.indexOf(a)], a => a.folhas.length ? presoDe(a.folhas) : null) : as.map(a => cent(valorDe(a.folhas)))
+    if (vagas) { if (!tem && !as.length) vagas.push({ g, a: null, alvo: pg[i] }); as.forEach((a, j) => { if (!a.folhas.length) vagas.push({ g, a, alvo: pa[j] }) }) }
     return as.flatMap((a, j) => { const x = metasDe(a.folhas.map(f => f.meta)), pf = x.vale && m.vale && g.sub !== null ? descer(pa[j], a.folhas, f => x.metas[a.folhas.indexOf(f)], f => mexe(f) ? null : cent(f.valor)) : a.folhas.map(f => cent(f.valor)); return a.folhas.map((f, k) => ({ f, g, a, alvo: pf[k] / 100, meta: x.metas[k] })) })
   })
 }

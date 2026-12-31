@@ -13,6 +13,9 @@
 .plano-acao{margin-top:16px;justify-content:center}.plano-acao+.sug-frase{text-align:center}
 .plano-form h3{margin:14px 0 2px;font-size:16px}.plano-form h3:first-child{margin-top:0}.plano-form p{margin:0 0 10px;font-size:14px}.plano-reserva{min-height:132px}.plano-mais>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 @media(max-width:760px){.plano-mes button,.plano-mes input{min-height:49px}.plano-ativo{min-height:49px}}
+/* listas compactas: cinco à vista */
+.plano-mes :is(.plano-compras,.plano-escolher) li{padding:8px 0;align-items:center;grid-template-columns:minmax(0,1fr) auto}.plano-mes :is(.plano-compras,.plano-escolher) .sug-quanto{text-align:right}.plano-mes .plano-resto{margin-top:0}.plano-mes .plano-resto li:first-child{border-top:1px solid var(--ln)}
+.plano-mes .plano-vaga{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;width:100%;border-radius:0;font-weight:400;white-space:normal}.plano-vaga .sug-quem{overflow-wrap:anywhere}.plano-vaga .plano-vai{color:var(--ac2);font-weight:600}
 /* Quanto rende */
 .rende{font-variant-numeric:lining-nums tabular-nums}.rende-cab{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}.rende-cab h2{margin:0;font-size:20px}
 .rende-poup{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;line-height:1.5}.rende-poup small{display:block;color:var(--mu);font-size:13px;margin-top:4px}

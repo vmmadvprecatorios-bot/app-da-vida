@@ -35,6 +35,8 @@ const virar = (o: Record<string, string>) => new Map(Object.entries(o).flatMap((
 /** Empresas de fora que se compram aqui por BDR, pelo que cada uma faz (informação pública). */
 const BDRS: Record<string, string> = { 'Tecnologia': 'NVDC MSFT TSMC AAPL', 'Saúde': 'JNJB LILY', 'Consumo': 'COCA PGCO WALM COWC MCDC', 'Finanças': 'VISA JPMC BERK MSCD', 'Indústria': 'CATP DEEC', 'Comunicação': 'GOGL M1TA NFLX DISB', 'Energia': 'EXXO CHVX NEXT' }
 export const SETORES_BDR = Object.keys(BDRS)
+/** Os recibos da lista de um setor, com o final que se negocia aqui. */
+export const bdrsDe = (setor: string) => (BDRS[setor] || '').split(' ').filter(Boolean).map(c => c + '34')
 export const ehBdr = (t: string | null | undefined) => /^[A-Z][A-Z0-9]{3}3[1-9]$/.test((t || '').trim().toUpperCase())
 /** Recibo de uma empresa. Os de final 39 são, quase todos, de ETF de fora: não têm balanço. */
 export const ehEmpresaDeFora = (t: string | null | undefined) => ehBdr(t) && !/39$/.test((t || '').trim())

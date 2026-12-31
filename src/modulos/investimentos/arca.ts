@@ -59,6 +59,8 @@ const ETFS: [string, string | null, string][] = [
   ['fora', 'eua', 'IVVB11 SPXI11 NASD11 USTK11 TECK11 QQQI11'], ['fora', 'mundo', 'WRLD11 ACWI11 MUND11'], ['fora', null, 'EURP11 XINA11'], ['fora', 'ouro', 'GOLD11 BIAU39'],
   ['fora', 'cripto', 'HASH11 BITH11 ETHE11 QBTC11 QETH11 BITI11 DEFI11 WEB311 SOLH11 QSOL11']]
 const DO_ETF = new Map(ETFS.flatMap(([p, s, l]) => l.split(' ').map(t => [t, [p, s] as const] as const)))
+/** Os da lista que entram num lugar da ARCA, para estudar antes de escolher. */
+export const etfsDe = (tipo: string, sub: string) => ETFS.filter(e => e[0] === tipo && e[1] === sub).flatMap(e => e[2].split(' '))
 const AGRO = ['Agronegócio (Fiagro)', 'Terras e campo'], TIJOLO = ['Logística e galpões', 'Shoppings', 'Escritórios', 'Renda urbana', 'Vários tipos de imóvel', 'Desenvolvimento', 'Hospitais e educação']
 /** As sete áreas de fundos imobiliários para quem quer dividir mais fino que tijolo e papel. */
 export const SETE_AREAS: readonly { id: string; nome: string; meta: number }[] = [{ id: 'logistica', nome: 'Logística', meta: 20 }, { id: 'shoppings', nome: 'Shoppings', meta: 20 }, { id: 'papel', nome: 'Papel', meta: 20 }, { id: 'urbana', nome: 'Renda urbana', meta: 15 }, { id: 'lajes', nome: 'Escritórios', meta: 10 }, { id: 'agro', nome: 'Agro', meta: 10 }, { id: 'hibridos', nome: 'Híbridos', meta: 5 }]

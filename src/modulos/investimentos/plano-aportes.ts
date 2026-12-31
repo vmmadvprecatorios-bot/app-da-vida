@@ -1,11 +1,14 @@
-import { aportar, ativas, repartir, retrato, type Item, type Plano as Arca, type Retrato } from './arca'
-import { planejar, type Folha, type Grupo, type Regras } from './equilibrio'
+import { aportar, ativas, etfsDe, repartir, retrato, type Item, type Plano as Arca, type Retrato } from './arca'
+import { alvosDaParte, valorDe, type Folha, type Grupo, type Regras, type Vaga } from './equilibrio'
+import { FUNDOS_INICIO, SEGS_FUNDO } from './oportunidades'
+import { bdrsDe, ehEmpresaDeFora, SETORES_BDR } from './setores'
+import { codigoSo, espaco, type Teto } from './tetos'
 // Plano de aportes: quanto do caixa passa da meta (já sem a reserva), quanto disso vai neste mês e para onde. Contas puras, conferidas em testes/plano.cjs.
-// As compras saem do mesmo motor das Sugestões (planejar). Só informa: nunca vende, nunca envia ordem. Dinheiro em centavos inteiros.
+// Diferente das Sugestões, o que é de lugar vazio fica guardado para ele: o alvo é parte × subdivisão × área × ativo. Só informa: nunca vende, nunca envia ordem. Dinheiro em centavos inteiros.
 
-export type Config = { id: string; reserva: number; gasto_mes: number | null; meses_reserva: number | null; prazo_max: number; prazo_rapido: number; dia: number; comeco: string; /** % do que falta que precisa estar em hora de comprar */ meio_de: number; rapido_de: number; espera: number; depois: 'etf' | 'fila' }
+export type Config = { id: string; reserva: number; gasto_mes: number | null; meses_reserva: number | null; prazo_max: number; prazo_rapido: number; dia: number; comeco: string; /** % do que falta que precisa estar em hora de comprar */ meio_de: number; rapido_de: number; espera: number; depois: 'etf' | 'fila'; /** reais: menos que isso não vira compra */ compra_min: number }
 export type Feito = { mes: string; dia: string; /** tudo o que foi aplicado */ valor: number; /** parte que não saiu do caixa */ novo: number; esperou: number; obs: string | null }
-export const CONFIG: Omit<Config, 'reserva' | 'comeco'> = { id: '1', gasto_mes: null, meses_reserva: null, prazo_max: 24, prazo_rapido: 12, dia: 5, meio_de: 25, rapido_de: 60, espera: 3, depois: 'etf' }
+export const CONFIG: Omit<Config, 'reserva' | 'comeco'> = { id: '1', gasto_mes: null, meses_reserva: null, prazo_max: 24, prazo_rapido: 12, dia: 5, meio_de: 25, rapido_de: 60, espera: 3, depois: 'etf', compra_min: 300 }
 const cent = (n: number) => Math.round(n * 100), soma = (l: number[]) => l.reduce((t, x) => t + x, 0)
 
 // ---------- quanto migra ----------
@@ -44,35 +47,77 @@ export function parcela(c: Config, falta: number, q: Quando, /** 0 a 1: do que f
 }
 
 // ---------- o que comprar ----------
-export type Pedido = { f: Folha; parte: string; onde: string; /** reais que faltam para a meta */ falta: number }
-export type Fila = { /** falta e tem sinal de compra */ hora: Pedido[]; /** falta, sem sinal de compra nem de venda */ semSinal: Pedido[]; /** falta comprar ao todo, fora do caixa */ falta: number; /** 0 a 1 */ naHora: number; /** partes que recebem, da que mais falta à que menos falta */ partes: { id: string; nome: string; falta: number }[] }
-/** Tudo o que falta comprar se o dinheiro todo já tivesse migrado, na ordem do motor das Sugestões (o mais atrasado primeiro). Hora de comprar é a mesma regra das Oportunidades: sinal de compra pelos limites da pessoa e falta para a meta. */
-export function filaDe(grupos: Grupo[], arca: Arca, m: Migra, novo: number, regras: Regras): Fila {
-  const ids = partesDeCaixa(arca), total = m.migra + Math.max(0, novo), gs = grupos.filter(g => !ids.includes(g.parte)), pl = planejar(gs, m.depois, { novo: total, escopo: 'dentro', vender: false, regras, vendidoNoMes: 0 })
-  const partes = (aportar(m.depois, total)?.partes || []).filter(p => !ids.includes(p.id) && p.valor > 0).map(p => ({ id: p.id, nome: p.nome, falta: p.valor })).sort((a, b) => b.falta - a.falta), falta = soma(partes.map(p => cent(p.falta)))
-  const l = pl.compras.map((t): Pedido => ({ f: t.f, parte: t.parte, onde: t.onde, falta: t.valor })), hora = l.filter(x => x.f.sinal === 'compra')
-  return { hora, semSinal: l.filter(x => x.f.sinal !== 'compra' && x.f.sinal !== 'venda'), falta: falta / 100, naHora: falta ? Math.min(1, soma(hora.map(x => cent(x.falta))) / falta) : 0, partes }
+export type Pedido = { f: Folha; parte: string; onde: string; /** reais que faltam para a meta */ falta: number; /** o lugar é de fundo de índice: compra todo mês, sem esperar sinal */ regular?: boolean }
+/** Lugar com meta e ainda sem nenhum ativo. */
+export type Escolher = { id: string; nome: string; onde: string; parte: string; falta: number; /** para estudar, da lista pública */ codigos: string[]; /** onde se estuda */ tela: 'oportunidades' | 'metas' | 'mercado' }
+export type Fila = { /** falta e tem sinal de compra */ hora: Pedido[]; /** fundos de índice do mundo e dos Estados Unidos */ regular: Pedido[]; /** falta, sem sinal de compra nem de venda */ semSinal: Pedido[]; escolher: Escolher[]; /** falta comprar ao todo, fora do caixa */ falta: number; /** 0 a 1 */ naHora: number; /** partes que recebem, da que mais falta à que menos falta. pede: soma do que falta em cada lugar dela */ partes: { id: string; nome: string; falta: number; pede: number }[]; /** em hora de comprar, mas no teto do mesmo inquilino */ barrados: string[]; /** lugares em que as metas de dentro não somam 100% */ tortas: string[] }
+const tipoDe = (arca: Arca, parte: string) => (arca.find(p => p.id === parte)?.origem || '').split('/')
+/** Mundo e bolsa americana. Empresa de fora, mesmo posta ali, tem indicador e espera o sinal. */
+const compraRegular = (arca: Arca, g: Grupo, f: Folha) => { const [tipo, so] = tipoDe(arca, g.parte); return (g.sub === 'mundo' || tipo === 'fora' && (g.sub === 'eua' || !g.sub && so === 'eua')) && f.tipo === 'outro' && !ehEmpresaDeFora(f.nome) }
+function escolherDe(arca: Arca, v: Vaga, nomeParte: string, falta: number): Escolher {
+  const { g, a } = v, [tipo, so] = tipoDe(arca, g.parte), sub = g.sub || so || '', nome = a?.nome || g.nome, segs = SEGS_FUNDO.filter(s => s.id === sub || s.sub === sub)
+  const codigos = sub === 'bdr' ? a ? bdrsDe(a.nome) : SETORES_BDR.flatMap(x => bdrsDe(x).slice(0, 1)) : tipo === 'imoveis' ? segs.flatMap(s => FUNDOS_INICIO[s.id].slice(0, segs.length > 1 ? 1 : 4)) : etfsDe(sub === 'mundo' ? 'fora' : tipo, sub)
+  return { id: `${g.parte}/${g.sub}/${a?.no || ''}`, nome, onde: [nomeParte, a && g.nome !== nome ? g.nome : ''].filter(x => x && x !== nome).join(', '), parte: g.parte, falta, codigos: codigos.slice(0, 4), tela: tipo === 'acoes' || tipo === 'imoveis' ? 'oportunidades' : sub === 'bdr' ? 'metas' : 'mercado' }
+}
+/** Tudo o que falta comprar se o dinheiro todo já tivesse migrado. Em cada lista, o mais atrasado na própria meta vem primeiro. Hora de comprar é a mesma regra das Oportunidades: sinal de compra pelos limites da pessoa e falta para a meta. */
+export function filaDe(grupos: Grupo[], arca: Arca, m: Migra, novo: number, regras: Regras, tetos: Teto[] = []): Fila {
+  const ids = partesDeCaixa(arca), min = cent(regras.minimo), l: (Pedido & { atraso: number })[] = [], escolher: Escolher[] = [], barrados: string[] = [], tortas: string[] = []; let naHora = 0
+  const partes = (aportar(m.depois, m.migra + Math.max(0, novo))?.partes || []).filter(p => !ids.includes(p.id) && p.valor > 0).map(p => {
+    const gs = grupos.filter(g => g.parte === p.id), falta = cent(p.valor), vagas: Vaga[] = [], as = alvosDaParte(cent(m.depois.partes.find(x => x.id === p.id)!.valor) + falta, gs, vagas); let pede = 0, hora = 0
+    for (const g of gs) if (g.sub !== null) for (const metas of [g.areas.filter(a => a.folhas.length || a.meta !== null).map(a => a.meta), ...g.areas.map(a => a.folhas.map(f => f.meta))]) { const s = soma(metas.map(x => cent(x ?? 0))); if (metas.length && (s > 10000 || s < 10000 && !metas.includes(null))) tortas.push(g.nome || p.nome) }
+    const pedidos = as.flatMap(x => { const { f, g, a } = x, falta = cent(x.alvo) - cent(f.valor); if (f.saldo || f.parado || !f.preco || falta <= 0 || falta < min) return []; pede += falta
+      return [{ f, parte: p.id, onde: [p.nome, g.comAreas ? a.nome : g.nome].filter((n, i, q) => n && q.indexOf(n) === i).join(', '), falta: falta / 100, regular: compraRegular(arca, g, f), atraso: falta / cent(x.alvo) }] }).sort((a, b) => b.atraso - a.atraso || b.falta - a.falta || a.f.nome.localeCompare(b.f.nome))
+    // teto do mesmo inquilino: o que já se pediu do grupo conta para o próximo
+    const folhas = gs.flatMap(g => g.areas.flatMap(a => a.folhas)), total = cent(valorDe(folhas)), pedido = new Map<string, number>()
+    for (const x of pedidos) { if (x.f.sinal !== 'compra') { l.push(x); continue }
+      const e = espaco(tetos, x.f.nome, t => cent(valorDe(folhas.filter(f => t.codigos.includes(codigoSo(f.nome))))) + (pedido.get(t.id) || 0), total); if (e && e.cabe < Math.max(1, min)) { barrados.push(x.f.nome); continue }
+      const cabe = e ? Math.min(cent(x.falta), e.cabe) : cent(x.falta); for (const t of tetos) if (t.codigos.includes(codigoSo(x.f.nome))) pedido.set(t.id, (pedido.get(t.id) || 0) + cabe); l.push({ ...x, falta: cabe / 100 }); hora += cabe }
+    for (const v of vagas) if (v.alvo > 0 && v.alvo >= min) { pede += v.alvo; escolher.push(escolherDe(arca, v, p.nome, v.alvo / 100)) }
+    // parte sem subdivisão e sem nenhum ativo
+    if (!as.length && !vagas.length && falta >= min) { const g: Grupo = { parte: p.id, sub: '', nome: p.nome, meta: 100, areas: [], comAreas: false }; pede += falta; escolher.push(escolherDe(arca, { g, a: null, alvo: falta }, p.nome, p.valor)) }
+    naHora += Math.min(hora, falta); return { id: p.id, nome: p.nome, falta: p.valor, pede: pede / 100 }
+  }).sort((a, b) => b.falta - a.falta), falta = soma(partes.map(p => cent(p.falta)))
+  return { hora: l.filter(x => x.f.sinal === 'compra' && !x.regular), regular: l.filter(x => x.regular && x.f.sinal !== 'venda'), semSinal: l.filter(x => !x.regular && x.f.sinal !== 'compra' && x.f.sinal !== 'venda'), escolher: escolher.sort((a, b) => b.falta - a.falta), falta: falta / 100, naHora: falta ? Math.min(1, naHora / falta) : 0, partes, barrados, tortas: [...new Set(tortas)] }
 }
 export type Compra = Pedido & { qtd: number; valor: number }
 const cabe = (f: Folha, centavos: number) => { const q = centavos / 100 / f.preco!; return f.inteira ? Math.floor(q + 1e-9) : Math.floor(q * 1e8 + 1e-6) / 1e8 }
-/** Divide a parcela entre os que estão em hora de comprar, pelo que falta em cada um. Pedaço menor que o mínimo das Regras não vale a compra: sai o último da fila e o dinheiro fica com os outros. */
-export function dividir(l: Pedido[], valor: number, minimo: number): { compras: Compra[]; sobra: number } {
-  const v = cent(valor); let q = l.filter(x => x.f.preco), partes: number[] = []
-  for (;;) { partes = repartir(Math.min(v, soma(q.map(x => cent(x.falta)))), q.map(x => cent(x.falta))); const ruim = q.map((x, i) => partes[i] < Math.min(cent(minimo), cent(x.falta)) || !cabe(x.f, partes[i]) ? i : -1).filter(i => i >= 0).at(-1); if (ruim === undefined) break; q = q.filter((_, i) => i !== ruim) }
-  let resto = v; const compras = q.map((x, i): Compra => { const qtd = cabe(x.f, partes[i]), g = cent(qtd * x.f.preco!); resto -= g; return { ...x, qtd, valor: g / 100 } })
-  // o troco das ações inteiras compra mais uma, na ordem da fila, sem passar do que falta
-  for (const c of compras) if (c.f.inteira) { const u = cent(c.f.preco!), n = Math.max(0, Math.min(Math.floor(resto / u), Math.floor((cent(c.falta) - cent(c.valor)) / u + 1e-9))); if (n) { c.qtd += n; const g = cent(c.qtd * c.f.preco!); resto -= g - cent(c.valor); c.valor = g / 100 } }
-  return { compras, sobra: Math.max(0, resto) / 100 }
+/** Divide centavos pelo que falta em cada um, sem passar do que falta: o que um não usa vai para os outros. */
+function ate(v: number, faltas: number[]) { return repartir(Math.min(v, soma(faltas)), faltas) }
+export type Divisao = { compras: Compra[]; /** do que falta escolher, quanto é deste mês */ escolher: (Escolher & { mes: number })[]; /** sem sinal, ou menor que uma unidade */ sobra: number; /** disso, o que é só arredondamento das compras */ troco: number; /** onde ele espera, do maior para o menor */ esperam: { id: string; nome: string; valor: number }[] }
+/** A parcela vai para cada parte na proporção do que falta nela. Dentro da parte, os fundos de índice e os lugares por escolher levam a proporção deles; o resto vai para o que está em hora de comprar.
+    Pedaço menor que a compra mínima sai (o que menos falta primeiro) e se junta aos outros da mesma parte; sozinho na parte, vai para as outras. O que não acha compra na parte espera. */
+export function dividir(fila: Fila, valor: number, minimo: number): Divisao {
+  type Item = { p: Pedido | null; e: Escolher | null; parte: string; falta: number; v: number }
+  const orc = ate(cent(valor), fila.partes.map(p => cent(p.falta))), min = cent(minimo), espera = new Map<string, number>(); let l: Item[] = []
+  fila.partes.forEach((p, i) => { const b = orc[i], pede = Math.max(1, cent(p.pede)), fixo = (falta: number) => Math.min(cent(falta), Math.floor(b * cent(falta) / pede + 1e-7))
+    const a: Item[] = [...fila.regular.filter(x => x.parte === p.id).map(x => ({ p: x, e: null, parte: p.id, falta: cent(x.falta), v: fixo(x.falta) })), ...fila.escolher.filter(x => x.parte === p.id).map(x => ({ p: null, e: x, parte: p.id, falta: cent(x.falta), v: fixo(x.falta) }))]
+    const h = fila.hora.filter(x => x.parte === p.id), r = ate(b - soma(a.map(x => x.v)), h.map(x => cent(x.falta))); a.push(...h.map((x, j): Item => ({ p: x, e: null, parte: p.id, falta: cent(x.falta), v: r[j] })))
+    // centavos do arredondamento: vão com o primeiro que ainda tem lugar
+    let resto = b - soma(a.map(x => x.v)); if (resto > 0 && resto <= a.length) for (const x of a) { const n = Math.min(resto, x.falta - x.v); x.v += n; resto -= n } if (resto) espera.set(p.id, resto); l.push(...a) })
+  const ruim = (x: Item) => x.v < Math.min(min, x.falta) || !x.v || !!x.p && !cabe(x.p.f, x.v)
+  const sozinho = (x: Item) => l.filter(y => y.parte === x.parte).length === 1
+  /** devolve o dinheiro para quem ainda tem lugar */
+  const passar = (v: number, q: Item[], volta: string) => { const r = ate(v, q.map(y => y.falta - y.v)); q.forEach((y, i) => { y.v += r[i] }); const sobra = v - soma(r); if (sobra) espera.set(volta, (espera.get(volta) || 0) + sobra) }
+  for (;;) { const k = l.filter(ruim).sort((a, b) => +sozinho(a) - +sozinho(b) || a.falta - b.falta || (b.e?.nome || b.p!.f.nome).localeCompare(a.e?.nome || a.p!.f.nome)), x = k[0]
+    // a parcela inteira é menor que a compra mínima: fica com o que mais falta
+    if (!x || l.length === 1 && x.v && (!x.p || cabe(x.p.f, x.v))) break
+    const irmaos = l.filter(y => y !== x && y.parte === x.parte); l = l.filter(y => y !== x); passar(x.v, irmaos.length ? irmaos : l, x.parte) }
+  let troco = 0; const compras = l.flatMap((x): Compra[] => { if (!x.p) return []; const qtd = cabe(x.p.f, x.v), g = cent(qtd * x.p.f.preco!); troco += x.v - g; return [{ ...x.p, qtd, valor: g / 100 }] }), parteDoTroco = compras[0]?.parte
+  // o troco das ações inteiras compra mais uma, na ordem da lista, sem passar do que falta
+  for (const c of compras) if (c.f.inteira) { const u = cent(c.f.preco!), n = Math.max(0, Math.min(Math.floor(troco / u), Math.floor((cent(c.falta) - cent(c.valor)) / u + 1e-9))); if (n) { c.qtd += n; const g = cent(c.qtd * c.f.preco!); troco -= g - cent(c.valor); c.valor = g / 100 } }
+  if (troco > 0 && parteDoTroco) espera.set(parteDoTroco, (espera.get(parteDoTroco) || 0) + troco)
+  const mes = new Map(l.flatMap(x => x.e ? [[x.e.id, x.v] as const] : [])), sobra = cent(valor) - soma(compras.map(c => cent(c.valor))) - soma([...mes.values()])
+  return { compras: compras.sort((a, b) => b.valor - a.valor), escolher: fila.escolher.map(e => ({ ...e, mes: (mes.get(e.id) || 0) / 100 })), sobra: Math.max(0, sobra) / 100, troco: troco / 100, esperam: fila.partes.map(p => ({ id: p.id, nome: p.nome, valor: (espera.get(p.id) || 0) / 100 })).filter(p => p.valor > 0).sort((a, b) => b.valor - a.valor) }
 }
 /** Fundos de índice amplos, um para cada parte (informação pública). Só aparecem quando o dinheiro esperou demais. */
 export const AMPLO: Record<string, [string, string]> = { acoes: ['BOVA11', 'segue o Ibovespa'], imoveis: ['XFIX11', 'segue o IFIX, dos fundos imobiliários'], fora: ['WRLD11', 'segue ações do mundo inteiro'] }
 /** Meses seguidos, do mais novo para trás, em que sobrou dinheiro sem sinal. Troco menor que o mínimo das Regras não conta. */
 export const esperando = (feitos: Feito[], minimo = 0) => { let n = 0, antes = ''; for (const f of [...feitos].sort((a, b) => b.mes.localeCompare(a.mes))) { if (!(f.esperou > 0 && f.esperou >= minimo) || antes && entre(f.mes, antes) !== 1) break; n++; antes = f.mes } return n }
 export type Saida = { tipo: 'etf'; codigo: string; diz: string; parte: string } | { tipo: 'fila'; nome: string; parte: string }
-/** Depois da espera: o ETF amplo da parte que mais falta ou o próximo da fila, como a pessoa escolheu. Sem um, tenta o outro. */
-export function depoisDaEspera(c: Config, fila: Fila, arca: Arca): Saida | null {
-  const etf = (): Saida | null => { for (const p of fila.partes) { const x = AMPLO[arca.find(k => k.id === p.id)?.origem?.split('/')[0] || '']; if (x) return { tipo: 'etf', codigo: x[0], diz: x[1], parte: p.nome } } return null }
-  const seg = (): Saida | null => { const x = fila.semSinal[0]; return x ? { tipo: 'fila', nome: x.f.nome, parte: x.onde } : null }
+/** Depois da espera: o ETF amplo da parte em que mais dinheiro espera ou o próximo da fila dela, como a pessoa escolheu. Sem um, tenta o outro. */
+export function depoisDaEspera(c: Config, fila: Fila, arca: Arca, esperam: Divisao['esperam']): Saida | null {
+  const etf = (): Saida | null => { for (const p of esperam) { const x = AMPLO[arca.find(k => k.id === p.id)?.origem?.split('/')[0] || '']; if (x) return { tipo: 'etf', codigo: x[0], diz: x[1], parte: p.nome } } return null }
+  const seg = (): Saida | null => { const x = esperam.flatMap(p => fila.semSinal.filter(y => y.parte === p.id))[0]; return x ? { tipo: 'fila', nome: x.f.nome, parte: x.onde } : null }
   return c.depois === 'etf' ? etf() || seg() : seg() || etf()
 }
 
@@ -87,10 +132,10 @@ export function deOnde(l: Fonte[], reserva: number, quer: number, ate: string): 
 }
 
 // ---------- tudo junto ----------
-export type Plano = { m: Migra; q: Quando; fila: Fila; p: Parcela; saque: Saque; /** do dinheiro novo, o que primeiro completa a reserva */ paraReserva: number; /** parcela que dá para tirar mais o dinheiro novo */ total: number; compras: Compra[]; espera: number; meses: number; saida: Saida | null }
-export function montar(o: { ret: Retrato; arca: Arca; grupos: Grupo[]; regras: Regras; config: Config; feitos: Feito[]; fontes: Fonte[]; novo: number; hoje: string }): Plano | null {
+export type Plano = { m: Migra; q: Quando; fila: Fila; p: Parcela; saque: Saque; /** do dinheiro novo, o que primeiro completa a reserva */ paraReserva: number; /** parcela que dá para tirar mais o dinheiro novo */ total: number; compras: Compra[]; escolher: Divisao['escolher']; /** do mês, o que é de lugar por escolher */ paraEscolher: number; /** sem sinal ou troco */ espera: number; troco: number; meses: number; saida: Saida | null }
+export function montar(o: { ret: Retrato; arca: Arca; grupos: Grupo[]; regras: Regras; config: Config; feitos: Feito[]; fontes: Fonte[]; novo: number; hoje: string; tetos?: Teto[] }): Plano | null {
   const { config: c } = o, m = quantoMigra(o.ret, o.arca, c.reserva); if (!m) return null
-  const paraReserva = Math.min(m.faltaReserva, Math.max(0, o.novo)), novo = Math.max(0, cent(o.novo) - cent(paraReserva)) / 100, q = quando(c, o.feitos, o.hoje), fila = filaDe(o.grupos, o.arca, m, novo, o.regras), p = parcela(c, m.migra, q, fila.naHora)
-  const saque = deOnde(o.fontes, c.reserva, p.valor, q.dia > o.hoje ? q.dia : o.hoje), total = (cent(p.valor) - cent(saque.falta) + cent(novo)) / 100, d = dividir(fila.hora, total, o.regras.minimo), meses = esperando(q.feitos, o.regras.minimo)
-  return { m, q, fila, p, saque, paraReserva, total, compras: d.compras, espera: d.sobra, meses, saida: meses >= c.espera && d.sobra >= Math.max(.01, o.regras.minimo) ? depoisDaEspera(c, fila, o.arca) : null }
+  const paraReserva = Math.min(m.faltaReserva, Math.max(0, o.novo)), novo = Math.max(0, cent(o.novo) - cent(paraReserva)) / 100, q = quando(c, o.feitos, o.hoje), fila = filaDe(o.grupos, o.arca, m, novo, o.regras, o.tetos), p = parcela(c, m.migra, q, fila.naHora)
+  const saque = deOnde(o.fontes, c.reserva, p.valor, q.dia > o.hoje ? q.dia : o.hoje), total = (cent(p.valor) - cent(saque.falta) + cent(novo)) / 100, d = dividir(fila, total, c.compra_min), meses = esperando(q.feitos, o.regras.minimo)
+  return { m, q, fila, p, saque, paraReserva, total, compras: d.compras, escolher: d.escolher, paraEscolher: soma(d.escolher.map(x => cent(x.mes))) / 100, espera: d.sobra, troco: d.troco, meses, saida: meses >= c.espera && d.sobra >= Math.max(.01, o.regras.minimo) ? depoisDaEspera(c, fila, o.arca, d.esperam) : null }
 }
