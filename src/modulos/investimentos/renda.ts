@@ -13,7 +13,7 @@ export type Fator = [string, number]
 /** [data com direito, tipo, pagamento, valor por ação da época, o mesmo já ajustado pelos desdobramentos que o site conhece] */
 export type PagoSi = [string, Anunciado['tipo'], string | null, number, number]
 /** O que o Status Invest mostrou deste papel. Só existe quando as outras fontes não completaram os 5 anos. */
-export type ItemSi = { si?: PagoSi[] | null; si_em?: string | null; si_erro?: string | null }
+export type ItemSi = { si?: PagoSi[] | null; si_em?: string | null; si_erro?: string | null; /** o mesmo formato, buscado só para saber o dia do pagamento: não entra em soma nenhuma */ si_dias?: PagoSi[] | null }
 export type ItemBolsa = { codigo: string; nome: string | null; preco: number | null; hora: string | null; desde: string | null; fatores: Fator[] | null; /** segunda fonte, já na ação de hoje: só para conferir */ pagos: [string, number][] | null; em: string | null; erro: string | null; setor: string | null; subsetor: string | null; segmento: string | null } & ItemSi
 export type AnoRenda = { ano: number; valor: number; /** muito acima do costume */ fora: boolean }
 export type Renda = {
