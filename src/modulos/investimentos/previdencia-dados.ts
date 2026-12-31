@@ -8,7 +8,7 @@ import { setorDe } from './setores'
 // O que a aba Previdenciária sabe de cada ação escolhida: a carteira da pessoa + os dados públicos que o banco buscou.
 // Os dados públicos ficam também guardados neste aparelho, para abrir na hora e sem internet.
 
-export type ConfigPrev = { id: number; conta: Conta; base: Base; /** quanto a pessoa quer de dividendos por ano, em % do preço */ meta: number; renda_mes: number | null }
+export type ConfigPrev = { id: number; conta: Conta; base: Base; /** quanto a pessoa quer de dividendos por ano, em % do preço */ meta: number; renda_mes: number | null; /** o mínimo por mês em dividendos e rendimentos (0069); sem ele, metade da média */ piso_mes?: number | null }
 export type AtivoPrev = { codigo: string; /** nulo: sai do setor da B3 */ grupo: Grupo | null }
 declare module '../../dados' { interface Banco { inv_prev_config: ConfigPrev[]; inv_prev_ativos: AtivoPrev[]; inv_prev_setores: SetorMeu[] } }
 export const CONFIG: ConfigPrev = { id: 1, conta: 'div', base: 'cinco', meta: 6, renda_mes: null }
