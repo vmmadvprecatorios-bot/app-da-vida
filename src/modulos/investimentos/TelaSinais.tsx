@@ -4,6 +4,8 @@ import { Escolha } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import type { Jan } from './janelas'
+import { semRepetir, soComJcp } from './jcp'
+import { DividendosJcp } from './jcp-tela'
 import { Lado } from './lado'
 import { useOculto } from './partes'
 import { fechaSemLevantar, segura } from './segura'
@@ -41,8 +43,8 @@ const Listas = ({ s, l, ver, vazio }: { s: Sinal; l: Pronto[]; ver: (p: string) 
 /** O que a pessoa tem separado do que ela só acompanha. */
 const Separa = ({ l, ver }: { l: Pronto[]; ver: (p: string) => void }) => <>{([['Na carteira', l.filter(x => x.tenho)], ['Só acompanho', l.filter(x => !x.tenho)]] as const).filter(g => g[1].length).map(([nome, g]) => <div key={nome} className="sinais-grupo"><h4>{nome} ({g.length})</h4><ul>{[...g].sort((a, b) => a.nome.localeCompare(b.nome)).map(x => <li key={x.papel}><Linha x={x} ver={() => ver(x.papel)} /></li>)}</ul></div>)}</>
 function Linha({ x, ver }: { x: Pronto; ver: () => void }) {
-  const tapa = useOculto(), s = x.av.sinal, frases = s === 'compra' || s === 'venda' ? x.av.votos.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)) : [x.av.porque.replace(/\.$/, '')], pvp = pvpDe(x.seg, x.vals, null, 0, x.natural), falta = pvp && !frases.some(f => f.includes('P/VP'))
-  return <button type="button" className="sinais-linha" onClick={ver}><span className="sinais-quem"><strong>{x.nome}</strong><small>{x.sub}</small></span><span className="sinais-marca"><Selo s={s} curto /><small><Desde x={x} /></small></span><span className="sinais-frases">{frases.map(f => <span key={f}>{f[0].toUpperCase() + f.slice(1)}</span>)}{falta && <span className="mu">P/VP {escreve(DEFS.pvp, pvp.n)}</span>}{pvp?.momento && <span className="sinais-momento">{BOM_MOMENTO}</span>}</span></button>
+  const tapa = useOculto(), s = x.av.sinal, frases = s === 'compra' || s === 'venda' ? x.av.votos.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)) : [semRepetir(x.av.porque, x.jcp, x.vals).replace(/\.$/, '')], pvp = pvpDe(x.seg, x.vals, null, 0, x.natural), falta = pvp && !frases.some(f => f.includes('P/VP'))
+  return <button type="button" className="sinais-linha" onClick={ver}><span className="sinais-quem"><strong>{x.nome}</strong><small>{x.sub}</small></span><span className="sinais-marca"><Selo s={s} curto /><small><Desde x={x} /></small></span><span className="sinais-frases">{frases.map(f => <span key={f}>{f[0].toUpperCase() + f.slice(1)}</span>)}{falta && <span className="mu">P/VP {escreve(DEFS.pvp, pvp.n)}</span>}{pvp?.momento && <span className="sinais-momento">{BOM_MOMENTO}</span>}<DividendosJcp j={x.jcp} selo={soComJcp(x)} /></span></button>
 }
 const LOTE = 40
 function Historico({ l, classe }: { l: Mudanca[]; classe: string }) {

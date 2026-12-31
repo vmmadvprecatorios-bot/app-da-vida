@@ -8,6 +8,7 @@ import { nomeClasse, type Ativo } from './contas'
 import { avisosSeis, fontes, LIMITES, NOME_CRITERIO, NOME_NOTA, NOME_SEIS, type Criterio, type Ind, type Limites, type Nota, type Seis } from './criterio'
 import { analisar, comRenda, doRadar, limitesDe, meusPapeis, porLimites, useAnalise, useAnaliseDe, useRenda, type Analise } from './criterio-dados'
 import type { Jan } from './janelas'
+import { DividendosJcp } from './jcp-tela'
 import { Lado, Valor } from './lado'
 import { useLargo } from './Lista'
 import { Erro } from './partes'
@@ -35,13 +36,13 @@ const Anos = ({ s }: { s: Seis }) => <span className="indicadores-anos">{s.anos.
 
 // ---------- a conta dos 6% ----------
 /** A conta inteira à vista, ano a ano. */
-export function DetalheSeis({ s, preco, conta, fii, x }: { s: Seis; preco: number | null; conta: string; fii: boolean; x: Analise }) {
+export function DetalheSeis({ s, preco, conta, fii, x, semJcp }: { /** a janela já mostra dividendos e JCP */ semJcp?: boolean; s: Seis; preco: number | null; conta: string; fii: boolean; x: Analise }) {
   const um = fii ? 'cota' : 'ação', vale = s.anos.filter(a => a.existia), avisos = avisosSeis(s)
   return <div className="indicadores-seis"><p className="indicadores-titulo"><Dois s={s} />{s.motivo && <span className="mu">{s.motivo}</span>}</p>
     {s.pct !== null && preco && <><dl className="indicadores-quadro"><div><dt>Média por ano</dt><dd><Vivo>{p2(s.pct)}</Vivo></dd></div><div><dt>Preço teto</dt><dd><Vivo>{reais(s.teto)}</Vivo></dd></div><div><dt>Preço de hoje</dt><dd><Vivo>{reais(preco)}</Vivo></dd></div><div><dt>{(s.sobra ?? 0) >= 0 ? 'Sobra até o teto' : 'Passou do teto'}</dt><dd>{reais(Math.abs(s.sobra ?? 0))}</dd></div></dl>
       <table className="investimentos-tab indicadores-tab"><caption>Quanto cada ano pagou por {um} e quanto isso rende no preço de hoje.</caption><thead><tr><th scope="col">Ano</th><th scope="col">Pago</th><th scope="col">Sobre o preço</th><th scope="col">{num(s.meta)}%?</th></tr></thead><tbody>{s.anos.map(a => <tr key={a.ano}><td>{a.ano}</td><td>{a.existia ? porAcao(a.valor) : 'não havia'}{a.fora && <small>fora do costume</small>}</td><td>{a.existia ? p1(a.pct) : ''}</td><td>{a.existia ? a.chegou ? <Selo nota="bom">chegou</Selo> : <Selo nota="sem">não</Selo> : ''}</td></tr>)}</tbody></table>
       <p className="indicadores-conta">({vale.map(a => num(a.valor, 4)).join(' + ')}) ÷ {vale.length} = {porAcao(s.media)} por ano. Dividido por {reais(preco)}, dá {num(s.pct)}%. Teto: {porAcao(s.media)} ÷ {num(s.meta)}% = {reais(s.teto)}.</p>
-      {!fii && s.ambos !== null && <p className="mu">Contando {conta.toLowerCase()}. Com dividendos e JCP juntos (o JCP já sem o imposto), a média é {p1(s.ambos)}{s.ambos >= s.meta && s.estado === 'nao' ? `, e cumpriria os ${num(s.meta)}%` : ''}.</p>}
+      {!fii && s.ambos !== null && <p className="mu">Contando {conta.toLowerCase().replace('jcp', 'JCP')}.</p>}{!semJcp && <DividendosJcp j={s.jcp} anos teto />}
       <TetoEmLinha x={x} />{avisos.map(a => <p className="warn" key={a}>{a}</p>)}</>}
     <p className="mu indicadores-fonte">{fii ? 'Só rendimento entra; amortização é devolução do que foi investido. ' : ''}{s.fonte && `Proventos: ${s.fonte}. `}Vale a data em que se ganhou o direito, já na {um} de hoje. {AVISO}</p></div>
 }
@@ -50,7 +51,7 @@ const Meta = ({ s, ate }: { s: Seis; ate: number }) => <span className="indicado
 const CartaoSeis = ({ x, ver, ate }: { x: Analise; ver: () => void; ate: number }) => { const s = x.p.seis, avisos = avisosSeis(s)
   return <button type="button" className="indicadores-cartao" onClick={ver}><span className="topo-c"><span><strong>{x.codigo}</strong><small>{x.nome || x.setor}</small></span><Dois s={s} /></span>
     {s.pct !== null ? <><Meta s={s} ate={ate} /><span className="indicadores-dados"><span>Pago por ano{s.temAnos !== 5 && ` (${s.temAnos} ${s.temAnos === 1 ? 'ano' : 'anos'})`}<b>{porAcao(s.media)}</b></span><span>Preço de hoje<b>{x.preco ? <Vivo>{reais(x.preco)}</Vivo> : 'sem dado'}</b></span><span>Preço teto<b><Vivo>{reais(s.teto)}</Vivo></b></span></span><Anos s={s} />
-      <span className="pe">{s.estado === 'curto' ? s.motivo : `${sobra(s)}.`}{s.estado === 'nao' && ` ${s.motivo}`}{s.ambos !== null && Math.abs(s.ambos - s.pct) >= .05 && ` Com dividendos e JCP: ${p1(s.ambos)}.`}{avisos.length > 0 && ` ${avisos.join(' ')}`}</span></> : <span className="pe">{s.motivo}</span>}</button> }
+      <span className="pe">{s.estado === 'curto' ? s.motivo : `${sobra(s)}.`}{s.estado === 'nao' && ` ${s.motivo}`}{avisos.length > 0 && ` ${avisos.join(' ')}`}</span><DividendosJcp j={s.jcp} curta={s.conta === 'div'} /></> : <span className="pe">{s.motivo}</span>}</button> }
 
 // ---------- indicadores de um papel ----------
 const Linha = ({ i, ver }: { i: Ind; ver?: () => void }) => <li className={'indicadores-linha' + (i.id === 'resultado' ? ' longa' : i.id === 'tipo' ? ' tipo' : '')}><div><b>{i.nome}</b>{ver && <button type="button" className="perfil-abre" onClick={ver}><span className="so-leitor">Ver o histórico: {i.nome}</span></button>}<p>{i.diz}</p></div><div className="indicadores-num"><b className={i.n === null && i.nota !== 'info' && i.id !== 'resultado' ? 'nada' : undefined}><Vivo>{i.valor}</Vivo></b><Selo nota={i.nota}>{NOME_NOTA[i.nota]}</Selo></div><small>{i.regra}</small></li>
@@ -62,7 +63,7 @@ const Placar = ({ x }: { x: Analise }) => <>{x.placar.cumpre} de {x.placar.de}{x
 export function MediaDoAtivo({ a }: { a: Ativo }) {
   const x = useAnalise(a); if (!x || x.tipo === 'etf' || x.tipo === 'bdr') return null
   const s = x.p.seis, um = x.tipo === 'fii' ? 'cota' : 'ação', ate = Math.max(s.meta * 1.25, ...s.anos.map(q => q.pct || 0)), fim = new Date().getFullYear() - 1, anos = s.anos.length ? s.anos : Array.from({ length: 5 }, (_, i) => ({ ano: fim - 4 + i, pct: null, valor: 0, existia: false, chegou: false }))
-  return <section className="indicadores-media" aria-label="Média paga por ano"><div className="topo-c"><span><small>{s.temAnos && s.temAnos < 5 ? `Média paga por ano em ${s.temAnos} ${s.temAnos === 1 ? 'ano' : 'anos'}` : 'Média paga por ano em 5 anos'}</small><b>{s.pct === null ? 'Sem dado' : <Vivo>{p2(s.pct)}</Vivo>}</b><small>{s.pct === null ? s.motivo : `${porAcao(s.media)} por ${um}, no preço de hoje`}</small></span><Selo nota={corSeis(s)}>{NOME_SEIS(s)}</Selo></div>
+  return <section className="indicadores-media" aria-label="Média paga por ano"><div className="topo-c"><span><small>{s.temAnos && s.temAnos < 5 ? `Média paga por ano em ${s.temAnos} ${s.temAnos === 1 ? 'ano' : 'anos'}` : x.tipo === 'acao' && s.conta === 'div' ? 'Dividendos: média de 5 anos' : 'Média paga por ano em 5 anos'}</small><b>{s.pct === null ? 'Sem dado' : <Vivo>{p2(s.pct)}</Vivo>}</b><small>{s.pct === null ? s.motivo : `${porAcao(s.media)} por ${um}, no preço de hoje`}</small></span><Selo nota={corSeis(s)}>{NOME_SEIS(s)}</Selo></div>{x.tipo === 'acao' && <div className="indicadores-media-jcp">{s.jcp ? <DividendosJcp j={s.jcp} curta={s.conta === 'div'} anos /> : s.estado !== 'sem' && s.estado !== 'curto' && <small className="mu">Não pagou JCP nos últimos 5 anos.</small>}</div>}
     <ol style={{ '--meta': s.meta / ate * 100 + '%' } as object}>{anos.map(q => <li key={q.ano}><span className="col"><i className={q.chegou ? 'sim' : undefined} style={{ height: (q.pct || 0) / ate * 100 + '%' }} /></span><b>{q.existia && q.pct !== null ? p2(q.pct) : s.anos.length ? 'não havia' : ''}</b><small>{q.ano}</small></li>)}</ol><p className="mu">{s.pct === null ? 'As colunas aparecem quando houver o que foi pago.' : `A linha é a sua meta de ${num(s.meta)}% ao ano.`}</p></section>
 }
 /** Dentro da janela do ativo. Cada linha já nasce do tamanho certo: o número chega depois e nada anda. */
@@ -72,7 +73,7 @@ export function IndicadoresDoAtivo({ a }: { a: Ativo }) {
   return <section className="indicadores-ativo" aria-label="Indicadores"><h3 className="investimentos-h">Indicadores</h3>
     {!simples && <Escolha quieto rotulo="O que ver dos indicadores" valor={parte} aoMudar={setParte} opcoes={[['num', 'Números'], ['seis', `${num(cfg.meta)}% em 5 anos`], ['crit', 'Critérios']]} />}
     {parte === 'num' || simples ? <><ul className="indicadores-lista">{x.inds.map(i => <Linha key={i.id} i={i} ver={simples || SEM_HISTORICO.includes(i.id) ? undefined : () => setHist(i.id)} />)}</ul><p className="mu indicadores-fonte">{!simples && 'Toque em um número para ver o histórico. '}{fontes(x.p)} {AVISO}</p></>
-      : parte === 'seis' ? <DetalheSeis s={x.p.seis} preco={x.preco} conta={NOME_CONTA[cfg.conta]} fii={x.tipo === 'fii'} x={x} />
+      : parte === 'seis' ? <DetalheSeis s={x.p.seis} preco={x.preco} conta={NOME_CONTA[cfg.conta]} fii={x.tipo === 'fii'} x={x} semJcp />
       : <><p className="indicadores-titulo"><b>Dentro dos seus critérios: <Placar x={x} /></b><button type="button" onClick={() => setLimites(true)}>Mudar os limites</button></p><ListaCrit x={x} l={x.crit} /><p className="mu indicadores-fonte">{AVISO}</p></>}
     {limites && <JanelaLimites fechar={() => setLimites(false)} />}{hist && <JanelaHistorico x={x} id={hist} fechar={() => setHist('')} />}</section>
 }

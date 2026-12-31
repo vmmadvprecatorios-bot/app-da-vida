@@ -7,6 +7,7 @@ import { erroDe } from './cotacoes'
 import { avisosSeis, fontes, serie } from './criterio'
 import type { Analise } from './criterio-dados'
 import { indicadores } from './indicadores'
+import type { ComJcp } from './jcp'
 import { configDe } from './previdencia-dados'
 import { codigoDe } from './previstos'
 import { avaliar, contaRF, FGC, impostoVenda, ISENTO, LIMITE_FGC, lerTaxa, linhasDe, partida, segDaAcao, segDoFundo, segDoPapel, segmentosDe, type Avaliacao, type Grupo, type Juros, type LinhaRegra, type LinhaSeg, type Lista, type Sinal, type Valor } from './sinais-contas'
@@ -25,7 +26,7 @@ export const segmentosDoBanco = (b: Banco) => segmentosDe(b.inv_sinais_segmentos
 export const avisa = (c: ConfigSinais, g: Grupo | 'radar') => g === 'radar' ? c.avisos.radar === true : c.avisos[g] !== false
 
 /** Um papel com tudo o que a tela precisa. papel: chave única (bolsa:XXXX3, cripto:BTC, op:CÓDIGO, rf:id). */
-export type Papel = { papel: string; nome: string; sub: string; grupo: Grupo; natural: string; tenho: boolean; ids: string[]; vals: Record<string, Valor>; /** o que pesa contra vender e contra comprar, além dos limites */ semVender: string[]; semComprar: string[]; fonte: string; codigo?: string }
+export type Papel = { papel: string; nome: string; sub: string; grupo: Grupo; natural: string; tenho: boolean; ids: string[]; vals: Record<string, Valor>; /** o que pesa contra vender e contra comprar, além dos limites */ semVender: string[]; semComprar: string[]; fonte: string; codigo?: string; /** dividendos e JCP lado a lado: só para mostrar, não conta no sinal de compra */ jcp?: ComJcp | null }
 export type Pronto = Papel & { seg: Lista; av: Avaliacao; antes: SinalGuardado | null }
 type Estado = { base: Papel[]; pronto: boolean; lendo: boolean; falhas: string[] }
 let estado: Estado = { base: [], pronto: false, lendo: false, falhas: [] }
@@ -83,9 +84,9 @@ export function papelBolsa(b: Banco, x: Analise, precos: Record<string, Valor>):
   if (g.pct !== null && g.pct < 0) semVender.push('Vender agora realiza prejuízo. Ele pode abater o lucro de outras vendas do mesmo tipo.')
   if (x.resultado?.leitura === 'positiva') semVender.push(`O último resultado foi positivo. ${x.resultado.porque}`)
   if (x.resultado?.leitura === 'negativa') semComprar.push(`O último resultado foi negativo. ${x.resultado.porque}`)
-  const s5 = x.p.seis; if (s5.pct !== null && s5.ambos !== null && s5.ambos > s5.pct + 1e-6) semVender.push(`Somando dividendos e JCP, a média de 5 anos é de ${pc(s5.ambos)} ao ano; pela sua conta, ${pc(s5.pct)}. Para o sinal de venda vale a conta com os dois.`)
+  const s5 = x.p.seis; if (s5.pct !== null && s5.ambos !== null && s5.ambos > s5.pct + 1e-6) semVender.push('O rendimento só pede venda se nem com o JCP somado ele chegar ao seu mínimo.')
   semComprar.push(...avisosSeis(x.p.seis))
-  return { papel: 'bolsa:' + x.codigo, codigo: x.codigo, nome: x.codigo, sub: x.nome || x.setor, grupo, natural, tenho: !!x.meu, ids: rs.map(r => r.a.id), vals: { ...valsBolsa(x), ...precos }, semVender, semComprar, fonte: grupo === 'etf' ? '' : fontes(x.p) }
+  return { papel: 'bolsa:' + x.codigo, codigo: x.codigo, nome: x.codigo, sub: x.nome || x.setor, grupo, natural, tenho: !!x.meu, ids: rs.map(r => r.a.id), vals: { ...valsBolsa(x), ...precos }, semVender, semComprar, fonte: grupo === 'etf' ? '' : fontes(x.p), jcp: s5.jcp }
 }
 /** Ganho em % e preço médio, somando o mesmo papel em lugares diferentes. Falta o que foi pago: nulo. */
 export function ganhoDe(rs: Resumo[]) { if (!rs.length || rs.some(r => r.ganho === null || !(r.base > 0))) return { pct: null, pm: null }; const base = rs.reduce((s, r) => s + r.base, 0), q = rs.reduce((s, r) => s + (r.pos?.qtd || 0), 0); return { pct: rs.reduce((s, r) => s + r.ganho!, 0) / base * 100, pm: q ? base / q : null } }

@@ -5,6 +5,8 @@ import { reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { analisar, meusPapeis, useRenda } from '../investimentos/criterio-dados'
 import { diasEntre } from '../investimentos/contas'
+import { noPreco, type ComJcp } from '../investimentos/jcp'
+import { DividendosJcp } from '../investimentos/jcp-tela'
 import { configDe } from '../investimentos/previdencia-dados'
 import { taxaJcp, type Anunciado } from '../investimentos/previstos'
 import { completar, valorNaConta } from '../investimentos/renda'
@@ -18,7 +20,7 @@ import { alugaAte, caminho, DEPOIS, maisMeses, QUEDA, valeCall, valePut, vemPorA
 
 /** O mínimo de dividendos na média de 5 anos para bancos, energia, saneamento, seguros e telecom. */
 export const MINIMO_BESST = 6
-export type Futuro = { vem: Vem[]; /** por que não há estimativa */ motivo: string; media: number | null; semMedia: string; minimo: number; besst: boolean; /** o que entra na média */ conta?: 'div' | 'jcp' | 'ambos'; /** devolução de capital anunciada */ devolve: Devolve[]; /** o último ano em que houve devolução, em % do preço */ capital: { ano: number; total: number; devolve: number } | null; /** da cotação, para ação fora da carteira */ preco: number | null }
+export type Futuro = { vem: Vem[]; /** por que não há estimativa */ motivo: string; media: number | null; semMedia: string; minimo: number; besst: boolean; /** o que entra na média */ conta?: 'div' | 'jcp' | 'ambos'; /** dividendos e JCP lado a lado: só para mostrar */ jcp?: ComJcp | null; /** devolução de capital anunciada */ devolve: Devolve[]; /** o último ano em que houve devolução, em % do preço */ capital: { ano: number; total: number; devolve: number } | null; /** da cotação, para ação fora da carteira */ preco: number | null }
 /** O que vem de dividendos em cada ação da pessoa: os anunciados e, sem anúncio, o costume dos últimos 5 anos. */
 export function useFuturo(acoes: string[], hoje: string, maior: string): { m: Map<string, Futuro>; falha: string } {
   const { banco: b } = useDados(), chave = acoes.join(), est = useRenda(useMemo(() => chave ? chave.split(',') : [], [chave]))
@@ -28,7 +30,7 @@ export function useFuturo(acoes: string[], hoje: string, maior: string): { m: Ma
     for (const c of chave ? chave.split(',') : []) {
       const x = analisar(b, c, meus.get(c) || null, est, {}, false), item = est.itens[c] || null, igual = (a: Anunciado, z: Anunciado) => a.tipo === z.tipo && a.data_com === z.data_com && Math.abs(a.valor_cota - z.valor_cota) < 1e-6
       const l = [...x.l, ...(b.inv_anunciados || []).filter(z => z.codigo === c && !x.l.some(a => igual(a, z)))], fatores = item?.fatores || null, tudo = item ? completar(l, item, hoje).l : l, vem = vemPorAi(tudo, fatores, hoje, ate), besst = BESST.includes(segDaAcao(x.setor)), s = x.p.seis
-      m.set(c, { vem, besst, conta: cfg.conta, preco: x.preco, devolve: devolucoes(tudo, fatores || [], hoje, ate), capital: fatores && x.preco ? devolvido(tudo, fatores, a => tudo.reduce((s, z) => z.data_com.startsWith(String(a)) && z.data_com <= hoje ? s + valorNaConta(z, 'ambos', fatores, hoje) : s, 0), x.preco, hoje) : null, minimo: besst ? Math.max(MINIMO_BESST, cfg.meta) : cfg.meta, media: s.media > 0 ? s.media : null, semMedia: s.motivo, motivo: vem.length ? '' : !item ? est.falha || (est.buscando ? 'Buscando o histórico de dividendos…' : 'O histórico de dividendos ainda não chegou.') : !fatores ? 'Sem conferir os desdobramentos da ação, o app não estima dividendos.' : 'Nenhum dividendo anunciado, e o histórico não mostra um costume para estimar.' })
+      m.set(c, { vem, besst, conta: cfg.conta, jcp: s.jcp, preco: x.preco, devolve: devolucoes(tudo, fatores || [], hoje, ate), capital: fatores && x.preco ? devolvido(tudo, fatores, a => tudo.reduce((s, z) => z.data_com.startsWith(String(a)) && z.data_com <= hoje ? s + valorNaConta(z, 'ambos', fatores, hoje) : s, 0), x.preco, hoje) : null, minimo: besst ? Math.max(MINIMO_BESST, cfg.meta) : cfg.meta, media: s.media > 0 ? s.media : null, semMedia: s.estado === 'nao' && !s.media ? 'Não pagou nada nesta conta em 5 anos.' : s.motivo, motivo: vem.length ? '' : !item ? est.falha || (est.buscando ? 'Buscando o histórico de dividendos…' : 'O histórico de dividendos ainda não chegou.') : !fatores ? 'Sem conferir os desdobramentos da ação, o app não estima dividendos.' : 'Nenhum dividendo anunciado, e o histórico não mostra um costume para estimar.' })
     }
     return { m, falha: est.falha }
   }, [b, est, chave, hoje, maior])
@@ -100,7 +102,7 @@ export function ValeDaPut({ x, c }: { x: PutComVale; c: Criterios }) {
     <p>{c.rende ? 'A conta supõe que o dinheiro separado continua numa aplicação que rende o CDI e deixa sacar na hora.' : 'A conta supõe que o dinheiro separado fica parado, sem render.'} Dá para trocar em Critérios.{v.perdidos > 0 && ` Você também deixa de receber ${din(v.perdidos)} de dividendos, por não ter a ação.`}</p>
     <h4>Se for exercida</h4><dl className="osug-linhas"><L t="Preço combinado">{reais(v.k)}</L><L t="Menos o prêmio, mais as taxas">{reais(v.efetivo - v.k)}</L><L total t="Sai por">{reais(v.efetivo)}</L><L t={v.perdidos > 0 ? 'Comprar hoje, menos os dividendos da espera' : 'Comprar hoje'}>{reais(v.hoje)}</L><L t={v.economia >= 0 ? 'Economia no total' : 'A mais no total'}>{din(Math.abs(v.economia))}</L></dl>
     {v.k < x.l.k && <p>O preço combinado de {reais(x.l.k)} vira {reais(v.k)} por causa do dividendo antes do vencimento.</p>}
-    <p>{v.rende !== null && f ? <>Nesse preço, a média de dividendos dos últimos 5 anos rende <b className={bate ? 'bom' : 'perigo'}>{casa(v.rende, 1)}% ao ano</b>, {bate ? 'dentro do' : 'abaixo do'} mínimo de {casa(f.minimo, f.minimo % 1 ? 1 : 0)}%{f.besst ? ' para bancos, energia, saneamento, seguros e telecom' : ' da sua meta'}.</> : <span className="mu">Sem a média de dividendos de 5 anos para comparar.{f?.semMedia ? ` ${f.semMedia}` : ''}</span>}</p>
+    <p>{v.rende !== null && f ? <>Nesse preço, a média de dividendos dos últimos 5 anos rende <b className={bate ? 'bom' : 'perigo'}>{casa(v.rende, 1)}% ao ano</b>, {bate ? 'dentro do' : 'abaixo do'} mínimo de {casa(f.minimo, f.minimo % 1 ? 1 : 0)}%{f.besst ? ' para bancos, energia, saneamento, seguros e telecom' : ' da sua meta'}.<DividendosJcp j={noPreco(f.jcp, v.efetivo)} curta={f.conta === 'div'} /></> : <span className="mu">Sem a média de dividendos de 5 anos para comparar.{f?.semMedia ? ` ${f.semMedia}` : ''}<DividendosJcp j={noPreco(f?.jcp, v.efetivo)} /></span>}</p>
     <h4>O risco</h4><p>Se a ação cair {casa(QUEDA * 100, 0)}% de agora, vai a {reais(v.caiu)}. Você compraria por {reais(v.efetivo)} e já começaria com <b className={v.prejuizo > 0 ? 'perigo' : undefined}>{din(v.prejuizo)}</b> de prejuízo. Se cair mais, perde mais.</p>
     <Dividendos cam={{ ...x.cam, depois: [] }} f={x.cam.antes.length || !f?.vem.length ? f : { ...f, motivo: 'Nenhum esperado até o vencimento.' }} q={v.q} venc={x.l.venc} call={false} />
     {semTaxa(c)}</div></details>

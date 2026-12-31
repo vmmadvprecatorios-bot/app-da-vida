@@ -1,5 +1,6 @@
 import { cento, conferePapel, curto, indicadores, isoBr, nomeTri, oficial, real, trimestres, vezes, type Ficha, type Indicador, type Tri } from './indicadores'
 import { lerResultado, NOME_LEITURA, type Resultado } from './leitura'
+import { comJcp, type ComJcp } from './jcp'
 import type { Anunciado } from './previstos'
 import { anosCompletos, completar, fatorDesde, renda, siBate, type Conta, type ItemBolsa } from './renda'
 // O critério dos 6% em 5 anos, a leitura de cada indicador e a lista "dentro dos seus critérios". Só contas, sem tela.
@@ -23,17 +24,17 @@ const umAnoAntes = (d: string) => `${+d.slice(0, 4) - 1}${d.slice(4) === '-02-29
 
 // ---------- 6% ao ano em 5 anos ----------
 export type AnoSeis = { ano: number; valor: number; pct: number | null; chegou: boolean; /** muito acima do costume */ fora: boolean; /** o papel já existia o ano inteiro */ existia: boolean }
-export type Seis = { estado: 'cumpre' | 'nao' | 'curto' | 'sem'; /** falta até 1 ponto */ perto: boolean; motivo: string; anos: AnoSeis[]; temAnos: number; /** por ação, por ano */ media: number; /** média ÷ preço, em % */ pct: number | null; /** a mesma conta com dividendos e JCP */ ambos: number | null
+export type Seis = { estado: 'cumpre' | 'nao' | 'curto' | 'sem'; /** falta até 1 ponto */ perto: boolean; motivo: string; anos: AnoSeis[]; temAnos: number; /** por ação, por ano */ media: number; /** média ÷ preço, em % */ pct: number | null; /** a mesma conta com dividendos e JCP */ ambos: number | null; /** o que a pessoa escolheu contar; o padrão é só dividendos */ conta: Conta; /** dividendos e JCP lado a lado, só para mostrar; nulo sem JCP */ jcp: ComJcp | null
   teto: number; /** teto menos preço, em reais */ sobra: number | null; /** o mesmo, em % do preço */ dist: number | null; /** pontos que faltam para a meta */ faltam: number | null; doze: number; dy12: number | null; chegaram: number; fonte: string; meta: number }
 export const NOME_SEIS = (s: Seis) => s.estado === 'cumpre' ? `Cumpre os ${num(s.meta)}%` : s.estado === 'nao' ? s.perto ? 'Perto de cumprir' : 'Não cumpre' : s.estado === 'curto' ? 'Histórico curto' : 'Sem dado'
-const NADA = (motivo: string, meta: number): Seis => ({ estado: 'sem', perto: false, motivo, anos: [], temAnos: 0, media: 0, pct: null, ambos: null, teto: 0, sobra: null, dist: null, faltam: null, doze: 0, dy12: null, chegaram: 0, fonte: '', meta })
+const NADA = (motivo: string, meta: number, conta: Conta): Seis => ({ conta, jcp: null, estado: 'sem', perto: false, motivo, anos: [], temAnos: 0, media: 0, pct: null, ambos: null, teto: 0, sobra: null, dist: null, faltam: null, doze: 0, dy12: null, chegaram: 0, fonte: '', meta })
 const doSite = (i: ItemRenda) => `Status Invest (não oficial)${i.si_em ? `, visto em ${new Date(i.si_em).toLocaleDateString('pt-BR')}` : ''}`
 const mediana = (l: number[]) => { const o = [...l].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2 }
 export function contaSeis(o: { fii: boolean; l: Anunciado[]; item: ItemRenda | null; conta: Conta; meta: number; preco: number | null; hoje: string; buscando?: boolean }): Seis {
-  const { item, meta, preco, hoje } = o, cinco = anosCompletos(hoje), nada = (m: string) => NADA(m, meta)
+  const { item, meta, preco, hoje } = o, cinco = anosCompletos(hoje), nada = (m: string) => NADA(m, meta, o.conta)
   if (!item || !item.em && !item.erro) return nada(o.buscando ? 'Buscando os dados…' : 'Ainda sem os dados. O app tenta de novo sozinho.')
   if (!item.fatores) return nada(`Não consegui conferir se houve desdobramento${item.erro ? ` (${item.erro})` : ''}. Sem isso a conta poderia sair errada.`)
-  let valores: number[], doze: number, ambosV: number | null = null, primeiro = 9999, fonte = 'B3'
+  let valores: number[], doze: number, ambosV: number | null = null, jcp: ComJcp | null = null, primeiro = 9999, fonte = 'B3'
   if (o.fii) {
     // fundo: a B3 só mostra os pagamentos recentes; os antigos vêm da Fundamentus. Amortização não entra: é devolução do que foi investido.
     // faltou a Fundamentus: o Status Invest, inteiro no lugar (nunca somado ao da B3, para não contar duas vezes)
@@ -50,13 +51,13 @@ export function contaSeis(o: { fii: boolean; l: Anunciado[]; item: ItemRenda | n
     if (!l.length && item.pagos?.length) return nada('O histórico de dividendos da B3 ainda não chegou. O app tenta de novo sozinho.')
     if (r.faltam.length) return nada(`Faltam dividendos de ${junta(r.faltam)} no histórico guardado${item.si_erro ? `, e ${item.si_erro}` : item.si ? ', e o Status Invest também não completa' : ''}. A média sairia menor que a de verdade, então a conta espera.`)
     fonte = `B3${iguais.length ? `, com as parcelas iguais de ${junta(iguais)} conferidas no Yahoo` : ''}${anos.length ? ` e, em ${junta(anos)}, ${doSite(item)}` : ''}`
-    valores = r.anos.map(a => a.valor); doze = r.doze; ambosV = dois.media5; primeiro = l.reduce((m, x) => Math.min(m, +x.data_com.slice(0, 4)), 9999)
+    valores = r.anos.map(a => a.valor); doze = r.doze; ambosV = dois.media5; jcp = comJcp(l, item, { meta, preco, hoje }); primeiro = l.reduce((m, x) => Math.min(m, +x.data_com.slice(0, 4)), 9999)
   }
   const desde = item.desde ? +item.desde.slice(0, 4) + (item.desde.slice(5) > '01-31' ? 1 : 0) : 9999, nasceu = Math.min(desde, primeiro), existia = (a: number) => nasceu === 9999 || a >= nasceu, temAnos = cinco.filter(existia).length
   const pagou = valores.filter(v => v > 0), limite = pagou.length >= 3 ? 2 * mediana(pagou) : Infinity, pct = (v: number) => preco && preco > 0 ? v / preco * 100 : null
   const anos = cinco.map((ano, i): AnoSeis => { const x = pct(valores[i]); return { ano, valor: valores[i], pct: x, chegou: x !== null && x >= meta - E, fora: valores[i] > limite, existia: existia(ano) } })
   if (!temAnos) return { ...nada(`Está na bolsa há menos de um ano completo.`), estado: 'curto', anos, doze, dy12: pct(doze), fonte }
-  const curto = temAnos < N, media = casas(soma(valores.filter((_, i) => !curto || existia(cinco[i]))) / temAnos), m = pct(media), teto = media / (meta / 100), base = { perto: false, anos, temAnos, media, pct: m, ambos: ambosV === null || curto ? null : pct(ambosV), teto, sobra: preco ? teto - preco : null, dist: preco ? (teto / preco - 1) * 100 : null, faltam: m === null ? null : Math.max(0, meta - m), doze, dy12: pct(doze), chegaram: anos.filter(a => a.existia && a.chegou).length, fonte, meta }
+  const curto = temAnos < N, media = casas(soma(valores.filter((_, i) => !curto || existia(cinco[i]))) / temAnos), m = pct(media), teto = media / (meta / 100), base = { conta: o.conta, jcp: curto ? null : jcp, perto: false, anos, temAnos, media, pct: m, ambos: ambosV === null || curto ? null : pct(ambosV), teto, sobra: preco ? teto - preco : null, dist: preco ? (teto / preco - 1) * 100 : null, faltam: m === null ? null : Math.max(0, meta - m), doze, dy12: pct(doze), chegaram: anos.filter(a => a.existia && a.chegou).length, fonte, meta }
   if (m === null) return { ...base, estado: 'sem', motivo: 'Falta o preço de hoje.' }
   if (curto) return { ...base, estado: 'curto', motivo: `Só tem ${temAnos} ${temAnos === 1 ? 'ano completo' : 'anos completos'} na bolsa, e o critério pede 5. A média mostrada é ${temAnos === 1 ? 'desse ano' : `desses ${temAnos} anos`}.` }
   const cumpre = m >= meta - E

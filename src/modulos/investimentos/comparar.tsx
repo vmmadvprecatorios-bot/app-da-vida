@@ -4,6 +4,7 @@ import { Janela, Escolha } from '../../ui'
 import { Vivo } from '../../vivo'
 import { LINHAS, linhasDe, MAXIMO, mediaSetor, PISO_SETOR, type Celula, type LinhaC } from './comparar-contas'
 import { analisar, comRenda, doRadar, meusPapeis, useFichas, useRenda, type Analise } from './criterio-dados'
+import { DividendosJcp } from './jcp-tela'
 import { useLargo } from './Lista'
 import { baseDe, configPerfil, minhaParte, porPerfil } from './perfil-dados'
 import './perfil.css'
@@ -11,6 +12,8 @@ import './perfil.css'
 
 const AVISO = 'Não é indicação: a decisão é sua.'
 const Cel = ({ c }: { c: Celula }) => <span className={'indicadores-selo ' + c.nota}>{c.n === null ? c.texto : <Vivo>{c.texto}</Vivo>}</span>
+/** Na linha da média de 5 anos, quanto daria com o JCP. */
+const Jcp = ({ k, x }: { k: LinhaC; x: Analise }) => k.id === 'dy5' ? <DividendosJcp j={x.p.seis.jcp} curta={x.p.seis.conta === 'div'} /> : null
 export function JanelaComparar({ inicio, fechar }: { inicio?: string; fechar: () => void }) {
   const { banco } = useDados(), cfg = configPerfil(banco), largo = useLargo(), meus = useMemo(() => meusPapeis(banco).filter(comRenda), [banco]), radar = useMemo(() => doRadar(banco, meusPapeis(banco)), [banco]), todos = useMemo(() => [...meus.map(m => m.codigo), ...radar], [meus, radar])
   const [cods, setCods] = useState<string[]>(() => { const antes = cfg.comparar.filter(c => todos.includes(c)); return inicio ? antes.includes(inicio) ? antes : [inicio, ...antes].slice(0, MAXIMO) : antes }), [linhas, setLinhas] = useState(false), [setorVer, setSetorVer] = useState('')
@@ -28,8 +31,8 @@ export function JanelaComparar({ inicio, fechar }: { inicio?: string; fechar: ()
     {vale.length < 2 ? <p className="mu">Escolha pelo menos 2, e no máximo {MAXIMO}. A lista traz o que está na carteira e no radar.</p> : <>
       <div className="comparar-topo"><p className="mu">{buscando ? 'Buscando os números…' : <>A bolinha segue os seus limites. {AVISO}</>}</p><button type="button" onClick={() => setLinhas(true)}>Escolher as linhas</button></div>
       {setores.length > 1 && <Escolha quieto rotulo="Média de qual setor" valor={setor} aoMudar={setSetorVer} opcoes={setores.map(s => [s, s] as const)} />}
-      {largo ? <table className="investimentos-tab comparar-tab"><caption className="so-leitor">Comparação lado a lado</caption><thead><tr><th scope="col">Número</th>{vale.map(c => <th scope="col" key={c}>{c}</th>)}<th scope="col">Média do setor</th></tr></thead><tbody>{contas.map(({ k, c, m }) => <tr key={k.id}><th scope="row"><b>{k.nome}</b><small>{k.diz}</small></th>{c.map((z, i) => <td key={vale[i]} title={z.motivo || undefined}><Cel c={z} /></td>)}<td><Setor m={m} k={k} /></td></tr>)}</tbody></table>
-        : <ul className="comparar-lista">{contas.map(({ k, c, m }) => <li key={k.id}><h4>{k.nome}</h4><p className="mu">{k.diz}</p><dl>{c.map((z, i) => <div key={vale[i]}><dt>{vale[i]}</dt><dd><Cel c={z} /></dd></div>)}<div className="setor"><dt>Média do setor</dt><dd><Setor m={m} k={k} /></dd></div></dl></li>)}</ul>}
+      {largo ? <table className="investimentos-tab comparar-tab"><caption className="so-leitor">Comparação lado a lado</caption><thead><tr><th scope="col">Número</th>{vale.map(c => <th scope="col" key={c}>{c}</th>)}<th scope="col">Média do setor</th></tr></thead><tbody>{contas.map(({ k, c, m }) => <tr key={k.id}><th scope="row"><b>{k.nome}</b><small>{k.diz}</small></th>{c.map((z, i) => <td key={vale[i]} title={z.motivo || undefined}><Cel c={z} /><Jcp k={k} x={escolhidas[i]} /></td>)}<td><Setor m={m} k={k} /></td></tr>)}</tbody></table>
+        : <ul className="comparar-lista">{contas.map(({ k, c, m }) => <li key={k.id}><h4>{k.nome}</h4><p className="mu">{k.diz}</p><dl>{c.map((z, i) => <div key={vale[i]}><dt>{vale[i]}</dt><dd><Cel c={z} /><Jcp k={k} x={escolhidas[i]} /></dd></div>)}<div className="setor"><dt>Média do setor</dt><dd><Setor m={m} k={k} /></dd></div></dl></li>)}</ul>}
       {motivos.map(t => <p className="mu" key={t}>* {t} Fica fora da média do setor.</p>)}
       <p className="mu indicadores-fonte">{semSetor ? 'O app não conhece o setor, então não há média. Dá para escolher em Editar o ativo. ' : `Setor: ${setor}. A média usa ${pares.length === 1 ? 'o único papel' : `os ${pares.length} papéis`} desse setor na sua carteira e no radar, contando os que estão aqui, e só aparece com ${PISO_SETOR} ou mais com o número: não é o setor inteiro da bolsa. `}Preços de hoje; balanços da B3 e da Fundamentus; proventos da B3; anos antigos do Yahoo (não oficial).</p></>}
     {linhas && <JanelaLinhas fii={fii} fechar={() => setLinhas(false)} />}</div></Janela>

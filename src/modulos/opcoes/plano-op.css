@@ -7,3 +7,4 @@
 .opl-acoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.osug-vale-in .opl-acoes{margin-top:10px}.opl-acoes button[aria-pressed=true]{border-color:var(--ac2);color:var(--ac2);font-weight:650}
 .opl-grupo{margin-top:6px}.opl-grupo .osug-acao>summary b{font-size:16px}.opl-sem{list-style:none;margin:0;padding:0}.opl-sem li{padding:10px 0;border-bottom:1px solid var(--ln);line-height:1.45;font-size:14.5px}.opl-sem li>b{display:block}
 .opl-todos>.osug-acao:last-child{border-bottom:0}
+.opl-jcp{margin:0 0 12px;padding:0 2px}
