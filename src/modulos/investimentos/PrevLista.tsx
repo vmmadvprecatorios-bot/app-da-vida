@@ -5,9 +5,10 @@ import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { qtdBr, r2 } from './contas'
 import { useLargo } from './Lista'
+import { DividendosJcp } from './jcp-tela'
 import { useDin, useOculto } from './partes'
 import type { ConfigPrev, LinhaPrev } from './previdencia-dados'
-import { cumpre, distancia, fonteDe, liquido, n1, n2, notas, num, pc, plural, porAcao, selo } from './prev-textos'
+import { cumpre, distancia, fonteDe, jcpDe, liquido, n1, n2, notas, num, pc, plural, porAcao, selo } from './prev-textos'
 import { NOME_ANUNCIO } from './previstos'
 import { anosNaMeta, type Setores } from './renda'
 import { fechaSemLevantar } from './segura'
@@ -19,11 +20,11 @@ const Cinco = ({ x, meta }: { x: LinhaPrev; meta: number }) => x.r?.dy5 == null 
 const Bloco = ({ nome, children }: { nome: string; children: ReactNode }) => <section className="previdencia-bloco"><h4>{nome}</h4>{children}</section>
 const D = ({ t, children }: { t: string; children: ReactNode }) => <div><dt>{t}</dt><dd>{children}</dd></div>
 export function Blocos({ x, cfg, ver }: { x: LinhaPrev; cfg: ConfigPrev; ver: () => void }) {
-  const r = x.r, din = useDin(), oculto = useOculto(), hoje = r && anosNaMeta(r.anos, x.preco, cfg.meta), pago = r && anosNaMeta(r.anos, x.pm, cfg.meta), maior = r ? Math.max(...r.anos.map(a => a.valor), 1e-9) : 1, media = cfg.base === 'cinco' ? 'Média de 5 anos' : 'Média, sem ano fora da curva'
+  const r = x.r, din = useDin(), oculto = useOculto(), hoje = r && anosNaMeta(r.anos, x.preco, cfg.meta), pago = r && anosNaMeta(r.anos, x.pm, cfg.meta), j = jcpDe(x, cfg), maior = r ? Math.max(...r.anos.map(a => a.valor), 1e-9) : 1, media = cfg.base === 'cinco' ? 'Média de 5 anos' : 'Média, sem ano fora da curva'
   return <div className="previdencia-blocos">
     {r && <Bloco nome="No preço de hoje"><dl><D t="Preço">{x.preco ? reais(x.preco) : 'sem preço'}</D><D t="Últimos 12 meses">{pc(r.dy12)}</D><D t={media}>{r.dy5 === null ? 'sem dado' : n2(r.dy5)}</D><D t={`Anos com ${num(cfg.meta)}% ou mais`}>{hoje ? `${hoje.quantos} de 5` : '–'}</D></dl></Bloco>}
     {x.minha && <Bloco nome="No preço que paguei"><dl><D t="Preço médio">{x.pm === null ? 'falta o custo' : din(x.pm)}</D><D t="Quantidade">{oculto ? '••••' : plural(x.qtd, 'ação', 'ações').replace(String(x.qtd), qtdBr(x.qtd))}</D><D t={media}>{r?.custo == null ? '–' : oculto ? '••••' : n2(r.custo)}</D><D t={`Anos com ${num(cfg.meta)}% ou mais`}>{!pago ? '–' : oculto ? '••••' : `${pago.quantos} de 5`}</D></dl></Bloco>}
-    <Bloco nome="Pagamentos"><dl><D t="Próximo">{x.prox ? <>{x.prox.pagamento ? dataBr(x.prox.pagamento) : 'sem data'}<small>{NOME_ANUNCIO[x.prox.tipo]} de {porAcao(liquido(x.prox))}</small></> : 'nada anunciado'}</D><D t={cfg.conta === 'div' ? 'JCP, extra' : 'JCP'}>{r?.dyJcp == null ? '–' : r.jcp5 ? <>{cfg.conta === 'div' ? '+' : ''}{n1(r.dyJcp)}<small>ao ano, sem o imposto</small></> : 'não paga'}</D></dl>
+    <Bloco nome="Pagamentos"><dl><D t="Próximo">{x.prox ? <>{x.prox.pagamento ? dataBr(x.prox.pagamento) : 'sem data'}<small>{NOME_ANUNCIO[x.prox.tipo]} de {porAcao(liquido(x.prox))}</small></> : 'nada anunciado'}</D>{!j && <D t="JCP">{r?.dyJcp == null ? '–' : 'não paga'}</D>}</dl>{j && <DividendosJcp j={j} anos teto />}
       {r && <div className="previdencia-barrinhas" role="img" aria-label={`Pago por ação em cada ano: ${r.anos.map(a => `${a.ano}, ${porAcao(a.valor)}`).join('; ')}`}>{r.anos.map(a => <span key={a.ano}><b>{porAcao(a.valor).replace('R$\u00a0', '')}</b><i><i style={{ height: `${Math.max(2, a.valor / maior * 100)}%` }} /></i><small>{a.ano}</small></span>)}</div>}{r && <p className="mu">Pago por ação em cada ano, em reais.</p>}</Bloco>
     <div className="previdencia-pe">{notas(x, cfg).length > 0 && <p>{notas(x, cfg).join(' ')}</p>}{fonteDe(x) && <p className="mu">{fonteDe(x)}</p>}<button type="button" onClick={ver}>Ver ano a ano e editar</button></div></div>
 }

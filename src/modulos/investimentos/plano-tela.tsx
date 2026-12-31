@@ -11,11 +11,13 @@ import type { V } from './Carteira'
 import { diaRuim, Dia, Erro, useDin, useOculto } from './partes'
 import { diasEntre, hojeIso, qtdBr } from './contas'
 import { JanEscolha } from './escolha-tela'
+import { pedido, soComJcp } from './jcp'
+import { BoasPeloJcp } from './jcp-tela'
 import { Lado, Valor } from './lado'
 import { mesCurto, mesLongo } from './linhas'
 import { CONFIG, maisMeses, type Config, type Degrau, type Escolher, type Feito, type Plano } from './plano-aportes'
 import { usePlano } from './plano-dados'
-import { useBase } from './sinais'
+import { useProntos } from './sinais'
 import './arca.css'
 import './sugestoes.css'
 import './plano.css'
@@ -52,13 +54,15 @@ function Escolhas({ l, soma, minimo, ir, escolher }: { l: Plano['escolher']; som
     {l.some(e => !e.mes) && soma > 0 && minimo > 0 && <p className="mu sug-nota">Pedaço menor que {din(minimo)} se junta ao que mais falta: os outros ficam para os próximos meses.</p>}</div>
 }
 export function PlanoAportes({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' | 'abrir'> & { sinais?: Sinais }) {
-  useSeguraAltura(); const din = useDin(), oculto = useOculto(), [novo, setNovo] = useState<number | null>(null), { p: x, config: c, feitos, fontes, ret, arca, hoje } = usePlano(todo, sinais, novo || 0), pronto = useBase().pronto, [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
+  useSeguraAltura(); const din = useDin(), oculto = useOculto(), [novo, setNovo] = useState<number | null>(null), { p: x, config: c, feitos, fontes, ret, arca, hoje } = usePlano(todo, sinais, novo || 0), { l: papeis, pronto } = useProntos(), [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
   const janela = jan?.t === 'config' ? <JanPlano c={c} fechar={fechar} /> : jan?.t === 'escolher' ? <JanEscolha b={todo} arca={arca} e={jan.e} fechar={fechar} estudar={{ diz: DIZ[jan.e.tela], ir: () => LEVA[jan.e.tela](ir, jan.e.parte) }} /> : jan?.t === 'feito' && <JanFeito f={jan.f} sugere={jan.sugere} feitos={feitos} fechar={fechar} />
   const verRende = () => { lembrar('investimentos:evo', 'rende'); ir({ v: 'evolucao' }) }
   if (!ret.total) return <Palco frente={<Frente titulo="Plano de aportes" nota="Ponha o que você tem na Carteira, inclusive a poupança e a renda fixa. O app calcula quanto levar por mês para cada parte."><button type="button" className="pri" onClick={() => ir({ v: 'carteira' })}>Abrir a Carteira</button></Frente>} />
   if (!c) return <><Comeco titulo="Plano de aportes" texto="Leve o caixa para as suas metas, um pouco por mês. Diga quanto é a sua reserva de emergência e em quantos meses quer chegar lá. O app separa a reserva, vê o que passa da meta de caixa e divide em parcelas."><button type="button" className="pri" onClick={() => setJan({ t: 'config' })}>Montar o plano</button></Comeco>{janela}</>
   if (!x) return <><Palco frente={<Frente titulo="Plano de aportes" nota={ret.vale ? 'Nenhuma parte da ARCA recebe a renda fixa e a poupança. Sem ela, o app não sabe o que é caixa.' : 'As metas da ARCA não somam 100%. Acerte antes: é por elas que o app sabe quanto tirar do caixa.'}><button type="button" className="pri" onClick={() => ir({ v: 'arca' })}>Abrir a ARCA</button></Frente>} />{janela}</>
   const { m, q, p, fila, saque } = x, gasto = x.compras.reduce((s, k) => s + k.valor, 0), desteMes = q.mes === hoje.slice(0, 7), mes = mesNome(q.mes), fim = p.meses ? maisMeses(q.mes, p.meses - 1) : null, perto = saque.vencem.filter(f => diasEntre(hoje, f.vence!) <= 366), semData = fontes.filter(f => !f.livre && !f.vence), parado = q.feitos.some(f => f.mes === hoje.slice(0, 7))
+  // só o que é dela, falta para a meta e não entra em compra nenhuma: daqui não sai dinheiro nem passo mais rápido
+  const peloJcp = papeis.filter(k => k.tenho && soComJcp(k)).flatMap(k => { const l = fila.semSinal.filter(y => k.ids.includes(y.f.id)); return l.length ? [{ chave: k.papel, nome: k.nome, sub: k.sub, j: k.jcp!, pede: pedido(k.seg)!, falta: `Faltam ${din(l.reduce((s, y) => s + y.falta, 0))} para a sua meta.`, abrir: () => abrir({ t: 'ativo', id: l[0].f.id }) }] : [] })
   const v = (n: number) => <Vivo>{din(n)}</Vivo>
   return <><p className="mu arca-inteira">Vale para a carteira inteira: os filtros não contam aqui.</p>
     <Palco frente={<Frente titulo="Plano de aportes" valor={p.progresso} conta={m.migra ? `Faltam ${din(m.migra)} para migrar` : 'Nada a migrar agora'} nota={`${p.feito ? `Já foram ${din(p.feito)}. ` : ''}${c.reserva ? `A reserva de ${din(c.reserva)} fica fora da conta.` : 'Sem reserva separada.'}`}><button type="button" onClick={() => setJan({ t: 'config' })}>Ajustar o plano</button></Frente>}
@@ -86,6 +90,7 @@ export function PlanoAportes({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' 
       {saque.falta >= .01 && <p className="warn">Sem tocar na reserva, só dá para tirar {din(saque.pode)} agora. O resto da parcela ({din(saque.falta)}) espera um vencimento.</p>}
       <div className="acoes plano-acao">{desteMes ? <button type="button" className="pri salvar" onClick={() => setJan({ t: 'feito', f: null, sugere: { valor: gasto, novo: Math.min(gasto, Math.max(0, (novo || 0) - x.paraReserva)), esperou: x.espera } })}>Marcar {mes} como feito</button> : <button type="button" onClick={() => setJan({ t: 'feito', f: null })}>Lançar um aporte anterior</button>}<button type="button" onClick={verRende}>Quanto cada aplicação rende</button></div>
       <p className="mu sug-frase">{FRASE}</p></section>
+    <BoasPeloJcp l={peloJcp} />
     {perto.length > 0 && <section className="card plano-vence"><h3>Próximos vencimentos</h3><p className="mu">Título com vencimento só entra no plano na data dele.</p><ul>{perto.slice(0, 12).map(f => <li key={f.id}><span><b>{f.nome}</b><small>{dataBr(f.vence!)}</small></span><b>{v(f.valor)}</b></li>)}</ul>{perto.length > 12 && <p className="mu">E mais {perto.length - 12}.</p>}</section>}
     <section className="card plano-feitos"><div className="row"><h3>Aportes feitos</h3>{desteMes && feitos.length > 0 && <button type="button" onClick={() => setJan({ t: 'feito', f: null })}>Lançar outro mês</button>}</div>
       {feitos.length ? <ul>{[...feitos].sort((a, b) => b.mes.localeCompare(a.mes)).slice(0, 60).map(f => <li key={f.mes}><button type="button" onClick={() => setJan({ t: 'feito', f })}><span><b>{mesLongo(f.mes)}</b><small>{[f.novo > 0 && `${din(f.novo)} de dinheiro novo`, f.esperou > 0 && `${din(f.esperou)} ficaram esperando`, f.obs].filter(Boolean).join(' · ') || `em ${dataBr(f.dia)}`}</small></span><b>{v(f.valor)}</b></button></li>)}</ul> : <p className="mu">Quando aplicar a parcela, marque o mês como feito. O plano se refaz com o que falta.</p>}</section>

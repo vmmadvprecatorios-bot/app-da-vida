@@ -1,5 +1,6 @@
 import { equilibrio, metasDasAreas, metasDe, valorDe, type Area, type Grupo as GrupoArca, type Regras, suposta } from './equilibrio'
 import { avaliar, DEFS, DE_PRECO, escreve, fraseVoto, type Avaliacao, type Grupo, type Segmento, type Sinal, type Valor } from './sinais-contas'
+import type { ComJcp } from './jcp'
 import type { TetoDoPapel } from './tetos'
 // Oportunidades: junta a meta, o sinal pelos limites da pessoa e o preço médio numa leitura só. Contas puras, conferidas em testes/oportunidades.cjs.
 // Não há nota nem peso escondido: compra pede sinal de compra e falta para a meta; venda pede sinal de venda ou passar da folga. O resto espera.
@@ -52,7 +53,7 @@ export const subDoFundo = (gs: GrupoArca[], s: { id: string; sub: string }) => g
 export const areasVazias = (gs: GrupoArca[]): Area[] => gs.filter(g => g.sub === 'previdenciarias').flatMap(g => g.areas.filter(a => !a.folhas.length && a.meta !== 0))
 
 // ---------- a leitura ----------
-export type Caso = { papel: string; codigo?: string; nome: string; sub: string; grupo: Grupo; natural: string; tenho: boolean; seg: Segmento; vals: Record<string, Valor>; av: Avaliacao; preco: number | null; pos: Posicao | null; lugar: Lugar | null; /** marca dos limites guardada com o sinal */ regua?: string; /** fundo da lista de candidatos */ candidato?: SegFundo; /** teto do mesmo inquilino que vale para ele */ teto?: TetoDoPapel | null }
+export type Caso = { papel: string; codigo?: string; nome: string; sub: string; grupo: Grupo; natural: string; tenho: boolean; seg: Segmento; vals: Record<string, Valor>; av: Avaliacao; preco: number | null; pos: Posicao | null; lugar: Lugar | null; /** marca dos limites guardada com o sinal */ regua?: string; /** fundo da lista de candidatos */ candidato?: SegFundo; /** teto do mesmo inquilino que vale para ele */ teto?: TetoDoPapel | null; /** dividendos e JCP lado a lado: só para mostrar */ jcp?: ComJcp | null }
 export type Jeito = { din: (n: number) => string; preco: (n: number) => string; oculto: boolean }
 export type Leitura = { hora: Hora; motivo: string; /** o que faz virar */ vira: string[]; /** quanto o preço precisa andar para virar, em % (o mais perto) */ perto: number | null; /** reais que faltam (+) ou sobram (−) para a meta */ falta: number | null }
 const pc = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: n < 10 ? 1 : 0 }) + '%', E = .005, maiuscula = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t
@@ -133,6 +134,13 @@ export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
 /** Indicadores do segmento, um por linha: número, limite e de que lado está. */
 export const numeros = (c: Caso, oculto: boolean) => c.av.votos.map(v => { const d = DEFS[v.id], l = [v.regra.compra === null ? '' : `compra ${escreve(d, v.regra.compra)}`, v.regra.venda === null ? '' : `venda ${escreve(d, v.regra.venda)}`].filter(Boolean).join(', '); return { id: v.id, nome: d.nome, zona: v.zona, valor: v.valor.ruim ? v.valor.ruim : v.valor.n === null ? '' : oculto && v.valor.segredo ? '••••' : escreve(d, v.valor.n), limites: l, motivo: v.valor.n === null && !v.valor.ruim ? v.valor.motivo || 'sem número' : v.valor.fonte || '' } })
 export const usaPreco = (s: Segmento) => s.inds.some(i => i.liga && DE_PRECO.includes(i.id))
+
+/** Quanto falta para a meta desta ação na carteira, em uma frase. */
+export function faltaPara(c: Pick<Caso, 'tenho' | 'pos' | 'lugar' | 'teto'>, din: (n: number) => string, minimo = 0): string {
+  const p = c.pos, a = c.lugar, t = c.teto && c.teto.cabe < Math.max(minimo, .01) ? ` ${c.teto.nome} já está no seu teto.` : ''
+  if (c.tenho) return (p?.parado ? 'Você marcou como parada.' : !p || p.alvo === null ? 'Sem meta para usar.' : p.alvo - p.valor >= Math.max(minimo, .01) ? `Faltam ${din(p.alvo - p.valor)} para a ${p.suposta ? 'divisão por igual' : 'sua meta'}.` : `Já está na ${p.suposta ? 'divisão por igual' : 'sua meta'}.`) + t
+  return 'Você ainda não tem.' + (a && a.alvo !== null ? a.alvo - a.valor > .005 ? ` Faltam ${din(a.alvo - a.valor)} para a sua meta em ${a.nome}.` : ` ${a.nome} já está na sua meta.` : '') + t
+}
 
 // ---------- lista ----------
 export type Item = { c: Caso; l: Leitura }

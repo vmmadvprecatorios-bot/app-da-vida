@@ -1,0 +1,9 @@
+/* dividendos e JCP: a mesma peça em todo lugar */
+.divjcp{display:grid;gap:1px;font-size:14px;line-height:1.45;font-weight:400;text-align:left;color:var(--tx);font-variant-numeric:lining-nums tabular-nums}.divjcp b{display:inline;font-size:inherit;font-weight:600}.divjcp small{display:block;margin:0;font-size:13px;line-height:1.45;color:var(--mu)}
+.divjcp-selo{justify-self:start;margin-top:4px;white-space:nowrap}
+.divjcp-boas{font-variant-numeric:lining-nums tabular-nums}.divjcp-boas>summary{min-height:49px}.divjcp-boas>summary small{display:block;font-size:13px;font-weight:400;color:var(--mu)}.divjcp-boas p{margin:0;font-size:14px;line-height:1.5}
+.divjcp-boas ul{list-style:none;margin:8px 0 0;padding:0}.divjcp-boas li{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--ln)}.divjcp-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}.divjcp-topo .divjcp-selo{margin:0}.divjcp-topo :is(b,button){font-size:16px;font-weight:700}
+@media(max-width:760px){.divjcp-topo button{min-height:49px}}
+.sinais-janela .divjcp,.previdencia-pe+.divjcp,.jan>.divjcp{margin:8px 0 10px}.previdencia-bloco .divjcp{margin:8px 0}.indicadores-cartao>.divjcp{margin-top:6px}
+/* na janela do ativo o lugar já nasce guardado: o número chega depois e nada anda */
+.indicadores-media-jcp{min-height:38px;margin:6px 0 2px;font-size:13px;line-height:1.45}

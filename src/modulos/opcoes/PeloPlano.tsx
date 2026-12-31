@@ -6,11 +6,13 @@ import { Vivo } from '../../vivo'
 import type { SinalDoAtivo } from '../investimentos/arca'
 import { codigoBolsa } from '../investimentos/cotacoes'
 import { filaDe, quantoMigra } from '../investimentos/plano-aportes'
+import { noPreco } from '../investimentos/jcp'
+import { DividendosJcp } from '../investimentos/jcp-tela'
 import { usePlano } from '../investimentos/plano-dados'
 import { Erro, useDin, useOculto } from '../investimentos/partes'
 import { casa, dataDe, dm, pc, uteis } from './partes'
 import type { PernaSim } from './Simular'
-import { alvoCompra, alvoVenda, aoPassar, compraComum, dinheiro, melhorTrava, negociadas, paraComprar, paraVender, peDaCompra, peDaVenda, type Alvo, type Compra, type Pe, type Trava, type Venda } from './planoContas'
+import { alvoCompra, alvoComJcp, alvoVenda, aoPassar, compraComum, dinheiro, melhorTrava, negociadas, paraComprar, paraVender, peDaCompra, peDaVenda, type Alvo, type Compra, type Pe, type Trava, type Venda } from './planoContas'
 import type { Linha, Radar } from './radarContas'
 import { Acao, Opc, plural } from './SugPartes'
 import { LOTE, lotesDe, type ComCaixa, type Criterios, type Posicao } from './sugestoesContas'
@@ -113,7 +115,7 @@ const DE_ONDE = (x: DaCompra): ReactNode => { const m = x.f, min = m ? `${casa(m
 const Preco = ({ a, nome, porque, mudar }: { a: Alvo; nome: string; porque: ReactNode; mudar: () => void }) => <div className="opl-alvo"><div><small>{nome}</small><b><Vivo>{a.valor === null ? 'sem preço' : reais(a.valor)}</Vivo></b><p>{porque}</p></div><button type="button" onClick={mudar}>{a.valor === null ? 'Escrever' : 'Mudar'}</button></div>
 
 function DeCompra({ x, np, marcadas, marca, c, montar, abrir, mudar }: { x: DaCompra; np: NoPlano; marcadas: string[]; marca: (o: ComCaixa) => void } & Fala) {
-  const din = useDin(), p = x.put, main = x.put || x.so, s = x.s
+  const din = useDin(), p = x.put, main = x.put || x.so, s = x.s, comJcp = alvoComJcp(x.alvo.teto, x.f?.jcp?.mediaAmbos, x.f?.minimo ?? 0, x.f?.besst ?? false, x.f?.conta)
   const resumo = !main ? 'preço longe' : x.pe === 'lote' ? 'um lote passa' : <>{din(main.vale.premio.liquido)}<small>{x.put ? 'de prêmio líquido' : 'só pelo prêmio'}</small></>
   const cartao = (o: PutComVale, so: boolean) => <Opc l={o.l} liq={o.liq} du={o.du} abrir={abrir} faz={`${so ? 'Só pelo prêmio: vender' : 'Vender'} put a ${reais(o.l.k)}`}
     ganho={<><b className="bom"><Vivo>{din(o.total)}</Vivo></b><span>{o.liq === 'parada' ? 'Preço velho: não conte com ele.' : `${pc(o.mes, 2)} ao mês sobre o dinheiro separado.`}</span></>}
@@ -122,7 +124,8 @@ function DeCompra({ x, np, marcadas, marca, c, montar, abrir, mudar }: { x: DaCo
     vale={<>{so && x.alvo.valor !== null && <p className="osug-porque">Se for exercida, você compra por {reais(o.vale.efetivo)}, acima dos {reais(x.alvo.valor)} que você quer.</p>}<SobraPut x={o} c={c} /><ValeDaPut x={o} c={c} /></>}
     fim={<><button type="button" aria-pressed={marcadas.includes(chave(o))} aria-label={`Marcar ${o.l.codigo} para estudar`} onClick={() => marca(o)}>{marcadas.includes(chave(o)) ? 'Marcada' : 'Marcar'}</button><button type="button" aria-label={`Simular ${o.l.codigo}`} onClick={() => montar(x.acao, o.l.venc, [perna(o.l, 'venda', o.lotes * LOTE)])}>Simular</button></>} />
   return <Acao p={x} resumo={resumo} sub={`${x.hora ? 'Em hora de comprar. ' : x.espera ? 'Esperando a hora. ' : ''}Faltam ${din(x.falta)}`}>
-    <Preco a={x.alvo} nome="Preço que você quer pagar" porque={<>{s !== null && x.c.longe > .0005 && <>{pc(x.c.longe, 0)} abaixo de agora ({reais(s)}). </>}{DE_ONDE(x)}</>} mudar={() => mudar(x.acao, 'compra')} />
+    <Preco a={x.alvo} nome="Preço que você quer pagar" porque={<>{s !== null && x.c.longe > .0005 && <>{pc(x.c.longe, 0)} abaixo de agora ({reais(s)}). </>}{DE_ONDE(x)}{comJcp !== null && <> Contando o JCP, seria até {reais(comJcp)}.</>}</>} mudar={() => mudar(x.acao, 'compra')} />
+    {x.f?.jcp && s !== null && <div className="opl-jcp"><DividendosJcp j={noPreco(x.f.jcp, s)} /></div>}
     {x.pe === 'lote' && main && <p className="osug-meta abaixo"><b>Está no fim por causa do lote:</b> 100 ações custam {din(main.l.k * LOTE)} e faltam {din(x.falta)}. Passaria {din(main.l.k * LOTE - x.falta)} da meta.</p>}
     {!p && <p className="osug-meta abaixo">{x.c.motivo === 'semAlvo' ? 'Escreva o preço que você quer para o app procurar a put dele.' : x.c.motivo === 'poucoPremio' ? <>O preço que você quer está {pc(x.c.longe, 0)} abaixo. Nessa distância, o prêmio é de só {pc(x.c.mes!, 2)} ao mês, menos que o seu mínimo de {casa(c.premio, 1)}%.</> : <>O preço que você quer está {pc(x.c.longe, 0)} abaixo. Nessa distância não há prêmio: {x.c.alcance !== null ? `com as opções negociadas, a compra mais barata sai por ${reais(x.c.alcance)}.` : 'nenhuma put teve negócio no seu prazo.'}</>}</p>}
     <ul className="osug-ops opl-ops">{p && cartao(p, false)}{x.so && cartao(x.so, true)}</ul>

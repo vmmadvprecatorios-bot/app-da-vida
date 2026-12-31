@@ -7,6 +7,8 @@ import { codigoBolsa, codigoMoeda } from './cotacoes'
 import { serie } from './criterio'
 import { useRenda } from './criterio-dados'
 import type { Jan } from './janelas'
+import { semRepetir, soComJcp } from './jcp'
+import { DividendosJcp, SeloJcp } from './jcp-tela'
 import { lerDoc, NOME_LEITURA, type Leitura } from './leitura'
 import { useOculto } from './partes'
 import { buscarEmpresa, tituloDoc, useRelatorios } from './relatorios'
@@ -51,10 +53,11 @@ export function PvpDaAcao({ c, jeito }: { c: Pick<Pronto, 'grupo' | 'vals' | 'na
   return <div className="sinais-pvp">{(!x || !x.decide) && <p><b>P/VP {n || 'sem dado agora'}</b><small className="tag">só para ver</small>{x?.diz && <span className="mu"> {x.diz}</span>}</p>}{x?.momento ? <p className="sinais-momento"><b>{BOM_MOMENTO}</b> <span className="mu">{CUIDADO_PVP}</span></p> : x?.baixo && c.natural !== 'seguros' && <p className="mu">{CUIDADO_PVP}</p>}</div>
 }
 /** O sinal com a conta toda à vista. Vale na janela do ativo e na da aba Sinais. */
-export function QuadroSinal({ x, acao }: { x: Pronto; acao?: ReactNode }) {
+export function QuadroSinal({ x, acao, semJcp }: { x: Pronto; acao?: ReactNode; /** a janela já mostra dividendos e JCP */ semJcp?: boolean }) {
   const tapa = useOculto(), s = x.av.sinal, ligados = x.av.votos
   return <><div className="sinais-alto"><Selo s={s} /><span className="mu"><Desde x={x} /></span><span className="tag">{x.seg.nome}</span></div>
-    <p className="sinais-porque"><b>{s === 'compra' ? 'Sinal de compra porque: ' : s === 'venda' ? 'Sinal de venda porque: ' : ''}</b>{s === 'compra' || s === 'venda' ? ligados.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)).join('; ') + '.' : x.av.porque}{x.av.folga && ' Já passou do limite, mas por menos que a sua folga: o sinal continua até passar dela.'}</p>
+    <p className="sinais-porque"><b>{s === 'compra' ? 'Sinal de compra porque: ' : s === 'venda' ? 'Sinal de venda porque: ' : ''}</b>{s === 'compra' || s === 'venda' ? ligados.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)).join('; ') + '.' : semJcp ? x.av.porque : semRepetir(x.av.porque, x.jcp, x.vals)}{x.av.folga && ' Já passou do limite, mas por menos que a sua folga: o sinal continua até passar dela.'}</p>
+    {semJcp ? soComJcp(x) && <SeloJcp /> : <DividendosJcp j={x.jcp} anos selo={soComJcp(x)} />}
     <p className="mu sinais-frase">{FRASE} Sua regra em {x.seg.nome}: {x.seg.c} {x.seg.c === 1 ? 'indicador' : 'indicadores'} para compra, {x.seg.v} para venda.</p>
     <Pesos x={x} tapa={tapa} /><ul className="sinais-inds">{ligados.map(v => <LinhaVoto key={v.id} v={v} tapa={tapa} geral={x.fonte} />)}</ul><PvpDaAcao c={x} jeito="quadro" />{x.fonte && <p className="mu sinais-frase">Fontes: {semFontes(x.fonte)}.</p>}{acao}</>
 }
@@ -62,7 +65,7 @@ export function QuadroSinal({ x, acao }: { x: Pronto; acao?: ReactNode }) {
 export function SinalDoAtivo({ a }: { a: Ativo }) {
   const { l, pronto, lendo } = useProntos(), x = l.find(q => q.ids.includes(a.id)), tapa = useOculto(); if (!(a.classe === 'renda_fixa' || a.classe === 'tesouro' || a.controle === 'cotas' && (codigoBolsa(a.ticker) || a.classe === 'cripto' && codigoMoeda(a.ticker)))) return null
   const q = x?.av.votos.find(v => v.regra.obriga) || x?.av.votos[0], d = DEFS[q?.id || 'dy5'], cara = <><span><Selo s={x?.av.sinal || 'sem'} /><small className="mu">{x && <Desde x={x} />}</small></span><span className="sinais-resumo">{x ? x.av.sinal === 'sem' && lendo ? 'Lendo os números…' : x.av.porque[0].toUpperCase() + x.av.porque.slice(1) : pronto ? 'O sinal é só para o que está aberto na carteira.' : 'Fazendo a conta…'}</span><span className="sinais-principal"><small>{q ? d.nome : ''}</small><Regua d={d} r={q?.regra || { id: 'dy5', liga: true, compra: null, venda: null, obriga: '', porque: '' }} v={q?.valor} escondido={tapa && !!q?.valor.segredo} /></span></>
-  return <section className="sinais-ativo" aria-label="Sinal"><h3 className="investimentos-h">Seu sinal</h3>{x ? <details className="sinais-abre"><summary>{cara}</summary><QuadroSinal x={x} /></details> : <div className="sinais-abre"><div className="cara">{cara}</div></div>}</section>
+  return <section className="sinais-ativo" aria-label="Sinal"><h3 className="investimentos-h">Seu sinal</h3>{x ? <details className="sinais-abre"><summary>{cara}</summary><QuadroSinal x={x} semJcp /></details> : <div className="sinais-abre"><div className="cara">{cara}</div></div>}</section>
 }
 const COR: Record<Leitura, string> = { positiva: 'compra', negativa: 'venda', neutra: 'neutro', nada: 'sem' }
 /** Os documentos mais novos da empresa, já lidos pelo app (os números do balanço ou o título). */

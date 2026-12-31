@@ -3,7 +3,7 @@ import type { Papel } from './criterio'
 import { serie, type Serie } from './criterio'
 import { indicadores, isoBr, nomeTri, oficial, type Tri } from './indicadores'
 import { taxaJcp, type Anunciado } from './previstos'
-import { anosCompletos, anosFaltando, completar, fatorDesde, siBate } from './renda'
+import { anosCompletos, anosFaltando, completar, fatorDesde, siBate, type Conta } from './renda'
 import { segDaAcao } from './sinais-contas'
 // Perfil da empresa: teto projetado pelo lucro, proventos ano a ano, crescimento e retorno. Só contas, sem tela.
 
@@ -63,6 +63,8 @@ export type Projecao = {
   /** quanto do que ela paga vem por dividendo (0 a 1), nos 5 anos */ parteDiv: number | null; soDiv: number | null; liquido: number | null
   avisos: string[]; /** a mesma conta com o lucro de costume */ outras: Outra[]
 }
+/** Quanto do teto projetado vale na conta da pessoa (o padrão é só dividendos). Sem saber como a empresa divide, vale o teto inteiro. */
+export const parteNaConta = (p: Pick<Projecao, 'teto' | 'soDiv' | 'liquido'>, conta: Conta) => !p.teto || p.soDiv === null || p.liquido === null ? 1 : (conta === 'div' ? p.soDiv : conta === 'ambos' ? p.liquido : p.liquido - p.soDiv) / p.teto
 const seguidos = (l: Tri[]) => { const u = l.filter(t => t.lucro !== null).slice(-4); if (u.length < 4) return null; const n = (f: string) => +f.slice(0, 4) * 12 + +f.slice(5, 7); return u.every((t, i) => !i || n(t.fim) - n(u[i - 1].fim) === 3) ? u : null }
 const pc = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '%'
 /** Média dos anos; cada ano conta no máximo 100% (o que passa disso saiu de lucro antigo ou de venda de bens e não se repete). */

@@ -10,8 +10,10 @@ import { erroDe } from './cotacoes'
 import { precoBr } from './contas'
 import { analisar, useFichas, useRenda, type Meu } from './criterio-dados'
 import { useEquilibrio } from './equilibrio-dados'
+import { pedido, semRepetir, soComJcp } from './jcp'
+import { BoasPeloJcp, DividendosJcp } from './jcp-tela'
 import { Lado } from './lado'
-import { areasVazias, codigoFundo, dizFaixa, faixaDe, filtrar, FONTE_FUNDOS, FRASE, ler, listaFundos, lugarDe, lugarNaFaixa, subDoFundo, marcaDe, NOME_HORA, numeros, ORDENS, ordenar, posicoes, SEGS_FUNDO, somar, usaPreco, type Caso, type Faixa, type Filtro, type FundoMeu, type Hora, type Item, type Jeito, type SegFundo } from './oportunidades'
+import { areasVazias, codigoFundo, dizFaixa, faixaDe, faltaPara, filtrar, FONTE_FUNDOS, FRASE, ler, listaFundos, lugarDe, lugarNaFaixa, subDoFundo, marcaDe, NOME_HORA, numeros, ORDENS, ordenar, posicoes, SEGS_FUNDO, somar, usaPreco, type Caso, type Faixa, type Filtro, type FundoMeu, type Hora, type Item, type Jeito, type SegFundo } from './oportunidades'
 import { Erro, useDin, useOculto, usePreco } from './partes'
 import { RADAR } from './renda'
 import { configSinais, lerPrecos, papelBolsa, precosDe, segmentosDoBanco, useProntos, type Pronto } from './sinais'
@@ -33,7 +35,7 @@ type Eq = ReturnType<typeof useEquilibrio>
 function casosDe(b: Banco, l: Pronto[], eq: Eq, precoDe: (c: string) => number | null): Caso[] {
   const pos = posicoes(eq.grupos), parteDe = new Map(eq.grupos.flatMap(g => g.areas.flatMap(a => a.folhas.map(f => [f.id, g.parte] as const)))), posto = new Map((b.inv_prev_ativos || []).map(x => [x.codigo, x.grupo as string]))
   return l.filter(x => x.grupo !== 'opcoes').map((x): Caso => { const p = somar(x.ids.flatMap(i => pos.get(i) || [])), area = x.grupo === 'acoes' ? posto.get(x.codigo || '') || x.natural : ''
-    return { papel: x.papel, codigo: x.codigo, nome: x.nome, sub: x.sub, grupo: x.grupo, natural: x.natural, tenho: x.tenho, seg: x.seg, vals: x.vals, av: x.av, preco: p?.preco ?? (x.codigo && x.grupo !== 'cripto' && x.grupo !== 'rf' ? precoDe(x.codigo) : null), pos: p, lugar: x.tenho || !area ? null : lugarDe(eq.grupos, 'acoes', 'previdenciarias', area), regua: x.antes?.regua, teto: x.codigo ? tetoDoPapel(eq.tetos, eq.grupos, x.codigo, x.ids.map(i => parteDe.get(i)).find(Boolean) || (x.grupo === 'fii' ? 'imoveis' : 'acoes')) : null } })
+    return { papel: x.papel, codigo: x.codigo, nome: x.nome, sub: x.sub, grupo: x.grupo, natural: x.natural, tenho: x.tenho, seg: x.seg, vals: x.vals, av: x.av, preco: p?.preco ?? (x.codigo && x.grupo !== 'cripto' && x.grupo !== 'rf' ? precoDe(x.codigo) : null), pos: p, lugar: x.tenho || !area ? null : lugarDe(eq.grupos, 'acoes', 'previdenciarias', area), regua: x.antes?.regua, teto: x.codigo ? tetoDoPapel(eq.tetos, eq.grupos, x.codigo, x.ids.map(i => parteDe.get(i)).find(Boolean) || (x.grupo === 'fii' ? 'imoveis' : 'acoes')) : null, jcp: x.jcp } })
 }
 /** Fundos da lista que a pessoa ainda não tem: os números são pedidos só com esta parte aberta. */
 function useCandidatos(b: Banco, tem: Set<string>, eq: Eq): { l: Caso[]; lendo: boolean; falha: string } {
@@ -57,6 +59,8 @@ export function Oportunidades({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir'
   const casos = useMemo(() => casosDe(todo, pr.l, eq, c => renda.itens[c]?.preco ?? null), [todo.inv_prev_ativos, pr.l, eq.grupos, eq.tetos, renda.itens]), tem = useMemo(() => new Set(casos.map(c => c.codigo || '')), [casos.map(c => c.codigo).join()]), cand = useCandidatos(todo, tem, eq)
   const itens = useMemo(() => [...casos, ...cand.l].map((c): Item => ({ c, l: ler(c, eq.regras, folga, jeito()) })), [casos, cand.l, eq.regras, folga, oculto])
   const [hora, setHora] = useLembrado<Filtro['hora']>('investimentos:op-hora', 'tudo', ['tudo', 'comprar', 'vender', 'esperar']), [tipo, setTipo] = useLembrado<Filtro['tipo']>('investimentos:op-tipo', 'todos', ['todos', 'fii', 'acoes']), [meus, setMeus] = useLembrado<'sim' | 'nao'>('investimentos:op-meus', 'nao', ['sim', 'nao']), [ordem, setOrdem] = useLembrado('investimentos:op-ordem', 'hora', ORDENS.map(o => o[0])), [todos, setTodos] = useState(false)
+  // à parte: não entram em nenhuma contagem, na hora de comprar nem no aviso do sino
+  const peloJcp = pr.pronto ? casos.filter(soComJcp).sort((a, b) => +b.tenho - +a.tenho || a.nome.localeCompare(b.nome)).map(c => ({ chave: c.papel, nome: c.nome, sub: c.sub, j: c.jcp!, pede: pedido(c.seg)!, falta: faltaPara(c, din, eq.regras.minimo), abrir: c.pos ? () => abrir({ t: 'ativo', id: c.pos!.ids[0] }) : undefined })) : []
   // o preço muda a toda hora: a lista só muda de ordem quando muda o que fazer, o filtro ou quem está nela
   const filtrados = filtrar(itens, { hora, tipo, meus: meus === 'sim' }), chave = [ordem, ...filtrados.map(x => x.c.papel + x.l.hora).sort()].join(), fila = useMemo(() => ordenar(filtrados, ordem).map(x => x.c.papel), [chave]), por = new Map(itens.map(x => [x.c.papel, x])), lista = fila.flatMap(k => por.get(k) || []), mostra = todos ? lista : lista.slice(0, 6)
   const faixas = useFaixas(mostra.filter(x => x.c.grupo !== 'rf').map(x => x.c.papel)), conta = (h: Hora, q = itens) => q.filter(x => x.l.hora === h).length, compra = conta('comprar'), venda = conta('vender'), fundos = itens.filter(x => x.c.grupo === 'fii'), vazias = areasVazias(eq.grupos), lendo = !pr.pronto || pr.lendo || cand.lendo
@@ -76,6 +80,7 @@ export function Oportunidades({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir'
       {pr.pronto && (lista.length ? <ul className="oport-lista">{mostra.map(x => <Linha key={x.c.papel} x={x} faixa={faixas.get(x.c.papel)} abrir={abrir} />)}</ul> : <p className="sug-nada">{limpo ? 'Ponha os ativos na Carteira para o app acompanhar.' : hora === 'comprar' ? 'Nada na hora de comprar agora, com este filtro.' : hora === 'vender' ? 'Nada na hora de vender agora, com este filtro.' : 'Nenhum ativo com este filtro.'}</p>)}
       {lista.length > 6 && <button type="button" className="investimentos-mais" aria-expanded={todos} onClick={() => setTodos(!todos)}>{todos ? 'Mostrar só 6' : `Mostrar todas (${lista.length})`}</button>}
       <p className="mu sug-frase">{FRASE}</p></section>
+    <BoasPeloJcp l={peloJcp} />
     {vazias.length > 0 && <Vazias areas={vazias.map(a => ({ no: a.no, nome: a.nome, id: a.no.split('/').at(-1)! }))} itens={itens} />}
     <Fundos itens={fundos} editar={() => setJan(true)} />
     <Decide folga={eq.regras.folga} minimo={din(eq.regras.minimo)} lucro={eq.regras.so_lucro} />
@@ -88,7 +93,8 @@ function Linha({ x: { c, l }, faixa: veio, abrir }: { x: Item; faixa?: Faixa | n
   // preço muito longe do fim do gráfico é desdobramento ou preço digitado: aí a faixa não serve
   const preco = usePreco(), oculto = useOculto(), id = c.pos?.ids[0], pm = c.pos?.pm ?? null, p = c.preco ?? veio?.agora ?? null, faixa = veio && p && Math.abs(p / veio.agora - 1) > .3 ? null : veio && p ? { ...veio, min: Math.min(veio.min, p), max: Math.max(veio.max, p) } : veio, med = pm && p ? (p / pm - 1) * 100 : null, onde = c.pos?.onde || (c.lugar?.nome ?? '')
   return <li><div className="oport-topo"><span className="sug-quem">{id ? <button type="button" className="investimentos-nomeb" onClick={() => abrir({ t: 'ativo', id })}>{c.nome}</button> : <b>{c.nome}</b>}<small>{[c.sub === c.nome ? '' : c.sub, onde === c.sub ? '' : onde, c.tenho ? '' : 'ainda não tem'].filter(Boolean).join(' · ') || 'Título'}</small></span><SeloHora h={l.hora} /></div>
-    <p className="oport-porque">{l.motivo}</p>
+    <p className="oport-porque">{semRepetir(l.motivo, c.jcp, c.vals)}</p>
+    {c.jcp && <div className="oport-jcp"><DividendosJcp j={c.jcp} selo={soComJcp(c)} /></div>}
     {l.vira.map(t => <p className="mu oport-vira" key={t}>{t}</p>)}
     {c.grupo !== 'rf' && <div className="oport-preco"><p>{p !== null ? <><b>{preco(p, { classe: c.grupo === 'cripto' ? 'cripto' : 'acoes' })}</b>{med !== null && !oculto && `, ${Math.abs(med) < 1 ? 'igual ao seu preço médio' : `${Math.round(Math.abs(med)).toLocaleString('pt-BR')}% ${med > 0 ? 'acima' : 'abaixo'} do seu preço médio`}`}{faixa && `, ${dizFaixa(faixa, p)}`}</> : 'Sem preço agora'}<PvpDaAcao c={c} jeito="curto" /></p>
       {/* o lugar da barra já fica guardado: ela chega sem empurrar nada */}
@@ -114,7 +120,7 @@ function useFaixas(papeis: string[]) {
 }
 
 /** Linha curta: para os fundos por segmento e para as áreas sem ação. */
-function Curta({ x: { c, l } }: { x: Item }) { return <li><span className="sug-quem"><b>{c.nome}</b>{c.tenho && <small>na sua carteira</small>}</span><SeloHora h={l.hora} curto /><p className="mu">{l.motivo}{l.hora !== 'sem' && l.vira[0] ? ' ' + l.vira[0] : ''}</p></li> }
+function Curta({ x: { c, l } }: { x: Item }) { return <li><span className="sug-quem"><b>{c.nome}</b>{c.tenho && <small>na sua carteira</small>}</span><SeloHora h={l.hora} curto /><p className="mu">{l.motivo}{l.hora !== 'sem' && l.vira[0] ? ' ' + l.vira[0] : ''}</p>{c.jcp && <DividendosJcp j={c.jcp} curta selo={soComJcp(c)} />}</li> }
 function Vazias({ areas, itens }: { areas: { no: string; nome: string; id: string }[]; itens: Item[] }) {
   return <section className="card sug oport oport-segs"><h3>Áreas ainda sem ação</h3><p className="mu">Bancos, energia, saneamento, seguros e telecom formam a sua carteira previdenciária. Estas ainda estão vazias; veja quem já cabe nos seus limites.</p>{areas.map(a => { const l = ordenar(itens.filter(x => !x.c.tenho && x.c.grupo === 'acoes' && (x.c.lugar?.nome === a.nome || !x.c.lugar && (RADAR[a.id] || []).includes(x.c.codigo || ''))), 'hora'); return <Dobra key={a.no} nome={a.nome} diz="" l={l} vazio="Nenhuma ação desta área no radar. Acrescente em Previdenciária." /> })}</section>
 }

@@ -17,6 +17,10 @@ export function alvoCompra(escrito: number | null, media: number | null, minimo:
   const teto = media && minimo > 0 ? centavo(media / (minimo / 100)) : null
   return escrito ? { valor: escrito, de: 'escrito', teto } : !teto ? { valor: null, de: 'sem', teto } : s !== null && teto >= s ? { valor: s, de: 'hoje', teto } : { valor: teto, de: 'media', teto }
 }
+/** Só para mostrar: até que preço iria se o JCP contasse. Fora da BESST não há mínimo, e quem já conta o JCP não precisa da observação. */
+export function alvoComJcp(teto: number | null, mediaAmbos: number | null | undefined, minimo: number, besst: boolean, conta: string | undefined): number | null {
+  const t = besst && conta === 'div' && mediaAmbos && minimo > 0 ? centavo(mediaAmbos / (minimo / 100)) : null; return t !== null && t > (teto ?? 0) + .004 ? t : null
+}
 /** Vender: o de hoje, ou o que ela pagou, se hoje vale menos. */
 export const alvoVenda = (escrito: number | null, pm: number | null, s: number): Alvo => escrito ? { valor: escrito, de: 'escrito', teto: null } : pm && pm > s ? { valor: Math.ceil(pm * 100 - 1e-6) / 100, de: 'pago', teto: null } : { valor: s, de: 'hoje', teto: null }
 
