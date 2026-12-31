@@ -12,6 +12,7 @@ import { Extrato } from './Extrato'
 import { Filtro } from './filtro'
 import { ABAS, useOnde, type Vista } from './onde'
 import { Importar } from './Importar'
+import { Nota } from './Nota'
 import { Janelas, type Jan } from './janelas'
 import { usePrecosSozinhos } from './cotacoes'
 import { useCriptoAoVivo } from './aovivo'
@@ -56,7 +57,7 @@ function Tela() {
   // com o filtro, a linha pode ser só uma parte (ativo em dois lugares): a janela abre sempre a de verdade
   const inteira = (j: Jan): Jan => 'x' in j && j.x ? j.t === 'op' ? { ...j, x: todo.inv_operacoes.find(o => o.id === j.x!.id) || j.x } : j.t === 'provento' ? { ...j, x: todo.inv_proventos.find(o => o.id === j.x!.id) || j.x } : j : j
   const irPara = (v: Vista) => ir({ v }), abrir = (j: Jan) => setPilha(p => [...p, inteira(j)]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, todo, onde, ir, trocar, abrir }, p = { b, abrir, irPara }, j = pilha.at(-1), vista = onde.v
-  return <>{vista === 'precos' ? <Precos b={todo} abrir={abrir} irPara={irPara} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
+  return <>{vista === 'precos' ? <Precos b={todo} abrir={abrir} irPara={irPara} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : vista === 'nota' ? <Nota ir={ir} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={x => { trocar({ v: x }); scrollTo(0, 0) }} opcoes={ABAS} /></div>
     {todo.inv_ativos.length > 0 && vista !== 'aprender' && vista !== 'sinais' && vista !== 'arca' && vista !== 'sugestoes' && vista !== 'plano' && <Filtro b={todo} onde={onde} trocar={trocar} />}
     {vista === 'painel' ? <PainelInvest {...v} /> : vista === 'arca' ? <ArcaComSinais {...v} /> : vista === 'sugestoes' ? <SugestoesComSinais {...v} /> : vista === 'plano' ? <PlanoComSinais {...v} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'extrato' ? <Extrato {...v} /> : vista === 'proventos' ? <Proventos {...p} /> : vista === 'previdencia' ? <Previdencia {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : vista === 'relatorios' ? <Relatorios b={b} /> : vista === 'indicadores' ? <Indicadores b={b} abrir={abrir} /> : vista === 'sinais' ? <Sinais abrir={abrir} /> : vista === 'aprender' ? <Aprender /> : <>{b !== todo && <p className="warn investimentos-so-parte">Com o filtro ligado, estes números são só de uma parte. Para declarar, vale a carteira inteira. <button type="button" onClick={() => trocar({ lugar: TODAS, classe: TODAS })}>Ver tudo</button></p>}<ImpostoAno b={b} abrir={abrir} /></>}</>}

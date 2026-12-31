@@ -1,6 +1,8 @@
 import { apagar, gravar, novoId, type Banco, type Tabela } from '../../dados'
-import { carteira, chaveOp, chaveProv, comoVeio, hojeIso, posicao, todasClasses, type Ativo, type Feito, type Importacao, type Operacao, type Preco, type Provento } from './contas'
-import { limpo, nomeDoLugar, quantidadeCerta, ultimaPosicao, type analisar } from './planilha'
+import type { Posicao } from '../opcoes/dados'
+import { carteira, chaveOp, chaveProv, comoVeio, hojeIso, posicao, r2, todasClasses, type Ativo, type Feito, type Importacao, type NotaFeita, type Operacao, type Preco, type Provento } from './contas'
+import { distribuir } from './nota-casar'
+import { classeDe, limpo, nomeDoLugar, quantidadeCerta, ultimaPosicao, type analisar } from './planilha'
 // Cada importação é um lote: o que entrou leva o número dela, e o que ela mudou fora das linhas fica anotado para poder voltar.
 
 export type Passo = { t: Tabela; linha: object; apagar?: boolean }
@@ -43,9 +45,49 @@ export function montar(b: Banco, r: Analise, classe: Record<string, string>, arq
   for (const [k, p] of iguais) if (!precos.has(k)) { const v = havia.get(k)?.valor ?? p.valor; fez.precos!.push([p.ativo_id, p.dia, v, v]) }
   nb.inv_precos = [...b.inv_precos.filter(p => !precos.has(p.ativo_id + p.dia)), ...precos.values()]
   const hoje = hojeIso(); if ([...precos.values()].some(p => p.dia === hoje)) { const posto = carteira(nb, hoje).total; fez.total = { dia: hoje, posto, antes: b.inv_patrimonio.find(p => p.dia === hoje)?.total ?? null }; poe('inv_patrimonio', { dia: hoje, total: posto }) }
-  fez.tambem = [...new Set(r.itens.flatMap(i => i.estado === 'igual' && i.de ? [curto(i.de)] : []))].join('')
+  fez.tambem = [...new Set(r.itens.flatMap(i => i.estado === 'igual' && i.de || i.tambem ? [...i.de ? [i.de] : [], ...i.tambem || []].map(curto) : []))].join('')
   const imp: Importacao = { id: imp0, em: new Date().toISOString(), arquivos, linhas: r.entram.length, fez: { ...tirarNulos(fez), ...r.posicao && { posicao: r.posicao } } }
   return { imp, passos: [{ t: 'inv_importacoes' as Tabela, linha: imp }, ...passos] }
+}
+
+/** Uma linha da nota já conferida pela pessoa. */
+export type LinhaNota = { id: string; ticker: string; nome: string; classe: string; tipo: 'compra' | 'venda'; qtd: number; preco: number; custos: number; n: number; /** nova: entra; ja: é a que está no app, só completa os custos; resto: entra só o que falta */ jeito: 'nova' | 'ja' | 'resto'; ops: [Operacao, number][]; resto?: { q: number; v: number } }
+export type OpcaoNota = { posicao: Posicao; jeito: 'nova' | 'ja' | 'encerra'; /** a posição do app que é esta, ou que esta encerra */ dela?: Posicao }
+/** Tudo o que uma nota de corretagem vai gravar. Não grava nada. O número vem da própria nota: lida de novo, ou em outro aparelho, é a mesma linha. */
+export function montarNota(b: Banco, n: { id: string; feita: NotaFeita; linhas: LinhaNota[]; opcoes: OpcaoNota[] }) {
+  const passos: Passo[] = [], fez: Feito = { ativos: [], lugares: [], nomes: [] }, feita: NotaFeita = { ...n.feita, casou: [], custeou: [], opcoes: [] }, nb: Banco = { ...b, inv_ativos: [...b.inv_ativos], inv_operacoes: [...b.inv_operacoes], inv_instituicoes: [...b.inv_instituicoes], inv_classes: [...b.inv_classes], op_posicoes: [...b.op_posicoes || []] }, poe = (t: Tabela, linha: object) => { passos.push({ t, linha }) }
+  const achada = nb.inv_instituicoes.find(i => nomeDoLugar(i.nome).toLowerCase() === nomeDoLugar(feita.corretora).toLowerCase()) || nb.inv_instituicoes.find(i => limpo(i.nome) === limpo(feita.corretora).split(' ')[0]); let casa = achada?.id || ''
+  const lugar = () => { if (!casa) { casa = novoId(); const x = { id: casa, nome: feita.corretora.slice(0, 120) }; poe('inv_instituicoes', x); nb.inv_instituicoes.push(x); fez.lugares!.push(casa) } return casa }
+  let entram = 0; const mexidos = new Set<string>()
+  const custear = (ops: [Operacao, number][], total: number) => {
+    const q = ops.reduce((s, x) => s + x[1], 0); let foi = 0
+    ops.forEach(([o0, x], i) => { const o = nb.inv_operacoes.find(y => y.id === o0.id); if (!o) return
+      const parte = i === ops.length - 1 ? r2(total - foi) : r2(total * x / q), outra = b.inv_importacoes.some(k => k.fez.nota?.custeou?.some(c => c[0] === o.id)); foi = r2(foi + parte); feita.casou!.push([curto(o.id), x])
+      const novo = r2((outra ? o.custos : 0) + parte); if (Math.abs(novo - o.custos) < .005) return
+      const y = { ...o, custos: novo }; feita.custeou!.push([o.id, o.custos, novo]); poe('inv_operacoes', y); nb.inv_operacoes = nb.inv_operacoes.map(z => z.id === o.id ? y : z) })
+  }
+  for (const l of n.linhas) {
+    if (l.jeito === 'ja') { custear(l.ops, l.custos); continue }
+    let a = nb.inv_ativos.find(x => x.ticker?.toUpperCase() === l.ticker)
+    if (!a) { const c = l.classe || classeDe(l.ticker, l.nome); if (!nb.inv_classes.some(x => x.codigo === c)) { const k = todasClasses(b).find(x => x.codigo === c); if (k) { poe('inv_classes', k); nb.inv_classes.push(k) } }
+      a = { id: novoId(), nome: (l.nome || l.ticker).slice(0, 200), ticker: l.ticker, classe: c, controle: 'cotas', instituicao_id: lugar(), vencimento: null, taxa: null, obs: null }; poe('inv_ativos', a); nb.inv_ativos.push(a); fez.ativos!.push(a.id); fez.nomes!.push([limpo(l.ticker), a.id]) }
+    const so = l.jeito === 'resto' && l.resto ? l.resto : null, q = so ? so.q : l.qtd, preco = so ? Number((so.v / so.q).toFixed(8)) : l.preco, parte = so ? r2(l.custos * so.q / l.qtd) : l.custos; if (so) custear(distribuir(l.ops, r2(l.qtd - so.q)), r2(l.custos - parte))
+    const total = so ? so.v : null, la = lugar(), o: Operacao = { id: l.id, ativo_id: a.id, dia: feita.dia, tipo: l.tipo, quantidade: q, preco, custos: parte, fator: null, instituicao_id: la === a.instituicao_id ? null : la, obs: `Nota ${feita.numero} da ${feita.corretora}${l.n > 1 ? `, ${l.n} negócios` : ''}`.slice(0, 300), lote: n.id, ...total !== null && Math.abs(r2(q * preco) - total) > .004 && { valor: total } }
+    poe('inv_operacoes', o); nb.inv_operacoes.push(o); mexidos.add(a.id); entram++
+  }
+  for (const { posicao: p, jeito, dela } of n.opcoes) {
+    const x: Posicao = jeito === 'nova' ? p : jeito === 'ja' ? { ...dela!, ...dela!.lado === p.lado ? { custos: p.custos } : { custos_saida: p.custos } } : { ...dela!, situacao: 'encerrada', encerrada_em: p.dia, premio_saida: p.premio, custos_saida: p.custos }
+    if (jeito === 'ja' && Number(dela!.lado === p.lado ? dela!.custos : dela!.custos_saida) === p.custos) continue
+    feita.opcoes!.push({ id: x.id, antes: jeito === 'nova' ? null : dela! }); poe('op_posicoes', x); nb.op_posicoes = [...nb.op_posicoes.filter(y => y.id !== x.id), x]; entram++
+  }
+  // a Posição da B3 que já está no app continua mandando na quantidade do dia dela
+  const pos = ultimaPosicao(b.inv_importacoes), acertos: { a: Ativo; q: number; dia: string }[] = []
+  if (pos && feita.dia <= pos.fez.posicao!.dia) for (const id of mexidos) { const a = nb.inv_ativos.find(x => x.id === id)!, certa = quantidadeCerta(nb, pos, a, nb.inv_operacoes.filter(o => o.ativo_id === id), fez.ativos!.includes(id)); if (certa === null) continue
+    const o: Operacao = { id: novoId(), ativo_id: id, dia: pos.fez.posicao!.dia, tipo: 'ajuste', quantidade: certa, preco: null, custos: 0, fator: null, instituicao_id: null, obs: 'Pela planilha de Posição', lote: n.id, era: 'pos:' + pos.id }; poe('inv_operacoes', o); nb.inv_operacoes.push(o); acertos.push({ a, q: certa, dia: pos.fez.posicao!.dia }) }
+  fez.tambem = feita.casou!.map(c => c[0]).join(''); fez.nota = tirarNulos(feita as unknown as Feito) as unknown as NotaFeita
+  const imp: Importacao = { id: n.id, em: new Date().toISOString(), arquivos: [`Nota ${feita.numero} da ${feita.corretora}, pregão de ${feita.dia.split('-').reverse().join('/')}`], linhas: n.linhas.length + n.opcoes.length, fez: tirarNulos(fez) }
+  nb.inv_importacoes = [...b.inv_importacoes, imp]
+  return { imp, nb, entram, acertos, passos: [{ t: 'inv_importacoes' as Tabela, linha: imp }, ...passos] }
 }
 
 /** O que sai e o que volta ao desfazer uma importação. Não grava nada. */
@@ -63,7 +105,12 @@ export function desfazer(b: Banco, imp: Importacao) {
     sai.push({ t, linha: x, apagar: true }); return []
   })
   const nb: Banco = { ...b, inv_operacoes: separa('inv_operacoes', b.inv_operacoes), inv_proventos: separa('inv_proventos', b.inv_proventos), inv_precos: [...b.inv_precos], inv_ativos: [...b.inv_ativos] }
-  const linhas = { operacoes: sai.filter(p => p.t === 'inv_operacoes').length, proventos: sai.filter(p => p.t === 'inv_proventos').length, precos: 0 }
+  // a nota completou os custos de operações que já estavam aqui, e lançou ou encerrou opções: volta como era
+  const nota = imp.fez.nota; let custos = 0, opcoes = 0
+  for (const [id, antes, posto] of nota?.custeou || []) { const i = nb.inv_operacoes.findIndex(o => o.id === id), o = nb.inv_operacoes[i], outra = outras.some(x => x.fez.nota?.custeou?.some(c => c[0] === id)); if (!o || Number(o.custos) !== posto && !outra) continue
+    const n = { ...o, custos: Number(o.custos) === posto ? antes : Math.max(0, r2(Number(o.custos) - posto + antes)) }; volta.push({ t: 'inv_operacoes', linha: n }); nb.inv_operacoes[i] = n; custos++ }
+  for (const { id, antes } of nota?.opcoes || []) { const p = (b.op_posicoes || []).find(x => x.id === id); if (!p) continue; opcoes++; if (antes) volta.push({ t: 'op_posicoes', linha: antes }); else sai.push({ t: 'op_posicoes', linha: p, apagar: true }) }
+  const linhas = { custos, opcoes, operacoes: sai.filter(p => p.t === 'inv_operacoes').length, proventos: sai.filter(p => p.t === 'inv_proventos').length, precos: 0 }
   // preços: só mexe no que ainda está como ela deixou
   for (const [ativo_id, dia, posto, antes] of imp.fez.precos || []) {
     const donas = outras.filter(o => o.fez.precos?.some(p => p[0] === ativo_id && p[1] === dia)), i = nb.inv_precos.findIndex(p => p.ativo_id === ativo_id && p.dia === dia), p = nb.inv_precos[i]

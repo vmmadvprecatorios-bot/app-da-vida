@@ -12,5 +12,7 @@ for (const ev of ['input', 'click', 'submit']) {
     else if (gravado && t instanceof Element) { const parte = t.closest('form,dialog,.card'); soltos.forEach(c => { if (parte?.contains(c)) soltos.delete(c) }) } })
 }
 const escrevendo = () => { soltos.forEach(c => { if (!c.isConnected || !c.value) soltos.delete(c) }); return soltos.size > 0 }
+/** Telas com algo lido que ainda não foi guardado (uma nota de corretagem, por exemplo): a versão nova espera. */
+export const segurar = new Set<string>()
 /** Vazio: pode. Senão, o que segura a página como está. */
-export const podeAbrirDeNovo = () => document.querySelector('dialog[open]') || escrevendo() ? 'Há algo escrito que ainda não foi guardado' : filaSegura() ? '' : 'Há anotações que ainda não subiram e este aparelho está sem espaço para guardá-las'
+export const podeAbrirDeNovo = () => document.querySelector('dialog[open]') || escrevendo() || segurar.size ? 'Há algo escrito que ainda não foi guardado' : filaSegura() ? '' : 'Há anotações que ainda não subiram e este aparelho está sem espaço para guardá-las'

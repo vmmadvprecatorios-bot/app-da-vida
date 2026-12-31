@@ -39,11 +39,13 @@ export function ImpostoAno({ b, abrir }: { b: Banco; abrir: (j: Jan) => void }) 
   const trocar = (id: string) => setAbertos(s => { const x = new Set(s); if (!x.delete(id)) x.add(id); return x }), ir = (p: Parte, id?: string) => { setParte(p); if (id) setAbertos(s => new Set(s).add(id)) }
   const baixar = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([csvImposto(r)], { type: 'text/csv;charset=utf-8' })); a.href = u; a.download = `investimentos-imposto-${ano}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000) }
   if (folha) return <div className="investimentos-ir"><div className="acoes"><button type="button" className="pri" onClick={() => print()}>Imprimir ou salvar em PDF</button><button type="button" onClick={() => { setFolha(false); scrollTo(0, 0) }}>Voltar</button></div>{oculto && <p className="mu">Os valores estão escondidos. Toque no olho, no alto, para eles saírem no papel.</p>}<Folha r={r} din={din} oculto={oculto} /></div>
+  // o imposto retido na fonte que as notas de corretagem lidas mostraram: fica à parte, não entra em custo nem em conta nenhuma
+  const retido = r2(b.inv_importacoes.reduce((s, i) => s + (i.fez.nota?.dia.startsWith(ano + '-') ? i.fez.nota.irrf || 0 : 0), 0))
   const p = { r, din, oculto, abertos, trocar, abrir }
   return <div className="investimentos-ir"><div className="ferramentas"><div className="dia investimentos-ano"><button type="button" aria-label="Ano anterior" onClick={() => setAno(ano - 1)}>‹</button><label><b aria-live="polite">{ano}</b></label><button type="button" aria-label="Próximo ano" disabled={ano >= agora} onClick={() => setAno(ano + 1)}>›</button></div>
     <div className="investimentos-abas"><Escolha quieto rotulo="Parte do imposto" valor={parte} aoMudar={v => ir(v)} opcoes={PARTES} /></div></div>
     <p className="mu investimentos-ir-diz">Só organiza os números: não substitui a declaração. Confira com os informes e com o contador.{r.atual && ' O ano ainda não acabou: vale a posição de hoje.'}</p>
-    {parte === 'resumo' ? <Resumo {...p} ir={ir} faltas={faltas} /> : parte === 'bens' ? <Bens {...p} /> : parte === 'vendas' ? <Vendas {...p} /> : parte === 'rend' ? <Rendimentos {...p} /> : <Conferir {...p} />}
+    {parte === 'resumo' ? <Resumo {...p} ir={ir} faltas={faltas} /> : parte === 'bens' ? <Bens {...p} /> : parte === 'vendas' ? <Vendas {...p} retido={retido} /> : parte === 'rend' ? <Rendimentos {...p} /> : <Conferir {...p} />}
     <div className="acoes"><button type="button" onClick={baixar}>Baixar em CSV</button><button type="button" onClick={() => { setFolha(true); scrollTo(0, 0) }}>Resumo para imprimir</button><button type="button" onClick={() => { location.hash = 'imposto' }}>Abrir o Imposto de renda</button></div></div>
 }
 type P = { r: DoImposto; din: ReturnType<typeof useDin>; oculto: boolean; abertos: Set<string>; trocar: (id: string) => void; abrir: (j: Jan) => void }
@@ -80,7 +82,7 @@ function Bens({ r, din, oculto, abertos, trocar, abrir }: P) {
     <p className="mu">O texto sai com quantidade, ativo, banco ou corretora e preço médio. O CNPJ e o código de cada bem estão no informe de rendimentos.</p></>
 }
 
-function Vendas({ r, din, oculto, abertos, trocar, abrir }: P) {
+function Vendas({ r, retido, din, oculto, abertos, trocar, abrir }: P & { retido: number }) {
   const usados = GRUPOS.filter(([g]) => r.vendas.some(v => v.g === g) || r.guardado[g])
   const mes = (m: MesVendas) => {
     const gs = m.grupos.filter(g => g.vendas.length)
@@ -95,6 +97,7 @@ function Vendas({ r, din, oculto, abertos, trocar, abrir }: P) {
   const pode = r.meses.filter(m => m.pode).length
   return <><Palco frente={<Frente titulo="Vendas" numero={<Valor>{din(r.vendido)}</Valor>} conta={r.vendas.length ? n(r.vendas.length, 'venda', 'vendas') + ` em ${r.ano}` : `nenhuma venda em ${r.ano}`} nota={pode ? `${n(pode, 'mês pode', 'meses podem')} ter imposto.` : undefined} />}
       esq={<Lado rotulo={`Em ${r.ano}`} titulo="Lucro" valor={din(r.lucro)} />} dir={<Lado rotulo={`Em ${r.ano}`} titulo="Prejuízo" valor={din(r.prejuizo)} />} />
+    {retido > 0 && <section className="card"><div className="row"><h3>Imposto retido nas notas</h3><b>{din(retido)}</b></div><p className="mu">É o imposto na fonte que as notas de corretagem lidas mostram. Não é custo e não entra nas contas daqui: confira com o informe da corretora antes de abater.</p></section>}
     {usados.length > 0 && <section className="card"><h3>Por grupo em {r.ano}</h3>{usados.map(([g, nome]) => { const l = r.meses.map(m => m.grupos.find(x => x.g === g)!), s = (f: (x: typeof l[number]) => number) => r2(l.reduce((t, x) => t + f(x), 0)), meses = l.flatMap((x, i) => podeTer(x) ? [MESES[i].toLowerCase()] : []); return <div className="investimentos-ir-grupo" key={g}><div className="row"><span>{nome}</span><b className={cor(s(x => x.resultado))}>{din(s(x => x.resultado), true)}</b></div><p className="mu">Vendeu {din(s(x => x.vendido))} · lucro {din(s(x => x.lucro))} · prejuízo {din(s(x => x.prejuizo))}</p><p>{g === 'cripto' ? 'Prejuízo em cripto: confira com o contador.' : <>Prejuízo a compensar: <b>{din(r.guardado[g] || 0)}</b></>}</p>{meses.length > 0 && <p><span className="tag investimentos-ir-pode">pode ter imposto em {meses.join(', ')}</span></p>}</div> })}</section>}
     <CriptoMeses r={r} din={din} />
     <ol className="investimentos-ir-linha" aria-label={`Os 12 meses de ${r.ano}`}>{r.meses.map(mes)}</ol>

@@ -25,7 +25,13 @@ export type Feito = {
   /** começo do id (8 letras cada) das linhas que já estavam aqui e que ela também trazia */ tambem?: string
   /** nome na planilha de cada ativo, para achar de novo se for renomeado */ nomes?: [string, string][]
   /** a Posição lida: dia, bancos e quantidade de cada ativo */ posicao?: { dia: string; casas: string[]; q: Record<string, number> }
+  /** nota de corretagem: só o que serve para não ler de novo e para desfazer. Nunca nome, CPF, conta ou texto da nota */ nota?: NotaFeita
   /** total do dia posto por ela */ total?: { dia: string; posto: number; antes: number | null } }
+export type NotaFeita = { corretora: string; numero: string; dia: string; /** marca dos negócios, para achar a mesma nota com o número errado */ impressao: string; negocios: number; custos: number; /** imposto retido na fonte: não é custo */ irrf?: number
+  /** nome na nota e o código que a pessoa confirmou */ nomes?: [string, string][]
+  /** operações que já estavam aqui e são desta nota: começo do id e quanto de cada */ casou?: [string, number][]
+  /** custos completados: operação, o que havia e o que ficou */ custeou?: [string, number, number][]
+  /** opções lançadas ou mudadas e como estavam antes (nulo: criada por ela) */ opcoes?: { id: string; antes: object | null }[] }
 declare module '../../dados' { interface Banco { inv_classes: Classe[]; inv_instituicoes: Instituicao[]; inv_ativos: Ativo[]; inv_operacoes: Operacao[]; inv_movimentos: Movimento[]; inv_precos: Preco[]; inv_proventos: Provento[]; inv_patrimonio: Patrimonio[]; inv_importacoes: Importacao[] } }
 
 export const NOME_OP: Record<TipoOp, string> = { compra: 'Compra', venda: 'Venda', bonificacao: 'Bonificação', desdobramento: 'Desdobramento', grupamento: 'Grupamento', ajuste: 'Ajuste de quantidade', transferencia: 'Transferência' }

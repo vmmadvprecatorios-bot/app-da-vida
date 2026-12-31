@@ -1,9 +1,11 @@
 /** Lê o arquivo NO APARELHO e devolve linhas de texto separadas em colunas. Nada sai daqui; o texto é só dado. */
 /** `x`: onde cada coluna começa e termina (PDF). `p`: a mesma linha em pedaços menores, para tabela de colunas coladas. */
-export type Linha = { c: string[]; x?: [number, number][]; aba?: boolean; p?: Linha }
+export type Linha = { c: string[]; x?: [number, number][]; aba?: boolean; p?: Linha; /** página do PDF */ pg?: number }
 export const MAX = 15 * 1024 * 1024, ACEITA = '.pdf,.xlsx,.docx,.csv,.txt,.tsv,image/*,application/pdf,text/plain,text/csv'
 /** Arquivo que dá para guardar, mas não para ler sozinho (foto, PDF escaneado). */
 export class SemTexto extends Error { }
+/** PDF com senha. `errada`: já tentou uma e não era. */
+export class ComSenha extends Error { errada = false }
 const limpa = (s: string) => s.replace(/[\u0000-\u0008\u000b-\u001f\u200b-\u200f\u2028-\u202e\ufeff]/g, '').replace(/[\s\u00a0]+/g, ' ').trim()
 
 /** `exato`: planilha de dinheiro. Datas inteiras (dia/mês/ano), números com até 8 casas e linhas escondidas por filtro também. */
@@ -97,9 +99,17 @@ function excel(xml: (n: string) => Document | null, nomes: string[], exato: bool
   return r.some(l => !l.aba) ? r : []
 }
 
-async function pdf(b: Uint8Array): Promise<Linha[]> {
+/** Só PDF, com a senha se tiver. Ela vai direto para o leitor, na memória do aparelho: não é guardada nem anotada. */
+export async function lerPdf(f: File, senha?: string): Promise<Linha[]> {
+  if (f.size > MAX) throw new Error(`O arquivo tem ${Math.ceil(f.size / 1048576)} MB e o limite é 15 MB.`)
+  if (!f.size) throw new Error('O arquivo está vazio.')
+  const b = new Uint8Array(await f.arrayBuffer())
+  if (!String.fromCharCode(...b.subarray(0, 1024)).includes('%PDF')) throw new Error(f.type.startsWith('image/') || /\.(jpe?g|png|heic|webp)$/i.test(f.name) ? 'É uma foto, e daqui o app só lê o PDF que a corretora manda.' : 'Este arquivo não é um PDF.')
+  return pdf(b, senha)
+}
+async function pdf(b: Uint8Array, senha?: string): Promise<Linha[]> {
   const [lib, { default: Trabalho }] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.min.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker')])
-  const w = new Trabalho(), trabalho = lib.PDFWorker.create({ port: w }), tarefa = lib.getDocument({ data: b, worker: trabalho, disableFontFace: true, useSystemFonts: false, verbosity: 0 }), r: Linha[] = []
+  const w = new Trabalho(), trabalho = lib.PDFWorker.create({ port: w }), tarefa = lib.getDocument({ data: b, password: senha, worker: trabalho, disableFontFace: true, useSystemFonts: false, verbosity: 0 }), r: Linha[] = []
   try {
     const falhou = new Promise<never>((_, no) => { w.onerror = () => no(new Error('O leitor de PDF não abriu neste aparelho. Se estiver sem internet, tente de novo com ela, ou cole o texto.')) })
     const d = await Promise.race([tarefa.promise, falhou])
@@ -112,11 +122,11 @@ async function pdf(b: Uint8Array): Promise<Linha[]> {
         for (const i of l) { const u = x.at(-1), vao = u ? i.x - u[1] : 0
           if (!u || vao > i.h * corte) { c.push(i.t); x.push([i.x, i.f]) } else { c[c.length - 1] += (vao > i.h * .15 ? ' ' : '') + i.t; u[1] = Math.max(u[1], i.f) } }
         const cs = c.map(limpa), fica = cs.map((_, j) => j).filter(j => cs[j]); return { c: fica.map(j => cs[j]), x: fica.map(j => x[j]) } }
-      for (const l of linhas) { l.sort((a, z) => a.x - z.x); const q = separa(l, 1.1); if (q.c.length && !/^(?:page|p[aá]g(?:ina|\.)?)\s*\d+(?:\s*(?:de|of|\/)\s*\d+)?$/i.test(q.c.join(' '))) r.push({ ...q, p: separa(l, .3) }) }
+      for (const l of linhas) { l.sort((a, z) => a.x - z.x); const q = separa(l, 1.1); if (q.c.length && !/^(?:page|p[aá]g(?:ina|\.)?)\s*\d+(?:\s*(?:de|of|\/)\s*\d+)?$/i.test(q.c.join(' '))) r.push({ ...q, p: separa(l, .3), pg: n }) }
     }
   } catch (e) {
     const n = (e as Error).name
-    throw n === 'PasswordException' ? new Error('Este PDF tem senha. Abra, salve uma cópia sem senha e escolha de novo, ou cole o texto.') : /InvalidPDF|FormatError|UnknownError/.test(n) ? new Error('Este PDF está com defeito e não abre.') : e
+    throw n === 'PasswordException' ? Object.assign(new ComSenha('Este PDF tem senha. Abra, salve uma cópia sem senha e escolha de novo, ou cole o texto.'), { errada: (e as { code?: number }).code === 2 }) : /InvalidPDF|FormatError|UnknownError/.test(n) ? new Error('Este PDF está com defeito e não abre.') : e
   } finally { void tarefa.destroy().catch(() => { }); trabalho.destroy(); w.terminate() }
   if (r.reduce((s, l) => s + l.c.join('').length, 0) < 15) throw new SemTexto('Este PDF é uma imagem escaneada: não tem texto para o app ler.')
   return r

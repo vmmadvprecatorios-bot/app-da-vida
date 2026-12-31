@@ -4,7 +4,7 @@ import { TODAS } from './contas'
 // Onde a pessoa está dentro de Investimentos: a parte, o caminho dentro da Carteira ("rv/acoes/Bancos"), o filtro e a busca do Extrato.
 // Cada passo para dentro vira uma entrada do navegador: a seta de voltar (computador ou celular) sobe um nível, como o caminho do alto.
 
-export type Vista = 'painel' | 'arca' | 'sugestoes' | 'plano' | 'carteira' | 'extrato' | 'proventos' | 'previdencia' | 'indicadores' | 'sinais' | 'relatorios' | 'aprender' | 'evolucao' | 'imposto' | 'precos' | 'importar'
+export type Vista = 'painel' | 'arca' | 'sugestoes' | 'plano' | 'carteira' | 'extrato' | 'proventos' | 'previdencia' | 'indicadores' | 'sinais' | 'relatorios' | 'aprender' | 'evolucao' | 'imposto' | 'precos' | 'importar' | 'nota'
 export type Busca = { tipo: string; quando: string; ativo: string }
 export const SEM_BUSCA: Busca = { tipo: TODAS, quando: TODAS, ativo: TODAS }
 export type Onde = { v: Vista; /** caminho na Carteira; "lista" é a lista inteira */ c: string; lugar: string; classe: string; ex: Busca }
