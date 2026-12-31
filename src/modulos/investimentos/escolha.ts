@@ -8,7 +8,7 @@ import { areaDoBdr, ehBdr, SEM_SEGMENTO, SEM_SETOR, setorDe, SETORES_BDR } from 
 // O código que a pessoa escolheu para um lugar vazio do Plano: que tipo de papel é e se combina com o lugar. Contas puras, conferidas em testes/plano-contas.cjs.
 
 /** Uma linha do banco (0066). O lugar é o id de "Falta escolher": parte/subdivisão/área. */
-export type Escolha = { lugar: string; codigo: string }
+export type Escolha = { lugar: string; codigo: string; /** só entra em Comprar com sinal de compra */ esperar?: boolean }
 export type TipoCodigo = 'acao' | 'fii' | 'etf' | 'bdr'
 export const lerCodigo = (t: string) => { const c = t.trim().toUpperCase().replace(/F$/, ''); return /^[A-Z][A-Z0-9]{3}\d{1,2}$/.test(c) ? c : null }
 /** O papel como ele entraria na carteira. */
