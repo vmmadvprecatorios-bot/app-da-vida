@@ -11,7 +11,7 @@ import { lerDoc, NOME_LEITURA, type Leitura } from './leitura'
 import { useOculto } from './partes'
 import { buscarEmpresa, tituloDoc, useRelatorios } from './relatorios'
 import { useBase, useProntos, type Pronto } from './sinais'
-import { DEFS, escreve, FRASE, fraseVoto, naRegua, NOME_SINAL, type Def, type Parte, type Sinal, type Valor, type Voto } from './sinais-contas'
+import { BOM_MOMENTO, CUIDADO_PVP, DEFS, escreve, FRASE, fraseVoto, pvpDe, naRegua, NOME_SINAL, type Def, type Parte, type Segmento, type Sinal, type Valor, type Voto } from './sinais-contas'
 import './sinais.css'
 // Peças dos sinais: o selo, a régua com as três zonas, o quadro do sinal (na janela do ativo) e a janela com todos os indicadores.
 
@@ -41,13 +41,22 @@ function Pesos({ x, tapa }: { x: Pronto; tapa: boolean }) {
   return <div className="sinais-pesos">{Lista(x.av.sinal === 'venda' ? 'Pesa contra vender' : x.tenho ? 'Para ficar ou comprar' : 'Para comprar', compra, 'Nada pelos seus limites.', 'compra')}{Lista(x.av.sinal === 'compra' ? 'Pesa contra comprar' : x.tenho ? 'Para vender' : 'Para esperar', venda, 'Nada pelos seus limites.', 'venda')}</div>
 }
 export const Desde = ({ x }: { x: Pronto }) => <>{x.av.sinal === 'sem' ? x.antes ? `último sinal: ${NOME_SINAL[x.antes.sinal].toLowerCase()}, de ${diaDe(x.antes.desde)}` : '' : x.antes?.sinal === x.av.sinal ? `assim desde ${diaDe(x.antes.desde)}` : 'desde agora'}</>
+/** O P/VP de toda ação, conte ele ou não para o sinal. curto: só o número, no fim de uma linha. momento: a frase, quando cabe. linha: na lista de números. quadro: na janela do sinal. */
+export function PvpDaAcao({ c, jeito }: { c: Pick<Pronto, 'grupo' | 'vals' | 'natural'> & { seg: Segmento }; jeito: 'curto' | 'momento' | 'linha' | 'quadro' }) {
+  if (c.grupo !== 'acoes') return null
+  const x = pvpDe(c.seg, c.vals, null, 0, c.natural), n = x && escreve(DEFS.pvp, x.n)
+  if (jeito === 'curto') return x && <span className="sinais-pvp-n">, P/VP {n}</span>
+  if (jeito === 'momento') return x?.momento ? <p className="sinais-momento"><b>{BOM_MOMENTO}</b> <span className="mu">{CUIDADO_PVP}</span></p> : null
+  if (jeito === 'linha') return x?.decide ? null : <div><dt>P/VP<small>só para ver: não conta no sinal</small></dt><dd><b>{n || '·'}</b><small>{x ? x.baixo && c.natural !== 'seguros' ? 'baixo' : '' : 'sem dado'}</small></dd></div>
+  return <div className="sinais-pvp">{(!x || !x.decide) && <p><b>P/VP {n || 'sem dado agora'}</b><small className="tag">só para ver</small>{x?.diz && <span className="mu"> {x.diz}</span>}</p>}{x?.momento ? <p className="sinais-momento"><b>{BOM_MOMENTO}</b> <span className="mu">{CUIDADO_PVP}</span></p> : x?.baixo && c.natural !== 'seguros' && <p className="mu">{CUIDADO_PVP}</p>}</div>
+}
 /** O sinal com a conta toda à vista. Vale na janela do ativo e na da aba Sinais. */
 export function QuadroSinal({ x, acao }: { x: Pronto; acao?: ReactNode }) {
   const tapa = useOculto(), s = x.av.sinal, ligados = x.av.votos
   return <><div className="sinais-alto"><Selo s={s} /><span className="mu"><Desde x={x} /></span><span className="tag">{x.seg.nome}</span></div>
     <p className="sinais-porque"><b>{s === 'compra' ? 'Sinal de compra porque: ' : s === 'venda' ? 'Sinal de venda porque: ' : ''}</b>{s === 'compra' || s === 'venda' ? ligados.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)).join('; ') + '.' : x.av.porque}{x.av.folga && ' Já passou do limite, mas por menos que a sua folga: o sinal continua até passar dela.'}</p>
     <p className="mu sinais-frase">{FRASE} Sua regra em {x.seg.nome}: {x.seg.c} {x.seg.c === 1 ? 'indicador' : 'indicadores'} para compra, {x.seg.v} para venda.</p>
-    <Pesos x={x} tapa={tapa} /><ul className="sinais-inds">{ligados.map(v => <LinhaVoto key={v.id} v={v} tapa={tapa} geral={x.fonte} />)}</ul>{x.fonte && <p className="mu sinais-frase">Fontes: {semFontes(x.fonte)}.</p>}{acao}</>
+    <Pesos x={x} tapa={tapa} /><ul className="sinais-inds">{ligados.map(v => <LinhaVoto key={v.id} v={v} tapa={tapa} geral={x.fonte} />)}</ul><PvpDaAcao c={x} jeito="quadro" />{x.fonte && <p className="mu sinais-frase">Fontes: {semFontes(x.fonte)}.</p>}{acao}</>
 }
 /** Dentro da janela do ativo: o sinal e a régua do indicador principal; aberto, a conta toda. O lugar já nasce do tamanho certo: o número chega depois e nada anda. */
 export function SinalDoAtivo({ a }: { a: Ativo }) {

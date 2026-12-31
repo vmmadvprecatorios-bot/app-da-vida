@@ -8,7 +8,7 @@ import { Lado } from './lado'
 import { useOculto } from './partes'
 import { fechaSemLevantar, segura } from './segura'
 import { useProntos, type Mudanca, type Pronto } from './sinais'
-import { FRASE, fraseVoto, GRUPOS, NOME_SINAL, type Grupo, type Sinal } from './sinais-contas'
+import { BOM_MOMENTO, DEFS, escreve, FRASE, fraseVoto, pvpDe, GRUPOS, NOME_SINAL, type Grupo, type Sinal } from './sinais-contas'
 import { Configurar } from './SinaisConfigurar'
 import { Desde, JanelaSinal, Selo } from './SinaisPartes'
 // Aba Sinais: quantos estão em compra, venda e no meio; duas listas separadas; os limites de cada segmento; e a linha do tempo.
@@ -41,8 +41,8 @@ const Listas = ({ s, l, ver, vazio }: { s: Sinal; l: Pronto[]; ver: (p: string) 
 /** O que a pessoa tem separado do que ela só acompanha. */
 const Separa = ({ l, ver }: { l: Pronto[]; ver: (p: string) => void }) => <>{([['Na carteira', l.filter(x => x.tenho)], ['Só acompanho', l.filter(x => !x.tenho)]] as const).filter(g => g[1].length).map(([nome, g]) => <div key={nome} className="sinais-grupo"><h4>{nome} ({g.length})</h4><ul>{[...g].sort((a, b) => a.nome.localeCompare(b.nome)).map(x => <li key={x.papel}><Linha x={x} ver={() => ver(x.papel)} /></li>)}</ul></div>)}</>
 function Linha({ x, ver }: { x: Pronto; ver: () => void }) {
-  const tapa = useOculto(), s = x.av.sinal, frases = s === 'compra' || s === 'venda' ? x.av.votos.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)) : [x.av.porque.replace(/\.$/, '')]
-  return <button type="button" className="sinais-linha" onClick={ver}><span className="sinais-quem"><strong>{x.nome}</strong><small>{x.sub}</small></span><span className="sinais-marca"><Selo s={s} curto /><small><Desde x={x} /></small></span><span className="sinais-frases">{frases.map(f => <span key={f}>{f[0].toUpperCase() + f.slice(1)}</span>)}</span></button>
+  const tapa = useOculto(), s = x.av.sinal, frases = s === 'compra' || s === 'venda' ? x.av.votos.filter(v => v.zona === s).map(v => fraseVoto(v, s, tapa)) : [x.av.porque.replace(/\.$/, '')], pvp = pvpDe(x.seg, x.vals, null, 0, x.natural), falta = pvp && !frases.some(f => f.includes('P/VP'))
+  return <button type="button" className="sinais-linha" onClick={ver}><span className="sinais-quem"><strong>{x.nome}</strong><small>{x.sub}</small></span><span className="sinais-marca"><Selo s={s} curto /><small><Desde x={x} /></small></span><span className="sinais-frases">{frases.map(f => <span key={f}>{f[0].toUpperCase() + f.slice(1)}</span>)}{falta && <span className="mu">P/VP {escreve(DEFS.pvp, pvp.n)}</span>}{pvp?.momento && <span className="sinais-momento">{BOM_MOMENTO}</span>}</span></button>
 }
 const LOTE = 40
 function Historico({ l, classe }: { l: Mudanca[]; classe: string }) {

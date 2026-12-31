@@ -56,10 +56,15 @@ export function repartir(centavos: number, pesos: number[]): number[] {
 const ETFS: [string, string | null, string][] = [
   ['acoes', 'outras', 'BOVA11 BOVB11 BOVV11 BOVX11 BOVS11 XBOV11 BBOV11 PIBB11 BRAX11 SMAL11 SMAC11 DIVO11 NDIV11 DIVD11 BBSD11 FIND11 MATB11 ECOO11 ISUS11 GOVE11'],
   ['imoveis', 'outros', 'XFIX11'], ['caixa', 'inflacao', 'IMAB11 IMBB11 IB5M11 B5P211 B5MB11'], ['caixa', 'pre', 'IRFM11 FIXA11'], ['caixa', 'pos', 'LFTS11'],
-  ['fora', 'eua', 'IVVB11 SPXI11 NASD11 USTK11 TECK11 QQQI11'], ['fora', null, 'WRLD11 ACWI11 EURP11 XINA11'], ['fora', 'ouro', 'GOLD11 BIAU39'],
+  ['fora', 'eua', 'IVVB11 SPXI11 NASD11 USTK11 TECK11 QQQI11'], ['fora', 'mundo', 'WRLD11 ACWI11 MUND11'], ['fora', null, 'EURP11 XINA11'], ['fora', 'ouro', 'GOLD11 BIAU39'],
   ['fora', 'cripto', 'HASH11 BITH11 ETHE11 QBTC11 QETH11 BITI11 DEFI11 WEB311 SOLH11 QSOL11']]
 const DO_ETF = new Map(ETFS.flatMap(([p, s, l]) => l.split(' ').map(t => [t, [p, s] as const] as const)))
-const AGRO = ['Agronegócio (Fiagro)', 'Terras e campo'], TIJOLO = ['Logística e galpões', 'Shoppings', 'Escritórios', 'Vários tipos de imóvel', 'Desenvolvimento', 'Hospitais e educação']
+const AGRO = ['Agronegócio (Fiagro)', 'Terras e campo'], TIJOLO = ['Logística e galpões', 'Shoppings', 'Escritórios', 'Renda urbana', 'Vários tipos de imóvel', 'Desenvolvimento', 'Hospitais e educação']
+/** As sete áreas de fundos imobiliários para quem quer dividir mais fino que tijolo e papel. */
+export const SETE_AREAS: readonly { id: string; nome: string; meta: number }[] = [{ id: 'logistica', nome: 'Logística', meta: 20 }, { id: 'shoppings', nome: 'Shoppings', meta: 20 }, { id: 'papel', nome: 'Papel', meta: 20 }, { id: 'urbana', nome: 'Renda urbana', meta: 15 }, { id: 'lajes', nome: 'Escritórios', meta: 10 }, { id: 'agro', nome: 'Agro', meta: 10 }, { id: 'hibridos', nome: 'Híbridos', meta: 5 }]
+/** As sete no lugar das de hoje. As que saem ficam fora da lista, nada se apaga; quem já existe guarda o nome que a pessoa deu. */
+export const comSeteAreas = (subs: Sub[]): Sub[] => [...SETE_AREAS.map(s => ({ ...s, nome: subs.find(x => x.id === s.id)?.nome || s.nome, ativa: true })), ...subs.filter(x => !SETE_AREAS.some(s => s.id === x.id)).map(x => ({ ...x, ativa: false }))]
+const FINA: Record<string, string> = { 'Logística e galpões': 'logistica', 'Shoppings': 'shoppings', 'Escritórios': 'lajes', 'Renda urbana': 'urbana' }
 const limpo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /** Renda fixa pelo que ela segue: inflação, juros do dia ou taxa combinada. Sem pista no nome nem na taxa, fica sem subdivisão. */
 export function tipoDeCaixa(a: Pick<Ativo, 'nome' | 'taxa' | 'classe'>): string | null {
@@ -70,13 +75,14 @@ export function tipoDeCaixa(a: Pick<Ativo, 'nome' | 'taxa' | 'classe'>): string 
   if (/prefixad|pre-fixad|\bltn\b|ntn-?f\b|\bpre\b/.test(t) || /^\s*\d+([.,]\d+)?\s*%/.test(a.taxa || '')) return 'pre'
   return null
 }
-/** Regra automática: a classe e o tipo do ativo. Nulo = o app não sabe; a pessoa escolhe. */
-export function lugarSozinho(b: Banco, a: Ativo): { tipo: string; sub: string | null } | null {
+/** Regra automática: a classe e o tipo do ativo. Nulo = o app não sabe; a pessoa escolhe.
+    fino: a área mais estreita. Só vale para quem tem essa subdivisão na lista; senão vale a de sempre (sub). */
+export function lugarSozinho(b: Banco, a: Ativo): { tipo: string; sub: string | null; fino?: string } | null {
   const t = (a.ticker || '').trim().toUpperCase()
   if (a.classe === 'cripto') return { tipo: 'fora', sub: 'cripto' }
-  if (a.classe !== 'fii') { const e = DO_ETF.get(t); if (e) return { tipo: e[0], sub: e[1] }; if (/^[A-Z][A-Z0-9]{3}3[1-9]$/.test(t)) return { tipo: 'fora', sub: 'bdr' } }
+  if (a.classe !== 'fii') { const e = DO_ETF.get(t); if (e) return e[1] === 'mundo' ? { tipo: e[0], sub: null, fino: 'mundo' } : { tipo: e[0], sub: e[1], ...e[0] === 'imoveis' ? { fino: 'hibridos' } : {} }; if (/^[A-Z][A-Z0-9]{3}3[1-9]$/.test(t)) return { tipo: 'fora', sub: 'bdr' } }
   if (a.classe === 'acoes') return { tipo: 'acoes', sub: grupoDoSetor(setorDe(b, a)) === 'outros' ? 'outras' : 'previdenciarias' }
-  if (a.classe === 'fii') { const s = setorDe(b, a); return { tipo: 'imoveis', sub: s.startsWith('Títulos de crédito') ? 'papel' : AGRO.includes(s) ? 'agro' : TIJOLO.includes(s) ? 'tijolo' : 'outros' } }
+  if (a.classe === 'fii') { const s = setorDe(b, a), sub = s.startsWith('Títulos de crédito') ? 'papel' : AGRO.includes(s) ? 'agro' : TIJOLO.includes(s) ? 'tijolo' : 'outros'; return { tipo: 'imoveis', sub, fino: sub === 'papel' || sub === 'agro' ? sub : FINA[s] || 'hibridos' } }
   if (['renda_fixa', 'tesouro', 'caixa'].includes(a.classe) || a.classe === 'fundos' && /renda fixa|\brf\b|\bdi\b/i.test(a.nome)) return { tipo: 'caixa', sub: tipoDeCaixa(a) }
   return null
 }
@@ -85,11 +91,11 @@ const semParte: Posto = { parte: null, sub: null, mao: false }
 /** Em que parte da lista o ativo cai pela regra. Parte que saiu da lista: vai para onde a pessoa mandou. */
 export function lugarPelaRegra(b: Banco, a: Ativo, plano: Plano, menos: string[] = []): Posto {
   const s = lugarSozinho(b, a); if (!s) return semParte
-  for (const o of [`${s.tipo}/${s.sub}`, s.tipo]) { const l = plano.filter(p => p.origem === o && !menos.includes(p.id)), p = l.find(x => x.ativa) || l[0]; if (p) return assentar(b, a, plano, p, s.sub, false, menos) }
+  for (const o of [`${s.tipo}/${s.sub}`, s.tipo]) { const l = plano.filter(p => p.origem === o && !menos.includes(p.id)), p = l.find(x => x.ativa) || l[0]; if (p) return assentar(b, a, plano, p, s.sub, false, menos, s.fino) }
   return semParte
 }
-function assentar(b: Banco, a: Ativo, plano: Plano, p: Parte, sub: string | null, mao: boolean, passou: string[] = []): Posto {
-  if (p.ativa) return { parte: p.id, sub: p.subs.some(s => s.ativa && s.id === sub) ? sub : null, mao }
+function assentar(b: Banco, a: Ativo, plano: Plano, p: Parte, sub: string | null, mao: boolean, passou: string[] = [], fino?: string): Posto {
+  if (p.ativa) return { parte: p.id, sub: [fino, sub].find(x => p.subs.some(s => s.ativa && s.id === x)) ?? null, mao }
   const ja = [...passou, p.id]; if (p.vai_para === AUTOMATICO) return lugarPelaRegra(b, a, plano, ja)
   const x = plano.find(k => k.id === p.vai_para && !ja.includes(k.id)); return x ? assentar(b, a, plano, x, null, mao, ja) : semParte
 }

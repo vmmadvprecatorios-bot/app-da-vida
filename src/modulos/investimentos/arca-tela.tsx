@@ -7,6 +7,8 @@ import { aportar, ativas, lerPosicao, naProporcao, partesIguais, sobras, type Fa
 import { guardarPlano, nomeDoPosto, useArca, type Linha } from './arca-dados'
 import { COR, DentroDe, falta100, Lugares, Partes, Subdivisoes } from './arca-janelas'
 import type { V } from './Carteira'
+import { juntarTetos } from './tetos'
+import { AvisoTeto } from './tetos-tela'
 import { nomeAtivo } from './contas'
 import { Grafico } from './graficos'
 import { Enche, Lado, Valor } from './lado'
@@ -36,9 +38,9 @@ export function Arca({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' | 'abrir
       <div className="arca-corpo"><Dupla ret={ret} />
         <div className="arca-cartoes" data-n={ret.partes.length}>{ret.partes.map(p => <button type="button" className="arca-cartao" key={p.id} onClick={() => vai(p.id)}><span className="row"><strong><i style={{ background: COR(p.cor) }} />{p.nome}</strong><b><Vivo>{p1(p.pct)}</Vivo></b></span><span className="arca-valor"><Vivo>{din(p.valor)}</Vivo></span><Barra f={p} /><span className="arca-pe"><span>Meta {p1(p.meta)}</span>{ret.vale && <Falta f={p} total={ret.total} />}</span></button>)}</div></div></section>
     <div className="painel-grade"><Aportes ret={ret} /><Tempo meses={meses} partes={ret.partes} /></div>
-    <Dentro caixa={dentro} ret={ret} linhas={linhas} parte={parte} setParte={setParte} abrir={setJan} />
+    <Dentro todo={todo} caixa={dentro} ret={ret} linhas={linhas} parte={parte} setParte={setParte} abrir={setJan} />
     {linhas.length > 0 && <Posicoes ret={ret} linhas={linhas} plano={plano} sinais={sinais} abrir={abrir} />}
-    {jan?.t === 'partes' ? <Partes b={todo} plano={plano} fechar={fechar} /> : jan?.t === 'subs' ? <Subdivisoes parte={jan.parte} plano={plano} fechar={fechar} /> : jan?.t === 'dentro' && <DentroDe b={todo} plano={plano} parte={jan.parte} sub={jan.sub} linhas={linhas} abrir={abrir} fechar={fechar} />}</>
+    {jan?.t === 'partes' ? <Partes b={todo} plano={plano} fechar={fechar} /> : jan?.t === 'subs' ? <Subdivisoes b={todo} parte={jan.parte} plano={plano} fechar={fechar} /> : jan?.t === 'dentro' && <DentroDe b={todo} plano={plano} parte={jan.parte} sub={jan.sub} linhas={linhas} abrir={abrir} fechar={fechar} />}</>
 }
 /** A conta do alinhamento, com os números de agora. */
 function Conta({ ret }: { ret: Retrato }) {
@@ -79,10 +81,10 @@ function useAltura() {
   useLayoutEffect(() => { const e = r.current; if (!e) return; e.style.minHeight = ''; const w = e.offsetWidth, h = e.offsetHeight; g.current = { w, h: g.current.w === w ? Math.max(h, g.current.h) : h }; if (g.current.h > h) e.style.minHeight = g.current.h + 'px' })
   return r
 }
-function Dentro({ caixa, ret, linhas, parte, setParte, abrir }: { caixa: React.RefObject<HTMLElement | null>; ret: Retrato; linhas: Linha[]; parte: string; setParte: (p: string) => void; abrir: (j: Jan) => void }) {
+function Dentro({ todo, caixa, ret, linhas, parte, setParte, abrir }: { todo: V['todo']; caixa: React.RefObject<HTMLElement | null>; ret: Retrato; linhas: Linha[]; parte: string; setParte: (p: string) => void; abrir: (j: Jan) => void }) {
   const din = useDin(), alt = useAltura(), p = ret.partes.find(x => x.id === parte)!, quantos = (s: string | null) => plural(linhas.filter(l => l.posto.parte === parte && l.posto.sub === s).length, 'ativo', 'ativos')
   return <section className="card arca-dentro" ref={caixa}><h3>Dentro de cada parte</h3>{ret.partes.length > 5 ? <label className="arca-qual"><span className="mu">Parte</span><select value={parte} onChange={e => { segura(alt.current); setParte(e.target.value) }}>{ret.partes.map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label> : ret.partes.length > 1 && <Escolha quieto rotulo="Qual parte" valor={parte} aoMudar={setParte} opcoes={ret.partes.map(x => [x.id, x.nome] as const)} />}
-    <div ref={alt}><div className="row arca-titulo"><p className="mu investimentos-sub">{p.nome}: {din(p.valor)}. {p.subs.length && !p.subsValem ? 'As subdivisões ainda não somam 100%: toque em Organizar.' : 'Toque para ver os ativos de dentro.'}</p><button type="button" onClick={() => abrir({ t: 'subs', parte })}>Organizar</button></div>
+    <div ref={alt}><div className="row arca-titulo"><p className="mu investimentos-sub">{p.nome}: {din(p.valor)}. {p.subs.length && !p.subsValem ? 'As subdivisões ainda não somam 100%: toque em Organizar.' : 'Toque para ver os ativos de dentro.'}</p><button type="button" onClick={() => abrir({ t: 'subs', parte })}>Organizar</button></div><AvisoTeto tetos={juntarTetos(todo.inv_tetos)} posses={linhas.map(l => ({ parte: l.posto.parte, nome: l.r.a.ticker || l.r.a.nome, valor: l.r.atual }))} partes={ret.partes} parte={parte} />
       <div className="investimentos-lugares">{p.subs.map(s => <button type="button" key={s.id} onClick={() => abrir({ t: 'dentro', parte, sub: s.id })}><span className="row"><span>{s.nome} ›</span><b><Vivo>{din(s.valor)}</Vivo></b></span><Enche parte={Math.min(100, s.pct)}><u style={{ left: Math.min(100, s.meta) + '%' }} /></Enche><small><span>{p1(s.pct)} da parte, meta {p1(s.meta)}</span><span>{quantos(s.id)}</span>{p.subsValem && <Falta f={s} total={p.valor} />}</small></button>)}
         {(p.semSub > 0 || !p.subs.length) && <button type="button" onClick={() => abrir({ t: 'dentro', parte, sub: null })}><span className="row"><span>{p.subs.length ? 'Sem subdivisão' : p.nome} ›</span><b><Vivo>{din(p.semSub)}</Vivo></b></span><Enche parte={p.valor ? p.semSub / p.valor * 100 : 0} /><small><span>{p1(p.valor ? p.semSub / p.valor * 100 : 0)} da parte</span><span>{quantos(null)}</span><span>Toque para escolher o lugar</span></small></button>}</div></div></section>
 }

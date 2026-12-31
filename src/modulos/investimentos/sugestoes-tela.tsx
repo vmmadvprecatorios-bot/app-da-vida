@@ -15,12 +15,15 @@ import { Enche, Lado } from './lado'
 import { Metodos } from './metodos-tela'
 import { Oportunidades } from './oportunidades-tela'
 import { Dia, Erro, useDin, useOculto, usePreco } from './partes'
+import { JanEstudos } from './roteiro-tela'
+import { possesDe } from './tetos'
+import { AvisoTeto, JanTetos, SoComMetas } from './tetos-tela'
 import './arca.css'
 import './sugestoes.css'
 
 const p1 = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%', n0 = (n: number) => Math.round(n).toLocaleString('pt-BR'), plural = (n: number, um: string, muitos: string) => `${n0(n)} ${n === 1 ? um : muitos}`
 const FRASE = 'Sugestão automática pelas suas metas. A decisão é sua: o app não envia ordem para a corretora.'
-type Jan = { t: 'partes' } | { t: 'subs'; parte: string } | { t: 'areas'; g: string } | { t: 'ativos'; no: string } | { t: 'regras' } | { t: 'crescer' }
+type Jan = { t: 'partes' } | { t: 'subs'; parte: string } | { t: 'areas'; g: string } | { t: 'ativos'; no: string } | { t: 'regras' } | { t: 'tetos' } | { t: 'estudos' } | { t: 'crescer' }
 const chave = (g: Grupo) => `${g.parte}/${g.sub}`
 
 type P = Pick<V, 'todo' | 'ir' | 'abrir'> & { sinais?: Sinais }
@@ -29,14 +32,14 @@ const VER = [['metas', 'Minhas metas'], ['oportunidades', 'Oportunidades'], ['me
 export function Sugestoes(p: P) {
   const [ver, setVer] = useLembrado<typeof VER[number][0]>('investimentos:sug-tela', 'metas', VER.map(x => x[0]))
   return <><div className="sug-ver"><Escolha quieto rotulo="Parte de Sugestões" valor={ver} aoMudar={setVer} opcoes={VER} /></div>
-    {ver === 'oportunidades' ? <Oportunidades {...p} /> : ver === 'metodos' ? <Metodos {...p} /> : <MinhasMetas {...p} />}</>
+    {ver === 'metodos' ? <Metodos {...p} /> : <SoComMetas>{ver === 'oportunidades' ? <Oportunidades {...p} /> : <MinhasMetas {...p} />}</SoComMetas>}</>
 }
 const rolar = () => document.querySelector('.sug-metas')?.scrollIntoView({ behavior: document.documentElement.dataset.mov === 'sim' ? 'smooth' : 'auto', block: 'start' })
 const lista = (l: string[]) => l.length > 4 ? `${l.slice(0, 3).join(', ')} e mais ${l.length - 3} lugares` : l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0]
 function MinhasMetas({ todo, ir, abrir, sinais }: P) {
-  const { grupos, ret, plano, regras, vendidoNoMes, noComeco } = useEquilibrio(todo, sinais), din = useDin(), oculto = useOculto(), hoje = hojeIso(), [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
+  const { grupos, ret, plano, regras, tetos, vendidoNoMes, noComeco } = useEquilibrio(todo, sinais), din = useDin(), oculto = useOculto(), hoje = hojeIso(), [jan, setJan] = useState<Jan | null>(null), fechar = () => setJan(null)
   const [escopo, setEscopo] = useLembrado<'dentro' | 'tudo'>('investimentos:sug-escopo', 'dentro', ['dentro', 'tudo']), [modo, setModo] = useLembrado<'trocar' | 'comprar'>('investimentos:sug-modo', 'trocar', ['trocar', 'comprar']), [novo, setNovo] = useState<number | null>(null)
-  const pl = useMemo(() => planejar(grupos, ret, { novo: novo || 0, escopo, vender: modo === 'trocar', regras, vendidoNoMes }), [grupos, ret, novo, escopo, modo, regras, vendidoNoMes]), cr = crescer(pl.acoesAntes, regras.meta_acoes, regras.meta_ate, hoje), ano = pl.acoesAntes - noComeco
+  const pl = useMemo(() => planejar(grupos, ret, { novo: novo || 0, escopo, vender: modo === 'trocar', regras, vendidoNoMes, tetos }), [grupos, ret, novo, escopo, modo, regras, vendidoNoMes, tetos]), cr = crescer(pl.acoesAntes, regras.meta_acoes, regras.meta_ate, hoje), ano = pl.acoesAntes - noComeco
   const exemplo = !todo.inv_equilibrio_metas?.some(m => m.meta !== null || m.parado)
   // onde a meta de cada ativo ainda é suposta e há troca sugerida
   const mexidos = new Set([...pl.vendas, ...pl.compras].map(t => t.f.id)), faltam = [...new Set(grupos.flatMap(g => g.areas.filter(a => suposta(a, g) && a.folhas.some(f => mexidos.has(f.id))).map(a => g.comAreas ? a.nome : g.nome)))]
@@ -52,12 +55,13 @@ function MinhasMetas({ todo, ir, abrir, sinais }: P) {
       {escopo === 'tudo' && !ret.vale && <p className="warn">As metas da ARCA não somam 100%: por enquanto, só dá para equilibrar dentro de cada parte. <button type="button" onClick={() => setJan({ t: 'partes' })}>Acertar</button></p>}
       {exemplo && n > 0 && <div className="warn sug-exemplo"><p><b>Isto ainda é um exemplo.</b> Você não definiu metas para as áreas e os ativos, então o app supôs tudo dividido por igual. Defina as suas antes de seguir a lista.</p><button type="button" onClick={rolar}>Definir as metas</button></div>}
       {!exemplo && faltam.length > 0 && <div className="warn sug-exemplo"><p><b>Parte desta lista ainda é um exemplo.</b> Falta escrever a meta de cada ativo em {lista(faltam)}. Ali o app supôs tudo dividido por igual.</p><button type="button" onClick={rolar}>Definir as metas</button></div>}
+      <AvisoTeto tetos={tetos} posses={possesDe(grupos)} partes={ret.partes} mudar={() => setJan({ t: 'tetos' })} />
       <Lista pl={pl} sinais={sinais} abrir={abrir} novo={novo || 0} modo={modo} folga={regras.folga} />{grupos.flatMap(g => g.areas.filter(a => a.meta && !a.folhas.length).map(a => <p className="mu sug-nota" key={a.no}>{a.nome} tem meta de {p1(a.meta!)} e nenhuma ação. Compre a primeira e lance na Carteira para ela entrar nas trocas; até lá, a parte dela fica dividida entre as outras áreas.</p>))}</section>
     <Metas grupos={grupos} partes={ret.partes.filter(p => grupos.some(g => g.parte === p.id))} abrir={setJan} />
     <section className="card sug-cresce"><div className="row"><h3>Meta de ações</h3><button type="button" onClick={() => setJan({ t: 'crescer' })}>{cr ? 'Mudar a meta' : 'Criar a meta'}</button></div>
       {cr ? <><p className="sug-num"><b><Vivo>{num(pl.acoesAntes)}</Vivo></b> de {num(regras.meta_acoes!)} ações</p><Enche parte={cr.parte * 100} /><p className="mu">{!cr.falta ? 'Meta alcançada.' : `Faltam ${num(cr.falta)}.${cr.porMes ? ` Até ${regras.meta_ate!.split('-').reverse().join('/')}, são ${num(cr.porMes)} por mês.` : regras.meta_ate && regras.meta_ate <= hoje ? ' A data já passou: escolha outra.' : ''}`}</p></> : <p className="mu">Diga quantas ações quer ter ao todo e até quando. O app mostra quanto falta por mês. Desdobramento e bonificação também contam.</p>}
       <Quantidades grupos={grupos} /></section>
-    {jan?.t === 'partes' ? <Partes b={todo} plano={plano} fechar={fechar} /> : jan?.t === 'subs' ? <Subdivisoes parte={jan.parte} plano={plano} fechar={fechar} /> : jan?.t === 'areas' ? <JanMetas todo={todo} g={grupos.find(g => chave(g) === jan.g)!} fechar={fechar} /> : jan?.t === 'ativos' ? <JanMetas todo={todo} a={grupos.flatMap(g => g.areas).find(a => a.no === jan.no)!} fechar={fechar} /> : jan?.t === 'regras' ? <JanRegras r={regras} fechar={fechar} /> : jan?.t === 'crescer' && <JanCrescer r={regras} tem={pl.acoesAntes} fechar={fechar} />}</>
+    {jan?.t === 'partes' ? <Partes b={todo} plano={plano} fechar={fechar} /> : jan?.t === 'subs' ? <Subdivisoes b={todo} parte={jan.parte} plano={plano} fechar={fechar} /> : jan?.t === 'areas' ? <JanMetas todo={todo} g={grupos.find(g => chave(g) === jan.g)!} fechar={fechar} /> : jan?.t === 'ativos' ? <JanMetas todo={todo} a={grupos.flatMap(g => g.areas).find(a => a.no === jan.no)!} fechar={fechar} /> : jan?.t === 'regras' ? <JanRegras r={regras} tetos={() => setJan({ t: 'tetos' })} fechar={fechar} /> : jan?.t === 'tetos' ? <JanTetos b={todo} grupos={grupos} fechar={fechar} /> : jan?.t === 'estudos' ? <JanEstudos fechar={fechar} /> : jan?.t === 'crescer' && <JanCrescer r={regras} tem={pl.acoesAntes} fechar={fechar} />}</>
 }
 
 const unidade = (f: Folha, q: number) => f.tipo === 'acao' ? q === 1 ? 'ação' : 'ações' : f.tipo === 'fii' ? q === 1 ? 'cota' : 'cotas' : f.tipo === 'cripto' ? '' : q === 1 ? 'unidade' : 'unidades'
@@ -74,6 +78,7 @@ function Lista({ pl, sinais, abrir, novo, modo, folga }: { pl: Plano; sinais?: S
     {pl.vendas.length > 0 && <p className="mu sug-nota">Imposto só do lucro destas vendas, sem descontar prejuízo antigo nem custos. {pl.vendas.some(t => t.f.tipo === 'acao') && (pl.isento ? 'As vendas de ações do mês ficam até R$ 20 mil: sem imposto sobre elas.' : 'As vendas de ações do mês passam de R$ 20 mil: dividir em dois meses pode evitar o imposto.')}{pl.semCusto.length > 0 && ` Falta o que foi pago em ${pl.semCusto.join(', ')}: ficou fora desta conta.`}</p>}</>}
     {pl.evitados.length > 0 && <p className="mu sug-nota">Abaixo da meta, mas com sinal de venda pelos seus limites, por isso não entraram: {pl.evitados.join(', ')}.</p>}
     {pl.segurados.length > 0 && <p className="mu sug-nota">Acima da meta, mas com preço abaixo do seu médio, por isso o app não sugere vender: {pl.segurados.join(', ')}.</p>}
+    {pl.barrados.length > 0 && <p className="mu sug-nota">Compra parada pelo teto do mesmo inquilino: {pl.barrados.map(x => `${x.nome} (${x.grupo}, até ${p1(x.teto)})`).join(', ')}.</p>}
     {pl.presas.map(x => <p className="mu sug-nota" key={x.parte}>{x.parte} passa {din(x.valor)} da meta, mas está em poupança ou títulos. Em Regras, você decide se a poupança e a conta podem pagar compras; título de renda fixa espera o vencimento.</p>)}
     <p className="mu sug-frase">{FRASE}</p>{!nada && <div className="acoes"><button type="button" onClick={copiar}>Copiar a lista</button><span role="status" className="mu">{copiou}</span></div>}</div>
 }
@@ -93,9 +98,11 @@ function Metas({ grupos, partes, abrir }: { grupos: Grupo[]; partes: { id: strin
   return <section className="card arca-dentro sug-metas"><div className="row"><h3>Suas metas</h3><button type="button" onClick={() => abrir({ t: 'partes' })}>Partes da ARCA</button></div><p className="mu investimentos-sub">Do maior para o menor: a parte, a área e cada ativo. O risco na barra é a meta. Sem meta escrita, o app divide por igual.</p>
     {partes.length > 5 ? <label className="arca-qual"><span className="mu">Parte</span><select value={p.id} onChange={e => setQual(e.target.value)}>{partes.map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label> : partes.length > 1 && <Escolha quieto rotulo="Parte das metas" valor={p.id} aoMudar={setQual} opcoes={partes.map(x => [x.id, x.nome] as const)} />}
     <div className="row arca-titulo"><p className="mu investimentos-sub"><i className="sug-cor" style={{ background: COR(p.cor) }} />{p.nome}: {din(p.valor)}, {p1(p.pct)} da carteira, meta {p1(p.meta)}.</p><button type="button" onClick={() => abrir({ t: 'subs', parte: p.id })}>Subdivisões</button></div>
-    {gs.map(g => { const v = valorDe(g.areas.flatMap(a => a.folhas)), m = metasDasAreas(g.areas), vazia = !g.areas.some(a => a.folhas.length), miolo = <>{g.comAreas ? <>{!m.vale && <p className="perigo">As metas das áreas somam {p1(100 - m.faltam)}. Aqui o app não sugere troca até somar 100%.</p>}{g.areas.map((a, i) => a.folhas.length ? <details className="sug-area" key={a.no}><summary>{linha(a.nome, v ? valorDe(a.folhas) / v * 100 : 0, m.metas[i], valorDe(a.folhas), plural(a.folhas.length, 'ativo', 'ativos'))}</summary>{ativos(a)}</details> : <div className="sug-area vazia" key={a.no}>{linha(a.nome, 0, m.metas[i], 0, 'Nenhuma ação ainda: entra na conta quando tiver a primeira')}</div>)}<button type="button" onClick={() => abrir({ t: 'areas', g: chave(g) })}>Mudar as metas das áreas</button></> : vazia ? <p className="mu">Nada aqui ainda.</p> : g.sub === null ? <p className="mu">Sem subdivisão: {plural(g.areas[0].folhas.length, 'ativo fica', 'ativos ficam')} fora das trocas até ter um lugar. Escolha na aba ARCA.</p> : ativos({ ...g.areas[0], nome: '' })}</>
+    {gs.map(g => { const v = valorDe(g.areas.flatMap(a => a.folhas)), m = metasDasAreas(g.areas), vazia = !g.areas.some(a => a.folhas.length), miolo = <>{g.comAreas ? <>{!m.vale && <p className="perigo">As metas das áreas somam {p1(100 - m.faltam)}. Aqui o app não sugere troca até somar 100%.</p>}{g.areas.map((a, i) => g.sub === 'bdr' && !a.folhas.length && a.meta === null ? null : a.folhas.length ? <details className="sug-area" key={a.no}><summary>{linha(a.nome, v ? valorDe(a.folhas) / v * 100 : 0, m.metas[i], valorDe(a.folhas), plural(a.folhas.length, 'ativo', 'ativos'))}</summary>{ativos(a)}</details> : <div className="sug-area vazia" key={a.no}>{linha(a.nome, 0, m.metas[i], 0, 'Nenhuma ação ainda: entra na conta quando tiver a primeira')}</div>)}{g.sub === 'bdr' && vaziasDe(g).length > 0 && <p className="mu sug-nota">Setores ainda sem empresa e sem meta: {vaziasDe(g).join(', ')}.</p>}<button type="button" onClick={() => abrir({ t: 'areas', g: chave(g) })}>Mudar as metas das áreas</button>{g.sub === 'bdr' && <button type="button" onClick={() => abrir({ t: 'estudos' })}>Estudar uma empresa</button>}</> : vazia ? <p className="mu">Nada aqui ainda.</p> : g.sub === null ? <p className="mu">Sem subdivisão: {plural(g.areas[0].folhas.length, 'ativo fica', 'ativos ficam')} fora das trocas até ter um lugar. Escolha na aba ARCA.</p> : ativos({ ...g.areas[0], nome: '' })}</>
       return gs.length === 1 && g.sub === '' ? <div key={chave(g)} className="sug-grupo">{miolo}</div> : <details key={chave(g)} className="sug-grupo" open={!vazia && gs.findIndex(x => x.areas.some(a => a.folhas.length)) === gs.indexOf(g)}><summary>{linha(g.nome, p.valor ? v / p.valor * 100 : 0, g.sub === null ? 0 : g.meta, v, vazia ? 'Vazia: por enquanto, a parte dela fica com as outras' : undefined)}</summary><div className="sug-dentro">{miolo}</div></details> })}</section>
 }
+/** Setores de BDR que ainda não contam: uma linha só, em vez de sete barras vazias. */
+const vaziasDe = (g: Grupo) => g.areas.filter(a => !a.folhas.length && a.meta === null).map(a => a.nome)
 function Quantidades({ grupos }: { grupos: Grupo[] }) {
   const oculto = useOculto(), l = grupos.flatMap(g => g.areas.flatMap(a => a.folhas)).filter(f => f.quantidade)
   if (!l.length) return <p className="mu">Também dá para pôr uma meta de quantidade em cada ação, em "Mudar as metas".</p>
@@ -115,7 +122,7 @@ function JanMetas({ todo, g, a, fechar }: { todo: V['todo']; g?: Grupo; a?: Area
     <div className="arca-soma"><p className={c.vale ? 'bom' : 'perigo'} role="status">{c.vale ? 'Fecha em 100%.' : `Soma ${p1(100 - c.faltam)}: ${c.faltam > 0 ? 'faltam' : 'passou'} ${p1(Math.abs(c.faltam))}.`}</p><p className="mu investimentos-sub">{c.vale ? 'As metas estão valendo ao guardar.' : 'Pode guardar assim e acertar depois: até lá, o app não sugere trocas aqui.'}</p><div className="acoes"><button type="button" onClick={() => setL(l.map(m => ({ ...m, meta: null })))}>Dividir por igual</button><button type="button" disabled={!itens.some(x => x.valor)} onClick={() => setL(comoHoje)}>Usar como está hoje</button></div></div>
     <div className="acoes"><button className="pri salvar">Guardar</button></div></form></Janela>
 }
-function JanRegras({ r, fechar }: { r: Regras; fechar: () => void }) {
+function JanRegras({ r, tetos, fechar }: { r: Regras; tetos: () => void; fechar: () => void }) {
   const [f, setF] = useState<number | null>(r.folga), [m, setM] = useState<number | null>(r.minimo), [s, setS] = useState(r.sinais), [lu, setLu] = useState(r.so_lucro), [q, setQ] = useState(r.reserva), [erro, setErro] = useState('')
   const guardar = () => { if (f === null || f > 200) return setErro('Escreva de 0% a 200% de folga.'); if (m === null || m > 1e6) return setErro('Escreva o menor movimento, até R$ 1 milhão.'); gravar('inv_equilibrio_config', { ...r, folga: f, minimo: m, sinais: s, so_lucro: lu, reserva: q }); fechar() }
   return <Janela titulo="Regras das trocas" aoFechar={fechar}><form className="sug-regras" onSubmit={e => { e.preventDefault(); guardar() }}>
@@ -124,7 +131,7 @@ function JanRegras({ r, fechar }: { r: Regras; fechar: () => void }) {
     <label className="sug-parado"><input type="checkbox" checked={lu} onChange={e => setLu(e.target.checked)} /> Só sugerir venda do que está acima do meu preço médio</label>
     <label className="sug-parado"><input type="checkbox" checked={s} onChange={e => setS(e.target.checked)} /> Não sugerir compra do que está com sinal de venda</label>
     <label className="sug-parado"><input type="checkbox" checked={q} onChange={e => setQ(e.target.checked)} /> A poupança e a conta podem pagar compras, quando a parte delas passar da meta</label>
-    <Erro>{erro}</Erro><div className="acoes"><button className="pri salvar">Guardar</button></div></form></Janela>
+    <Erro>{erro}</Erro><div className="acoes"><button className="pri salvar">Guardar</button><button type="button" onClick={tetos}>Teto do mesmo inquilino</button></div></form></Janela>
 }
 function JanCrescer({ r, tem, fechar }: { r: Regras; tem: number; fechar: () => void }) {
   const [n, setN] = useState<number | null>(r.meta_acoes), [d, setD] = useState(r.meta_ate || ''), [erro, setErro] = useState(''), poe = (meta_acoes: number | null, meta_ate: string | null) => { gravar('inv_equilibrio_config', { ...r, meta_acoes, meta_ate }); fechar() }

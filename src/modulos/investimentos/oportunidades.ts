@@ -1,5 +1,6 @@
 import { equilibrio, metasDasAreas, metasDe, valorDe, type Area, type Grupo as GrupoArca, type Regras, suposta } from './equilibrio'
 import { avaliar, DEFS, DE_PRECO, escreve, fraseVoto, type Avaliacao, type Grupo, type Segmento, type Sinal, type Valor } from './sinais-contas'
+import type { TetoDoPapel } from './tetos'
 // Oportunidades: junta a meta, o sinal pelos limites da pessoa e o preço médio numa leitura só. Contas puras, conferidas em testes/oportunidades.cjs.
 // Não há nota nem peso escondido: compra pede sinal de compra e falta para a meta; venda pede sinal de venda ou passar da folga. O resto espera.
 
@@ -8,12 +9,12 @@ export const NOME_HORA: Record<Hora, string> = { comprar: 'Hora de comprar', ven
 export const FRASE = 'Sugestão automática pelas suas metas e limites. A decisão é sua: o app não envia ordem.'
 
 // ---------- fundos que o app acompanha para quem ainda não os tem ----------
-export type SegFundo = 'logistica' | 'shoppings' | 'lajes' | 'papel' | 'agro' | 'hibridos'
+export type SegFundo = 'logistica' | 'shoppings' | 'lajes' | 'urbana' | 'papel' | 'agro' | 'hibridos'
 export const SEGS_FUNDO: readonly { id: SegFundo; nome: string; diz: string; setor: string; sub: string }[] = [
-  { id: 'logistica', nome: 'Logística', diz: 'Tijolo: galpões', setor: 'Logística e galpões', sub: 'tijolo' }, { id: 'shoppings', nome: 'Shoppings', diz: 'Tijolo', setor: 'Shoppings', sub: 'tijolo' }, { id: 'lajes', nome: 'Escritórios', diz: 'Tijolo', setor: 'Escritórios', sub: 'tijolo' },
+  { id: 'logistica', nome: 'Logística', diz: 'Tijolo: galpões', setor: 'Logística e galpões', sub: 'tijolo' }, { id: 'shoppings', nome: 'Shoppings', diz: 'Tijolo', setor: 'Shoppings', sub: 'tijolo' }, { id: 'lajes', nome: 'Escritórios', diz: 'Tijolo', setor: 'Escritórios', sub: 'tijolo' }, { id: 'urbana', nome: 'Renda urbana', diz: 'Tijolo: lojas, agências e escolas', setor: 'Renda urbana', sub: 'tijolo' },
   { id: 'papel', nome: 'Papel', diz: 'Títulos de crédito de imóveis', setor: 'Títulos de crédito (papel)', sub: 'papel' }, { id: 'agro', nome: 'Agro (Fiagro)', diz: 'Crédito e terras do campo', setor: 'Agronegócio (Fiagro)', sub: 'agro' }, { id: 'hibridos', nome: 'Outros', diz: 'Vários tipos de imóvel', setor: 'Vários tipos de imóvel', sub: 'tijolo' }]
 /** Lista pública do começo, igual à do banco (0060). Tamanho e negociação conferidos em 30/12/2026: pesos do IFIX de setembro a dezembro de 2026, patrimônio dos fundos de escritório e boletim de Fiagros da B3 de agosto de 2026. */
-export const FUNDOS_INICIO: Record<SegFundo, string[]> = { logistica: ['HGLG11', 'BTLG11', 'XPLG11'], shoppings: ['XPML11', 'VISC11', 'HGBS11'], lajes: ['PVBI11', 'HGRE11'], papel: ['KNCR11', 'KNIP11', 'MXRF11', 'CPTS11'], agro: ['VCRA11', 'BTAG11', 'SNAG11'], hibridos: ['KNRI11', 'TRXF11', 'GARE11'] }
+export const FUNDOS_INICIO: Record<SegFundo, string[]> = { logistica: ['HGLG11', 'BTLG11', 'XPLG11'], shoppings: ['XPML11', 'VISC11', 'HGBS11'], lajes: ['PVBI11', 'HGRE11'], urbana: ['TRXF11'], papel: ['KNCR11', 'KNIP11', 'MXRF11', 'CPTS11'], agro: ['VCRA11', 'BTAG11', 'SNAG11'], hibridos: ['KNRI11', 'GARE11'] }
 export const FONTE_FUNDOS = 'Lista do começo: fundos grandes e bem negociados, pelo peso no IFIX (carteira de setembro a dezembro de 2026), pelo patrimônio e, nos Fiagros, pelo boletim da B3 de agosto de 2026. Conferida em 30/12/2026.'
 export type FundoMeu = { codigo: string; segmento: SegFundo; /** tirado da lista do começo */ fora: boolean }
 export const codigoFundo = (t: string) => { const c = t.trim().toUpperCase(); return /^[A-Z][A-Z0-9]{3}11$/.test(c) ? c : null }
@@ -45,11 +46,13 @@ export function lugarDe(gs: GrupoArca[], parte: string, sub: string, area?: stri
   const i = g.areas.findIndex(a => a.no.endsWith('/' + area)), a = g.areas[i]; if (!a) return null
   const m = metasDasAreas(g.areas), vazia = !a.folhas.length; return { nome: a.nome, valor: valorDe(a.folhas), alvo: m.vale && m.metas[i] ? total * m.metas[i] / 100 : null, vazia }
 }
+/** Onde entra um fundo desta lista: na área fina, se a pessoa a tem na ARCA; senão na de sempre. */
+export const subDoFundo = (gs: GrupoArca[], s: { id: string; sub: string }) => gs.some(g => g.parte === 'imoveis' && g.sub === s.id) ? s.id : s.sub
 /** As áreas da carteira previdenciária em que ainda não há ação e a meta não é zero. */
 export const areasVazias = (gs: GrupoArca[]): Area[] => gs.filter(g => g.sub === 'previdenciarias').flatMap(g => g.areas.filter(a => !a.folhas.length && a.meta !== 0))
 
 // ---------- a leitura ----------
-export type Caso = { papel: string; codigo?: string; nome: string; sub: string; grupo: Grupo; natural: string; tenho: boolean; seg: Segmento; vals: Record<string, Valor>; av: Avaliacao; preco: number | null; pos: Posicao | null; lugar: Lugar | null; /** marca dos limites guardada com o sinal */ regua?: string; /** fundo da lista de candidatos */ candidato?: SegFundo }
+export type Caso = { papel: string; codigo?: string; nome: string; sub: string; grupo: Grupo; natural: string; tenho: boolean; seg: Segmento; vals: Record<string, Valor>; av: Avaliacao; preco: number | null; pos: Posicao | null; lugar: Lugar | null; /** marca dos limites guardada com o sinal */ regua?: string; /** fundo da lista de candidatos */ candidato?: SegFundo; /** teto do mesmo inquilino que vale para ele */ teto?: TetoDoPapel | null }
 export type Jeito = { din: (n: number) => string; preco: (n: number) => string; oculto: boolean }
 export type Leitura = { hora: Hora; motivo: string; /** o que faz virar */ vira: string[]; /** quanto o preço precisa andar para virar, em % (o mais perto) */ perto: number | null; /** reais que faltam (+) ou sobram (−) para a meta */ falta: number | null }
 const pc = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: n < 10 ? 1 : 0 }) + '%', E = .005, maiuscula = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t
@@ -93,10 +96,13 @@ export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
   const trava = Object.values(c.vals).map(v => v.trava).find(Boolean)
   const dizCompra = () => { if (rf || s === 'compra') return null
     if (kc === null || kc > 1 || kc < LONGE) { const l = c.seg.inds.filter(i => i.liga && !DO_PRECO.includes(i.id) && c.av.votos.find(v => v.id === i.id && v.zona !== 'compra' && v.zona !== 'na')).map(i => DEFS[i.id].nome); return kc !== null && kc < LONGE ? 'Longe de virar compra: o preço teria de cair mais de 60%.' : l.length ? `O preço sozinho não faz virar compra: depende também de ${l.slice(0, 3).join(', ')}.` : 'O preço sozinho não faz virar compra agora.' }
-    return `Vira compra a cerca de ${valor(kc) ?? 'um preço'}${valor(kc) ? ' ou menos' : ''} (${anda(kc)})${falta !== null && falta < r.minimo ? `, se também faltar para a ${sm}` : ''}.` }
+    return `Vira compra a cerca de ${valor(kc) ?? 'um preço'}${valor(kc) ? ' ou menos' : ''} (${anda(kc)})${falta !== null && falta < r.minimo ? `, se também faltar para a ${sm}` : ''}${cheio ? ', se também couber no teto' : ''}.` }
   const dizVenda = () => alvoVenda === null || !c.tenho || p?.parado ? null : alvoVenda > 1 / LONGE ? null : `Vira venda a cerca de ${valor(alvoVenda) ?? 'um preço'}${valor(alvoVenda) ? ' ou mais' : ''} (${anda(alvoVenda)}).`
   const perto = [kc !== null && kc <= 1 && kc >= LONGE ? kc : null, c.tenho && !p?.parado ? alvoVenda : null]
 
+  // teto do mesmo inquilino: só segura a compra, nunca pede venda
+  const t = c.teto, cheio = !!t && t.cabe < Math.max(r.minimo, .01), limita = (reais: number | null) => t && !cheio && (reais === null || t.cabe < reais) ? ` Pelo teto de ${t.nome}, cabem até ${j.din(t.cabe)}.` : ''
+  const noTeto = () => sai('esperar', `Os números dão compra, mas ${t!.nome} ${t!.pct > t!.teto + 1e-9 ? 'já passa do' : 'está no'} seu teto: soma ${pc(t!.pct)} da parte, e o teto é ${pc(t!.teto)}. Não precisa vender: é só não comprar mais.`, ['Vira compra quando o grupo voltar a ficar abaixo do teto.'])
   if (rf) return s === 'compra' ? sai('comprar', `pelos seus limites, vale aplicar mais: ${votos('compra')}.`) : s === 'venda' ? sai('vender', `${votos('venda')}. Aqui, vender quer dizer não renovar ou resgatar.`) : s === 'sem' ? sai('sem', c.av.porque) : sai('esperar', trava || c.av.porque, ['Depende da taxa e do prazo do título, não do preço.'])
   if (c.tenho) {
     if (p?.parado) return sai('esperar', 'Você marcou este ativo como parado: ele não entra em compra nem em venda.')
@@ -109,8 +115,9 @@ export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
     }
     if (s === 'compra') {
       const vale = fimCompra !== null && fimCompra >= 1 && fimCompra < 1 / LONGE && valor(fimCompra) ? `A compra vale até cerca de ${valor(fimCompra)} (${anda(fimCompra)}).` : null
-      if (falta === null) return sai('comprar', `${votos('compra')}. Ele não tem meta que dê para usar: defina em Minhas metas.`, [vale], [fimCompra])
-      if (falta >= r.minimo && !semMeta) return sai('comprar', `${votos('compra')}; faltam ${j.din(falta)} para a ${sm}.`, [vale], [fimCompra])
+      if (cheio && !semMeta && (falta === null || falta >= r.minimo)) return noTeto()
+      if (falta === null) return sai('comprar', `${votos('compra')}. Ele não tem meta que dê para usar: defina em Minhas metas.${limita(null)}`, [vale], [fimCompra])
+      if (falta >= r.minimo && !semMeta) return sai('comprar', `${votos('compra')}; faltam ${j.din(falta)} para a ${sm}.${limita(falta)}`, [vale], [fimCompra])
       return sai('esperar', semMeta ? 'Os números dão compra, mas a meta dele é 0%.' : `Os números dão compra, mas ele já ${passou ? `passou ${j.din(sobra)} da` : 'está na'} ${sm}.`, [semMeta ? null : `Vira compra quando voltar a faltar para a ${semDefinir ? sm : 'meta'}.`, dizVenda()], [alvoVenda])
     }
     if (s === 'sem') return sai('sem', c.av.porque)
@@ -119,7 +126,7 @@ export function ler(c: Caso, r: Regras, folgaSinal: number, j: Jeito): Leitura {
   }
   // ---- ainda não tem ----
   const a = c.lugar, cheia = a && !a.vazia && a.alvo !== null && a.valor >= a.alvo - E, onde = !a ? '' : a.vazia ? `; você ainda não tem nada em ${a.nome}${a.alvo ? `, e a sua meta é ${j.din(a.alvo)}` : ''}` : a.alvo !== null ? `; faltam ${j.din(a.alvo - a.valor)} para a sua meta em ${a.nome}` : ''
-  if (s === 'compra') return cheia ? sai('esperar', `Os números dão compra, mas ${a.nome} já está na sua meta.`) : sai('comprar', `${votos('compra')}${onde}.`, [fimCompra !== null && fimCompra >= 1 && fimCompra < 1 / LONGE && valor(fimCompra) ? `A compra vale até cerca de ${valor(fimCompra)} (${anda(fimCompra)}).` : null], [fimCompra])
+  if (s === 'compra') return cheia ? sai('esperar', `Os números dão compra, mas ${a.nome} já está na sua meta.`) : cheio ? noTeto() : sai('comprar', `${votos('compra')}${onde}.${limita(a?.alvo != null ? a.alvo - a.valor : null)}`, [fimCompra !== null && fimCompra >= 1 && fimCompra < 1 / LONGE && valor(fimCompra) ? `A compra vale até cerca de ${valor(fimCompra)} (${anda(fimCompra)}).` : null], [fimCompra])
   if (s === 'venda') return sai('esperar', `Pelos seus limites, não é hora de entrar: ${votos('venda')}.`, [dizCompra()], [perto[0]])
   return s === 'sem' ? sai('sem', c.av.porque) : sai('esperar', c.av.porque, [dizCompra()], [perto[0]])
 }
@@ -146,4 +153,4 @@ export function faixaDe(pontos: readonly (readonly number[])[]): Faixa | null { 
 export const lugarNaFaixa = (f: Faixa, p: number) => f.max > f.min ? Math.min(100, Math.max(0, (p - f.min) / (f.max - f.min) * 100)) : 50
 export const dizFaixa = (f: Faixa, p: number) => { const n = lugarNaFaixa(f, p); return n <= 25 ? 'perto da mínima de 12 meses' : n >= 75 ? 'perto da máxima de 12 meses' : 'no meio da faixa de 12 meses' }
 /** Marca das metas e regras: se ela muda junto com a hora, quem mudou foi a pessoa, e o banco não avisa. */
-export function marcaDe(c: Caso, r: Regras): string { const t = JSON.stringify([c.regua || '', c.pos?.meta, c.pos?.parado, c.pos?.qtd, r.folga, r.minimo, r.so_lucro]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length }
+export function marcaDe(c: Caso, r: Regras): string { const t = JSON.stringify([c.regua || '', c.pos?.meta, c.pos?.parado, c.pos?.qtd, r.folga, r.minimo, r.so_lucro, ...c.teto ? [c.teto.nome, c.teto.teto] : []]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length }

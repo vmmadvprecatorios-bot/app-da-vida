@@ -11,9 +11,10 @@ import { fatosDe, mesCurto, type Fato } from './linhas'
 import { useCurto, useDin, useOculto, usePreco } from './partes'
 import { quandoPreco } from './PrecosAuto'
 import { RelatoriosDoAtivo } from './Relatorios'
+import { RoteiroDoAtivo } from './roteiro-tela'
 import { SinalDoAtivo } from './SinaisPartes'
 import { IndicadoresDoAtivo, MediaDoAtivo, PerfilDoAtivo } from './TelaIndicadores'
-import { setorDe, tipoRF } from './setores'
+import { ehBdr, ehEmpresaDeFora, SEM_SETOR, setorDe, tipoRF } from './setores'
 
 const LOTE = 20
 /** Tudo de um ativo: resumo, gráfico do que foi pago com as compras e vendas marcadas, linha do tempo e proventos por ano. */
@@ -29,7 +30,7 @@ export function VerAtivo({ id, abrir, voltar }: { id: string; abrir: (j: Jan) =>
   const anos = new Map<string, number>(); for (const f of l) if (f.grupo === 'provento') anos.set(f.dia.slice(0, 4), r2((anos.get(f.dia.slice(0, 4)) || 0) + f.valor!))
   const cor = (n: number | null) => n ? n > 0 ? 'bom' : 'perigo' : undefined, falta = cotas ? 'falta o que foi pago' : 'falta o aporte', vendeu = l.some(f => f.op && f.grupo === 'venda')
   const quadro: [string, string, string?][] = [...cotas && r.aberto ? [['Investido', r.pos!.semCusto ? falta : din(r.custo)]] as [string, string][] : [], ...vendeu ? [['Lucro ou prejuízo das vendas', r.pos!.vendas.every(v => v.semCusto) ? falta : din(r.realizado, true), cor(r.realizado)]] as [string, string, string?][] : [], ...([['Dividendos', r.porTipo.dividendo], ['JCP', r.porTipo.jcp], ['Rendimentos e juros', r.porTipo.outros]] as const).filter(x => x[1]).map((x): [string, string] => [x[0], din(x[1])]), ...!r.semLancamento ? [['Resultado total', r.resultado === null ? falta : din(r.resultado, true), cor(r.resultado)]] as [string, string, string?][] : []]
-  const mudar = (v: typeof ver) => { setVer(v); setQuantos(LOTE) }, area = a.classe === 'acoes' || a.classe === 'fii' ? setorDe(b, a) : a.classe === 'renda_fixa' ? tipoRF(a) : ''
+  const mudar = (v: typeof ver) => { setVer(v); setQuantos(LOTE) }, area = a.classe === 'acoes' || a.classe === 'fii' || ehBdr(a.ticker) && setorDe(b, a) !== SEM_SETOR ? setorDe(b, a) : a.classe === 'renda_fixa' ? tipoRF(a) : ''
   return <Janela titulo={nomeAtivo(a)} aoFechar={voltar}>
     <p className="mu">{[a.ticker && a.nome !== a.ticker && a.nome, nomeClasse(b, a.classe), area, a.instituicao_id && nomeLugar(b, a.instituicao_id), a.taxa, a.vencimento && 'vence em ' + dataBr(a.vencimento)].filter(Boolean).join(' · ')}</p>{a.obs && <p>{a.obs}</p>}
     {cotas && a.classe !== 'cripto' && <MediaDoAtivo a={a} />}
@@ -40,6 +41,7 @@ export function VerAtivo({ id, abrir, voltar }: { id: string; abrir: (j: Jan) =>
     {quadro.length > 0 && <dl className="investimentos-quadro">{quadro.map(([n, v, c]) => <div key={n}><dt>{n}</dt><dd className={c}>{v}</dd></div>)}</dl>}
     <div className="acoes investimentos-botoes"><button type="button" onClick={() => abrir(cotas ? { t: a.classe === 'cripto' ? 'cripto' : 'op', a } : { t: 'mov', a })}>{cotas ? 'Compra ou venda' : 'Aporte ou resgate'}</button><button type="button" onClick={() => abrir({ t: 'preco', a })}>{cotas ? 'Preço de hoje' : 'Saldo de hoje'}</button><button type="button" onClick={() => abrir({ t: 'provento', a })}>Provento</button><button type="button" onClick={() => abrir({ t: 'editar', a })}>Editar o ativo</button></div>
     {r.aberto && <SinalDoAtivo a={a} />}
+    {cotas && ehEmpresaDeFora(a.ticker) && <RoteiroDoAtivo codigo={a.ticker!} />}
     {cotas && <IndicadoresDoAtivo a={a} />}
     {cotas && a.classe !== 'cripto' && <PerfilDoAtivo a={a} />}
     {comHoje.length > 1 && <Grafico sozinho titulo={graf === 'pago' ? 'Quanto foi pago' : 'Quantidade'} altura={190} degrau pontos={comHoje.map(p => ({ curto: mesCurto(p.dia), longo: dataBr(p.dia) }))} pos={comHoje.map(p => diasEntre(inicio!, p.dia) / tempo)} linhas={[{ nome: graf === 'pago' ? 'Pago pelo que está na carteira' : 'Quantidade', valores: comHoje.map(p => graf === 'pago' ? p.custo : p.qtd) }]} formato={n => graf === 'pago' ? din(n) : q(n)} eixo={n => graf === 'pago' ? curto(n) : q(n)} marcas={marcas} acao={<Escolha quieto rotulo="Gráfico" valor={graf} aoMudar={setGraf} opcoes={[['pago', 'Valor pago'], ['qtd', 'Quantidade']]} />} sub={<>As setas marcam as <span className="investimentos-seta sobe">compras</span> e as <span className="investimentos-seta desce">vendas</span>.</>} />}

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { novoId, type Banco } from '../../dados'
 import { Rosca, topo } from '../../rosca'
 import { Apagar, Janela, Numero } from '../../ui'
-import { ativas, faltaPara100, lugarDe, lugarPelaRegra, MAX_PARTES, naProporcao, ORIGENS, partesIguais, voltarAoPadrao, type Parte, type Plano, type Sub } from './arca'
+import { ativas, comSeteAreas, faltaPara100, SETE_AREAS, lugarDe, lugarPelaRegra, MAX_PARTES, naProporcao, ORIGENS, partesIguais, voltarAoPadrao, type Parte, type Plano, type Sub } from './arca'
 import { AUTO, guardarPlano, mudarLugar, nomeDoPosto, valorDoLugar, type Linha } from './arca-dados'
 import { nomeAtivo } from './contas'
 import type { Jan } from './janelas'
@@ -44,10 +44,15 @@ export function Partes({ b, plano, fechar }: { b: Banco; plano: Plano; fechar: (
     {fora.length > 0 && <div className="arca-tiradas"><h3>Fora da lista</h3><p className="mu investimentos-sub">Nada foi apagado: ao voltar, os ativos dela voltam junto.</p>{fora.map(p => <button type="button" key={p.id} disabled={na.length >= MAX_PARTES} onClick={() => { setErro(''); setUlt(''); setL([...na, { ...p, ativa: true, vai_para: null }, ...fora.filter(x => x.id !== p.id)]) }}>Voltar {p.nome}</button>)}</div>}</form></Janela>
 }
 
-export function Subdivisoes({ parte, plano, fechar }: { parte: string; plano: Plano; fechar: () => void }) {
+export function Subdivisoes({ b, parte, plano, fechar }: { b: Banco; parte: string; plano: Plano; fechar: () => void }) {
   const p = plano.find(x => x.id === parte)!, [l, setL] = useState<Rascunho<Sub>[]>(p.subs), [ult, setUlt] = useState(''), na = l.filter(s => s.ativa), fora = l.filter(s => !s.ativa), [erro, setErro] = useState('')
   const muda = (id: string, m: Partial<Rascunho<Sub>>) => { setErro(''); setL(x => x.map(s => s.id === id ? { ...s, ...m } : s)) }
   const guardar = () => { const e = repetido(na); if (e) return setErro(e); guardarPlano(plano, plano.map(x => x.id === parte ? { ...x, subs: [...na, ...fora].map(s => ({ ...s, nome: s.nome.trim() || 'Sem nome', meta: Math.round((s.meta ?? 0) * 100) / 100 })) } : x)); fechar() }
+  // as sete áreas de fundos: só na parte que recebe os fundos, e só para quem ainda não as tem
+  const cabem = p.origem === 'imoveis' && !(na.length === SETE_AREAS.length && SETE_AREAS.every(s => na.some(x => x.id === s.id)))
+  const adotar = () => { const novo = plano.map(x => x.id === parte ? { ...x, subs: comSeteAreas(p.subs) } : x), saem = new Set(novo.find(x => x.id === parte)!.subs.filter(s => !s.ativa).map(s => s.id)); guardarPlano(plano, novo)
+    // quem estava à mão numa área que saiu volta para a regra; o resto do que a pessoa escolheu fica
+    for (const m of b.inv_arca_lugares || []) { const a = b.inv_ativos.find(x => x.id === m.ativo_id); if (a && m.parte === parte && m.sub && saem.has(m.sub) && lugarPelaRegra(b, a, novo).parte === parte) mudarLugar(b, a, AUTO) } fechar() }
   return <Janela titulo={`Subdivisões de ${p.nome}`} aoFechar={fechar}><form onSubmit={e => { e.preventDefault(); guardar() }}>
     <p className="mu investimentos-sub">Quanto de {p.nome} vai em cada uma. Juntas, somam 100% da parte.</p>
     <ol className="arca-subs">{na.map((s, i) => <li key={s.id}><input aria-label={`Nome da subdivisão ${i + 1}`} value={s.nome} maxLength={60} placeholder="Nome" onChange={e => muda(s.id, { nome: e.target.value })} /><span className="arca-pc"><Numero rotulo={`Meta de ${s.nome || 'subdivisão nova'}`} valor={s.meta} max={100} aoMudar={meta => { setUlt(s.id); muda(s.id, { meta }) }} />%</span>
@@ -56,9 +61,17 @@ export function Subdivisoes({ parte, plano, fechar }: { parte: string; plano: Pl
     <button type="button" className="solto" disabled={l.length >= 30} onClick={() => { setErro(''); setL([...na, { id: novoId(), nome: '', meta: 0, ativa: true }, ...fora]) }}>Nova subdivisão</button>
     {na.length > 0 && <Soma metas={na.map(s => s.meta)} ultima={na.findIndex(s => s.id === ult)} acertar={m => { setErro(''); setL([...na.map((s, i) => ({ ...s, meta: m[i] })), ...fora]) }} />}<Erro>{erro}</Erro>
     <div className="acoes"><button className="pri salvar">Guardar</button></div>
+    {cabem && <SeteAreas aoConfirmar={adotar} />}
     {fora.length > 0 && <div className="arca-tiradas"><h3>Fora da lista</h3><p className="mu investimentos-sub">Os ativos delas continuam em {p.nome}, sem subdivisão.</p>{fora.map(s => <button type="button" key={s.id} onClick={() => muda(s.id, { ativa: true })}>Voltar {s.nome || 'sem nome'}</button>)}</div>}</form></Janela>
 }
 
+/** Trocar tijolo e papel pelas sete áreas, de uma vez, com o que muda escrito antes. */
+function SeteAreas({ aoConfirmar }: { aoConfirmar: () => void }) {
+  const [q, setQ] = useState(false)
+  return <div className="arca-tiradas arca-sete"><h3>Dividir em sete áreas</h3><p className="mu investimentos-sub">{SETE_AREAS.map(s => `${s.nome} ${s.meta}%`).join(', ')}. O app põe cada fundo na área dele.</p>
+    <Recolhe aberto={!q}><button type="button" onClick={() => setQ(true)}>Usar as sete áreas</button></Recolhe>
+    <Recolhe aberto={q}><div className="warn" role="alertdialog" aria-label="Usar as sete áreas"><p>As subdivisões de agora saem da lista, sem apagar nada, e as sete entram com essas metas. Fundo que você pôs à mão numa área que sai volta para o lugar automático. Depois, mude as metas como quiser.</p><div className="acoes"><button type="button" className="pri" onClick={aoConfirmar}>Usar as sete</button><button type="button" onClick={() => setQ(false)}>Cancelar</button></div></div></Recolhe></div>
+}
 /** Em que parte e subdivisão o ativo entra. "Automático" segue a classe e o tipo dele. */
 export function EscolheLugar({ b, plano, l }: { b: Banco; plano: Plano; l: Linha }) {
   const a = l.r.a, auto = lugarPelaRegra(b, a, plano)

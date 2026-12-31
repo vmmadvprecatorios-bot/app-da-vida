@@ -11,11 +11,14 @@ import { precoBr } from './contas'
 import { analisar, useFichas, useRenda, type Meu } from './criterio-dados'
 import { useEquilibrio } from './equilibrio-dados'
 import { Lado } from './lado'
-import { areasVazias, codigoFundo, dizFaixa, faixaDe, filtrar, FONTE_FUNDOS, FRASE, ler, listaFundos, lugarDe, lugarNaFaixa, marcaDe, NOME_HORA, numeros, ORDENS, ordenar, posicoes, SEGS_FUNDO, somar, usaPreco, type Caso, type Faixa, type Filtro, type FundoMeu, type Hora, type Item, type Jeito, type SegFundo } from './oportunidades'
+import { areasVazias, codigoFundo, dizFaixa, faixaDe, filtrar, FONTE_FUNDOS, FRASE, ler, listaFundos, lugarDe, lugarNaFaixa, subDoFundo, marcaDe, NOME_HORA, numeros, ORDENS, ordenar, posicoes, SEGS_FUNDO, somar, usaPreco, type Caso, type Faixa, type Filtro, type FundoMeu, type Hora, type Item, type Jeito, type SegFundo } from './oportunidades'
 import { Erro, useDin, useOculto, usePreco } from './partes'
 import { RADAR } from './renda'
 import { configSinais, lerPrecos, papelBolsa, precosDe, segmentosDoBanco, useProntos, type Pronto } from './sinais'
 import { avaliar, segDoFundo, segDoPapel, type Grupo } from './sinais-contas'
+import { PvpDaAcao } from './SinaisPartes'
+import { possesDe, tetoDoPapel } from './tetos'
+import { AvisoTeto } from './tetos-tela'
 import './sugestoes.css'
 import './oportunidades.css'
 // Oportunidades (Investimentos > Sugestões): o que está na hora de comprar, de vender ou de esperar, pelas metas e pelos limites da pessoa.
@@ -28,9 +31,9 @@ export const TABELAS_OPORTUNIDADES = { inv_oport_fundos: { chave: ['codigo'], or
 type Eq = ReturnType<typeof useEquilibrio>
 /** Os papéis da aba Sinais com a meta, o preço e o lugar de cada um. Opção não entra: a sugestão dela é outra. */
 function casosDe(b: Banco, l: Pronto[], eq: Eq, precoDe: (c: string) => number | null): Caso[] {
-  const pos = posicoes(eq.grupos), posto = new Map((b.inv_prev_ativos || []).map(x => [x.codigo, x.grupo as string]))
+  const pos = posicoes(eq.grupos), parteDe = new Map(eq.grupos.flatMap(g => g.areas.flatMap(a => a.folhas.map(f => [f.id, g.parte] as const)))), posto = new Map((b.inv_prev_ativos || []).map(x => [x.codigo, x.grupo as string]))
   return l.filter(x => x.grupo !== 'opcoes').map((x): Caso => { const p = somar(x.ids.flatMap(i => pos.get(i) || [])), area = x.grupo === 'acoes' ? posto.get(x.codigo || '') || x.natural : ''
-    return { papel: x.papel, codigo: x.codigo, nome: x.nome, sub: x.sub, grupo: x.grupo, natural: x.natural, tenho: x.tenho, seg: x.seg, vals: x.vals, av: x.av, preco: p?.preco ?? (x.codigo && x.grupo !== 'cripto' && x.grupo !== 'rf' ? precoDe(x.codigo) : null), pos: p, lugar: x.tenho || !area ? null : lugarDe(eq.grupos, 'acoes', 'previdenciarias', area), regua: x.antes?.regua } })
+    return { papel: x.papel, codigo: x.codigo, nome: x.nome, sub: x.sub, grupo: x.grupo, natural: x.natural, tenho: x.tenho, seg: x.seg, vals: x.vals, av: x.av, preco: p?.preco ?? (x.codigo && x.grupo !== 'cripto' && x.grupo !== 'rf' ? precoDe(x.codigo) : null), pos: p, lugar: x.tenho || !area ? null : lugarDe(eq.grupos, 'acoes', 'previdenciarias', area), regua: x.antes?.regua, teto: x.codigo ? tetoDoPapel(eq.tetos, eq.grupos, x.codigo, x.ids.map(i => parteDe.get(i)).find(Boolean) || (x.grupo === 'fii' ? 'imoveis' : 'acoes')) : null } })
 }
 /** Fundos da lista que a pessoa ainda não tem: os números são pedidos só com esta parte aberta. */
 function useCandidatos(b: Banco, tem: Set<string>, eq: Eq): { l: Caso[]; lendo: boolean; falha: string } {
@@ -42,8 +45,8 @@ function useCandidatos(b: Banco, tem: Set<string>, eq: Eq): { l: Caso[]; lendo: 
   const l = useMemo(() => lista.map(({ codigo, segmento }): Caso => {
     const s = SEGS_FUNDO.find(x => x.id === segmento)!, meu: Meu = { codigo, tipo: 'fii', preco: null, a: { id: codigo, nome: codigo, ticker: codigo, classe: 'fii', controle: 'cotas', instituicao_id: null, vencimento: null, taxa: null, obs: null, setor: s.setor } }
     const x = analisar(b, codigo, meu, est, rel.fichas, lendo), p = papelBolsa(b, { ...x, meu: null }, precosDe('bolsa:' + codigo)), seg = segDe(codigo, segmento)
-    return { papel: p.papel, codigo, nome: codigo, sub: s.nome, grupo: 'fii', natural: segmento, tenho: false, seg, vals: p.vals, av: avaliar(seg, p.vals, null, configSinais(b).folga), preco: x.preco, pos: null, lugar: lugarDe(eq.grupos, 'imoveis', s.sub), candidato: segmento }
-  }), [lista, est.itens, est.anuncios, rel.fichas, lendo, segs, b.inv_sinais_papeis, b.inv_sinais_config, b.inv_criterios, eq.grupos, leu])
+    return { papel: p.papel, codigo, nome: codigo, sub: s.nome, grupo: 'fii', natural: segmento, tenho: false, seg, vals: p.vals, av: avaliar(seg, p.vals, null, configSinais(b).folga), preco: x.preco, pos: null, lugar: lugarDe(eq.grupos, 'imoveis', subDoFundo(eq.grupos, s)), candidato: segmento, teto: tetoDoPapel(eq.tetos, eq.grupos, codigo, 'imoveis') }
+  }), [lista, est.itens, est.anuncios, rel.fichas, lendo, segs, b.inv_sinais_papeis, b.inv_sinais_config, b.inv_criterios, eq.grupos, eq.tetos, leu])
   return { l, lendo, falha: est.falha || rel.falha }
 }
 const SEM_CODIGOS: string[] = []
@@ -51,7 +54,7 @@ const SEM_CODIGOS: string[] = []
 export function Oportunidades({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' | 'abrir'> & { sinais?: Sinais }) {
   const pr = useProntos(), eq = useEquilibrio(todo, sinais), din = useDin(), preco = usePreco(), oculto = useOculto(), renda = useRenda(SEM_CODIGOS), folga = configSinais(todo).folga, [jan, setJan] = useState(false)
   const jeito = (): Jeito => ({ din, preco: n => preco(n), oculto })
-  const casos = useMemo(() => casosDe(todo, pr.l, eq, c => renda.itens[c]?.preco ?? null), [todo.inv_prev_ativos, pr.l, eq.grupos, renda.itens]), tem = useMemo(() => new Set(casos.map(c => c.codigo || '')), [casos.map(c => c.codigo).join()]), cand = useCandidatos(todo, tem, eq)
+  const casos = useMemo(() => casosDe(todo, pr.l, eq, c => renda.itens[c]?.preco ?? null), [todo.inv_prev_ativos, pr.l, eq.grupos, eq.tetos, renda.itens]), tem = useMemo(() => new Set(casos.map(c => c.codigo || '')), [casos.map(c => c.codigo).join()]), cand = useCandidatos(todo, tem, eq)
   const itens = useMemo(() => [...casos, ...cand.l].map((c): Item => ({ c, l: ler(c, eq.regras, folga, jeito()) })), [casos, cand.l, eq.regras, folga, oculto])
   const [hora, setHora] = useLembrado<Filtro['hora']>('investimentos:op-hora', 'tudo', ['tudo', 'comprar', 'vender', 'esperar']), [tipo, setTipo] = useLembrado<Filtro['tipo']>('investimentos:op-tipo', 'todos', ['todos', 'fii', 'acoes']), [meus, setMeus] = useLembrado<'sim' | 'nao'>('investimentos:op-meus', 'nao', ['sim', 'nao']), [ordem, setOrdem] = useLembrado('investimentos:op-ordem', 'hora', ORDENS.map(o => o[0])), [todos, setTodos] = useState(false)
   // o preço muda a toda hora: a lista só muda de ordem quando muda o que fazer, o filtro ou quem está nela
@@ -67,6 +70,7 @@ export function Oportunidades({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir'
         <button type="button" className="ck" aria-pressed={meus === 'sim'} onClick={() => { setMeus(meus === 'sim' ? 'nao' : 'sim'); setTodos(false) }}><i>{meus === 'sim' && '✓'}</i><span>Só o que eu tenho</span></button>
         <label className="oport-ordem"><span className="mu">Ordem</span><select aria-label="Ordem da lista" value={ordem} onChange={e => setOrdem(e.target.value as typeof ordem)}>{ORDENS.map(o => <option key={o[0]} value={o[0]}>{o[1]}</option>)}</select></label></div>
       {(exemplo || casos.some(c => c.pos?.suposta)) && <p className="mu sug-nota">{exemplo ? 'Você ainda não definiu metas' : 'Em algumas partes você ainda não definiu a meta de cada ativo'}: ali a conta supõe tudo dividido por igual, só para situar. Isso sozinho não vira hora de vender. Defina as suas em Minhas metas.</p>}
+      <AvisoTeto tetos={eq.tetos} posses={possesDe(eq.grupos)} partes={eq.ret.partes} />
       {falhas.length > 0 && <p className="mu sug-nota" role="status">Parte dos números não chegou agora: {falhas.join(' ')} O app tenta de novo sozinho.</p>}
       <p className="mu sug-nota" role="status">{!pr.pronto ? 'Lendo os números…' : `${lista.length} ${lista.length === 1 ? 'ativo' : 'ativos'}${lendo ? '. Ainda chegando números…' : '.'}`}</p>
       {pr.pronto && (lista.length ? <ul className="oport-lista">{mostra.map(x => <Linha key={x.c.papel} x={x} faixa={faixas.get(x.c.papel)} abrir={abrir} />)}</ul> : <p className="sug-nada">{limpo ? 'Ponha os ativos na Carteira para o app acompanhar.' : hora === 'comprar' ? 'Nada na hora de comprar agora, com este filtro.' : hora === 'vender' ? 'Nada na hora de vender agora, com este filtro.' : 'Nenhum ativo com este filtro.'}</p>)}
@@ -86,13 +90,14 @@ function Linha({ x: { c, l }, faixa: veio, abrir }: { x: Item; faixa?: Faixa | n
   return <li><div className="oport-topo"><span className="sug-quem">{id ? <button type="button" className="investimentos-nomeb" onClick={() => abrir({ t: 'ativo', id })}>{c.nome}</button> : <b>{c.nome}</b>}<small>{[c.sub === c.nome ? '' : c.sub, onde === c.sub ? '' : onde, c.tenho ? '' : 'ainda não tem'].filter(Boolean).join(' · ') || 'Título'}</small></span><SeloHora h={l.hora} /></div>
     <p className="oport-porque">{l.motivo}</p>
     {l.vira.map(t => <p className="mu oport-vira" key={t}>{t}</p>)}
-    {c.grupo !== 'rf' && <div className="oport-preco"><p>{p !== null ? <><b>{preco(p, { classe: c.grupo === 'cripto' ? 'cripto' : 'acoes' })}</b>{med !== null && !oculto && `, ${Math.abs(med) < 1 ? 'igual ao seu preço médio' : `${Math.round(Math.abs(med)).toLocaleString('pt-BR')}% ${med > 0 ? 'acima' : 'abaixo'} do seu preço médio`}`}{faixa && `, ${dizFaixa(faixa, p)}`}</> : 'Sem preço agora'}</p>
+    {c.grupo !== 'rf' && <div className="oport-preco"><p>{p !== null ? <><b>{preco(p, { classe: c.grupo === 'cripto' ? 'cripto' : 'acoes' })}</b>{med !== null && !oculto && `, ${Math.abs(med) < 1 ? 'igual ao seu preço médio' : `${Math.round(Math.abs(med)).toLocaleString('pt-BR')}% ${med > 0 ? 'acima' : 'abaixo'} do seu preço médio`}`}{faixa && `, ${dizFaixa(faixa, p)}`}</> : 'Sem preço agora'}<PvpDaAcao c={c} jeito="curto" /></p>
       {/* o lugar da barra já fica guardado: ela chega sem empurrar nada */}
       <div className="oport-faixa">{faixa && p !== null ? <><span className="oport-regua" role="img" aria-label={`O preço está ${dizFaixa(faixa, p)}`}><i style={{ left: lugarNaFaixa(faixa, p) + '%' }} /></span><small><span>mín. {preco(faixa.min)}</span><span>máx. {preco(faixa.max)}</span></small></> : <small><span>{faixa === null ? 'A fonte não mostrou os 12 meses.' : 'Lendo os 12 meses…'}</span></small>}</div></div>}
+    <PvpDaAcao c={c} jeito="momento" />
     <details className="oport-nums"><summary><span>Ver os números</span></summary><Numeros c={c} oculto={oculto} /></details></li>
 }
 const ZONA = { compra: 'pede compra', venda: 'pede venda', neutro: 'no meio', sem: 'sem dado', na: 'não se aplica' }
-const Numeros = ({ c, oculto }: { c: Caso; oculto: boolean }) => <dl>{numeros(c, oculto).map(n => <div key={n.id}><dt>{n.nome}{n.limites && <small>seu limite: {n.limites}</small>}</dt><dd><b>{n.valor || '·'}</b><small className={n.zona}>{ZONA[n.zona]}</small></dd>{!n.valor && n.motivo && <p className="mu">{n.motivo}</p>}</div>)}</dl>
+const Numeros = ({ c, oculto }: { c: Caso; oculto: boolean }) => <dl>{numeros(c, oculto).map(n => <div key={n.id}><dt>{n.nome}{n.limites && <small>seu limite: {n.limites}</small>}</dt><dd><b>{n.valor || '·'}</b><small className={n.zona}>{ZONA[n.zona]}</small></dd>{!n.valor && n.motivo && <p className="mu">{n.motivo}</p>}</div>)}<PvpDaAcao c={c} jeito="linha" /></dl>
 
 /** Mínima, máxima e preço de agora em 12 meses, só do que está à vista, um pedido de cada vez. Vale meia hora. */
 const guardadas = new Map<string, { em: number; f: Faixa | null }>()
@@ -155,6 +160,6 @@ export function OportunidadesCalcula({ sinais }: { sinais?: Sinais }) {
         mexeu = true; gravar('inv_oportunidades', { papel: c.papel, nome: c.nome, grupo: c.grupo, hora: l.hora, porque: c.av.porque.slice(0, 600), regua, desde: a?.hora === l.hora ? a.desde : new Date().toISOString() }) }
       for (const a of agora.inv_oportunidades || []) if (!vivos.has(a.papel)) { mexeu = true; apagar('inv_oportunidades', a) }
       if (mexeu) { mandou.current = true; setN(x => x + 1) } }, mandou.current ? 300 : 3500)
-    return () => clearTimeout(t) }, [pronto, pendentes, lido_em, pr.l, pr.pronto, pr.lendo, eq.grupos, eq.regras, n])
+    return () => clearTimeout(t) }, [pronto, pendentes, lido_em, pr.l, pr.pronto, pr.lendo, eq.grupos, eq.tetos, eq.regras, n])
   return null
 }

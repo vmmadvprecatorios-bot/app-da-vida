@@ -8,7 +8,7 @@ import { JanelaChave } from './PrecosAuto'
 import { VerAtivo } from './Ativo'
 import { JanelaCripto } from './JanelaCripto'
 import { ImportarCripto } from './ImportarCripto'
-import { opcoesDeSetor, setorDe, tipoRF, TIPOS_RF } from './setores'
+import { ehBdr, opcoesDeSetor, setorDe, tipoRF, TIPOS_RF } from './setores'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, usePreco, usarClasse, usarLugar } from './partes'
 
 export type Jan = { t: 'ativo'; id: string } | { t: 'editar'; a?: Ativo } | { t: 'op'; a: Ativo; x?: Operacao } | { t: 'mov'; a: Ativo; x?: Movimento } | { t: 'preco'; a: Ativo; x?: Preco } | { t: 'provento'; a?: Ativo; x?: Provento } | { t: 'classe'; x?: Classe } | { t: 'lugar'; x?: Instituicao } | { t: 'total'; x?: Patrimonio } | { t: 'cripto'; a?: Ativo; x?: Operacao; /** já escolhida, ex.: pelo Mercado */ moeda?: string } | { t: 'importar-cripto' } | { t: 'chave' } | { t: 'ligar' }
@@ -42,7 +42,7 @@ function EditarAtivo({ j, voltar, fecharTudo, abrir }: P<'editar'>) {
   const [i, setI] = useState({ qtd: null as number | null, pago: null as number | null, dia: hojeIso(), hoje: null as number | null })
   const cotas = f.controle === 'cotas', temLanc = !!a && (b.inv_operacoes.some(o => o.ativo_id === a.id) || b.inv_movimentos.some(o => o.ativo_id === a.id) || b.inv_precos.some(o => o.ativo_id === a.id))
   const tk = f.ticker.trim().toUpperCase(), igual = tk ? b.inv_ativos.find(x => x.id !== a?.id && x.ticker?.toUpperCase() === tk) : undefined, lista = classes(b), opcoes = lista.some(c => c.codigo === f.classe) ? lista : todasClasses(b).filter(c => c.ativa || c.codigo === f.classe)
-  const comSetor = ['acoes', 'fii', 'renda_fixa'].includes(f.classe), rf = f.classe === 'renda_fixa', semMao = { ...(a || { id: '', instituicao_id: null, vencimento: null, taxa: null, obs: null }), nome: f.nome, ticker: tk || null, classe: f.classe, controle: f.controle, setor: null } as Ativo, setores = [...new Set([...rf ? TIPOS_RF : opcoesDeSetor(f.classe === 'fii'), ...f.setor ? [f.setor] : [], ...b.inv_ativos.flatMap(x => x.classe === f.classe && x.setor ? [x.setor] : [])])]
+  const bdr = f.classe !== 'fii' && f.controle === 'cotas' && ehBdr(tk), comSetor = bdr || ['acoes', 'fii', 'renda_fixa'].includes(f.classe), rf = f.classe === 'renda_fixa', semMao = { ...(a || { id: '', instituicao_id: null, vencimento: null, taxa: null, obs: null }), nome: f.nome, ticker: tk || null, classe: f.classe, controle: f.controle, setor: null } as Ativo, setores = [...new Set([...rf ? TIPOS_RF : opcoesDeSetor(f.classe === 'fii', bdr), ...f.setor ? [f.setor] : [], ...b.inv_ativos.flatMap(x => x.classe === f.classe && x.setor && ehBdr(x.ticker) === bdr ? [x.setor] : [])])]
   useEffect(() => setErro(''), [f, i])
   const guardar = () => {
     const nome = f.nome.trim() || tk

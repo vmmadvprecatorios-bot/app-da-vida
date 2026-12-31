@@ -29,3 +29,7 @@ dialog:has(.sinais-janela){width:min(960px,100%)}dialog:has(.sinais-editar){widt
 /* linha do tempo */
 .sinais-tempo ol{list-style:none;margin:0;padding:0 0 0 6px}.sinais-tempo li{position:relative;padding:10px 0 10px 22px;border-left:2px solid var(--ln)}.sinais-tempo li>i{position:absolute;left:-7px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--ac2)}.sinais-tempo .compra>i{background:var(--bom)}.sinais-tempo .venda>i{background:var(--perigo)}.sinais-tempo p{margin:0;line-height:1.45}.sinais-tempo p+p{font-size:14px;margin-top:2px}.sinais-tempo li p:first-child{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
 @media(max-width:760px){.sinais-seg-alto button,.sinais-seg-alto select,.sinais-n input,.sinais-por,.sinais-mais>summary,.sinais-mais button,.sinais-mais select,.sinais-itens :is(button,select),.sinais-off .ck,.sinais-avisos .ck,.sinais-guarda button,.sinais-editar .acoes button{min-height:49px}.sinais-lim input[type=range]{min-height:49px}.sinais-conf .row{flex-wrap:nowrap}}
+/* P/VP à vista em toda ação */
+.sinais-pvp{margin:10px 0 0}.sinais-pvp p{margin:0 0 6px;font-size:14px;line-height:1.45}.sinais-pvp .tag{margin-left:8px;font-size:12px}.sinais-pvp-n{white-space:nowrap}
+.sinais-momento{margin:0;font-size:14px;line-height:1.45}.sinais-momento::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bom);margin-right:8px;vertical-align:1px}.sinais-momento b{font-weight:600}
+@media(min-width:760px){.oport-lista .sinais-momento{grid-column:1}}

@@ -1,4 +1,5 @@
 import { aportar, repartir, type Retrato, type SinalDoAtivo } from './arca'
+import { codigoSo, espaco, type Teto } from './tetos'
 // Sugestões de reequilíbrio: desce as metas da ARCA até a área e o ativo, vê o que passou e o que ficou para trás e monta as trocas.
 // Contas puras, sem tela, conferidas em testes/sugestoes.cjs. Só sugere pelas metas da pessoa: nunca envia ordem.
 
@@ -46,21 +47,21 @@ export function equilibrio(gs: Grupo[]): { alvos: Alvo[]; pct: number | null } {
 }
 
 /** A meta daqui ninguém escreveu: o app só supõe que é tudo por igual (os ativos da área, ou as áreas entre si). */
-export const suposta = (a: Area, g: Grupo) => a.folhas.length > 1 && a.folhas.every(f => f.meta === null) || g.comAreas && g.areas.length > 1 && g.areas.every(x => x.meta === null)
+export const suposta = (a: Area, g: Grupo) => a.folhas.length > 1 && a.folhas.every(f => f.meta === null) || g.comAreas && (g.sub === 'bdr' ? g.areas.filter(x => x.folhas.length) : g.areas).length > 1 && g.areas.every(x => x.meta === null)
 
 export type Escopo = 'dentro' | 'tudo'
 export type Troca = { f: Folha; onde: string; parte: string; qtd: number; valor: number; alvo: number }
-export type Pedido = { novo: number; escopo: Escopo; vender: boolean; regras: Regras; /** ações já vendidas neste mês, em reais */ vendidoNoMes: number }
+export type Pedido = { novo: number; escopo: Escopo; vender: boolean; regras: Regras; /** ações já vendidas neste mês, em reais */ vendidoNoMes: number; /** tetos do mesmo inquilino */ tetos?: Teto[] }
 export type Plano = { vendas: Troca[]; compras: Troca[]; /** renda fixa e conta: quanto aplicar em cada lugar */ aplicar: { parte: string; nome: string; valor: number }[]; /** da poupança ou da conta */ tirar: number
   vendido: number; comprado: number; sobra: number; imposto: number; isento: boolean; semCusto: string[]; acoesAntes: number; acoesDepois: number; cotasAntes: number; cotasDepois: number
-  /** abaixo da meta, mas com sinal de venda */ evitados: string[]; /** acima da meta, mas abaixo do preço médio */ segurados: string[]; /** parte acima da meta que não se mexe */ presas: { parte: string; valor: number }[]; antes: number | null; depois: number | null }
+  /** abaixo da meta, mas com sinal de venda */ evitados: string[]; /** acima da meta, mas abaixo do preço médio */ segurados: string[]; /** a compra parou, ou nem entrou, porque o grupo chegou ao teto */ barrados: { nome: string; grupo: string; teto: number }[]; /** parte acima da meta que não se mexe */ presas: { parte: string; valor: number }[]; antes: number | null; depois: number | null }
 const corta = (f: Folha, q: number) => f.inteira ? Math.floor(q + 1e-9) : Math.floor(q * 1e8 + 1e-6) / 1e8
 
 export function planejar(gs: Grupo[], ret: Retrato, o: Pedido): Plano {
   const { regras: r } = o, tudo = o.escopo === 'tudo' && ret.vale, partes = ret.partes.filter(p => gs.some(g => g.parte === p.id) || p.meta > 0), novo = Math.max(0, cent(o.novo)), ap = ret.vale ? aportar(ret, novo / 100) : null
   const tem = partes.map(p => cent(p.valor)), total = soma(tem) + novo, metas = repartir(total, partes.map(p => p.meta))
   const orc = partes.map((p, i) => tudo ? metas[i] : tem[i] + cent(ap?.partes.find(x => x.id === p.id)?.valor || 0))
-  const vendas: Troca[] = [], compras: Troca[] = [], aplicar: Plano['aplicar'] = [], evitados: string[] = [], segurados: string[] = [], presas: Plano['presas'] = [], onde = (x: Alvo, p: string) => [p, x.g.comAreas ? x.a.nome : x.g.nome].filter((n, i, l) => n && l.indexOf(n) === i).join(', ')
+  const vendas: Troca[] = [], compras: Troca[] = [], aplicar: Plano['aplicar'] = [], evitados: string[] = [], segurados: string[] = [], barrados: Plano['barrados'] = [], presas: Plano['presas'] = [], onde = (x: Alvo, p: string) => [p, x.g.comAreas ? x.a.nome : x.g.nome].filter((n, i, l) => n && l.indexOf(n) === i).join(', ')
   let caixa = novo - (tudo || !ap ? 0 : soma(partes.map((_, i) => orc[i] - tem[i]))), tirar = 0
   const bolsos: number[] = [], pede: { x: Alvo | null; parte: string; nome: string; falta: number; i: number }[] = []
   partes.forEach((p, i) => {
@@ -84,8 +85,14 @@ export function planejar(gs: Grupo[], ret: Retrato, o: Pedido): Plano {
   if (tudo) { caixa += soma(bolsos); bolsos.fill(0) }
   // primeiro o que está com sinal de compra, depois o que ficou mais para trás na própria meta
   pede.sort((a, b) => +(b.x?.f.sinal === 'compra') - +(a.x?.f.sinal === 'compra') || b.falta / (cent(b.x?.alvo || 0) || b.falta) - a.falta / (cent(a.x?.alvo || 0) || a.falta) || b.falta - a.falta || a.nome.localeCompare(b.nome))
-  for (const c of pede) {
-    const mao = Math.max(0, tudo ? caixa : bolsos[c.i]), pode = Math.min(c.falta, mao); if (pode <= 0) continue
+  // a parte e o grupo do mesmo inquilino como ficam a cada passo, já com as vendas e as compras de antes
+  const tetos = (o.tetos || []).filter(t => t.ligado), doPasso = (parte: string, cabe: (f: Folha) => boolean) => soma(gs.filter(g => g.parte === parte).flatMap(folhasDe).filter(cabe).map(f => cent(f.valor))) - soma(vendas.filter(x => x.parte === parte && cabe(x.f)).map(x => cent(x.valor))) + soma(compras.filter(x => x.parte === parte && cabe(x.f)).map(x => cent(x.valor)))
+  const lugarNoTeto = (c: typeof pede[number]) => c.x && tetos.length ? espaco(tetos, c.x.f.nome, t => doPasso(c.parte, f => t.codigos.includes(codigoSo(f.nome))), doPasso(c.parte, () => true)) : null
+  // quem está limitado pelo teto fica para o fim: as outras compras aumentam a parte e podem abrir espaço
+  const depois: typeof pede = []
+  for (const [vez, fila] of [pede, depois].entries()) for (const c of fila) {
+    const mao = Math.max(0, tudo ? caixa : bolsos[c.i]); let pode = Math.min(c.falta, mao); if (pode <= 0) continue
+    const tt = lugarNoTeto(c); if (tt && tt.cabe < pode) { if (!vez) { depois.push(c); continue } pode = tt.cabe; barrados.push({ nome: c.nome, grupo: tt.t.nome, teto: tt.t.teto }); if (pode <= 0) continue }
     let v = pode
     if (c.x) { const f = c.x.f, q = corta(f, pode / 100 / f.preco!); v = cent(q * f.preco!); if (q <= 0 || v < Math.min(cent(r.minimo), c.falta)) continue; compras.push({ f, onde: onde(c.x, partes[c.i].nome), parte: c.parte, qtd: q, valor: v / 100, alvo: c.x.alvo }) }
     else aplicar.push({ parte: c.parte, nome: c.nome, valor: v / 100 })
@@ -99,7 +106,7 @@ export function planejar(gs: Grupo[], ret: Retrato, o: Pedido): Plano {
   const dif = new Map<string, number>(); for (const [l, s] of [[vendas, -1], [compras, 1]] as const) for (const x of l) dif.set(x.f.id, s * x.valor)
   const dep = gs.map(g => ({ ...g, areas: g.areas.map(a => ({ ...a, folhas: a.folhas.map(f => ({ ...f, valor: c2(f.valor + (dif.get(f.id) || 0)) })) })) }))
   return { vendas: vendas.sort((a, b) => b.valor - a.valor), compras, aplicar, tirar: tirarFinal / 100, vendido: vendido / 100, comprado: comprado / 100, sobra: Math.max(0, novo + vendido + tirarFinal - comprado - soma(aplicar.map(x => cent(x.valor)))) / 100, imposto, isento, semCusto: vendas.filter(x => x.f.pm === null).map(x => x.f.nome),
-    acoesAntes: quantas('acao'), acoesDepois: quantas('acao') + muda('acao'), cotasAntes: quantas('fii'), cotasDepois: quantas('fii') + muda('fii'), evitados, segurados, presas, antes: equilibrio(gs).pct, depois: equilibrio(dep).pct }
+    acoesAntes: quantas('acao'), acoesDepois: quantas('acao') + muda('acao'), cotasAntes: quantas('fii'), cotasDepois: quantas('fii') + muda('fii'), evitados, segurados, barrados, presas, antes: equilibrio(gs).pct, depois: equilibrio(dep).pct }
 }
 
 /** Crescimento em número de ações: quantas faltam e quantas por mês até a data. */
