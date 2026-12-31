@@ -1,4 +1,4 @@
--- Confere a migração 0072 num Postgres DESCARTÁVEL e vazio (nunca no banco de verdade): createdb x && psql -v ON_ERROR_STOP=1 -d x -f testes/meta-mapa-banco.sql
+-- Confere as migrações 0072 e 0073 num Postgres DESCARTÁVEL e vazio (nunca no banco de verdade): createdb x && psql -v ON_ERROR_STOP=1 -d x -f testes/meta-mapa-banco.sql
 \set QUIET on
 do $$ declare r text; begin foreach r in array array['anon','authenticated','service_role'] loop if not exists(select 1 from pg_roles where rolname=r) then execute 'create role '||r||' nologin'; end if; end loop; end $$;
 create schema auth; create table auth.users(id uuid primary key);
@@ -7,13 +7,14 @@ create schema privado; grant usage on schema auth,public to anon,authenticated;
 alter default privileges in schema public grant all on tables to anon,authenticated;
 insert into auth.users values('11111111-1111-4111-8111-111111111111'),('22222222-2222-4222-8222-222222222222');
 \i supabase/migrations/0072_mapa_da_meta.sql
+\i supabase/migrations/0073_limite_do_mapa.sql
 select set_config('request.uid','11111111-1111-4111-8111-111111111111',false) \g /dev/null
 set role authenticated;
 do $$ declare s text; begin
   insert into public.inv_mapa_config(id) values(1);
-  if not exists(select 1 from public.inv_mapa_config where modo='plano' and taxa_fixa is null and aporte is null and degraus is null and visto is null) then raise exception 'padrões'; end if;
-  update public.inv_mapa_config set modo='tenho',taxa_fixa=5.5,aporte=1000,degraus='{500,1000}',visto='{"em":"2026-12-24","alvos":{"INVT3":100}}';
-  foreach s in array array['modo=''outro''','taxa_fixa=31','taxa_fixa=-1','aporte=-1','degraus=''{}''','degraus=''{0}''','degraus=''{10,null}''','degraus=(select array_agg(g) from generate_series(1,21) g)','visto=''[1]''','id=2'] loop
+  if not exists(select 1 from public.inv_mapa_config where modo='plano' and taxa_fixa is null and aporte is null and teto_paga is null and degraus is null and visto is null) then raise exception 'padrões'; end if;
+  update public.inv_mapa_config set modo='tenho',taxa_fixa=5.5,aporte=1000,teto_paga=12,degraus='{500,1000}',visto='{"em":"2026-12-24","alvos":{"INVT3":100}}';
+  foreach s in array array['modo=''outro''','taxa_fixa=31','taxa_fixa=-1','aporte=-1','teto_paga=0','teto_paga=101','degraus=''{}''','degraus=''{0}''','degraus=''{10,null}''','degraus=(select array_agg(g) from generate_series(1,21) g)','visto=''[1]''','id=2'] loop
     begin execute 'update public.inv_mapa_config set '||s; raise exception 'aceitou %',s; exception when check_violation then null; end; end loop;
   insert into public.inv_mapa_ativos(codigo,travado,degraus) values('INVT3',100,'{10,25,50}');
   insert into public.inv_mapa_ativos(codigo) values('00000000-0000-4000-8000-000000000001'),('RF');
@@ -45,4 +46,4 @@ end $$;
 reset role; set role anon;
 do $$ begin begin perform 1 from public.inv_mapa_config; raise exception 'anon leu'; exception when insufficient_privilege then null; end; begin perform 1 from public.inv_mapa_ativos; raise exception 'anon leu'; exception when insufficient_privilege then null; end; begin perform 1 from public.inv_mapa_entradas; raise exception 'anon leu'; exception when insufficient_privilege then null; end; end $$;
 reset role;
-\echo OK 0072: mapa da meta (limites, 20 degraus, 300 ativos, 200 entradas, só o dono, sem anon)
+\echo OK 0072 e 0073: mapa da meta (limites, 20 degraus, 300 ativos, 200 entradas, só o dono, sem anon)

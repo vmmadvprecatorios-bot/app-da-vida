@@ -12,7 +12,7 @@
 /* os objetivos de um ativo: a mesma trilha, em pílulas, para caber sem virar uma parede */
 .mapa-det .mapa-trilha{gap:6px}.mapa-det .mapa-trilha li{display:inline-flex;gap:5px;flex:0 0 auto;max-width:100%;min-height:34px;padding:4px 11px;border-radius:99px;font-size:14px}.mapa-det .mapa-trilha :is(li:not(.feito,.proximo) i,li:not(.proximo) small){display:none}.mapa-det .mapa-trilha i{width:15px;height:15px;font-size:9px}.mapa-det .mapa-trilha .proximo i{border-width:4px}.mapa-det .mapa-trilha small{min-height:0}
 :is(.mapa,.mapa-passos,.mapa-vai,.mapa-form,.mapa-linha-form) :is(button,input,select):not(.escolha *){min-height:44px}
-.mapa-deonde{margin:0 0 12px;line-height:1.5;color:var(--mu)}.mapa-deonde b{color:var(--tx);font-weight:600}
+:is(.mapa-deonde,.mapa-cada){margin:0 0 12px;line-height:1.5;color:var(--mu)}:is(.mapa-deonde,.mapa-cada) b{color:var(--tx);font-weight:600}
 .mapa-tempo{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:12px;border-top:1px solid var(--ln)}.mapa-tempo label{display:grid;gap:4px;flex:1 1 170px;max-width:280px;min-width:0;font-size:14px;color:var(--mu)}.mapa-tempo input{min-width:0;width:100%}.mapa-tempo button{flex:none;width:auto}
 .mapa-prazo{margin:12px 0 0;line-height:1.5}.mapa-prazo>p{margin:0}.mapa-prazo small{display:block;margin-top:2px;font-size:13.5px;line-height:1.4;color:var(--mu)}.mapa-prazo small strong{color:var(--tx);font-weight:600}.mapa-prazo h4{margin:14px 0 0;font-size:15.5px}
 .mapa-prazo ul,.mapa-vai ul{list-style:none;margin:0;padding:0}.mapa-prazo li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin:0;padding:10px 0;border-bottom:1px solid var(--ln)}.mapa-prazo li>span{min-width:0;overflow-wrap:anywhere}.mapa-prazo li b{font-weight:600}.mapa-prazo li>.investimentos-num{margin-left:auto;text-align:right}.mapa-prazo ul+small{margin-top:10px}
@@ -51,3 +51,5 @@
   .mapa-nums{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 @media(max-width:760px){.mapa-prazo li>.investimentos-num{flex-basis:100%;margin:0;text-align:left}.mapa-prazo li>.investimentos-num small,.mapa-prazo li>.investimentos-num b{display:inline;margin-right:5px}.mapa-ent{flex-wrap:wrap;gap:0 10px}.mapa-ent .mapa-ent-nome{flex:1 1 45%}}
+.mapa-deque{margin-top:4px;font-size:13.5px;line-height:1.4}
+.mapa-turma{margin-top:6px}.mapa-turma+.mapa-turma{margin-top:16px;border-top:1px solid var(--ln)}.mapa-turma>.mapa-abre b{font-size:15.5px}.mapa-abre.fixo::after{display:none}

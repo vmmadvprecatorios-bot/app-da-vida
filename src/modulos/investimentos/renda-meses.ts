@@ -21,7 +21,7 @@ export const proximos12 = (hoje: string) => Array.from({ length: 12 }, (_, i) =>
 /** O que costuma cair num mês, por ação ou cota de hoje. */
 export type NoMes = { v: number; /** anos, dos que contam, em que pagou neste mês */ anos: number[]; /** dia típico */ dia: number; aprox: Aprox }
 export type Costume = { mes: (NoMes | null)[]; /** por ano, sem mês certo */ semMes: number; /** anos completos em que o papel já existia */ de: number; /** anos fora da curva, que saíram da média */ fora: number[] }
-export type Historico = { div: Costume; jcp: Costume; fonte: string; /** preenchido: não dá para estimar, e por quê */ motivo: string; /** dias entre a data com direito e o pagamento, quando há base */ intervalo: Partial<Record<Lado, number>>; /** por que o que está em semMes não tem mês */ porque: Partial<Record<Lado, string>> }
+export type Historico = { div: Costume; jcp: Costume; fonte: string; /** preenchido: não dá para estimar, e por quê */ motivo: string; /** dias entre a data com direito e o pagamento, quando há base */ intervalo: Partial<Record<Lado, number>>; /** por que o que está em semMes não tem mês */ porque: Partial<Record<Lado, string>>; /** dia do último dividendo ou rendimento; do pagamento, ou da data com direito se não se sabe */ ultimo?: string }
 const NADA = (): Costume => ({ mes: Array(12).fill(null), semMes: 0, de: 0, fora: [] }), semHistorico = (motivo: string, fonte = ''): Historico => ({ div: NADA(), jcp: NADA(), fonte, motivo, intervalo: {}, porque: {} }), PIOR: Aprox[] = ['outro', 'poucos', 'varia', 'mes', 'intervalo', 'perto', '']
 /** Média por mês, só com os anos que contam. A soma dos 12 meses mais o que não tem mês dá a média do ano. */
 export function costumeDe(l: Paga[], seis: Pick<Seis, 'anos'>): Costume {
@@ -41,8 +41,8 @@ export function historicoDe(o: { fii: boolean; l: Anunciado[]; item: ItemRenda |
   if (fii) l = item.fundo ? item.fundo.filter(x => /rend/.test(x[1])).map(x => um(x[0], x[2], 'div', x[3])) : /Status/.test(sd.fonte) ? si.filter(x => x[1] === 'rendimento').map(x => um(x[0], x[2], 'div', x[3])) : o.l.filter(x => x.tipo === 'rendimento').map(x => um(x.data_com, x.pagamento, 'div', x.valor_cota))
   else l = completar(o.l, item, hoje).l.filter(x => x.tipo === 'dividendo' || x.tipo === 'jcp').map(x => um(x.data_com, x.pagamento, x.tipo === 'jcp' ? 'jcp' : 'div', x.valor_cota))
   // si_dias: buscado só para saber o dia; nunca entra na soma dos anos
-  const t = datar({ l: l.filter(x => x.com <= hoje), meus: o.meus, si: item.si || item.si_dias || [], fii }); l = t.l
-  return { div: costumeDe(l.filter(x => x.lado === 'div'), sd), jcp: fii ? NADA() : costumeDe(l.filter(x => x.lado === 'jcp'), olha('jcp')), fonte: sd.fonte, motivo: '', intervalo: t.intervalo, porque: t.porque }
+  const ultimo = [...l.filter(x => x.lado === 'div').map(x => x.pag || x.com)].sort().at(-1), t = datar({ l: l.filter(x => x.com <= hoje), meus: o.meus, si: item.si || item.si_dias || [], fii }); l = t.l
+  return { div: costumeDe(l.filter(x => x.lado === 'div'), sd), jcp: fii ? NADA() : costumeDe(l.filter(x => x.lado === 'jcp'), olha('jcp')), fonte: sd.fonte, motivo: '', intervalo: t.intervalo, porque: t.porque, ultimo }
 }
 
 // ---------- os meses ----------
