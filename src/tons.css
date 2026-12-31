@@ -1,0 +1,56 @@
+/* TONS (31/12, PRÉVIA: só vale com data-tons="a" ou "b" no html; sem o atributo o app fica como sempre foi).
+   Um protagonista (o quadro da frente, central.css), dois ou três coadjuvantes em outros tons da mesma cor, o resto neutro.
+   a: a mesma cor em mais lugares. b: a mesma ideia em dose menor, mais UMA cor de apoio, sempre no mesmo papel: segundo resumo, segundo dado do gráfico e o que falta fazer.
+   As cores saem de ferramentas/cores.mjs (tons-cores.css): --t.. a do tema, --ap.. a de apoio. Aqui é só cor, luz e marca: nada muda de tamanho nem de lugar. */
+/* 1. o escolhido: menu e abas cheios */
+:root[data-tons][data-cor]{
+  & nav a[aria-current=page]{background-color:var(--tv);color:var(--to)}& nav a[aria-current=page]::before{background:var(--to);opacity:.55}
+  & .pilula{background-color:var(--tv);border-color:var(--tv)}& .escolha button[aria-pressed=true]{color:var(--to)}
+  & .agenda-mostra [aria-pressed=true]{background-color:var(--tk);border-color:var(--tb);color:var(--tkt)}
+  /* metalizado: o brilho vai sempre no sentido do contraste da letra */
+  &[data-metal=sim] :is(.pilula,nav a[aria-current=page]){background-image:linear-gradient(180deg,rgba(var(--tg),.24),rgba(var(--tg),.05) 48%,rgba(var(--tg),.12) 52%,transparent)!important}
+}
+/* 2. ícones em chapinha: o contorno é sombra, então o desenho não cresce */
+:root[data-tons][data-cor] nav .itens a:not([aria-current=page]) svg{color:var(--ti);background:var(--tc);box-shadow:0 0 0 5px var(--tc);border-radius:3px}
+:root[data-tons][data-cor] nav .itens a[aria-current=page] svg{color:var(--to)}
+:root[data-tons][data-cor] main .area-topo>i{background:var(--tc);color:var(--ti)}
+:root[data-tons=b][data-cor]:not([data-cor^=esp-]) nav .itens a:not([aria-current=page]) svg{background:none;box-shadow:none}
+/* 3. os dois resumos ao lado do quadro da frente. Tudo dentro lê as mesmas variáveis do app, trocadas só ali */
+:root[data-tons][data-cor] main .palco>.card.lado{--q:var(--tk);--tx:var(--tkt);--mu:var(--tkm);--ac:var(--tv);--on:var(--to);--ac2:var(--tkn);--foco:var(--tkn);--p1:var(--tb);--p2:var(--tb2);--met:var(--tkn);--ln:color-mix(in srgb,var(--tkt) 20%,transparent);
+  background:var(--q);color:var(--tx);border-color:color-mix(in srgb,var(--p1) 34%,transparent);
+  & :is(.lado-num,.hj-kcal b,.agenda-falta):not(.bom,.perigo){color:var(--tkn)}
+  & .bom{color:color-mix(in srgb,var(--bom) 72%,var(--tx))}& .perigo{color:color-mix(in srgb,var(--perigo) 72%,var(--tx))}
+  & .prog{--p1:var(--tb);--p2:var(--tb2)}& .prog-trilho{background:color-mix(in srgb,var(--p1) 22%,transparent)}}
+/* 4. títulos com uma marca curta na cor, encostada na beira do quadro: no alto do quadro que se usa agora, à esquerda do título nos outros */
+:root[data-tons][data-cor] main :is(.segunda,.hj-semana):not(.segunda *){position:relative;&::before{content:"";position:absolute;left:50%;top:-1px;width:44px;height:4px;margin-left:-22px;border-radius:0 0 4px 4px;background:var(--tb)}}
+:root[data-tons][data-cor] main .card:not(.frente,.lado,.area,.segunda,.hj-semana,.card .card,.segunda .card,.palco *)>:is(h2,h3):first-child,:root[data-tons][data-cor] main .card:not(.frente,.lado,.area,.segunda,.hj-semana,.card .card,.segunda .card,.palco *)>.row:first-child>h3:first-child{position:relative;
+  &::before{content:"";position:absolute;left:-16px;top:.6em;width:4px;height:20px;margin-top:-10px;border-radius:0 4px 4px 0;background:var(--tb)}}
+/* 5. barras e progresso */
+:root[data-tons][data-cor] main .trilho{background:color-mix(in srgb,var(--tb) 18%,transparent)}:root[data-tons][data-cor] main .trilho>i:not([style*="--c"]){background-color:var(--tb)}
+:root[data-tons][data-cor] main :is(.hj-semana,.segunda,.tr-ex) .prog{--p1:var(--tb);--p2:var(--tb2)}
+/* fatia clara de rosca: um fio na cor da letra separa do quadro */
+:root[data-tons][data-cor^=esp-] main .rosca>svg{filter:drop-shadow(0 0 .6px var(--tl))}
+/* 6. marcado como feito */
+:root[data-tons][data-cor] main .hj-fundo .ck[aria-pressed=true]{background:var(--tk);border-color:color-mix(in srgb,var(--tb) 55%,transparent);& span{color:var(--tkt)}& small{color:var(--tkn)}}
+/* 7. o dia de hoje e o cabeçalho das tabelas e calendários */
+:root[data-tons][data-cor] main .agenda-mes>b{color:var(--tl)}
+:root[data-tons][data-cor] main .agenda-mes .hoje{background:var(--tk)!important;color:var(--tkt);& .num{background:var(--tv);color:var(--to)}}
+:root[data-tons][data-cor] main .agenda-mes [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tb)}
+:root[data-tons][data-cor] main .hj-dias [aria-pressed=true]{background:var(--tk);border-color:color-mix(in srgb,var(--tb) 55%,transparent);& :is(b,small){color:var(--tkt)}}
+:root[data-tons][data-cor] main .card table thead :is(th,th button){color:var(--tl)}
+/* 8. selos */
+:root[data-tons][data-cor] main .tag:not(.tr-vez,.perigo,.bom){background:var(--tk);color:var(--tkt)}
+/* 9. barra de cima: um fio na cor, embaixo */
+:root[data-tons][data-cor] .topo{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--tv) 70%,transparent)}:root[data-tons][data-metal=sim][data-cor] .topo::after{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 color-mix(in srgb,var(--tv) 70%,transparent)}
+/* A: a lista também alterna no tom da cor */
+:root[data-tons=a][data-cor] main .item:nth-child(odd of .item):not(.agenda-ev,.tr-linha .item){background:color-mix(in srgb,var(--tk) 55%,transparent)}
+/* B: dose menor (o marcado fica como sempre foi) e a cor de apoio */
+:root[data-tons=b][data-cor]{
+  & main .palco:not(.hj-palco,.di-palco,.tr-palco)>.card.lado.dir,&:not([data-cor=esp-multi],[data-cor=esp-triatlo]) main .palco>.card.lado.dir{--tk:var(--apk);--tkt:var(--apkt);--tkm:var(--apkm);--tkn:var(--apkn);--tv:var(--apv);--to:var(--apo);--tb:var(--apb);--tb2:var(--apb2)}
+  /* o que falta fazer */
+  & main .hj-fundo .ck[aria-pressed=false]{border-color:color-mix(in srgb,var(--apb) 60%,transparent);& i{border-color:var(--apb)}& small{color:var(--apl)}}
+  & main .hj-fundo .ck[aria-pressed=true]{background:color-mix(in srgb,var(--tk) 45%,var(--campo));& small{color:var(--tl)}& span{color:var(--tx)}}
+  /* o segundo dado */
+  & main :is(.painel-svg,.painel-legenda,.painel-dica) .s1{fill:var(--apb);background:var(--apb)}
+  & main .tag:not(.tr-vez,.perigo,.bom){background:var(--apk);color:var(--apkt)}
+}
