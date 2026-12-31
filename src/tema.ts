@@ -25,6 +25,10 @@ const doHtml = (): Aparencia => { const d = raiz.dataset; return { cor: d.cor ||
 // Como no SAGA: tocar numa cor só mostra a prévia nesta tela; ela vale mesmo depois de "Salvar cor do tema". O metalizado é de cada cor.
 let salva = doHtml(), previa: { cor: string; vidro: boolean } | null = null
 let metais: string[] = (() => { try { const l = JSON.parse(localStorage.getItem('vida-metal-cores') || 'null'); if (Array.isArray(l)) return l.filter(x => typeof x === 'string') } catch { /* guardado estragado: começa vazio */ } return salva.metal ? [salva.cor] : [] })()
+// Normal ou Vidro é de cada cor: mexer numa não muda as outras. '*' é a versão das que a pessoa nunca mexeu, a que ela usava antes de escolher a primeira.
+type Versoes = Record<string, boolean>
+const soVersoes = (o: unknown): Versoes => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(x => typeof x[1] === 'boolean')) : {}
+let versoes: Versoes = (() => { try { return soVersoes(JSON.parse(localStorage.getItem('vida-vidro-cores') || 'null')) } catch { return {} } })(), porSalvar: Versoes = {}
 const lembra = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
 const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset; d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(metais.includes(a.cor)); d.fundo = a.fundo; d.veu = a.veu; d.fosco = sn(a.fosco); animar(); pintarTopo(); ouvintes.forEach(f => f()) }
 /** O que está guardado (sem a prévia). */
@@ -32,16 +36,23 @@ export const aparenciaSalva = () => salva
 export const metaisSalvos = () => metais
 /** Aparência: vale na hora neste aparelho (e antes do 1º desenho na próxima vez); a tela Ajustes guarda também na conta. */
 export function escolherAparencia(m: Partial<Aparencia>) {
+  if (m.cor !== undefined && m.vidro !== undefined) { if (temPorSalvar()) guardarVersoes({ '*': salva.vidro, ...versoes, [salva.cor]: salva.vidro, ...porSalvar }); porSalvar = {} }
   const a = { ...salva, ...m }; if ((a.letra as string) === 'maior') a.letra = 'grande'
   a.cor = CORES.some(x => x.id === a.cor) ? a.cor : 'azul'; a.metal = metais.includes(a.cor); a.efeito = efeitoOk(a.efeito); a.forca = grau(a.forca); a.ritmo = grau(a.ritmo); anim = { efeito: a.efeito, forca: a.forca, ritmo: a.ritmo }; salva = a; if (m.cor !== undefined || m.vidro !== undefined) previa = null
   lembra('vida-cor', a.cor); lembra('vida-vidro', sn(a.vidro)); lembra('vida-letra', a.letra); lembra('vida-metal', sn(a.metal)); lembra('vida-fundo', a.fundo); lembra('vida-veu', a.veu); lembra('vida-fosco', sn(a.fosco)); lembra('vida-efeito', a.efeito); lembra('vida-forca', String(a.forca)); lembra('vida-ritmo', String(a.ritmo)); mostra()
 }
-export function verCor(cor: string, vidro: boolean) { previa = cor === salva.cor && vidro === salva.vidro ? null : { cor, vidro }; mostra() }
+export const versoesSalvas = () => versoes
+export function guardarVersoes(o: unknown) { versoes = soVersoes(o); lembra('vida-vidro-cores', JSON.stringify(versoes)) }
+/** Mexeu na versão de alguma cor e ainda não salvou. */
+export const temPorSalvar = () => Object.keys(porSalvar).length > 0
+/** A versão (true: Vidro) que o cartão da cor mostra. */
+export const versaoDe = (cor: string) => porSalvar[cor] ?? (cor === salva.cor ? salva.vidro : versoes[cor] ?? versoes['*'] ?? salva.vidro)
+export function verCor(cor: string, vidro: boolean) { if (vidro !== versaoDe(cor)) porSalvar = { ...porSalvar, [cor]: vidro }; previa = cor === salva.cor && vidro === salva.vidro ? null : { cor, vidro }; mostra() }
 /** A cor que está só em prévia (null: nenhuma). */
 export const previaAtual = () => previa
-export function largarPrevia() { if (previa) { previa = null; mostra() } }
+export function largarPrevia() { if (previa || temPorSalvar()) { previa = null; porSalvar = {}; mostra() } }
 export function guardarMetais(l: string[]) { metais = [...new Set(l)]; lembra('vida-metal-cores', JSON.stringify(metais)); salva = { ...salva, metal: metais.includes(salva.cor) }; lembra('vida-metal', sn(salva.metal)); mostra() }
-export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify([doHtml(), previa, metais])); return { ...doHtml(), previa: !!previa, metais } }
+export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify([doHtml(), previa, metais, versoes, porSalvar])); return { ...doHtml(), previa: !!previa, metais } }
 /** Quanto a letra aumenta: as contas de posição na tela (calendário, efeitos) dividem por isto. */
 export const zoom = () => parseFloat(getComputedStyle(raiz).zoom) || 1
 export const useCor = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${raiz.dataset.cor}|${raiz.dataset.vidro}`).split('|') as [string, string]
