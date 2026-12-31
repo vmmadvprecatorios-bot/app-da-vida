@@ -5,8 +5,16 @@ const { abrir } = require('./simulado.cjs'), { tabelas } = require('./dados/inve
 const CORES = [...fs.readFileSync(path.join(__dirname, '../src/cores.ts'), 'utf8').matchAll(/\['([a-z-]+)', '[^']+', '#/g)].map(m => m[1])
 const TELAS = ['painel', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais'], PARTE = process.env.PARTE || ''
 const veste = (p, cor, vidro = 'sim', metal = 'nao') => p.evaluate(d => Object.assign(document.documentElement.dataset, d), { cor, vidro, metal })
+// o app redesenha a roda na troca de cor (um traço grosso nos esportes, três anéis nos de várias cores): quem avisa o app é a ida e volta do claro para o escuro. Cada ida tem de chegar
+// nele antes da outra (com a máquina ocupada, as duas viravam uma só, o app não via nada e a medida pegava a roda da cor anterior).
+// Só segue quando a roda é a da cor nova e o quadro ficou parado por 6 imagens seguidas; se em 6 s não ficar, é falha à vista.
+const quieto = p => p.evaluate(() => new Promise((certo, erro) => { const fim = performance.now() + 6000; let antes = '', n = 0
+  const ve = () => { const cor = document.documentElement.dataset.cor, esp = cor.startsWith('esp-'), F = [...document.querySelectorAll('main .card.frente')], certa = F.every(f => [...f.querySelectorAll('.anel:not(.sinais-roda)')].every(a => a.classList.contains('anel-esp') === esp && (!/ de-\d/.test(' ' + a.className) || ['esp-multi', 'esp-triatlo'].includes(cor))))
+    const agora = JSON.stringify([...document.querySelectorAll('main .palco,main .palco>*,main .frente *')].map(e => { const q = e.getBoundingClientRect(); return [e.className.baseVal ?? e.className, q.x, q.y, q.width, q.height] })); n = certa && agora === antes ? n + 1 : 0; antes = agora
+    if (n >= 6) certo(); else if (performance.now() > fim) erro(new Error(`o quadro não parou depois da troca de cor (${cor}, roda ${certa ? 'certa' : 'da cor anterior'})`)); else requestAnimationFrame(ve) }
+  ve() }))
 // o anel de esportes é outro desenho: o app precisa saber da troca
-const troca = async (p, cor) => { await p.evaluate(c => { document.documentElement.dataset.cor = c }, cor); const e = await p.evaluate(() => matchMedia('(prefers-color-scheme:dark)').matches); await p.emulateMedia({ colorScheme: e ? 'light' : 'dark' }); await p.waitForTimeout(30); await p.emulateMedia({ colorScheme: e ? 'dark' : 'light' }); await p.waitForTimeout(30) }
+const troca = async (p, cor) => { await p.evaluate(c => { document.documentElement.dataset.cor = c }, cor); const e = await p.evaluate(() => { const m = matchMedia('(prefers-color-scheme:dark)'); if (window.__idas === undefined) { window.__idas = 0; m.addEventListener('change', () => { window.__idas++ }) } return m.matches }); for (const t of e ? ['light', 'dark'] : ['dark', 'light']) { const n = await p.evaluate(() => window.__idas); await p.emulateMedia({ colorScheme: t }); await p.waitForFunction(n => window.__idas > n, n, { polling: 'raf' }) } await quieto(p) }
 /** Fotografa o quadro sem o que está em cima e mede tudo contra o pior ponto do fundo atrás de cada coisa. */
 async function mede(p) {
   const caixa = await p.locator('main .card.frente').first().boundingBox(); if (!caixa) return []

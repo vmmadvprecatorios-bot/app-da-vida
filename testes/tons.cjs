@@ -1,8 +1,8 @@
-/* Tons do tema (prévia, data-tons="a" e "b"): menu, abas, resumos dos lados, marcados, selos, calendário e barras medidos contra a tela fotografada sem as letras, em todas as cores,
-   Vidro e Normal metalizado. Nada muda de tamanho nem de lugar, e sem o atributo nada vale. CASOS=celular-claro,... escolhe os aparelhos; SO=a|b uma versão; CORES=azul,... algumas cores. */
+/* Tons do tema e a cor de apoio: menu, abas, resumos dos lados, marcados, selos, calendário e barras medidos contra a tela fotografada sem as letras, em todas as cores, Vidro e Normal metalizado
+   (e com foto de fundo). O segundo resumo é sempre o da cor de apoio, e subiu, caiu e vencido continuam nas cores de aviso. CASOS=celular-claro,... escolhe os aparelhos; CORES=azul,... algumas cores. */
 const { abrir } = require('./simulado.cjs'), { tabelas } = require('./dados/inventados.cjs'), fs = require('fs'), path = require('path')
 const ler = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8'), TODAS = [...ler('cores.ts').matchAll(/\['([a-z-]+)', '[^']+', '#/g)].map(m => m[1]), CORES = process.env.CORES?.split(',') || TODAS
-const POUCAS = ['esp-limao', 'esp-multi', 'esp-laranja', 'esp-raia', 'azul', 'fofo-menta', 'pb'].filter(c => CORES.includes(c)), VERSOES = 'SO' in process.env ? [process.env.SO] : ['a', 'b']
+const POUCAS = ['esp-limao', 'esp-multi', 'esp-laranja', 'esp-raia', 'azul', 'fofo-menta', 'pb'].filter(c => CORES.includes(c))
 const ONDE = 'nav a,nav .grupo,.escolha [aria-pressed=true],main .palco>.lado *,main .ck *,main .tag,main .agenda-mes *,main thead th,main .item *,main .hj-dias *,main .agenda-mostra button'
 const MIN = { texto: 7, apagado: 4.5, escolhido: 4.5, 'botão': 4.5, 'número': 4.5, aviso: 4.5, 'ícone': 3, barra: 3 }, menor = {}
 async function mede(p) {
@@ -24,14 +24,18 @@ async function mede(p) {
 ;(async () => {
   const css = ler('tons.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/&::before\{content[^}]*\}/g, ''), fora = [...css.matchAll(/[;{\s](width|height|padding[a-z-]*|margin[a-z-]*|font[a-z-]*|gap|top|left|right|bottom|display|border-width|line-height|letter-spacing):/g)].map(m => m[1])
   await abrir({ tabelas, casos: (process.env.CASOS || 'celular-claro,celular-escuro,computador-claro,computador-escuro').split(',') }, async ({ p, ok, ir, caso }) => {
-    ok('tons.css só tem cor, luz e marca', !fora.length, fora.join(' ')); ok('tudo depende de data-tons', [ler('tons.css'), ler('tons-cores.css')].every(t => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => /^\S/.test(l) && l !== '}').every(l => l.startsWith(':root[data-tons'))))
+    ok('tons.css só tem cor, luz e marca', !fora.length, fora.join(' '))
+    await p.evaluate(f => document.documentElement.style.setProperty('--foto', `url(data:image/jpeg;base64,${f})`), fs.readFileSync(path.join(__dirname, 'foto-inventada.jpg')).toString('base64'))
     await p.addStyleTag({ content: ':root{--estrelas:none!important}.sem-letra :is(main,nav) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}.sem-letra :is(main,nav) :is(h1,h2,h3){background:none!important}.sem-letra nav svg{stroke:transparent!important}' })
-    const lugar = () => p.evaluate(() => JSON.stringify([...document.querySelectorAll('main *,nav *,.topo *')].filter(e => !e.closest('svg')).map(e => { const q = e.getBoundingClientRect(); return [q.x, q.y, q.width, q.height].map(n => Math.round(n * 10) / 10) })))
-    const veste = d => p.evaluate(d => { for (const [k, v] of Object.entries(d)) if (v) document.documentElement.dataset[k] = v; else delete document.documentElement.dataset[k] }, d), ruins = [], mexeu = []
+    const veste = d => p.evaluate(d => { for (const [k, v] of Object.entries(d)) if (v) document.documentElement.dataset[k] = v; else delete document.documentElement.dataset[k] }, d), ruins = [], papel = []
     for (const [tela, cores] of [['agenda', CORES], ['hoje', POUCAS], ['dieta', POUCAS], ['treino', POUCAS], ['financas', POUCAS], ['investimentos', POUCAS], ['painel', POUCAS]]) { await ir(tela); await p.waitForTimeout(250); await p.evaluate(() => { const l = document.querySelector('main .palco>.lado'); l?.scrollIntoView({ block: 'center' }) })
-      for (const cor of cores) { await veste({ cor, tons: '' }); await p.waitForTimeout(60); await p.evaluate(() => document.fonts.ready); const antes = await lugar()
-        for (const tons of VERSOES) for (const [vidro, metal] of [['sim', 'nao'], ['nao', 'sim']]) { await veste({ cor, tons, vidro, metal }); if (metal === 'nao' && await lugar() !== antes) mexeu.push(`${tela} ${cor} ${tons}`)
-          for (const [n, k, t] of await mede(p)) { const onde = `${tela} ${cor} ${tons} ${metal === 'sim' ? 'normal metalizado' : 'vidro'}`; if (!(menor[n]?.[0] < k)) menor[n] = [+k.toFixed(2), caso + ' ' + onde, t]; if (k < MIN[n]) ruins.push(`${onde}: ${n} "${t}" ${k.toFixed(2)}`) } }
-        await veste({ vidro: 'sim', metal: 'nao' }) } }
-    ok('tudo se lê', !ruins.length, ruins.length + ' | ' + ruins.slice(0, +process.env.LISTA || 14).join(' | ')); ok('nada muda de tamanho nem de lugar', !mexeu.length, mexeu.slice(0, 8).join(' | '))
+      for (const cor of cores) { for (const [vidro, metal, fundo] of [['sim', 'nao', 'montanhas'], ['nao', 'sim', 'montanhas'], ...POUCAS.includes(cor) ? [['sim', 'nao', 'foto']] : []]) { await veste({ cor, vidro, metal, fundo }); await p.waitForTimeout(60); await p.evaluate(() => document.fonts.ready)
+          for (const [n, k, t] of await mede(p)) { const onde = `${tela} ${cor} ${fundo === 'foto' ? 'foto' : metal === 'sim' ? 'normal metalizado' : 'vidro'}`; if (!(menor[n]?.[0] < k)) menor[n] = [+k.toFixed(2), caso + ' ' + onde, t]; if (k < MIN[n]) ruins.push(`${onde}: ${n} "${t}" ${k.toFixed(2)}`) } }
+        await veste({ vidro: 'sim', metal: 'nao', fundo: 'montanhas' })
+        // o papel da cor de apoio: só o segundo resumo tem o fundo dela; aviso dentro dele não vira cor de apoio
+        const erro = await p.evaluate(varias => { const s = getComputedStyle(document.documentElement), d = document.createElement('i'); document.body.append(d); const cor = v => { d.style.color = v; return getComputedStyle(d).color }, ap = cor(s.getPropertyValue('--apk')), r = []; if (ap === cor(s.getPropertyValue('--tk'))) { d.remove(); return r } /* Preto e branco no escuro: os dois no mesmo cinza */
+          for (const l of document.querySelectorAll('main .palco>.card.lado')) { const dela = getComputedStyle(l).backgroundColor === ap, sua = l.classList.contains('dir'); if (dela !== sua && !(varias && l.closest('.hj-palco,.tr-palco,.di-palco'))) r.push((sua ? 'segundo resumo sem' : 'primeiro resumo com') + ' a cor de apoio')
+            const num = cor(getComputedStyle(l).getPropertyValue('--tkn')); for (const a of l.querySelectorAll('.bom,.perigo,.sobe,.cai')) if (getComputedStyle(a).color === num) r.push('aviso na cor do quadro: ' + a.textContent.slice(0, 20)) }
+          d.remove(); return r }, ['esp-multi', 'esp-triatlo'].includes(cor)); if (erro.length) papel.push(`${tela} ${cor}: ${erro}`) } }
+    ok('tudo se lê', !ruins.length, ruins.length + ' | ' + ruins.slice(0, +process.env.LISTA || 14).join(' | ')); ok('a cor de apoio tem sempre o mesmo papel', !papel.length, papel.slice(0, 8).join(' | '))
   }); console.log('menor contraste', JSON.stringify(menor)) })()

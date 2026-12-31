@@ -138,8 +138,8 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 [data-vidro=sim][data-fundo=grade] body::before{background:linear-gradient(color-mix(in srgb,var(--ac2) 16%,transparent) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,color-mix(in srgb,var(--ac2) 16%,transparent) 1px,transparent 1px) 0 0/34px 34px,var(--ceu)}
 [data-vidro=sim][data-fundo=foto] body::before{background:linear-gradient(var(--veu1,transparent),var(--veu2,transparent)),var(--foto,none) center/cover no-repeat,var(--ceu)}
 /* Com foto ou "mais fosco": painéis mais firmes, e o texto solto sobre o fundo ganha um fio fino em volta das letras */
-[data-vidro=sim]:is([data-fundo=foto],[data-fosco=sim]){--card:color-mix(in srgb,var(--card2) 90%,transparent)}[data-vidro=sim][data-fosco=sim][data-fundo=foto]{--card:var(--card2)}
-[data-vidro=sim][data-fundo=foto] main :is(h1,h2,p,small,b,label,.mu,span):not(.card *,dialog *,.hero *,.escolha *,.dia *,.agenda-mes button *){text-shadow:0 0 1px var(--bg),0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg);-webkit-text-stroke:.2px currentColor}
+:root[data-cor][data-tema][data-vidro=sim]:is([data-fundo=foto],[data-fosco=sim]){--card:color-mix(in srgb,var(--card2) 90%,transparent)}:root[data-cor][data-tema][data-vidro=sim][data-fosco=sim][data-fundo=foto]{--card:var(--card2)}
+[data-vidro=sim][data-fundo=foto] main :is(h1,h2,p,small,b,label,.mu,span):not(.card *,.segunda *,dialog *,.hero *,.escolha *,.dia *,.agenda-mes button *){text-shadow:0 0 1px var(--bg),0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg);-webkit-text-stroke:.2px currentColor}
 /* Metalizado: só camadas de luz por cima das cores do tema */
 .cores-vidro{margin:4px 0 6px}
 .topo .marca b{white-space:nowrap}@media(max-width:430px){[data-letra=grande] .topo .marca b{display:none}}
@@ -566,7 +566,7 @@ button.solto{margin-left:-14px}
 [data-vidro=sim][data-fundo=cidade][data-tema=escuro] body::after{background:url(./fundo/janelas.svg) center bottom/cover no-repeat,color-mix(in srgb,var(--bg) 88%,#000)}
 [data-veu=leve]{--veu1:color-mix(in srgb,var(--bg) 30%,transparent);--veu2:color-mix(in srgb,var(--bg) 45%,transparent)}[data-veu=forte]{--veu1:color-mix(in srgb,var(--bg) 62%,transparent);--veu2:color-mix(in srgb,var(--bg) 78%,transparent)}
 /* foto natural: o texto solto sobre a foto ganha uma placa na cor dos quadros, sem mudar de lugar */
-[data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main :is(.titulo>div,h2:not(.titulo *),p:not(.titulo *),.acoes,.solto,label>span):not(.card *,.hero *,dialog *,.warn){width:fit-content;max-width:100%;background:var(--card2);box-shadow:0 0 0 7px var(--card2);border-radius:3px}
+[data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main :is(.titulo>div,h2:not(.titulo *),p:not(.titulo *),.acoes,.solto,label>span):not(.card *,.segunda *,.hero *,dialog *,.warn,.warn *){width:fit-content;max-width:100%;background:var(--card2);box-shadow:0 0 0 7px var(--card2);border-radius:3px}
 .opcao{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 28px;padding:14px 0;border-bottom:1px solid var(--ln)}.opcao:first-child{padding-top:2px}.opcao:last-child{border-bottom:0;padding-bottom:2px}.opcao-tx{flex:1 1 260px;display:grid;gap:3px;max-width:62ch}.opcao .escolha{margin:0}.opcao .btn{margin-left:auto}
 .opcao-larga{padding-top:16px}.fundos+.escolha{margin-top:16px}.cores>.escolha,.cores .cor-graus .escolha,.opcao-larga>.escolha,.cores .entra>.escolha{width:fit-content;max-width:100%}
 .cor-graus{transition:opacity .28s}.cor-graus.apagado{opacity:.45}
@@ -582,7 +582,9 @@ button.fundo-add{display:grid;place-content:center;justify-items:center;gap:2px;
 .arm-sub{margin:18px 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
 .arm-plano{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:12px;align-items:end}.arm-plano .campo{margin:0}@media(max-width:760px){.arm-plano{grid-template-columns:1fr 1fr}.arm-plano>:is(:first-child,button){grid-column:1/-1}.arm-plano>button{justify-self:start}}
 .arm-topo{align-items:flex-start}.arm-topo>div{display:grid;gap:3px;min-width:0}.arm-topo>button{flex:none}.arm-topo{flex-wrap:wrap}.arm-topo>div{flex:1 1 270px}@media(max-width:480px){.arm-topo>button{margin-left:-14px}}
-[data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main{& .ck[aria-pressed=true]:not(.card *){background:linear-gradient(var(--soft),var(--soft)),var(--card2)}& :is(textarea,select,input):not(.card *,dialog *,[type=checkbox],[type=radio]){background-color:var(--card2)}& :is(.dia>button,.hj):not(.card *){background:var(--card2)}& .dia>button:disabled:not(.card *){opacity:1;color:var(--mu)}}
+[data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main{& .ck[aria-pressed=true]:not(.card *){background:linear-gradient(var(--soft),var(--soft)),var(--card2)}& :is(textarea,select,input):not(.card *,dialog *,[type=checkbox],[type=radio]){background-color:var(--card2)}& :is(.dia>button,.hj):not(.card *){background:var(--card2)}& .dia>button:disabled:not(.card *){opacity:1;color:var(--mu)}
+  /* botão solto, só com o nome: a letra some sobre a foto, então ele ganha o fundo dos quadros */
+  & :is(button,.btn):not(.pri,.ck,.mod,.item,.card,.card *,.segunda *,.escolha *,.hero *,dialog *,.dia *,.acoes *,.titulo>div *,.fundo-it *){background-color:var(--card2)}}
 .escolha[aria-label="Fundo animado"] button{flex:none}@media(max-width:430px){main .cores .escolha:is([aria-label="Fundo animado"],[aria-label="Fundo do vidro"]) button{flex:1 1 auto}}
 @media(max-width:480px){.acoes:has(>.evo-antigo){flex-direction:column;align-items:flex-start}button.evo-antigo{margin-left:-14px}}
 /* ===== QUADROS LADO A LADO (28/12, Dr. Victor: "sempre alinhados e do mesmo tamanho; o que tiver mais informação ganha barra de rolagem") =====
