@@ -101,23 +101,23 @@ export function semMesDe(x: Pick<Meses, 'semMes'>, total: number) {
 
 // ---------- a carteira nas metas ----------
 export type Escolhido = { lugar: string; codigo: string; preco: number | null }
-export type Completa = { papeis: { codigo: string; nome: string; qtd: number; preco: number | null }[]; /** lugar com meta e ainda sem ativo escolhido, ou escolhido sem preço */ vagas: { nome: string; valor: number; codigo: string | null }[]; /** reais que faltam (+) ou sobram (−) para a meta, por ativo */ falta: Map<string, number>; /** o mesmo, por área ou subdivisão ("parte/sub/área") */ faltaNoLugar: Map<string, number> }
+export type Completa = { papeis: { codigo: string; nome: string; qtd: number; preco: number | null }[]; /** lugar com meta e ainda sem ativo escolhido, ou escolhido sem preço */ vagas: { nome: string; valor: number; codigo: string | null }[]; /** a parte da ARCA de cada vaga, na mesma ordem */ partes: string[]; /** o que não tem código da bolsa (moeda digital, saldo): fica fora da renda, mas é da carteira */ outros: { id: string; nome: string; valor: number }[]; /** reais que faltam (+) ou sobram (−) para a meta, por ativo */ falta: Map<string, number>; /** o mesmo, por área ou subdivisão ("parte/sub/área") */ faltaNoLugar: Map<string, number> }
 export const lugarId = (g: Pick<Grupo, 'parte' | 'sub'>, no?: string) => `${g.parte}/${g.sub}/${no || ''}`
 const codigoDaFolha = (n: string) => /^([A-Z][A-Z0-9]{3}\d{1,2}B?)F?$/.exec(n.trim().toUpperCase())?.[1] || ''
 /** Quantas ações e cotas a pessoa teria com tudo nas metas, aos preços de hoje. base: a carteira sem a reserva. caixa: partes que são renda fixa ou conta. */
 export function carteiraCompleta(o: { ret: Retrato; base: number; caixa: string[]; grupos: Grupo[]; escolhas: Escolhido[] }): Completa | null {
   if (!o.ret.vale || !(o.base > 0)) return null
-  const alvos = repartir(cent(o.base), o.ret.partes.map(p => p.meta)), papeis: Completa['papeis'] = [], vagas: Completa['vagas'] = [], falta = new Map<string, number>(), faltaNoLugar = new Map<string, number>(), mais = (m: Map<string, number>, k: string, v: number) => m.set(k, c2((m.get(k) || 0) + v))
+  const alvos = repartir(cent(o.base), o.ret.partes.map(p => p.meta)), papeis: Completa['papeis'] = [], vagas: Completa['vagas'] = [], outros: Completa['outros'] = [], partes: string[] = [], falta = new Map<string, number>(), faltaNoLugar = new Map<string, number>(), mais = (m: Map<string, number>, k: string, v: number) => m.set(k, c2((m.get(k) || 0) + v))
   o.ret.partes.forEach((p, i) => { if (o.caixa.includes(p.id) || !alvos[i]) return
     const vs: Vaga[] = [], as: Alvo[] = alvosDaParte(alvos[i], o.grupos.filter(g => g.parte === p.id), vs)
-    if (!as.length && !vs.length) return void vagas.push({ nome: p.nome, valor: alvos[i] / 100, codigo: null })
-    for (const { f, g, a, alvo } of as) { const codigo = codigoDaFolha(f.nome), mexe = !f.saldo && !f.parado && !!f.preco, qtd = mexe ? f.inteira ? Math.floor(alvo / f.preco! + 1e-9) : alvo / f.preco! : f.qtd; mais(faltaNoLugar, lugarId(g, g.comAreas ? a.no : ''), alvo - f.valor); if (!codigo) continue; mais(falta, codigo, alvo - f.valor)
+    if (!as.length && !vs.length) return void (partes.push(p.id), vagas.push({ nome: p.nome, valor: alvos[i] / 100, codigo: null }))
+    for (const { f, g, a, alvo } of as) { const codigo = codigoDaFolha(f.nome), mexe = !f.saldo && !f.parado && !!f.preco, qtd = mexe ? f.inteira ? Math.floor(alvo / f.preco! + 1e-9) : alvo / f.preco! : f.qtd; mais(faltaNoLugar, lugarId(g, g.comAreas ? a.no : ''), alvo - f.valor); if (!codigo) { outros.push({ id: f.id, nome: f.nome, valor: c2(mexe ? qtd * f.preco! : f.valor) }); continue } mais(falta, codigo, alvo - f.valor)
       const ja = papeis.find(x => x.codigo === codigo); if (ja) ja.qtd += qtd; else papeis.push({ codigo, nome: codigo, qtd, preco: f.preco }) }
     for (const v of vs) { const k = lugarId(v.g, v.a?.no), e = o.escolhas.find(x => x.lugar === k), valor = v.alvo / 100, nome = v.a && v.a.nome !== v.g.nome ? `${v.g.nome}, ${v.a.nome}` : v.g.nome; mais(faltaNoLugar, k, valor); if (!valor) continue
-      if (!e || !e.preco) { vagas.push({ nome, valor, codigo: e?.codigo || null }); continue }
+      if (!e || !e.preco) { partes.push(p.id); vagas.push({ nome, valor, codigo: e?.codigo || null }); continue }
       const qtd = Math.floor(valor / e.preco + 1e-9), ja = papeis.find(x => x.codigo === e.codigo); mais(falta, e.codigo, valor); if (ja) ja.qtd += qtd; else papeis.push({ codigo: e.codigo, nome: e.codigo, qtd, preco: e.preco }) }
   })
-  return { papeis: papeis.filter(p => p.qtd > 0), vagas, falta, faltaNoLugar }
+  return { papeis: papeis.filter(p => p.qtd > 0), vagas, partes, outros, falta, faltaNoLugar }
 }
 
 // ---------- quem completa um mês ----------
