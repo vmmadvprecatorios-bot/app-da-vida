@@ -58,45 +58,47 @@ for (const { id, cor } of CORES) {
     for (const [n, a, b, min] of [['texto', t.tx, card, 9], ['apagado', t.mu, card, 4.5], ['apagado solto', t.mu, modo === 'c' && vidro ? rgb(...hsl(hx(r.cf)).slice(0, 2), .70) : t.bg, 4.5], ['link', t.ac2, card, 4.5], ['botão', t.on, t.ac, 4.5], ['destaque', BRANCO, t.marca, 4.5], ['barra', t.btx, modo === 'c' ? r.top : r.f, 7], ['barra apagada', t.bmu, modo === 'c' ? r.top : r.f, 4.5], ['menu', t.mtx, modo === 'c' ? r.cf2 : r.f2, 6], ['vermelho', deHex(al.perigo), card, 4.5], ['verde', deHex(al.bom), card, 4.5]]) { const k = con(a, b); if (!(menor[n]?.[0] < k)) menor[n] = [+k.toFixed(2), id]; if (k < min) ruins.push(`${id} ${vidro ? 'vidro' : 'padrão'} ${modo}: ${n} ${k.toFixed(2)} < ${min}`) }
   }
 }
-// QUADRO CENTRAL (31/12, pedido do dono): o card da frente na cor do tema, em tons. Vai para src/central.css. Duas versões na prévia: a "Cheio" (cor viva) e b "Profundo" (a mesma cor, fechada).
+// QUADRO CENTRAL (31/12, escolha do dono): o card da frente na cor do tema, em tons. Claro: a cor viva, cheia. Escuro: a mesma cor, funda, com o anel e o número na cor viva. Regras em src/central.css.
 // Tudo o que está dentro do quadro lê as mesmas variáveis do app (--tx, --mu, --ac, --p1...), trocadas só ali: anel, número, texto, botão, campo e avisos saem daqui.
 // O brilho do quadro só clareia onde a letra é escura e só escurece onde a letra é branca: por isso nunca piora o contraste conferido aqui.
-const SEM_COR = ['onix', 'pb'], tom = (h, s, l, fundo, min, sobe) => ajustar(h, s, l, fundo, min, sobe)
+const SEM_COR = ['onix', 'pb'], tom = ajustar
 // até onde dá para clarear (ou fechar) a cor sem a letra branca passar do limite
 const ateBranco = (h, s, min) => { let l = .62, c = rgb(h, s, l); while (con(c, BRANCO) < min && l > .02) { l -= .004; c = rgb(h, s, l) } return c }
-function central(id, cor, cor2, versao, claro) {
-  const neutro = SEM_COR.includes(id), fofo = !!cor2, [h0, s0, l0] = hsl(cor), s = neutro ? 0 : s0
+const menorCentral = {}, mostrador = { claro: [], escuro: [] }
+function central(id, cor, cor2, claro) {
+  const neutro = SEM_COR.includes(id), fofo = !!cor2, esp = id.startsWith('esp-'), [h0, s0, l0] = hsl(cor), s = neutro ? 0 : s0
   // amarelo, limão e laranja fechados viram bronze, verde-folha e tijolo, nunca lama
   const hf = h0 > 62 && h0 < 100 ? h0 + 14 : h0 > 40 && h0 <= 62 ? h0 - 9 : h0 > 14 && h0 <= 40 && s0 > .8 ? h0 - 8 : h0, sf = neutro ? 0 : lim(s0 * .94, Math.min(s0, .28), .92)
-  const letraEscura = versao === 'a' && (neutro ? !claro : fofo || lum(deHex(cor)) >= (id.startsWith('esp-') ? .29 : .34))
-  let c1, c2, c3, tx, mu, ac, on, ac2, p1, p2, campo
+  const letraEscura = claro && !neutro && (fofo || lum(deHex(cor)) >= (esp ? .29 : .34))
+  let c1, c2, c3, tx = BRANCO, mu, ac, on, ac2, p1, p2, campo
   if (letraEscura) {
-    tx = neutro ? [12, 12, 12] : rgb(hf, Math.min(s, .7), id.startsWith('esp-') ? .025 : .045); const perto2 = fofo && Math.min(Math.abs(hsl(cor2)[0] - h0 + 360) % 360, Math.abs(h0 - hsl(cor2)[0] + 360) % 360) < 90; const base = neutro ? .84 : l0
-    c1 = tom(h0, s, Math.min(.9, base + (fofo ? .1 : .09)), tx, 7.6, true); c2 = tom(h0, s, base, tx, 7.4, true); c3 = perto2 ? tom(hsl(cor2)[0], hsl(cor2)[1], hsl(cor2)[2], tx, 7.3, true) : tom(h0 + (h0 > 40 && h0 < 100 ? 7 : -5), s, base - .07, tx, 7.2, true)
-    const pior = [c1, c2, c3].sort((a, b) => lum(a) - lum(b))[0]; mu = tom(hf, Math.min(s, .6), .22, pior, 5.4, false); ac = tom(hf, sf, .2, pior, 7, false); on = c1; ac2 = ac; p1 = tom(hf, sf, .24, pior, 5.2, false); p2 = tom(hf, sf, .13, pior, 8, false); campo = sobre(BRANCO, .42, c1)
+    const [h2, s2, l2] = cor2 ? hsl(cor2) : [], perto = cor2 && Math.min((h2 - h0 + 360) % 360, (h0 - h2 + 360) % 360) < 90
+    tx = rgb(hf, Math.min(s, .7), esp ? .025 : .045); c1 = tom(h0, s, Math.min(.9, l0 + (fofo ? .1 : .09)), tx, 7.6, true); c2 = tom(h0, s, l0, tx, 7.4, true); c3 = perto ? tom(h2, s2, l2, tx, 7.3, true) : tom(h0 + (h0 > 40 && h0 < 100 ? 7 : -5), s, l0 - .07, tx, 7.2, true)
+    const pior = [c1, c2, c3].sort((a, b) => lum(a) - lum(b))[0]; mu = tom(hf, Math.min(s, .6), .22, pior, 5.4, false); ac = ac2 = tom(hf, sf, .2, pior, 7, false); on = c1; p1 = tom(hf, sf, .24, pior, 5.2, false); p2 = tom(hf, sf, .13, pior, 8, false); campo = sobre(BRANCO, .42, c1)
   } else {
-    const vivo = versao === 'a', escuraDeSi = !neutro && lum(deHex(cor)) < .34, alvo = vivo ? neutro ? [11, 14, 17.4] : [7.15, 8, 10] : claro ? neutro ? [8, 9.6, 12] : escuraDeSi ? [9.4, 11, 13.6] : lum(deHex(cor)) > .5 ? [7.5, 9, 11.6] : [8.8, 10.6, 13.2] : [10.4, 13, 16]
-    const [m1, m2, m3] = alvo, sv = vivo ? neutro ? 0 : Math.max(s, Math.min(s0, .9)) : sf, h = vivo ? h0 : hf
-    c1 = ateBranco(h, sv, m1); c2 = ateBranco(h, sv, m2); c3 = ateBranco(h + (neutro ? 0 : 4), sv, m3); tx = BRANCO; mu = tom(h, Math.min(s, .5), .84, c1, 5.4, true); campo = c3
-    if (vivo) { ac = BRANCO; on = c2; ac2 = tom(h, Math.min(s, .9), .9, c1, 5, true); p1 = BRANCO; p2 = tom(h, Math.min(s, .9), .84, c1, 4.6, true) }
-    else { ac = tom(h0, s, Math.max(l0, neutro ? .9 : .5), c1, 4.8, true); on = con(BRANCO, ac) > 4.6 ? BRANCO : tom(hf, sf, .07, ac, 5, false); ac2 = ac; p2 = tom(h0, s, Math.max(l0, neutro ? .86 : .5), c1, 3.6, true); p1 = sobre(BRANCO, .3, ac) }
+    const [m1, m2, m3] = !claro ? [10.4, 13, 16] : neutro ? [11, 14, 17.4] : [7.15, 8, 10], sv = claro ? s : sf, h = claro ? h0 : hf
+    c1 = ateBranco(h, sv, m1); c2 = ateBranco(h, sv, m2); c3 = ateBranco(h + (neutro ? 0 : 4), sv, m3); mu = tom(h, Math.min(s, .5), .84, c1, 5.4, true); campo = c3
+    if (claro) { ac = p1 = BRANCO; on = c2; ac2 = tom(h, Math.min(s, .9), .9, c1, 5, true); p2 = tom(h, Math.min(s, .9), .84, c1, 4.6, true) }
+    else { ac = ac2 = tom(h0, s, Math.max(l0, neutro ? .9 : .5), c1, 4.8, true); on = con(BRANCO, ac) > 4.6 ? BRANCO : tom(hf, sf, .07, ac, 5, false); p2 = tom(h0, s, Math.max(l0, neutro ? .86 : .5), c1, 3.6, true); p1 = sobre(BRANCO, .3, ac) }
   }
   const fundos = [c1, c2, c3], pior = letraEscura ? fundos.slice().sort((a, b) => lum(a) - lum(b))[0] : c1, vermelha = !neutro && (h0 > 325 || h0 < 28)
   // no quadro vermelho o aviso de erro vai para o amarelo-claro: vermelho sobre vermelho não avisa nada
   const perigo = letraEscura ? tom(vermelha ? 285 : 350, .85, .3, pior, 5, false) : tom(vermelha ? 48 : 5, 1, .8, pior, 5, true), bom = letraEscura ? tom(155, .8, .2, pior, 5, false) : tom(140, .75, .78, pior, 5, true)
-  const nome = `${id} ${versao} ${claro ? 'claro' : 'escuro'}`, pede = (n, c, min, op = 1) => { const k = Math.min(...fundos.map(f => con(sobre(c, op, f), f))); if (!(menorCentral[versao][n]?.[0] < k)) menorCentral[versao][n] = [+k.toFixed(2), id, claro ? 'claro' : 'escuro']; if (k < min) ruins.push(`quadro central ${nome}: ${n} ${k.toFixed(2)} < ${min}`) }
-  pede('texto', tx, 7); pede('apagado', mu, 4.5); pede('nota', tx, 4.5, .82); pede('número', ac, 4.5); pede('destaque', ac2, 4.5); pede('anel', p1, 3); pede('anel', p2, 3); pede('erro', perigo, 4.5); pede('certo', bom, 4.5)
-  { const k = con(on, ac); if (!(menorCentral[versao].botão?.[0] < k)) menorCentral[versao].botão = [+k.toFixed(2), id, claro ? 'claro' : 'escuro']; if (k < 4.5 || con(tx, campo) < 7) ruins.push(`quadro central ${nome}: botão ${k.toFixed(2)}, campo ${con(tx, campo).toFixed(2)}`) }
+  const longe = (a, b) => Math.hypot(...a.map((x, i) => x - b[i])), lista = mostrador[claro ? 'claro' : 'escuro']
+  if (!neutro && !lista.includes(id) && (letraEscura || Math.min(longe(perigo, ac2), longe(bom, ac2), longe(perigo, bom)) < 60)) lista.push(id)
+  const nome = `${id} ${claro ? 'claro' : 'escuro'}`, anota = (n, k, min) => { if (!(menorCentral[n]?.[0] < k)) menorCentral[n] = [+k.toFixed(2), nome]; if (k < min) ruins.push(`quadro central ${nome}: ${n} ${k.toFixed(2)} < ${min}`) }, pede = (n, c, min, op = 1) => anota(n, Math.min(...fundos.map(f => con(sobre(c, op, f), f))), min)
+  pede('texto', tx, 7); pede('apagado', mu, 4.5); pede('nota', tx, 4.5, .82); pede('número', ac, 4.5); pede('destaque', ac2, 4.5); pede('anel', p1, 3); pede('anel', p2, 3); pede('erro', perigo, 4.5); pede('certo', bom, 4.5); anota('botão', con(on, ac), 4.5); anota('campo', con(tx, campo), 7)
   // metalizado: o título vai de --met até um pouco de branco
-  const luz = letraEscura ? 88 : 60; for (const f of fundos) if (con(sobre(ac2, luz / 100, BRANCO), f) < 4.5) ruins.push(`quadro central ${nome}: título metalizado`)
-  const t = letraEscura ? tx : BRANCO
-  return `--c1:${hx(c1)};--c2:${hx(c2)};--c3:${hx(c3)};--tx:${hx(tx)};--mu:${hx(mu)};--ac:${hx(ac)};--ac2:${hx(ac2)};--on:${hx(on)};--foco:${hx(ac2)};--p1:${hx(p1)};--p2:${hx(p2)};--campo:${hx(campo)};--marca:${hx(letraEscura ? ac : c3)};--soft:${rgba(t, .14)};--ln:${rgba(t, .24)};--perigo:${hx(perigo)};--bom:${hx(bom)};--met-luz:${luz}%;--brilho:${letraEscura ? '255,255,255' : '0,0,0'};--fio:${letraEscura ? .55 : versao === 'a' ? .3 : .22}`
+  const luz = letraEscura ? 88 : 60; pede('título metalizado', sobre(ac2, luz / 100, BRANCO), 4.5)
+  return `--c1:${hx(c1)};--c2:${hx(c2)};--c3:${hx(c3)};--tx:${hx(tx)};--mu:${hx(mu)};--ac:${hx(ac)};--ac2:${hx(ac2)};--on:${hx(on)};--p1:${hx(p1)};--p2:${hx(p2)};--campo:${hx(campo)};--marca:${hx(letraEscura ? ac : c3)};--perigo:${hx(perigo)};--bom:${hx(bom)};--met-luz:${luz}%;--brilho:${letraEscura ? '255,255,255' : '0,0,0'};--fio:${letraEscura ? .55 : .3}`
 }
-const menorCentral = { a: {}, b: {} }; let cc = '/* GERADO por ferramentas/cores.mjs: não editar à mão */\n'
-for (const { id, cor, cor2 } of CORES) for (const versao of ['a', 'b']) for (const claro of [true, false]) {
-  const sel = `:root[data-central=${versao}][data-cor=${id}][data-tema=${claro ? 'claro' : 'escuro'}] main`, dieta = ESP[id]?.[2]
-  cc += `${sel} .card.frente{${central(id, cor, cor2, versao, claro)}}\n`; if (dieta) cc += `${sel} .di-palco>.card.frente{${central(id, dieta, null, versao, claro)}}\n`
+let cc = '/* GERADO por ferramentas/cores.mjs: não editar à mão */\n'
+for (const { id, cor, cor2 } of CORES) for (const claro of [true, false]) {
+  const sel = `:root[data-cor=${id}][data-tema=${claro ? 'claro' : 'escuro'}] main`, dieta = ESP[id]?.[2]
+  cc += `${sel} .card.frente{${central(id, cor, cor2, claro)}}\n`; if (dieta) cc += `${sel} .di-palco>.card.frente{${central(id, dieta, null, claro)}}\n`
 }
+// a roda dos sinais: onde o verde, o claro e o vermelho ficariam parecidos (letra escura, ou destaque perto do aviso), ela fica num mostrador escuro com cores próprias
+for (const [modo, ids] of Object.entries(mostrador)) if (ids.length) cc += `:root:is(${ids.map(i => `[data-cor=${i}]`).join()})[data-tema=${modo}] main .frente :is(.sinais-roda,.sinais-legenda){--r1:#5fe39a;--r2:#f4f4f4;--r3:#ff7d74;--r4:#6b6b6b;--contorno:0 0 0 2px #101010;--mostrador:radial-gradient(circle at 50% 34%,#232323,#0c0c0c 72%);--meio:#fafafa}\n`
 console.log(JSON.stringify(menor)); console.log('quadro central', JSON.stringify(menorCentral)); if (ruins.length) { console.log(ruins.join('\n')); process.exit(1) }
 writeFileSync(fileURLToPath(new URL('../src/cores.css', import.meta.url)), css); console.log('cores.css', (css.length / 1024).toFixed(0) + ' KB', CORES.length, 'cores')
 writeFileSync(fileURLToPath(new URL('../src/central-cores.css', import.meta.url)), cc); console.log('central-cores.css', (cc.length / 1024).toFixed(0) + ' KB')

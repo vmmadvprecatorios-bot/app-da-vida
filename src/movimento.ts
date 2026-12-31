@@ -35,6 +35,13 @@ export function trocarTema(paraClaro: boolean, troca: () => void) {
       : h.animate({ '--luz-r': [raio + 'px', '0px'] } as PropertyIndexedKeyframes, { duration: 560, easing: 'cubic-bezier(.55,0,.6,1)', fill: 'forwards', pseudoElement }) }).catch(() => { /* aba escondida: troca sem o efeito */ })
   v.finished.then(fim, fim)
 }
+/** Trocar a cor do tema: a tela inteira passa de uma cor para a outra de uma vez só, sem quadro no meio com a letra de uma e o fundo da outra. */
+export function trocarCor(troca: () => void) {
+  if (!temMovimento() || !document.startViewTransition || trocando || document.hidden) return troca()
+  const h = document.documentElement, v = document.startViewTransition(troca), fim = () => { if (ultima === v) h.classList.remove('troca-cor') }
+  ultima = v; h.classList.add('troca-cor'); v.ready.catch(() => { /* outra cor veio logo em seguida: vale a última */ }); v.finished.then(fim, fim)
+}
+let ultima: ViewTransition | undefined
 /** Concluir, como no SAGA: risca, "queima" da esquerda para a direita e recolhe; só depois a lista se refaz. Se a pessoa sair no meio, guarda na hora. */
 export const CURVA = 'cubic-bezier(.22,.78,.25,1)', indo = new WeakSet<Element>()
 export function queimar(el: Element | null | undefined, guardar: () => void) {

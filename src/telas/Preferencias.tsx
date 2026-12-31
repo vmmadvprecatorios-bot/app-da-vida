@@ -4,7 +4,7 @@ import { AMOSTRAS } from '../amostras'
 import { CORES, GRUPOS_CORES } from '../cores'
 import { gravar, useDados, type Preferencia } from '../dados'
 import { ligarCiclo } from '../modulos/ciclo'
-import { ligarMovimento, temMovimento, trocarTema } from '../movimento'
+import { ligarMovimento, temMovimento, trocarCor, trocarTema } from '../movimento'
 import { listarFundos, MAX_FUNDOS, subirFundo, temFundo, tirarFundo, usarFundo, type Fundo } from '../perfil'
 import { aparenciaSalva, EFEITOS, escolherAparencia, escolherTema, escuro, guardarMetais, largarPrevia, metaisSalvos, previaAtual, temPorSalvar, useAparencia, useTema, verCor, versaoDe, versoesSalvas, type Aparencia } from '../tema'
 import { Escolha } from '../ui'
@@ -35,11 +35,11 @@ function Cores() {
   const metal = (cor: string, vidro: boolean) => { const l = metaisSalvos(); if (!l.includes(cor)) verCor(cor, vidro); guardarMetais(l.includes(cor) ? l.filter(x => x !== cor) : [...l, cor]); mudar({}) }
   return <><h3>Cor do tema</h3><p className="mu">Toque em qualquer parte do quadrado para ver a cor. Ela vale ao salvar ou ao sair desta tela; "Cancelar" volta para a de antes. Normal ou Vidro e o Metalizado são de cada cor: mudar em uma não mexe nas outras.</p>
     {GRUPOS_CORES.map(g => <div key={g} role="group" aria-label={g}><p className="cores-grupo">{g}</p><div className="cores-lista">{CORES.filter(c => c.grupo === g).map(c => { const usa = c.id === a.cor, vidro = usa ? a.vidro : versaoDe(c.id), brilho = a.metais.includes(c.id)
-      return <div key={c.id} className={'cor-op' + (usa ? ' usa' : '')}>{c.id === 'azul' && <span className="cor-padrao">Padrão do app</span>}<button type="button" className="cor-toque" aria-label={c.nome} aria-pressed={usa} onClick={() => verCor(c.id, vidro)}><span className="cor-amostra" aria-hidden="true">{AMOSTRAS[c.id][vidro ? 1 : 0].map((x, i) => <i key={i} style={{ background: x }} />)}</span>
+      return <div key={c.id} className={'cor-op' + (usa ? ' usa' : '')}>{c.id === 'azul' && <span className="cor-padrao">Padrão do app</span>}<button type="button" className="cor-toque" aria-label={c.nome} aria-pressed={usa} onClick={() => trocarCor(() => verCor(c.id, vidro))}><span className="cor-amostra" aria-hidden="true">{AMOSTRAS[c.id][vidro ? 1 : 0].map((x, i) => <i key={i} style={{ background: x }} />)}</span>
         <span className="cor-nome">{c.nome}</span></button>
-        <span className="cor-versao" role="group" aria-label={`Versão da cor ${c.nome}`}><i className={vidro ? 'dir' : undefined} />{[false, true].map(v => <button type="button" key={String(v)} aria-label={`${c.nome}: ${v ? 'Vidro' : 'Normal'}`} aria-pressed={vidro === v} onClick={() => verCor(c.id, v)}>{v ? 'Vidro' : 'Normal'}</button>)}</span>
+        <span className="cor-versao" role="group" aria-label={`Versão da cor ${c.nome}`}><i className={vidro ? 'dir' : undefined} />{[false, true].map(v => <button type="button" key={String(v)} aria-label={`${c.nome}: ${v ? 'Vidro' : 'Normal'}`} aria-pressed={vidro === v} onClick={() => trocarCor(() => verCor(c.id, v))}>{v ? 'Vidro' : 'Normal'}</button>)}</span>
         <button type="button" className="cor-metal" role="switch" aria-checked={brilho} aria-label={`${c.nome}: Metalizado`} onClick={() => metal(c.id, vidro)}><i />Metalizado</button></div> })}</div></div>)}
-    <div className={'cor-salvar' + (a.previa ? ' mostra' : '')} inert={!a.previa}><span className="mu">Prévia: a cor ainda não foi salva.</span><div><button type="button" className="salvar" onClick={() => mudar({ cor: a.cor, vidro: a.vidro })}>Salvar cor do tema</button><button type="button" onClick={largarPrevia}>Cancelar</button></div></div>
+    <div className={'cor-salvar' + (a.previa ? ' mostra' : '')} inert={!a.previa}><span className="mu">Prévia: a cor ainda não foi salva.</span><div><button type="button" className="salvar" onClick={() => mudar({ cor: a.cor, vidro: a.vidro })}>Salvar cor do tema</button><button type="button" onClick={() => trocarCor(largarPrevia)}>Cancelar</button></div></div>
   </>
 }
 /** Vidro tecnológico: o fundo, as imagens da pessoa, o véu da foto, o fosco e o fundo animado. */

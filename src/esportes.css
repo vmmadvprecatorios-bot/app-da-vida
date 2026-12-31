@@ -28,10 +28,7 @@
 [data-cor^=esp-] .hj-dias i{opacity:.7}
 /* cron do descanso: mesmo anel */
 [data-cor^=esp-] .cron-anel .trilha{stroke:color-mix(in srgb,var(--p2) 18%,transparent);stroke-width:11}[data-cor^=esp-] .cron-anel .linha{stroke-width:11}[data-cor^=esp-] .cron-anel .luz{stroke-width:12;opacity:.3}
-/* quadros: vidro neutro, luz de leve; no claro, branco de verdade */
-:root[data-cor^=esp-]:not([data-tema=escuro]) main .card.frente{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.8))}:root[data-cor^=esp-][data-vidro=nao]:not([data-tema=escuro]) main .card.frente{background:#fff}
-:root[data-cor^=esp-] main .card.frente{border-color:var(--ln);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 14px 34px -22px rgba(0,0,0,.45)}
-:root[data-cor^=esp-][data-tema=escuro] main .card.frente{border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 34px color-mix(in srgb,var(--p2) 13%,transparent)}
+/* quadros neutros, luz de leve (o da frente é o de central.css) */
 :root[data-cor^=esp-] main :is(.segunda,.palco>.card.lado,.hj-palco>.hj-semana){border-color:var(--ln);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 [data-cor^=esp-] .card.tr-ex.agora{border-color:var(--ac2)}
 /* botão principal, foto e chave do tema */
