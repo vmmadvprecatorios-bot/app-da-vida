@@ -23,8 +23,10 @@ export function semanasDe(pontos: readonly (readonly (number | null)[])[], desde
   const m = new Map<number, number>(); for (const p of pontos) { const v = p[4], s = semanaDe(p[0]!); if (v && v > 0 && s >= desde) m.set(s, v) }
   const l = [...m].sort((a, b) => a[0] - b[0]); return l.filter(([, v], i) => { const a = l[i - 1]?.[1], z = l[i + 1]?.[1]; return !a || !z || Math.max(a / z, z / a) > 1.35 || Math.max(v / a, a / v) < 2 })
 }
-export type Grade = { de: number; n: number; anos: number[] }
-export const grade = (de: number, ate: number): Grade => ({ de, n: ate - de + 1, anos: Array.from({ length: ate - de + 1 }, (_, i) => +diaDaSemana(de + i).slice(0, 4)) })
+/** O último dia de cada semana que podia ter preço: a sexta ou, em 1º de janeiro e 1º de maio, a véspera; na última semana, nunca depois de `fim`. */
+export const ultimoDia = (s: number, fim = '9999') => { const d = diaDaSemana(s), x = /-(01|05)-01$/.test(d) ? iso(s * 7) : d; return x > fim ? fim : x }
+export type Grade = { de: number; n: number; anos: number[]; /** último dia com preço */ fim: string }
+export const grade = (de: number, ate: number, fim = ultimoDia(ate)): Grade => ({ de, n: ate - de + 1, fim, anos: Array.from({ length: ate - de + 1 }, (_, i) => +ultimoDia(de + i, fim).slice(0, 4)) })
 export const naGrade = (l: Semanas, g: Grade): (number | null)[] => { let k = 0, v: number | null = null; return Array.from({ length: g.n }, (_, i) => { while (k < l.length && l[k][0] <= g.de + i) v = l[k++][1]; return v }) }
 /** O mesmo preço com os pagamentos reinvestidos no fim da semana em que se perde o direito. pagos: [primeiro dia sem direito, valor por cota]. */
 export function reinvestido(v: (number | null)[], pagos: [string, number][], g: Grade): (number | null)[] {
@@ -34,10 +36,10 @@ export function reinvestido(v: (number | null)[], pagos: [string, number][], g: 
 
 export type Peso = { valor: number; v: (number | null)[] }
 export type Curva = { /** primeira semana em que dá para contar */ ini: number; /** começa em 1; nulo antes de ini */ v: (number | null)[]; /** quanto do valor de hoje está representado, de 0 a 1 */ cob: number[] }
-/** O valor de uma carteira com as proporções de hoje. total: tudo o que deveria estar aqui, com ou sem preço. */
-export function curva(l: Peso[], total: number, g: Grade): Curva | null {
+/** O valor de uma carteira com as proporções de hoje. total: tudo o que deveria estar aqui, com ou sem preço. desde: não começa antes desta semana. */
+export function curva(l: Peso[], total: number, g: Grade, desde = 0): Curva | null {
   const tem = (i: number) => l.filter(x => x.valor > 0 && x.v[i] !== null), cobre = (i: number) => total > 0 ? soma(tem(i).map(x => x.valor)) / total : 0
-  let ini = 0; while (ini < g.n && cobre(ini) < MIN_COBERTURA - 1e-9) ini++; if (ini >= g.n - 1) return null
+  let ini = desde; while (ini < g.n && cobre(ini) < MIN_COBERTURA - 1e-9) ini++; if (ini >= g.n - 1) return null
   const v: (number | null)[] = Array(g.n).fill(null), cob: number[] = Array(g.n).fill(0); let s = ini, base = 1, d = tem(ini), t = soma(d.map(x => x.valor))
   for (let i = ini; i < g.n; i++) {
     if (i > ini && g.anos[i] !== g.anos[i - 1]) { s = i - 1; base = v[s]!; d = tem(s); t = soma(d.map(x => x.valor)) }
@@ -78,14 +80,18 @@ export function poupancaDe(selic: (number | null)[], mes: [string, number][], g:
   let v = 1; return selic.map((x, i) => { if (x === null) return null; const a = selic[Math.max(0, i - 4)], n = Math.min(4, i); let ano = 0; if (i && a) ano = (x / a) ** (52.18 / n) - 1
     const pct = o.get(i) ?? (ano > .085 ? .5 : ((1 + ano * .7) ** (1 / 12) - 1) * 100); if (i) v *= (1 + pct / 100) ** (12 / 52.18); return v })
 }
+/** A mesma queda não pode ter dois tamanhos na tela: se o fundo da maior queda cai dentro da janela, vale ela inteira, com o ponto alto dela. */
+export function quedaNaJanela(v: (number | null)[], de: number, ate: number, ini = 0): Queda | null { const q = maiorQueda(v, ini); return q && q.fundo >= de && q.fundo <= ate ? q : maiorQueda(v, Math.max(de, ini), ate) }
+/** Porcentagem arredondada para baixo, com uma casa: 59,96% não pode virar os 60% que bastariam. */
+export const paraBaixo = (x: number) => Math.floor(x * 1000 + 1e-6) / 10
 export type Lados = { inteira: Curva | null; oscila: Curva | null }
-/** A curva do que oscila e a da carteira inteira. O que oscila e não tem preço conta na cobertura e segue os outros que oscilam: assim a parte de renda fixa não parece maior do que é. */
+/** A curva do que oscila e a da carteira inteira. O que oscila e não tem preço conta na cobertura e segue os outros que oscilam: assim a parte de renda fixa não parece maior do que é. A carteira inteira só começa quando o que oscila tem preço: antes disso ela pareceria não cair. */
 export function curvas(p: Posicao, l: Lido, pagos?: Map<string, Dividendos>): Lados {
   const g = l.grade, semOsc = soma(p.sem.filter(x => x.oscila).map(x => x.valor)), osc = soma(p.papeis.map(x => x.valor)) + semOsc, firme = p.firme.cdi + p.firme.poupanca + p.firme.parado, um = Array<number>(g.n).fill(1)
   const oscila = osc > 0 ? curva(p.papeis.map(x => { const v = l.v.get(x.id) || Array<null>(g.n).fill(null), d = pagos?.get(x.id); return { valor: x.valor, v: d ? reinvestido(v, d.div, g) : v } }), osc, g) : null
   // sem o índice de uma parte não há carteira inteira: ela sumiria da conta sem aviso
   if (osc > 0 && !oscila || p.firme.cdi > 0 && !l.cdi.some(Boolean) || p.firme.poupanca > 0 && !l.poupanca.some(Boolean)) return { inteira: null, oscila }
-  const inteira = curva([...(oscila ? [{ valor: osc, v: oscila.v }] : []), { valor: p.firme.cdi, v: l.cdi }, { valor: p.firme.poupanca, v: l.poupanca }, { valor: p.firme.parado, v: oscila ? oscila.v.map(x => x === null ? null : 1) : um }], osc + firme, g)
+  const inteira = curva([...(oscila ? [{ valor: osc, v: oscila.v }] : []), { valor: p.firme.cdi, v: l.cdi }, { valor: p.firme.poupanca, v: l.poupanca }, { valor: p.firme.parado, v: um }], osc + firme, g, oscila?.ini)
   return { inteira, oscila }
 }
 /** A mesma conta para um índice, só no período em que a carteira tem número. */
@@ -101,7 +107,7 @@ export const CRISES: Crise[] = [
 export type NaCrise = { cob: number; queda: Queda | null; /** falta de preço para mais de 40% do que oscila, ou para o começo da janela */ da: boolean }
 export function naCrise(c: Curva | null, oscila: Curva | null, x: Crise, g: Grade): NaCrise {
   const de = semanaDoDia(x.de) - g.de, ate = Math.min(g.n - 1, semanaDoDia(x.ate) - g.de), cob = de >= 0 && de < g.n ? oscila?.cob[de] || 0 : 0
-  return { cob, da: !!c && de >= c.ini && cob >= MIN_COBERTURA - 1e-9, queda: c && de >= c.ini && cob >= MIN_COBERTURA - 1e-9 ? maiorQueda(c.v, de, ate) : null }
+  return { cob, da: !!c && de >= c.ini && cob >= MIN_COBERTURA - 1e-9, queda: c && de >= c.ini && cob >= MIN_COBERTURA - 1e-9 ? quedaNaJanela(c.v, de, ate, c.ini) : null }
 }
 /** Quanto do que oscila já tinha preço no começo da janela, mesmo quando não chega ao mínimo. */
 export function coberturaEm(p: Posicao, l: Lido, dia: string) { const i = semanaDoDia(dia) - l.grade.de, t = soma(p.papeis.map(x => x.valor)) + soma(p.sem.filter(x => x.oscila).map(x => x.valor)); return t > 0 && i >= 0 ? soma(p.papeis.filter(x => l.v.get(x.id)?.[i] != null).map(x => x.valor)) / t : 0 }
@@ -131,15 +137,20 @@ export function agrupar(m: (number | null)[][], corte: number): number[][] {
   let g = m.map((_, i) => [i]); const liga = (a: number[], b: number[]) => { let s = 0; for (const i of a) for (const j of b) { const x = m[i][j]; if (x === null) return -1; s += x } return s / (a.length * b.length) }
   for (;;) { let me = corte, q: [number, number] | null = null; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const x = liga(g[i], g[j]); if (x >= me) { me = x; q = [i, j] } } if (!q) return g; const [i, j] = q; g = [...g.filter((_, k) => k !== i && k !== j), [...g[i], ...g[j]]] }
 }
-export const CORTE = .5, FORTE = .7, SEMANAS_JUNTO = 156
-export type GrupoJunto = { l: Papel[]; valor: number; /** média entre os pares */ media: number; /** nas piores semanas, quantos caíram, em média */ caem: number }
-export type Juntos = { anos: number; /** quantas semanas ruins foram olhadas */ piores: number; /** queda média do que oscila nelas */ queda: number; grupos: GrupoJunto[]; segurou: { p: Papel; /** variação média nas semanas ruins */ media: number }[]; ids: Papel[]; m: (number | null)[][]; curtos: Papel[] }
+export const CORTE = .5, FORTE = .7, /** só dois: precisam andar quase iguais */ PAR = .8, /** em quantas das semanas ruins cada um do grupo caiu, no mínimo */ CAEM = .8, SEMANAS_JUNTO = 156
+/** Papéis da mesma empresa contam uma vez: TAEE3, TAEE4 e TAEE11 são uma só. Cada fundo é um. */
+export type Ente = { id: string; l: Papel[]; valor: number; empresa: boolean }
+export const enteDe = (p: Pick<Papel, 'id' | 'tipo'>) => p.tipo === 'acao' || p.tipo === 'bdr' ? p.id.slice(0, 4) : p.id
+export function entes(l: Papel[]): Ente[] { const m = new Map<string, Papel[]>(); for (const p of l) { const k = enteDe(p); m.set(k, [...m.get(k) || [], p]) } return [...m].map(([id, x]) => ({ id, l: x.sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id)), valor: soma(x.map(p => p.valor)), empresa: x[0].tipo === 'acao' || x[0].tipo === 'bdr' })) }
+export type GrupoJunto = { l: Ente[]; valor: number; /** média entre os pares */ media: number; /** o que menos caiu: em quanto das semanas ruins, de 0 a 1 */ caem: number }
+export type Juntos = { anos: number; /** quantas semanas ruins foram olhadas */ piores: number; /** queda média do que oscila nelas */ queda: number; grupos: GrupoJunto[]; segurou: { e: Ente; /** variação média nas semanas ruins */ media: number }[]; ids: Ente[]; m: (number | null)[][]; curtos: Papel[] }
 /** Últimos 3 anos, semana a semana. Semanas ruins: as 10% piores do que oscila. */
 export function juntos(p: Papel[], l: Lido, osc: Curva | null): Juntos | null {
-  const de = Math.max(0, l.grade.n - 1 - SEMANAS_JUNTO), r = new Map(p.map(x => [x.id, passos(l.v.get(x.id) || [], de)])), dura = (x: Papel) => r.get(x.id)!.filter(y => y !== null).length, ids = p.filter(x => dura(x) >= 100), curtos = p.filter(x => dura(x) < 100); if (!osc || ids.length < 2) return null
-  const c = passos(osc.v, de), m = ids.map((a, i) => ids.map((b, j) => i === j ? 1 : parecidos(r.get(a.id)!, r.get(b.id)!))), ruins = c.map((x, i) => [x ?? 0, i]).filter(x => x[0] < 0).sort((a, b) => a[0] - b[0]).slice(0, Math.max(5, Math.round(c.filter(x => x !== null).length * .1))).map(x => x[1]); if (!ruins.length) return null
-  const media = (x: Papel) => { const v = ruins.flatMap(i => r.get(x.id)![i] ?? []); return v.length >= ruins.length * .6 ? soma(v) / v.length : null }, queda = soma(ruins.map(i => c[i]!)) / ruins.length
-  const grupos = agrupar(m, CORTE).filter(g => g.length > 1).map((g): GrupoJunto => { const t = g.map(i => ids[i]); let s = 0, n = 0; g.forEach((i, a) => g.slice(a + 1).forEach(j => { s += m[i][j] ?? 0; n++ })); return { l: [...t].sort((a, b) => b.valor - a.valor), valor: soma(t.map(x => x.valor)), media: s / n, caem: soma(ruins.map(i => t.filter(x => (r.get(x.id)![i] ?? 0) < 0).length)) / ruins.length } }).sort((a, b) => b.valor - a.valor)
-  const segurou = ids.flatMap(x => { const v = media(x); return v !== null && v >= queda / 4 ? [{ p: x, media: v }] : [] }).sort((a, b) => b.media - a.media)
+  const de = Math.max(0, l.grade.n - 1 - SEMANAS_JUNTO), anda = new Map(p.map(x => [x.id, passos(l.v.get(x.id) || [], de)])), dura = (x: Papel) => anda.get(x.id)!.filter(y => y !== null).length >= 100, ids = entes(p.filter(dura)), curtos = p.filter(x => !dura(x)); if (!osc || ids.length < 2) return null
+  const c = passos(osc.v, de), r = ids.map(e => c.map((_, i) => { const t = e.l.filter(x => anda.get(x.id)![i] != null), v = soma(t.map(x => x.valor)); return v > 0 ? soma(t.map(x => x.valor * anda.get(x.id)![i]!)) / v : null }))
+  const m = ids.map((_, i) => ids.map((_, j) => i === j ? 1 : parecidos(r[i], r[j]))), ruins = c.map((x, i) => [x ?? 0, i]).filter(x => x[0] < 0).sort((a, b) => a[0] - b[0]).slice(0, Math.max(5, Math.round(c.filter(x => x !== null).length * .1))).map(x => x[1]); if (!ruins.length) return null
+  const nelas = (k: number) => ruins.flatMap(i => r[k][i] ?? []), bastam = (k: number) => nelas(k).length >= ruins.length * .6, caiu = (k: number) => bastam(k) ? nelas(k).filter(x => x < 0).length / nelas(k).length : 0, queda = soma(ruins.map(i => c[i]!)) / ruins.length
+  const grupos = agrupar(m, CORTE).map(g => g.filter(k => caiu(k) >= CAEM - 1e-9)).filter(g => g.length > 1).map((g): GrupoJunto => { let s = 0, n = 0; g.forEach((i, a) => g.slice(a + 1).forEach(j => { s += m[i][j] ?? 0; n++ })); const t = g.map(i => ids[i]); return { l: [...t].sort((a, b) => b.valor - a.valor), valor: soma(t.map(x => x.valor)), media: s / n, caem: Math.min(...g.map(caiu)) } }).filter(g => g.l.length > 2 || g.media >= PAR).sort((a, b) => b.valor - a.valor)
+  const segurou = ids.flatMap((e, k) => { const v = nelas(k), media = v.length ? soma(v) / v.length : 0; return bastam(k) && media >= queda / 4 ? [{ e, media }] : [] }).sort((a, b) => b.media - a.media)
   return { anos: Math.round(Math.min(SEMANAS_JUNTO, c.filter(x => x !== null).length) / 52), piores: ruins.length, queda, grupos, segurou, ids, m, curtos }
 }

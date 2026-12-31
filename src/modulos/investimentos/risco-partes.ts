@@ -5,8 +5,15 @@ export type Fatia = { nome: string; valor: number }
 /** Soma os de mesmo nome, do maior para o menor. */
 export function juntar(l: Fatia[]): Fatia[] { const m = new Map<string, number>(); for (const x of l) if (x.valor > 0) m.set(x.nome, (m.get(x.nome) || 0) + x.valor); return [...m].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome)) }
 
+/** A parte da ARCA que nasce como "Real estate", dita como no resto do app. */
+export const emPortugues = (s: string) => s.replace(/real estate/gi, x => x[0] === 'R' ? 'Fundos imobiliários' : 'fundos imobiliários')
+/** Nome de empresa como vem da bolsa (TAESA): só a inicial maiúscula. Sigla curta fica. */
+export const nomeEmpresa = (s: string) => s.trim().split(/\s+/).map(p => p.length > 3 && p === p.toUpperCase() ? p[0] + p.slice(1).toLowerCase() : p).join(' ')
+/** TAEE3, TAEE4 e TAEE11, da mesma empresa: "Taesa (TAEE3, TAEE4, TAEE11)"; sem o nome guardado, "TAEE3, 4 e 11". */
+export function nomeDeVarios(cods: string[], empresa?: string | null) { if (cods.length < 2) return cods[0] || ''; if (empresa && !cods.includes(empresa)) return `${nomeEmpresa(empresa)} (${cods.join(', ')})`; const f = cods.slice(1).map(c => c.slice(4)); return `${cods[0]}${f.length > 1 ? `, ${f.slice(0, -1).join(', ')}` : ''} e ${f.at(-1)}` }
+
 // ---------- FGC ----------
-/** Limites da garantia ordinária, por CPF. Conferidos em 31/12/2026 em páginas da B3, da XP e do InfoMoney; a página do próprio FGC não abriu daqui. */
+/** Limites da garantia ordinária, por CPF. Conferidos em 31/12/2026 no Portal do Investidor (gov.br); a página do próprio FGC não abriu daqui. */
 export const FGC = { porGrupo: 250000, total: 1000000, anos: 4, visto: '31/12/2026' }
 const TEM = ['CDB', 'RDB', 'LCI', 'LCA', 'LCD', 'Poupança', 'Conta'], NAO = ['CRI', 'CRA', 'Debêntures', 'Letra financeira', 'LIG', 'COE', 'Tesouro Direto', 'Fundos', 'Previdência']
 export const temFgc = (tipo: string): boolean | null => TEM.includes(tipo) ? true : NAO.includes(tipo) ? false : null
