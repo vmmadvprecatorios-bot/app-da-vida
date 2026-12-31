@@ -39,6 +39,7 @@ insert into public.inv_aporte_plano(reserva,comeco) values(100,'2026-12-05');
 \i supabase/migrations/0064_compra_minima.sql
 \i supabase/migrations/0064_compra_minima.sql
 \i supabase/migrations/0066_escolhas_do_plano.sql
+\i supabase/migrations/0067_escolha_que_espera.sql
 do $$ declare s text; begin if (select compra_min from public.inv_aporte_plano) is distinct from 300 then raise exception 'mínimo de saída errado'; end if; update public.inv_aporte_plano set compra_min=0;
   foreach s in array array['-1','null','2000000'] loop begin execute 'update public.inv_aporte_plano set compra_min='||s; raise exception 'aceitou mínimo %',s; exception when check_violation or not_null_violation then null; end; end loop; delete from public.inv_aporte_plano; end $$;
 -- a parte da poupança pode rodar de novo
