@@ -75,8 +75,8 @@ main{padding-bottom:60px}}
 .luz *:not(.tema,.tema *),.luz *::before,.luz *::after{transition:none!important}.luz::view-transition-old(root),.luz::view-transition-new(root),.luz::view-transition-group(root),.luz::view-transition-new(botao-tema),.luz::view-transition-group(botao-tema){animation:none;mix-blend-mode:normal}.luz::view-transition-old(botao-tema){display:none}
 .luz-sai::view-transition-new(root){clip-path:circle(0px at var(--luz-x) var(--luz-y))}.luz-volta::view-transition-new(root){-webkit-mask-image:radial-gradient(circle at var(--luz-x) var(--luz-y),transparent var(--luz-r),#000 calc(var(--luz-r) + 1px));mask-image:radial-gradient(circle at var(--luz-x) var(--luz-y),transparent var(--luz-r),#000 calc(var(--luz-r) + 1px))}
 .de-uma-vez *:not(.tema,.tema *),.de-uma-vez *::before,.de-uma-vez *::after{transition:none!important}
-/* trocar a cor do tema: a tela inteira passa de uma para a outra, e o toque continua valendo */
-.troca-cor::view-transition{pointer-events:none}.troca-cor::view-transition-old(*),.troca-cor::view-transition-new(*),.troca-cor::view-transition-group(*){animation-duration:.28s;animation-timing-function:cubic-bezier(.22,.78,.25,1)}
+/* trocar a cor do tema: tudo muda no mesmo quadro, na hora */
+.troca-cor *,.troca-cor *::before,.troca-cor *::after{transition:none!important}
 /* Movimento: curva e tempos do SAGA. Só vale com os efeitos ligados (Ajustes). */
 [data-mov=sim]{--cv:cubic-bezier(.22,.78,.25,1)}
 /* a coluna do conteúdo só anda quando a pessoa abre ou recolhe o menu; ao carregar a página ela já nasce no lugar */
