@@ -38,6 +38,7 @@ create table teste.antes as select public.inv_indices_atualizar()->'itens' j;
 insert into public.inv_aporte_plano(reserva,comeco) values(100,'2026-12-05');
 \i supabase/migrations/0064_compra_minima.sql
 \i supabase/migrations/0064_compra_minima.sql
+\i supabase/migrations/0066_escolhas_do_plano.sql
 do $$ declare s text; begin if (select compra_min from public.inv_aporte_plano) is distinct from 300 then raise exception 'mínimo de saída errado'; end if; update public.inv_aporte_plano set compra_min=0;
   foreach s in array array['-1','null','2000000'] loop begin execute 'update public.inv_aporte_plano set compra_min='||s; raise exception 'aceitou mínimo %',s; exception when check_violation or not_null_violation then null; end; end loop; delete from public.inv_aporte_plano; end $$;
 -- a parte da poupança pode rodar de novo
@@ -70,16 +71,24 @@ do $$ declare s text; m text; begin
   -- estes quatro têm o motivo em português
   foreach s in array array['update public.inv_aporte_plano set prazo_rapido=30','update public.inv_aporte_plano set meio_de=70','update public.inv_aportes_feitos set novo=700','update public.inv_aportes_feitos set dia=''2027-01-10'''] loop
     begin execute s; raise exception 'aceitou %',s; exception when check_violation then m:=sqlerrm; if m !~ '^O (prazo|passo|dinheiro|dia) ' then raise exception 'sem o motivo: %',m; end if; end; end loop; end $$;
+insert into public.inv_aporte_escolhas(lugar,codigo) values('fora/mundo/','MUND11'),('fora/bdr/area:fora/bdr/Saúde','JNJB34');
+insert into public.inv_aporte_escolhas(lugar,codigo) values('fora/mundo/','ZZZZ11') on conflict(user_id,lugar) do update set codigo=excluded.codigo;
+do $$ declare s text; m text; begin
+  if (select string_agg(codigo,',' order by codigo) from public.inv_aporte_escolhas)<>'JNJB34,ZZZZ11' then raise exception 'um código por lugar'; end if;
+  foreach s in array array['update public.inv_aporte_escolhas set codigo=''mund11''','update public.inv_aporte_escolhas set codigo=''MUND111''','update public.inv_aporte_escolhas set lugar=''fora''','insert into public.inv_aporte_escolhas(lugar,codigo) values(repeat(''a'',300)||''//'',''MUND11'')','insert into public.inv_aporte_escolhas(lugar,codigo) select ''fora/x/''||n,''MUND11'' from generate_series(1,99) n'] loop
+    begin execute s; raise exception 'aceitou %',s; exception when check_violation then m:=sqlerrm; if m !~ '^(O (código|lugar)|São até) ' then raise exception 'sem o motivo: %',m; end if; end; end loop; end $$;
 select set_config('request.uid','22222222-2222-4222-8222-222222222222',false) \g /dev/null
-do $$ declare t text; begin if exists(select 1 from public.inv_aporte_plano) or exists(select 1 from public.inv_aportes_feitos) then raise exception 'uma pessoa viu o da outra'; end if;
+do $$ declare t text; begin if exists(select 1 from public.inv_aporte_plano) or exists(select 1 from public.inv_aportes_feitos) or exists(select 1 from public.inv_aporte_escolhas) then raise exception 'uma pessoa viu o da outra'; end if;
   update public.inv_aporte_plano set reserva=0; if found then raise exception 'mexeu no da outra'; end if; delete from public.inv_aportes_feitos; if found then raise exception 'apagou o da outra'; end if;
+  delete from public.inv_aporte_escolhas; if found then raise exception 'apagou a escolha da outra'; end if;
+  begin insert into public.inv_aporte_escolhas(user_id,lugar,codigo) values('11111111-1111-4111-8111-111111111111','fora/x/','MUND11'); raise exception 'gravou no nome de outra'; exception when insufficient_privilege then null; end;
   begin insert into public.inv_aportes_feitos(user_id,mes,dia,valor) values('11111111-1111-4111-8111-111111111111','2027-01','2027-01-05',5); raise exception 'gravou no nome de outra'; exception when insufficient_privilege then null; end;
   begin insert into public.inv_aporte_plano(user_id,reserva,comeco) values('11111111-1111-4111-8111-111111111111',1,'2026-12-05'); raise exception 'gravou no nome de outra'; exception when insufficient_privilege or unique_violation then null; end; end $$;
 reset role; set role anon;
-do $$ declare t text; begin foreach t in array array['inv_aporte_plano','inv_aportes_feitos'] loop begin execute 'select 1 from public.'||t; raise exception 'sem login leu %',t; exception when insufficient_privilege then null; end; end loop; end $$;
+do $$ declare t text; begin foreach t in array array['inv_aporte_plano','inv_aportes_feitos','inv_aporte_escolhas'] loop begin execute 'select 1 from public.'||t; raise exception 'sem login leu %',t; exception when insufficient_privilege then null; end; end loop; end $$;
 reset role; set role anon;
 do $$ begin perform public.inv_indices_atualizar(); raise exception 'sem login chamou a busca'; exception when insufficient_privilege then null; end $$;
 reset role;
 \! rm -r /tmp/plano-ensaio
 do $$ begin if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity) then raise exception 'tabela sem RLS'; end if; end $$;
-\echo OK 0063: plano e aportes feitos (limites, um por mês, só o dono) e poupança oficial (um aniversário por mês, os outros índices iguais)
+\echo OK 0063: plano e aportes feitos (limites, um por mês, só o dono) e poupança oficial (um aniversário por mês, os outros índices iguais); OK 0066: um código por lugar, só o dono

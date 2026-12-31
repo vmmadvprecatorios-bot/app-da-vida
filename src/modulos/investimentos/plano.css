@@ -15,7 +15,8 @@
 @media(max-width:760px){.plano-mes button,.plano-mes input{min-height:49px}.plano-ativo{min-height:49px}}
 /* listas compactas: cinco à vista */
 .plano-mes :is(.plano-compras,.plano-escolher) li{padding:8px 0;align-items:center;grid-template-columns:minmax(0,1fr) auto}.plano-mes :is(.plano-compras,.plano-escolher) .sug-quanto{text-align:right}.plano-mes .plano-resto{margin-top:0}.plano-mes .plano-resto li:first-child{border-top:1px solid var(--ln)}
-.plano-mes .plano-vaga{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;width:100%;border-radius:0;font-weight:400;white-space:normal}.plano-vaga .sug-quem{overflow-wrap:anywhere}.plano-vaga .plano-vai{color:var(--ac2);font-weight:600}
+.plano-dois{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}.plano-dois .plano-link{padding-left:0}.plano-aviso{grid-column:1/-1;margin:0;font-size:13.5px;line-height:1.4}.plano-compras h4{margin:14px 0 0;font-size:14px}
+.plano-codigos{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.plano-jan-escolha :is(.plano-codigos,.warn) button,.plano-mes .plano-dois button:last-child{min-height:44px;border:1px solid var(--ln);border-radius:999px}.plano-jan-escolha .warn button{border-color:currentColor;margin-top:8px}.plano-jan-escolha .plano-codigos [aria-pressed=true]{border-color:var(--ac2);box-shadow:inset 0 0 0 1px var(--ac2)}
 /* Quanto rende */
 .rende{font-variant-numeric:lining-nums tabular-nums}.rende-cab{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}.rende-cab h2{margin:0;font-size:20px}
 .rende-poup{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;line-height:1.5}.rende-poup small{display:block;color:var(--mu);font-size:13px;margin-top:4px}
