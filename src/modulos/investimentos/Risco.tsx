@@ -5,13 +5,13 @@ import { Escolha, Numero } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { useSeguraAltura } from '../opcoes/partes'
-import { Partes } from './AgendaPartes'
+import { dataHora, Partes } from './AgendaPartes'
 import { Grafico } from './graficos'
 import { Enche, Lado, Valor } from './lado'
 import { mesCurto, mesLongo } from './linhas'
 import { useCurto, useDin, useOculto } from './partes'
 import type { Modo } from './renda-meses-dados'
-import { DIZ, abaixoDoTopo, coberturaEm, comoFicou, CORTE, CRISES, dividendosEm, FORTE, maiorQueda, mesesDe, naCrise, paraBaixo, quedaDoIndice, quedaNaJanela, resumoDividendos, semanaDoDia, ultimoDia, type Crise, type Curva, type Ente, type Grupo, type Queda } from './risco'
+import { DIZ, abaixoDoTopo, coberturaEm, comoFicou, CORTE, CRISES, dividendosEm, FALTAM, FORTE, maiorQueda, mesesDe, naCrise, paraBaixo, quedaDoIndice, quedaNaJanela, resumoDividendos, semanaDoDia, ultimoDia, type Crise, type Curva, type Ente, type Grupo, type Queda } from './risco'
 import { useRisco, type Dados, type Montada } from './risco-dados'
 import { CENARIOS, emPortugues, FGC, garantia, golpe, nomeDeVarios, type Choque, type Fatia } from './risco-partes'
 import { possesDe, situacoes } from './tetos'
@@ -92,7 +92,13 @@ function Quedas({ d, m, com, setCom }: { d: Dados; m: Montada; com: Com; setCom:
 
 // ---------- as crises ----------
 function Crises({ d, m }: { d: Dados; m: Montada }) {
-  return <section className="card risco-crises"><h3>Nas crises</h3><p className="mu investimentos-sub">Quanto teria caído, só pelo preço, quando teria voltado e o que aconteceu com os dividendos.</p>{CRISES.map(x => <Uma key={x.id} x={x} d={d} m={m} />)}</section>
+  return <section className="card risco-crises"><h3>Nas crises</h3><p className="mu investimentos-sub">Quanto teria caído, só pelo preço, quando teria voltado e o que aconteceu com os dividendos.</p><Vindo d={d} m={m} />{CRISES.map(x => <Uma key={x.id} x={x} d={d} m={m} />)}</section>
+}
+/** Os pagamentos antigos que o banco ainda está juntando: nada de erro, só em que pé está. */
+function Vindo({ d, m }: { d: Dados; m: Montada }) {
+  const { m: tem, pausa, falha } = d.antigos, l = m.pos.papeis.flatMap(p => { const a = tem.get(p.id); return a && (a.espera || a.dados || a.erro) ? [a] : [] }), vem = l.filter(a => !a.espera).length
+  if (l.length === vem) return falha ? <p className="mu risco-vindo">Não deu para conferir os pagamentos antigos agora. {falha} O app tenta de novo sozinho.</p> : null
+  return <p className="mu risco-vindo" role="status">{pausa ? `Pagamentos antigos: ${vem} de ${l.length}. O Status Invest pediu uma pausa; a busca volta sozinha em ${dataHora(pausa)}.` : `Buscando os pagamentos antigos, ${vem} de ${l.length}; vai se completando sozinho nas próximas horas.`}</p>
 }
 /** Uma parte dos pagamentos: antes, depois e quanto dela entrou. */
 function Parte({ nome, g, quem }: { nome: string; g: Grupo; quem?: string }) { const din = useDin(); return <div><span><b>{nome}</b><small>{din(g.antes)} antes, {din(g.depois)} depois{quem && g.cob < .995 && `; ${g.cob < .6 ? 'só ' : ''}${pctBr(paraBaixo(g.cob))} ${quem} têm dado`}</small></span><span className="risco-num"><b>{g.muda === null ? 'sem antes' : `${g.muda > 0 ? '+' : ''}${p0(g.muda)}`}</b></span></div> }
@@ -101,7 +107,8 @@ function Porque({ g, oque }: { g: Grupo; oque: string }) { const e = g.extra; if
 function Uma({ x, d, m }: { x: Crise; d: Dados; m: Montada }) {
   const din = useDin(), l = d.lido!, g = l.grade, c = d.c!.sem, r = naCrise(c.inteira, c.oscila, x, g), so = naCrise(c.oscila, c.oscila, x, g), cob = coberturaEm(m.pos, l, x.de), de = semanaDoDia(x.de) - g.de, ate = semanaDoDia(x.ate) - g.de
   const pg = useMemo(() => d.busca.proventos ? dividendosEm(m.pos.papeis, id => ({ desde: d.divs.desde.get(id) || null, d: d.divs.m.get(id) || null }), x.paga, d.hoje) : null, [d.busca.proventos, d.divs, m, x, d.hoje]), ini = c.inteira?.ini || 0, indice = (v: (number | null)[]) => v[Math.max(0, de)] ? quedaNaJanela(v, Math.max(0, de), ate, ini) : null, ib = indice(l.ibov), fx = indice(l.ifix), b = d.busca, buscando = `buscando os pagamentos, ${b.pagos} de ${b.dePagos}`, outraVez = b.tentando && m.pos.papeis.some(p => typeof b.passado.get(p.id) === 'string')
-  const frase = pg ? resumoDividendos(pg, p0, n => pctBr(paraBaixo(n))) : '', divs = !b.proventos ? buscando : outraVez && /sem dado/.test(frase) ? 'buscando de novo os pagamentos que faltaram' : frase
+  const anos = [+x.paga.slice(0, 4) - 1, +x.paga.slice(0, 4) + (x.paga.endsWith('-01-01') ? 0 : 1)], nela = pg ? m.pos.papeis.filter(p => pg.fora.some(f => f.nome === p.nome && f.motivo === FALTAM) || p.tipo === 'acao' && d.divs.m.get(p.id)?.duvida.some(y => y >= anos[0] && y <= anos[1])) : [], vindo = nela.some(p => d.antigos.m.get(p.id)?.espera), dito = pg ? resumoDividendos(pg, p0, n => pctBr(paraBaixo(n))) : '', frase = vindo ? dito.replace('fundos: sem dado', 'fundos: buscando os pagamentos antigos').replace('dividendos: sem dado bastante', 'buscando os pagamentos antigos') : dito,
+    doSite = pg ? m.pos.papeis.flatMap(p => { const a = d.divs.m.get(p.id)?.antigo; return a && !pg.fora.some(f => f.nome === p.nome) && a.usou.some(y => y >= anos[0] && y <= anos[1]) ? [{ fii: p.tipo === 'fii', em: a.em }] : [] }) : [], divs = !b.proventos ? buscando : outraVez && /sem dado/.test(frase) ? 'buscando de novo os pagamentos que faltaram' : frase
   if (!r.da) return <div className="risco-abre risco-nao"><p><span>{x.nome}, {x.oque}<small>{osc(m) > 0 ? `Não dá para dizer: ${cob > 0 ? `só ${pctBr(paraBaixo(cob))}` : 'nada'} do que oscila já tinha preço em ${mesCurto(x.de.slice(0, 7))}. O app só mostra a partir de 60%.` : 'Nada na carteira oscila com o preço.'}</small></span></p></div>
   const a = +x.paga.slice(0, 4), quando = mesCurto(x.paga.slice(0, 7))
   return <Abre titulo={`${x.nome}, ${x.oque}`} resumo={`${r.queda ? voltou(r.queda) : 'não caiu'}; ${divs}`} lado={r.queda ? p0(r.queda.pct) : '0%'}>
@@ -113,7 +120,8 @@ function Uma({ x, d, m }: { x: Crise; d: Dados; m: Montada }) {
       <Porque g={pg.fundos} oque="Os rendimentos dos fundos" /><Porque g={pg.acoes} oque="Os dividendos das ações" />
       {pg.juntas.cob > 0 && pg.juntas.antes + pg.juntas.depois > 0 && <div className="risco-obs"><p><b>Dividendos e JCP juntos</b> (a fonte não separa nesses anos): de {din(pg.juntas.antes)} para {din(pg.juntas.depois)}{pg.juntas.muda !== null && <>, {DIZ[comoFicou(pg.juntas.muda)]}{comoFicou(pg.juntas.muda) !== 'iguais' && ` ${p0(Math.abs(pg.juntas.muda))}`}</>}.</p><Porque g={pg.juntas} oque="Os pagamentos" /><p className="mu">Só uma observação, de {pctBr(paraBaixo(pg.juntas.cob))} das ações. É antes do imposto do JCP e não entra na conta dos dividendos.</p></div>}
       {pg.jcpAntes + pg.jcpDepois > 0 && <p className="mu">JCP, à parte e já sem o imposto: {din(pg.jcpAntes)} antes e {din(pg.jcpDepois)} depois. É eventual e não entra na conta.</p>}
-      {pg.fundos.cob + pg.acoes.cob + pg.juntas.cob === 0 && <p className="mu">{outraVez ? 'O app está buscando de novo os pagamentos que faltaram.' : `Nenhuma ação ou fundo da carteira tem os pagamentos completos de ${a - 1} e ${a + 1}.`}</p>}</>}
+      {doSite.length > 0 && <p className="mu">Pagamentos dessa época de {junta([['fundo', 'fundos'], ['ação', 'ações']].flatMap(([um, muitos], i) => { const n = doSite.filter(s => s.fii === !i).length; return n ? [plural(n, um, muitos)] : [] }))}: Status Invest, lidos em {doSite.map(s => s.em).sort().at(-1)!.split('-').reverse().join('/')}. Os outros: B3 e Yahoo.</p>}
+      {pg.fundos.cob + pg.acoes.cob + pg.juntas.cob === 0 && <p className="mu">{vindo ? 'Os pagamentos dessa época ainda estão sendo buscados.' : outraVez ? 'O app está buscando de novo os pagamentos que faltaram.' : `Nenhuma ação ou fundo da carteira tem os pagamentos completos de ${a - 1} e ${a + 1}.`}</p>}</>}
     <p className="mu risco-pe">{r.cob > .995 ? 'Todos os que oscilam já existiam.' : `${pctBr(paraBaixo(r.cob))} do que oscila já tinha preço. O resto segue os outros.`}{pg && pg.fora.length > 0 && ` Fora dos dividendos: ${pg.fora.length > 6 ? plural(pg.fora.length, 'ativo', 'ativos') : nomes(pg.fora.map(f => f.nome))}, ${pg.fora.every(f => f.motivo === pg.fora[0].motivo) ? pg.fora[0].motivo : 'por não estarem na bolsa ou faltar o histórico'}.`}</p></Abre>
 }
 
@@ -172,5 +180,5 @@ function Como({ d, m, modo }: { d: Dados; m: Montada; modo: Modo }) {
     {fora.length > 0 && <p><b>Sem preço do passado:</b> {nomes(fora.map(x => x.nome), 8)}. {fora.some(x => x.oscila) && 'O que oscila segue os outros. '}{fora.some(x => !x.oscila) && 'Fundo de banco e previdência ficam fora da conta da queda.'}</p>}
     {duv.length > 0 && <Abre titulo="Dividendo e JCP sem separação em alguns anos" resumo={plural(duv.length, 'ação', 'ações')}><p>Em alguns anos a lista da B3 está incompleta e não dá para separar dividendo de JCP: {junta(duv)}. Nesses anos, "Com dividendos" pode mostrar menos do que foi pago.</p></Abre>}
     {semProv.length > 0 && <Abre titulo="Sem histórico de pagamentos" resumo={`${plural(semProv.length, 'ativo', 'ativos')}${d.busca.tentando ? '; o app está tentando de novo' : ''}`}><p>{junta(semProv)}.</p></Abre>}
-    <p className="mu">Fontes: {fontes.length ? junta(fontes) : 'sem resposta'}; proventos da B3 e do Yahoo. Guardado neste aparelho por 3 dias.</p></div></details>
+    <p className="mu">Fontes: {fontes.length ? junta(fontes) : 'sem resposta'}; proventos da B3, do Yahoo e, de 2013 a 2022, do Status Invest. Guardado neste aparelho por 3 dias.</p></div></details>
 }

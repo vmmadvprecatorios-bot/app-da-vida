@@ -63,17 +63,28 @@ export const abaixoDoTopo = (v: (number | null)[]) => { let t = 0; return v.map(
 export type Papel = { id: string; nome: string; valor: number; qtd: number; tipo: TipoCodigo | 'cripto' | null; praca: 'bolsa' | 'cripto' }
 export type Firme = 'cdi' | 'poupanca' | 'parado'
 export type Posicao = { papeis: Papel[]; firme: Record<Firme, number>; /** não há preço do passado (fundo de banco, previdência, lugar do Plano por escolher) */ sem: { nome: string; valor: number; oscila: boolean }[] }
-export type Dividendos = { /** [primeiro dia sem direito, por cota de hoje] */ div: [string, number][]; /** já sem o imposto */ jcp: [string, number][]; /** anos em que não dá para saber quanto era dividendo e quanto era JCP */ duvida: number[]; /** só das ações: tudo o que foi pago, dividendo e JCP sem separar, antes do imposto */ tudo?: [string, number][] }
+export type Dividendos = { /** [primeiro dia sem direito, por cota de hoje] */ div: [string, number][]; /** já sem o imposto */ jcp: [string, number][]; /** anos em que não dá para saber quanto era dividendo e quanto era JCP */ duvida: number[]; /** só das ações: tudo o que foi pago, dividendo e JCP sem separar, antes do imposto */ tudo?: [string, number][]; /** o que veio dos pagamentos antigos. usou: anos contados por eles; certos: anos em que a lista deles é completa, mesmo sem pagamento */ antigo?: { em: string; usou: number[]; certos: number[] } }
+/** Os pagamentos de 2013 a 2022 que o banco busca aos poucos no Status Invest (0074). dados: o mesmo formato de si, com o valor de hoje valendo no dia da busca (em). espera: ainda está na fila. */
+export type Antigo = { dados: PagoSi[] | null; em: string | null; erro: string | null; espera: boolean }
+const ANTIGOS = Array.from({ length: 10 }, (_, i) => 2013 + i)
+/** O ano da data com direito. A segunda fonte só diz o dia seguinte a ela: 1º de janeiro e fim de semana voltam para o último dia útil. */
+const anoCom = (d: string) => { const x = new Date(d + 'T12:00:00Z'); while ([0, 6].includes(x.getUTCDay()) || x.toISOString().slice(5, 10) === '01-01') x.setUTCDate(x.getUTCDate() - 1); return x.getUTCFullYear() }
 const depois = (d: string) => { const x = new Date(d + 'T12:00:00Z'); do x.setUTCDate(x.getUTCDate() + 1); while ([0, 6].includes(x.getUTCDay())); return x.toISOString().slice(0, 10) }
-/** A lista da B3 diz o que é dividendo e o que é JCP; a segunda fonte soma os dois e só serve sozinha para fundo e recibo de fora, que não pagam JCP. Nos anos em que a B3 está incompleta, vale o tipo que o Status Invest mostrou (si), se a soma dele alcança a da segunda fonte. */
-export function dividendosDe(d: Pick<DoPassado, 'fatores' | 'pagos' | 'b3'>, tipo: Papel['tipo'], hoje: string, si: PagoSi[] = []): Dividendos | null {
+/** A lista da B3 diz o que é dividendo e o que é JCP; a segunda fonte soma os dois e só serve sozinha para fundo e recibo de fora, que não pagam JCP. Nos anos em que a B3 está incompleta, vale o tipo que o Status Invest mostrou (si), se a soma dele alcança a da segunda fonte.
+ * De 2013 a 2022, a lista antiga dele (antigo) completa os anos que faltam nos fundos e separa os das ações. Cada ano vem de uma fonte só. */
+export function dividendosDe(d: Pick<DoPassado, 'fatores' | 'pagos' | 'b3'>, tipo: Papel['tipo'], hoje: string, si: PagoSi[] = [], antigo?: Antigo | null): Dividendos | null {
   const b3 = d.b3.filter(x => x.tipo !== 'amortizacao'), p = pagamentosDe({ ...d, b3 }, hoje); if (!p) return null
-  const tudo = p.l.map((x): [string, number] => [depois(x.com), x.v]); if (tipo !== 'acao') return { div: tudo, jcp: [], duvida: [] }
+  // um ano da lista antiga só vale se o desdobramento dela bate com o que o app conhece e se ela alcança o que as outras fontes têm; e só entra onde a B3 não está completa
+  const certos: number[] = [], usou: number[] = [], em = antigo?.em ? new Date(Date.parse(antigo.em) - 108e5).toISOString().slice(0, 10) : '', doAntigo: { t: string; com: string; pag: string | null; v: number }[] = []
+  if (antigo?.dados && em && (tipo === 'acao' || tipo === 'fii')) { const anos = p.l.map(x => anoCom(x.com)), k = fatorDesde(d.fatores!, em, hoje), primeiro = antigo.dados.reduce((m, x) => x[0] < m ? x[0] : m, '9999'); for (const a of ANTIGOS) { const l = antigo.dados.filter(x => +x[0].slice(0, 4) === a), v = soma(l.map(x => x[4])) / k, ja = soma(p.l.filter((_, i) => anos[i] === a).map(x => x.v)); if (a < +primeiro.slice(0, 4) || !l.every(x => siBate(x, d.fatores!, em)) || v < ja * .9) continue
+    certos.push(a); if (l.length && !(p.b3.includes(a) && ja >= v * .9)) { usou.push(a); for (const x of l) if (x[1] !== 'amortizacao') doAntigo.push({ t: x[1], com: x[0], pag: x[2], v: x[4] / k }) } } }
+  const fica = (com: string) => !usou.includes(anoCom(com)), extra = antigo?.dados && em ? { antigo: { em, usou, certos } } : {}
+  const tudo = [...p.l.filter(x => fica(x.com)), ...doAntigo].map((x): [string, number] => [depois(x.com), x.v]); if (tipo !== 'acao') return { div: tudo, jcp: [], duvida: [], ...extra }
   const f = d.fatores!, ano = (x: string) => +x.slice(0, 4), doSite = si.filter(x => (x[1] === 'dividendo' || x[1] === 'jcp') && x[0] <= hoje && x[3] > 0), bate = si.every(x => siBate(x, f, hoje))
   const pelo = new Set(bate ? p.segunda.filter(a => { const v = soma(doSite.filter(x => ano(x[0]) === a).map(x => x[3] / fatorDesde(f, x[0], hoje))); return v > 0 && v >= soma(p.l.filter(x => ano(x.com) === a).map(x => x.v)) * .9 }) : [])
-  const l = [...b3.filter(x => !pelo.has(ano(x.data_com))).map(x => ({ t: x.tipo as string, com: x.data_com, pag: x.pagamento, v: x.valor_cota })), ...doSite.filter(x => pelo.has(ano(x[0]))).map(x => ({ t: x[1] as string, com: x[0], pag: x[2], v: x[3] }))]
-  const de = (t: string) => l.filter(x => x.t === t && x.com <= hoje && x.v > 0).map((x): [string, number] => [depois(x.com), x.v / fatorDesde(f, x.com, hoje) * (t === 'jcp' ? 1 - taxaJcp(x.pag || x.com) : 1)])
-  return { div: de('dividendo'), jcp: de('jcp'), duvida: p.segunda.filter(a => !pelo.has(a)), tudo }
+  const pt = (t: string, com: string, pag: string | null, v: number): [string, number] => [depois(com), v * (t === 'jcp' ? 1 - taxaJcp(pag || com) : 1)], l = [...b3.filter(x => !pelo.has(ano(x.data_com))).map(x => ({ t: x.tipo as string, com: x.data_com, pag: x.pagamento, v: x.valor_cota })), ...doSite.filter(x => pelo.has(ano(x[0]))).map(x => ({ t: x[1] as string, com: x[0], pag: x[2], v: x[3] }))]
+  const de = (t: string) => [...l.filter(x => x.t === t && x.com <= hoje && x.v > 0 && fica(x.com)).map(x => pt(t, x.com, x.pag, x.v / fatorDesde(f, x.com, hoje))), ...doAntigo.filter(x => x.t === t).map(x => pt(t, x.com, x.pag, x.v))]
+  return { div: de('dividendo'), jcp: de('jcp'), duvida: p.segunda.filter(a => !pelo.has(a) && !usou.includes(a)), tudo, ...extra }
 }
 export type Preco = { id: string; semanas: Semanas }
 export type Lido = { grade: Grade; /** preço de cada papel */ v: Map<string, (number | null)[]>; cdi: (number | null)[]; poupanca: (number | null)[]; ibov: (number | null)[]; ifix: (number | null)[] }
@@ -130,14 +141,18 @@ function foraDoCostume(ps: Paga[], comeco: string, hoje: string, antes: number, 
   const s = soma(l.map(x => x.sobra)); if (!s) return null; const a = lado ? antes - s : antes, z = lado ? depois : depois - s; if (a <= 0) return null
   const sem = z / a - 1; return comoFicou(sem) !== comoFicou(muda) || Math.abs(sem) < Math.abs(muda) / 2 ? { quem: l.filter(x => x.sobra >= s * .1).map(({ nome, dia }) => ({ nome, dia })), sem } : null
 }
+/** O que falta dizer de quem ficou fora: pode se completar quando a lista antiga chegar. */
+export const FALTAM = 'sem os pagamentos dessa época'
+/** Fundo paga quase todo mês. Se a lista antiga não confirma esses anos, um lado vazio ou com menos da metade dos meses do outro é buraco da fonte, não queda. */
+const temBuraco = (l: [string, number][], a: string, m: string, z: string) => { const n = (de: string, ate: string) => new Set(l.filter(x => x[0] > de && x[0] <= ate).map(x => x[0].slice(0, 7))).size, x = n(a, m), y = n(m, z); return Math.min(x, y) * 2 < Math.max(x, y) || !x && !y }
 /** Os pagamentos dos 12 meses antes e dos 12 seguintes, com as cotas de hoje, por partes. Só entra quem já estava na bolsa nos dois anos. Vale a data com direito. */
 export function dividendosEm(l: Papel[], dado: (id: string) => { desde: string | null; d: Dividendos | null }, comeco: string, hoje = '9999-12-31'): Pagou {
-  const a = andaAno(comeco, -1), z = andaAno(comeco, 1), fora: Pagou['fora'] = [], cai = { fundos: [] as Paga[], acoes: [] as Paga[], juntas: [] as Paga[] }, s = (p: [string, number][], de: string, ate: string) => soma(p.filter(y => y[0] > de && y[0] <= ate).map(y => y[1])); let jcpAntes = 0, jcpDepois = 0
+  const a = andaAno(comeco, -1), z = andaAno(comeco, 1), ya = +a.slice(0, 4), yz = +z.slice(0, 4) - (z.endsWith('-01-01') ? 1 : 0), fora: Pagou['fora'] = [], cai = { fundos: [] as Paga[], acoes: [] as Paga[], juntas: [] as Paga[] }, s = (p: [string, number][], de: string, ate: string) => soma(p.filter(y => y[0] > de && y[0] <= ate).map(y => y[1])); let jcpAntes = 0, jcpDepois = 0
   for (const x of l) { if (x.tipo !== 'acao' && x.tipo !== 'fii') continue
     const { desde, d } = dado(x.id); if (!d || !desde) { fora.push({ nome: x.nome, motivo: 'sem histórico de pagamentos' }); continue }
     if (desde > depois(a)) { fora.push({ nome: x.nome, motivo: 'ainda não estava na bolsa' }); continue }
-    const p = { nome: x.nome, qtd: x.qtd, valor: x.valor }; if (x.tipo === 'fii') { cai.fundos.push({ ...p, l: d.div, duvida: [] }); continue }
-    if (d.duvida.some(y => y >= +a.slice(0, 4) && y <= +z.slice(0, 4))) { cai.juntas.push({ ...p, l: d.tudo || [], duvida: [] }); continue }
+    const p = { nome: x.nome, qtd: x.qtd, valor: x.valor }; if (x.tipo === 'fii') { let certo = true; for (let y = ya; y <= yz; y++) certo &&= !!d.antigo?.certos.includes(y); if (!certo && temBuraco(d.div, a, comeco, z)) { fora.push({ nome: x.nome, motivo: FALTAM }); continue } cai.fundos.push({ ...p, l: d.div, duvida: [] }); continue }
+    if (d.duvida.some(y => y >= ya && y <= yz)) { cai.juntas.push({ ...p, l: d.tudo || [], duvida: [] }); continue }
     cai.acoes.push({ ...p, l: d.div, duvida: d.duvida }); jcpAntes += s(d.jcp, a, comeco) * x.qtd; jcpDepois += s(d.jcp, comeco, z) * x.qtd }
   const grupo = (ps: Paga[], valor: number): Grupo => { const antes = soma(ps.map(p => s(p.l, a, comeco) * p.qtd)), dps = soma(ps.map(p => s(p.l, comeco, z) * p.qtd)); return { antes, depois: dps, muda: antes > 0 ? dps / antes - 1 : null, cob: valor > 0 ? soma(ps.map(p => p.valor)) / valor : 0, valor, extra: foraDoCostume(ps, comeco, hoje, antes, dps) } }
   const vale = (t: Papel['tipo']) => soma(l.filter(x => x.tipo === t).map(x => x.valor)), vf = vale('fii'), va = vale('acao'), fundos = grupo(cai.fundos, vf), acoes = grupo(cai.acoes, va), basta = (g: Grupo) => g.valor === 0 || g.cob >= MIN_COBERTURA - 1e-9

@@ -81,6 +81,8 @@ async function abrir({ sw = 'block', movimento = 'nao', tabelas = {}, prints, co
     rpc.inv_renda_atualizar = () => null
     // simulador do passado (0058): sem histórico, a não ser que o teste troque
     rpc.inv_passado = () => null
+    // pagamentos antigos (0074): ninguém na fila
+    rpc.inv_passado_antigo = () => ({ itens: {}, pausa_ate: null })
     // relatórios das empresas: sem nada guardado, a não ser que o teste troque
     Object.assign(rpc, { rel_ver: () => null, rel_atualizar: () => null, inv_indicadores: () => null })
     Object.assign(rpc, { op_grade: gradeOpcoes, op_cotar: cotarOpcoes })

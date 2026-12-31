@@ -12,7 +12,7 @@ import { codigoDe } from './previstos'
 import { proximos12, resumoDe, somasDe, type Completa } from './renda-meses'
 import { useRendaMeses, type Modo } from './renda-meses-dados'
 import { ehPoupanca } from './rende'
-import { curvas, dividendosDe, grade, juntos, naGrade, poupancaDe, semanaDoDia, semanasDe, ultimoDia, type Dividendos, type Firme, type Lido, type Papel, type Posicao, type Semanas } from './risco'
+import { curvas, dividendosDe, grade, juntos, naGrade, poupancaDe, semanaDoDia, semanasDe, ultimoDia, type Antigo, type Dividendos, type Firme, type Lido, type Papel, type Posicao, type Semanas } from './risco'
 import { lerGuardado, porGuardado } from './risco-guarda'
 import { emissorDe, emPortugues, juntar, type Fatia, type Lado, type Pedaco, type Titulo } from './risco-partes'
 import { setorDe, tipoRF } from './setores'
@@ -107,6 +107,21 @@ function useBusca(papeis: Papel[], vez: number): Busca {
   return e
 }
 
+type Antigos = { m: Map<string, Antigo>; /** o site recusou: a busca do banco só volta depois disto */ pausa: string | null; falha: string }
+const REVER = 3e5
+/** Os pagamentos de 2013 a 2022, que o banco junta aos poucos (0074). Um pedido só para todos, depois dos outros. O que já chegou fica no aparelho por 3 dias; o que está na fila nunca vale como guardado: é pedido de novo ao abrir, ao voltar à tela e a cada 5 minutos. */
+function useAntigos(papeis: Papel[], pronto: boolean, vez: number): Antigos {
+  const [e, setE] = useState<Antigos>({ m: new Map(), pausa: null, falha: '' }), k = pronto ? [...new Set(papeis.filter(p => p.tipo === 'acao' || p.tipo === 'fii').map(p => p.id))].sort().join() : ''
+  useEffect(() => { if (!k) return; let vivo = true, t = 0, em = 0, indo = false, falta = true; const ids = k.split(','), m = new Map<string, Antigo>()
+    const rodada = async () => { if (indo || !vivo) return; indo = true; clearTimeout(t); em = Date.now(); const pede: string[] = []; let pausa: string | null = null, falha = ''
+      for (const id of ids) { const g = await lerGuardado('a:' + id), a = g?.antigo; if (a) m.set(id, a); if (!a || a.espera || !a.dados && !a.erro || !fresco(g!.em, 3)) pede.push(id) }
+      if (vivo && pede.length && !document.hidden) try { for (let i = 0; i < pede.length; i += 100) { const { data, error } = await sb.rpc('inv_passado_antigo', { p_codigos: pede.slice(i, i + 100) }); if (error) { falha = erroDe(error as unknown as Error); break } const x = data as { itens: Record<string, Antigo>; pausa_ate: string | null } | null; pausa = x?.pausa_ate || null; for (const [id, a] of Object.entries(x?.itens || {})) { m.set(id, a); void porGuardado('a:' + id, { em: Date.now(), antigo: a }) } } } catch (x) { falha = erroDe(x as Error) }
+      indo = false; if (!vivo) return; setE({ m: new Map(m), pausa, falha }); falta = !!falha || pede.length > 0 && document.hidden || [...m.values()].some(a => a.espera); if (falta) t = window.setTimeout(() => void rodada(), REVER) }
+    const volta = () => { if (!document.hidden && falta && Math.abs(Date.now() - em) > 6e4) void rodada() }
+    document.addEventListener('visibilitychange', volta); void rodada(); return () => { vivo = false; clearTimeout(t); document.removeEventListener('visibilitychange', volta) } }, [k, vez])
+  return e
+}
+
 /** Até a última semana com preço. O dia dela é o do último preço guardado, nunca depois de hoje: na última semana do ano, a sexta já é do ano que vem. */
 export function gradeDe(precos: Map<string, { semanas: Semanas }>, dias: string[], hoje: string) {
   const agora = semanaDoDia(hoje), vistas = [...precos].filter(([k]) => k !== 'CDI' && k !== 'SELIC').map(([, x]) => x.semanas.at(-1)?.[0] || 0), ate = Math.min(agora, Math.max(0, ...vistas) || agora), dia = dias.filter(d => d <= hoje && semanaDoDia(d) === ate).sort().at(-1), sexta = ultimoDia(ate)
@@ -115,14 +130,14 @@ export function gradeDe(precos: Map<string, { semanas: Semanas }>, dias: string[
 export function useRisco(modo: Modo) {
   const { banco: todo } = useDados(), hoje = hojeIso(), [vez, setVez] = useState(0), meses = useMemo(() => proximos12(hoje), [hoje]), rd = useRendaMeses(todo, modo, meses), { taxas } = useTaxas(), { completa, eq } = rd
   const agora = useMemo(() => arruma(montarHoje(todo, hoje)), [todo, hoje]), plano = useMemo(() => completa && arruma(montarPlano(todo, completa, eq.ret.total, eq.plano)), [todo, completa, eq.ret.total, eq.plano])
-  const todos = useMemo(() => [...agora.pos.papeis, ...(plano?.pos.papeis || []).filter(p => !agora.pos.papeis.some(x => x.id === p.id))], [agora, plano]), busca = useBusca(todos, vez)
+  const todos = useMemo(() => [...agora.pos.papeis, ...(plano?.pos.papeis || []).filter(p => !agora.pos.papeis.some(x => x.id === p.id))], [agora, plano]), busca = useBusca(todos, vez), antigos = useAntigos(todos, busca.proventos, vez)
   const lido = useMemo<Lido | null>(() => { if (!busca.pronto) return null; const g = gradeDe(busca.precos, todo.inv_precos.map(p => p.dia), hoje), de = (k: string) => naGrade(busca.precos.get(k)?.semanas || [], g); return { grade: g, v: new Map([...busca.precos.keys()].filter(k => !INDICES.some(i => i[0] === k)).map(k => [k, de(k)])), cdi: de('CDI'), poupanca: poupancaDe(de('SELIC'), (taxas || []).filter(t => t.serie === 195).map(t => [t.dia, t.valor]), g), ibov: de('IBOV'), ifix: de('IFIX') } }, [busca.pronto, busca.precos, taxas, todo.inv_precos, hoje])
   // o que o Status Invest já disse de cada papel (0054 e 0070) serve para separar dividendo de JCP; vai enchendo aos poucos no banco, sem pedido novo daqui
   const siDe = (id: string) => rd.itens[id]?.si || rd.itens[id]?.si_dias || [], siChave = todos.map(p => `${p.id}${siDe(p.id).length}`).join()
-  const divs = useMemo(() => { const m = new Map<string, Dividendos>(), desde = new Map<string, string | null>(); for (const p of todos) { const x = busca.passado.get(p.id); if (!x || typeof x === 'string') continue; const d = dividendosDe(x, p.tipo, hoje, siDe(p.id)); if (d) m.set(p.id, d); desde.set(p.id, x.desde) } return { m, desde } }, [busca.passado, todos, hoje, siChave])
+  const divs = useMemo(() => { const m = new Map<string, Dividendos>(), desde = new Map<string, string | null>(); for (const p of todos) { const x = busca.passado.get(p.id); if (!x || typeof x === 'string') continue; const d = dividendosDe(x, p.tipo, hoje, siDe(p.id), antigos.m.get(p.id)); if (d) m.set(p.id, d); desde.set(p.id, x.desde) } return { m, desde } }, [busca.passado, todos, hoje, siChave, antigos.m])
   const contar = (m: Montada | null) => m && lido ? { sem: curvas(m.pos, lido), com: busca.proventos ? curvas(m.pos, lido, divs.m) : null } : null
   const cAgora = useMemo(() => contar(agora), [agora, lido, divs]), cPlano = useMemo(() => contar(plano), [plano, lido, divs]), m = modo === 'plano' ? plano : agora, c = modo === 'plano' ? cPlano : cAgora
   const junto = useMemo(() => m && lido && c ? juntos(m.pos.papeis, lido, c.sem.oscila) : null, [m, lido, c]), r = useMemo(() => resumoDe(somasDe(rd.x.linhas, meses), rd.piso), [rd.x.linhas, meses, rd.piso])
-  return { hoje, todo, agora, plano, m, c, cAgora, cPlano, lido, busca, empresas: useMemo(() => new Map((todo.inv_empresas || []).map(e => [e.codigo, e.nome])), [todo.inv_empresas]), divs, junto, renda: { acoes: r.de.acoes / 12, fundos: r.de.fundos / 12, outros: r.de.outros / 12 }, rendaVem: rd.buscando && rd.esperando > 0, eq, deNovo: () => setVez(vez + 1) }
+  return { hoje, todo, agora, plano, m, c, cAgora, cPlano, lido, busca, antigos, empresas: useMemo(() => new Map((todo.inv_empresas || []).map(e => [e.codigo, e.nome])), [todo.inv_empresas]), divs, junto, renda: { acoes: r.de.acoes / 12, fundos: r.de.fundos / 12, outros: r.de.outros / 12 }, rendaVem: rd.buscando && rd.esperando > 0, eq, deNovo: () => setVez(vez + 1) }
 }
 export type Dados = ReturnType<typeof useRisco>

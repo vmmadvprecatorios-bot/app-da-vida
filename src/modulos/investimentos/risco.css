@@ -20,3 +20,4 @@
 .risco-denovo>.escolha{margin:4px 0 0}.risco-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;align-items:end}.risco-campos .campo{margin:0}
 .risco-dentro>p+.risco-lista{margin-top:10px}.risco-obs{margin:12px 0 0;padding:2px 12px 10px;border-left:3px solid var(--ln);border-radius:4px}.risco-obs p{margin:8px 0 0;line-height:1.5;font-size:15px}
 @media(max-width:480px){.risco-nums{gap:12px}.risco-nums b{font-size:20px}}
+.risco-vindo{margin:6px 0 12px;line-height:1.5}

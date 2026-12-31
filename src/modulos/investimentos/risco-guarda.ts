@@ -1,10 +1,10 @@
 import { sb } from '../../dados'
 import type { DoPassado } from './passado'
-import type { Semanas } from './risco'
+import type { Antigo, Semanas } from './risco'
 // Os preços do passado ficam guardados neste aparelho por alguns dias: são muitos números, não mudam, e buscar tudo de novo a cada visita pesaria nas fontes e na internet do celular.
 // Só dado público (código, preço e provento). Sem o banco do aparelho, vale a memória. Ao sair da conta, tudo é apagado.
 
-export type Guardado = { em: number; semanas?: Semanas; fonte?: string; passado?: DoPassado }
+export type Guardado = { em: number; semanas?: Semanas; fonte?: string; passado?: DoPassado; antigo?: Antigo }
 const BANCO = 'vida-risco', mem = new Map<string, Guardado>()
 const abrir = () => new Promise<IDBDatabase | null>(r => { try { const p = indexedDB.open(BANCO, 1); p.onupgradeneeded = () => p.result.createObjectStore('g'); p.onsuccess = () => r(p.result); p.onerror = p.onblocked = () => r(null) } catch { r(null) } })
 let banco: Promise<IDBDatabase | null> | null = null
