@@ -15,14 +15,15 @@ import { QUAIS, serve, type Qual } from './agenda'
 import { hojeIso, MESES, nomeAtivo, nomeClasse, NOME_PROV, qtdBr, r2, type Provento, type TipoProvento } from './contas'
 import type { Jan } from './janelas'
 import { MetaRenda } from './MetaRenda'
-import { ProventosAno } from './ProventosAno'
+import type { Vista } from './onde'
+import { RendaMeses } from './RendaMeses'
 import { corDif, Enche, Lado, Valor } from './lado'
 import { useDin, useOculto } from './partes'
 import { codigoDe, NOME_ANUNCIO, pagoPor, paraLancar, previstos, type Previsto } from './previstos'
 import './proventos.css'
 import './agenda-proventos.css'
 
-type P = { b: Banco; abrir: (j: Jan) => void }
+type P = { b: Banco; abrir: (j: Jan) => void; irPara: (v: Vista) => void }
 type Din = ReturnType<typeof useDin>
 const soma = (l: { valor: number }[]) => r2(l.reduce((s, p) => s + p.valor, 0))
 const mesLongo = (m: string) => `${MESES[+m.slice(5, 7) - 1].toLowerCase()} de ${m.slice(0, 4)}`
@@ -31,9 +32,9 @@ const voltaMeses = (d: string, n: number) => { const a = +d.slice(0, 4), m = +d.
 const balde = (m: string): Balde => ({ de: m + '-01', ate: m + '-31', curto: MESES[+m.slice(5) - 1].slice(0, 3).toLowerCase(), longo: mesLongo(m) })
 
 type Visao = 'agenda' | 'ano' | 'mapa' | 'recebidos' | 'ativo' | 'meta'
-const VISOES: [Visao, string][] = [['agenda', 'Agenda'], ['ano', 'Ano'], ['mapa', 'Mapa'], ['recebidos', 'Recebidos'], ['ativo', 'Por ativo'], ['meta', 'Meta de renda']]
+const VISOES: [Visao, string][] = [['agenda', 'Agenda'], ['ano', 'Mês a mês'], ['mapa', 'Mapa'], ['recebidos', 'Recebidos'], ['ativo', 'Por ativo'], ['meta', 'Meta de renda']]
 
-export function Proventos({ b, abrir }: P) {
+export function Proventos({ b, abrir, irPara }: P) {
   const din = useDin(), oculto = useOculto(), hoje = hojeIso()
   const [visao, setVisao] = useLembrado<Visao>('investimentos:proventos-visao', 'agenda', VISOES.map(v => v[0])), [qual, setQual] = useLembrado<Qual>('investimentos:proventos-tipo', 'tudo', QUAIS.map(q => q[0]))
   const provs = useMemo(() => [...b.inv_proventos].sort((x, y) => y.dia.localeCompare(x.dia) || y.valor - x.valor), [b.inv_proventos])
@@ -46,8 +47,8 @@ export function Proventos({ b, abrir }: P) {
       : <Frente titulo="Recebido no ano" numero={<Valor>{din(ano)}</Valor>} conta={difAno && <span className={corDif(difAno)}>{difAno.texto}</span>} nota={<>Em 12 meses: {din(doze)}, {din(r2(doze / 12))} por mês, em média.{dif12?.texto && dif12.texto !== difAno?.texto && ` ${dif12.texto.replace(/^./, x => x.toUpperCase())}.`}</>} />}
       esq={!nada && <Lado rotulo="Recebido" titulo="Neste mês" valor={din(mes)} dif={dif(mes, entre(antes.slice(0, 7) + '-01', antes), 'o mês anterior')} />}
       dir={!nada && <Lado rotulo="Anunciado" titulo="A receber" valor={din(r2(receber.reduce((s, g) => s + g.valor, 0)))} dif={{ texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' }} />} />
-    <div className="proventos-topo"><Escolha rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} /><Escolha quieto rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} /><button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
-    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'meta' ? <MetaRenda /> : visao === 'ano' ? <ProventosAno b={b} qual={qual} abrir={abrir} verMeta={() => setVisao('meta')} verRecebidos={() => setVisao('recebidos')} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
+    <div className="proventos-topo"><Escolha rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} />{visao !== 'ano' && visao !== 'meta' && <Escolha quieto rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} />}<button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
+    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'meta' ? <MetaRenda /> : visao === 'ano' ? <RendaMeses b={b} abrir={abrir} verMeta={() => setVisao('meta')} verRecebidos={() => setVisao('recebidos')} verPlano={() => irPara('plano')} verMetas={() => irPara('arca')} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
       <Conferir l={prev.filter(g => serve(qual, g.tipo))} abrir={abrir} din={din} oculto={oculto} />
       {!lancados.length ? <Vazio>{provs.length ? 'Nenhum provento deste tipo lançado.' : 'Nenhum provento lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3.'}</Vazio> : <Recebidos b={b} provs={lancados} abrir={abrir} din={din} oculto={oculto} hoje={hoje} />}</>}</>
 }
