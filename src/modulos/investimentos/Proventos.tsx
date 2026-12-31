@@ -14,6 +14,7 @@ import { Partes } from './AgendaPartes'
 import { QUAIS, serve, type Qual } from './agenda'
 import { hojeIso, MESES, nomeAtivo, nomeClasse, NOME_PROV, qtdBr, r2, type Provento, type TipoProvento } from './contas'
 import type { Jan } from './janelas'
+import { PalcoMeta, type ResumoMeta } from './MetaMapa'
 import { MetaRenda } from './MetaRenda'
 import type { Vista } from './onde'
 import { RendaMeses } from './RendaMeses'
@@ -36,19 +37,19 @@ const VISOES: [Visao, string][] = [['agenda', 'Agenda'], ['ano', 'Mês a mês'],
 
 export function Proventos({ b, abrir, irPara }: P) {
   const din = useDin(), oculto = useOculto(), hoje = hojeIso()
-  const [visao, setVisao] = useLembrado<Visao>('investimentos:proventos-visao', 'agenda', VISOES.map(v => v[0])), [qual, setQual] = useLembrado<Qual>('investimentos:proventos-tipo', 'tudo', QUAIS.map(q => q[0]))
+  const [visao, setVisao] = useLembrado<Visao>('investimentos:proventos-visao', 'agenda', VISOES.map(v => v[0])), [qual, setQual] = useLembrado<Qual>('investimentos:proventos-tipo', 'tudo', QUAIS.map(q => q[0])), [mapa, setMapa] = useState<ResumoMeta | null>(null)
   const provs = useMemo(() => [...b.inv_proventos].sort((x, y) => y.dia.localeCompare(x.dia) || y.valor - x.valor), [b.inv_proventos])
   const lancados = useMemo(() => provs.filter(x => serve(qual, x.tipo)), [provs, qual]), prev = useMemo(() => previstos(b, hoje), [b, hoje])
   const entre = (de: string, ate = hoje) => soma(provs.filter(p => p.dia >= de && p.dia <= ate)), umAno = voltaMeses(hoje, 12), mes = entre(hoje.slice(0, 7) + '-01'), ano = entre(hoje.slice(0, 4) + '-01-01'), doze = r2(entre(umAno) - entre(umAno, umAno))
   const receber = prev.filter(g => g.estado === 'receber' && g.tipo !== 'amortizacao'), futuro = prev.filter(g => g.estado === 'futuro' && g.tipo !== 'amortizacao'), antes = voltaMeses(hoje, 1), passado = voltaMeses(hoje, 24)
   const dif = (a: number, z: number, nome: string) => oculto ? undefined : comparar(a, z, nome, true)
   const difAno = dif(ano, entre(voltaMeses(hoje, 12).slice(0, 4) + '-01-01', umAno), 'o ano anterior'), dif12 = doze ? dif(doze, r2(entre(passado, umAno) - entre(passado, passado)), 'o período anterior') : undefined, nada = !provs.length && !receber.length && !futuro.length
-  return <><Palco frente={nada ? <Frente titulo="Proventos" nota={b.inv_ativos.length ? 'Nada lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3, na Carteira.' : 'Primeiro o ativo, na Carteira. Depois, os dividendos, o JCP e os rendimentos aparecem aqui.'} />
+  return <>{visao === 'meta' && mapa ? <PalcoMeta r={mapa} /> : <Palco frente={nada ? <Frente titulo="Proventos" nota={b.inv_ativos.length ? 'Nada lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3, na Carteira.' : 'Primeiro o ativo, na Carteira. Depois, os dividendos, o JCP e os rendimentos aparecem aqui.'} />
       : <Frente titulo="Recebido no ano" numero={<Valor>{din(ano)}</Valor>} conta={difAno && <span className={corDif(difAno)}>{difAno.texto}</span>} nota={<>Em 12 meses: {din(doze)}, {din(r2(doze / 12))} por mês, em média.{dif12?.texto && dif12.texto !== difAno?.texto && ` ${dif12.texto.replace(/^./, x => x.toUpperCase())}.`}</>} />}
       esq={!nada && <Lado rotulo="Recebido" titulo="Neste mês" valor={din(mes)} dif={dif(mes, entre(antes.slice(0, 7) + '-01', antes), 'o mês anterior')} />}
-      dir={!nada && <Lado rotulo="Anunciado" titulo="A receber" valor={din(r2(receber.reduce((s, g) => s + g.valor, 0)))} dif={{ texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' }} />} />
+      dir={!nada && <Lado rotulo="Anunciado" titulo="A receber" valor={din(r2(receber.reduce((s, g) => s + g.valor, 0)))} dif={{ texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' }} />} />}
     <div className="proventos-topo"><Escolha rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} />{visao !== 'ano' && visao !== 'meta' && <Escolha quieto rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} />}<button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button></div>
-    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'meta' ? <MetaRenda /> : visao === 'ano' ? <RendaMeses b={b} abrir={abrir} verMeta={() => setVisao('meta')} verRecebidos={() => setVisao('recebidos')} verPlano={() => irPara('plano')} verMetas={() => irPara('arca')} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
+    {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'meta' ? <MetaRenda verPlano={() => irPara('plano')} aoContar={setMapa} /> : visao === 'ano' ? <RendaMeses b={b} abrir={abrir} verMeta={() => setVisao('meta')} verRecebidos={() => setVisao('recebidos')} verPlano={() => irPara('plano')} verMetas={() => irPara('arca')} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>
       <Conferir l={prev.filter(g => serve(qual, g.tipo))} abrir={abrir} din={din} oculto={oculto} />
       {!lancados.length ? <Vazio>{provs.length ? 'Nenhum provento deste tipo lançado.' : 'Nenhum provento lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3.'}</Vazio> : <Recebidos b={b} provs={lancados} abrir={abrir} din={din} oculto={oculto} hoje={hoje} />}</>}</>
 }

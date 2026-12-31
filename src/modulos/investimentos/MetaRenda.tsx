@@ -8,6 +8,7 @@ import { carteira, hojeIso } from './contas'
 import { Grafico } from './graficos'
 import { useTaxas } from './indices'
 import { Enche, Valor } from './lado'
+import { MetaMapa, type ResumoMeta } from './MetaMapa'
 import { contaRenda, MAX_PLANOS, mover, PLANO, planosDe, rendaDe, type PlanoRenda } from './meta-renda'
 import { Erro, useCurto, useDin, useOculto } from './partes'
 import { configDe } from './previdencia-dados'
@@ -16,9 +17,14 @@ import './renda.css'
 const LIVRE = { includes: () => true } as unknown as readonly string[], pct = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%', anosTxt = (n: number) => n === 1 ? '1 ano' : `${n} anos`
 const prazo = (m: number) => { const a = Math.floor(m / 12), r = m % 12, t = [a && anosTxt(a), r && (r === 1 ? '1 mês' : `${r} meses`)].filter(Boolean); return t.join(' e ') || 'agora' }
 type Edita = { p: PlanoRenda; novo: boolean }
-/** Meta de renda: quanto guardar por mês para um dia receber o que a pessoa quer. A meta é a mesma da Previdenciária. */
-export function MetaRenda() {
-  useSeguraAltura(); const { banco: todo } = useDados(), din = useDin(), curto = useCurto(), oculto = useOculto(), planos = planosDe(todo), cfg = configDe(todo), total = carteira(todo).total
+/** Meta de renda, em duas telas com a mesma meta (a da Previdenciária): quanto de cada ativo ter, e quanto guardar por mês. */
+export function MetaRenda({ verPlano, aoContar }: { verPlano: () => void; aoContar: (r: ResumoMeta | null) => void }) {
+  useSeguraAltura(); const [tela, setTela] = useLembrado<'mapa' | 'guardar'>('investimentos:renda-tela', 'mapa', ['mapa', 'guardar'])
+  return <><div className="mapa-troca"><Escolha quieto rotulo="Meta de renda" valor={tela} aoMudar={setTela} opcoes={[['mapa', 'O que preciso ter'], ['guardar', 'Quanto guardar']]} /></div>{tela === 'mapa' ? <MetaMapa verPlano={verPlano} aoContar={aoContar} /> : <QuantoGuardar />}</>
+}
+/** Quanto guardar por mês para um dia receber o que a pessoa quer. */
+function QuantoGuardar() {
+  const { banco: todo } = useDados(), din = useDin(), curto = useCurto(), oculto = useOculto(), planos = planosDe(todo), cfg = configDe(todo), total = carteira(todo).total
   const [qual, setQual] = useLembrado<string>('investimentos:renda-plano', '', LIVRE), [olhar, setOlhar] = useLembrado<'patrimonio' | 'renda'>('investimentos:renda-olhar', 'patrimonio', ['patrimonio', 'renda']), [ed, setEd] = useState<Edita | null>(null)
   const p: PlanoRenda = planos.find(x => x.id === qual) || planos[0] || { id: '', ...PLANO }, renda = p.renda_mes ?? cfg.renda_mes, tem = p.tem ?? total, c = renda ? contaRenda({ renda, anos: p.anos, tem, rendimento: p.rendimento, inflacao: p.inflacao }) : null
   const novo = (): Edita => ({ novo: true, p: { ...PLANO, id: novoId(), nome: planos.length ? `Plano ${planos.length + 1}` : PLANO.nome, ordem: Math.min(999, Math.max(-1, ...planos.map(x => x.ordem)) + 1) } })
