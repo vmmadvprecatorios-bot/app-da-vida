@@ -6,4 +6,4 @@
 .aprender-conta{padding:12px 14px;margin:0 0 12px;border:1px solid var(--ln);border-radius:12px}.aprender-conta p{margin:0 0 6px}.aprender-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:4px 14px}.aprender-campos .campo{margin:0}.aprender-conta output{display:block;min-height:3em;margin-top:10px;line-height:1.5;font-weight:500;font-variant-numeric:lining-nums tabular-nums}
 .aprender-pe{text-align:center;font-size:13px}
 @media(max-width:760px){.aprender-busca input,.aprender-campos input,.aprender-corpo .ck{min-height:49px}}
-.aprender-corpo .aprender-fontes{font-size:13.5px}.aprender-fontes a{display:inline;overflow-wrap:anywhere}
+.aprender-corpo .aprender-fontes{font-size:13.5px}.aprender-fontes a{display:block;padding:10px 0;overflow-wrap:anywhere}
