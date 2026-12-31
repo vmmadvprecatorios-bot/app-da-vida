@@ -8,7 +8,7 @@ import { aparenciaSalva, escolherAparencia, guardarMetais, guardarVersoes, metai
 import { buscarFundo } from './perfil'
 import { guardarRolagem, rolagemDe } from './volta'
 import { entrarComSenha } from './senha'
-import { chegar, mover } from './movimento'
+import { chegar, mover, trocarCor } from './movimento'
 import { AvisoGuardado } from './AvisoGuardado'
 import { Cronometro } from './Cronometro'
 import { abrirGuardado, carregar, configurado, guardada, sb, useDados } from './dados'
@@ -23,7 +23,7 @@ export function App() {
   const quem = sessao?.user.id, pref = d.banco.preferencias[0]
   // a cor guardada na conta (escolhida em outro aparelho) vale aqui também
   useEffect(() => { if (!quem || !pref) return; const m = pref.metal_cores ?? (pref.metal ? [pref.cor] : []); if (m.join() !== metaisSalvos().join()) guardarMetais(m); if (JSON.stringify(pref.vidro_cores ?? {}) !== JSON.stringify(versoesSalvas())) guardarVersoes(pref.vidro_cores ?? {}); const a = aparenciaSalva(), c = { cor: pref.cor, vidro: pref.vidro, letra: pref.letra === 'maior' ? 'grande' : pref.letra || 'normal', metal: m.includes(pref.cor), fundo: pref.fundo || 'montanhas', veu: pref.veu || 'nenhum', fosco: !!pref.fosco, efeito: pref.efeito || 'nenhum', forca: pref.forca || 1, ritmo: pref.ritmo || 1 } as const
-    if ((Object.keys(c) as (keyof typeof c)[]).some(k => a[k] !== c[k])) escolherAparencia(c); if (c.fundo === 'foto') void buscarFundo(pref.fundo_img) }, [quem, pref && JSON.stringify(pref)])
+    if ((Object.keys(c) as (keyof typeof c)[]).some(k => a[k] !== c[k])) { const poe = () => escolherAparencia(c); if (a.cor !== c.cor || a.vidro !== c.vidro) trocarCor(poe); else poe() } if (c.fundo === 'foto') void buscarFundo(pref.fundo_img) }, [quem, pref && JSON.stringify(pref)])
   useEffect(() => {
     if (!sessao) return
     void carregar(sessao)

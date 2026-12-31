@@ -1,12 +1,12 @@
 /* CAMADAS (30/12): a mesma hierarquia em toda tela.
-   1ª  .frente  vidro na cor do tema, no centro, maior e mais aceso, com o número que mais importa e o progresso
-   2ª  .segunda o que se usa agora, logo abaixo do vidro
+   1ª  .frente  cheio na cor do tema (central.css), no centro, maior e mais aceso, com o número que mais importa e o progresso
+   2ª  .segunda o que se usa agora, logo abaixo do quadro
    3ª  .lado    resumo dos lados, mais baixo e mais discreto
    4ª  o resto  sem sombra, título menor
    Nenhum quadro fica por cima do outro (pedido do dono, 30/12): a profundidade vem da cor, da luz e da sombra.
-   Cor cheia só no progresso; o resto é vidro e linha fina. */
+   Cor cheia só no quadro da frente e no progresso; o resto é vidro e linha fina. */
 :root{--v1:var(--hero);--v2:var(--ac2);--p1:color-mix(in srgb,var(--ac2) 62%,#fff);--p2:var(--ac2);
-  --alto1:0 30px 60px -26px color-mix(in srgb,var(--v1) 60%,rgba(4,10,22,.8)),0 2px 10px rgba(6,14,30,.08);--alto2:0 16px 34px -20px rgba(6,14,30,.45);--alto3:0 6px 16px -12px rgba(6,14,30,.35)}
+  --alto2:0 16px 34px -20px rgba(6,14,30,.45);--alto3:0 6px 16px -12px rgba(6,14,30,.35)}
 :root:not([data-tema=escuro]){--p1:var(--ac2);--p2:var(--ac)}
 :root:is([data-cor=fofinho],[data-cor^=fofo-]){--v1:var(--f1);--v2:var(--f2);--p1:color-mix(in srgb,var(--f2) 82%,#1b1024);--p2:color-mix(in srgb,var(--f1) 82%,#1b1024)}[data-tema=escuro]:is([data-cor=fofinho],[data-cor^=fofo-]){--p1:color-mix(in srgb,var(--f2) 48%,#fff);--p2:color-mix(in srgb,var(--f1) 48%,#fff)}
 /* cabeçalho da tela no centro; um botão só (olho, voltar) fica no canto; vários botões, na linha de baixo */
@@ -18,12 +18,8 @@ main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}m
 .palco{display:grid;gap:14px;margin:14px 0 18px;text-align:center;grid-template:"frente frente" auto "esq dir" auto/minmax(0,1fr) minmax(0,1fr)}
 .palco>*{margin:0;min-width:0}.palco :is(h2,h3){margin:0}.palco p{margin:2px 0}
 .palco>.frente{grid-area:frente}.palco>.esq{grid-area:esq}.palco>.dir{grid-area:dir}.palco>.esq:last-child,.palco>.dir:nth-child(2){grid-column:1/-1}
-.card.frente{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 20px 22px;border-radius:28px;color:var(--tx);border:1px solid color-mix(in srgb,var(--v2) 34%,transparent);
-  background:linear-gradient(155deg,color-mix(in srgb,var(--v1) 26%,transparent),color-mix(in srgb,var(--v2) 9%,transparent) 62%,color-mix(in srgb,var(--v1) 20%,transparent)),color-mix(in srgb,var(--card2) 22%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.05),var(--alto1)}
-[data-tema=escuro] .card.frente{background:linear-gradient(155deg,color-mix(in srgb,var(--v1) 44%,transparent),color-mix(in srgb,var(--v1) 12%,transparent) 62%,color-mix(in srgb,var(--v1) 30%,transparent)),color-mix(in srgb,var(--card2) 20%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),var(--alto1)}
-[data-vidro=nao] .card.frente{background:linear-gradient(155deg,color-mix(in srgb,var(--v1) 22%,transparent),color-mix(in srgb,var(--v2) 8%,transparent) 62%,color-mix(in srgb,var(--v1) 17%,transparent)),var(--card2);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--alto1)}
-.frente>h2{font-size:22px}.frente .mu{color:var(--tx);opacity:.82}.palco .frente-conta{font-weight:600;font-size:17px;margin-top:8px}
+.card.frente{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 20px 22px;border-radius:28px;color:var(--tx);border:1px solid var(--ln)}
+.frente>h2{font-size:22px}.frente .mu{color:var(--tx);opacity:.82}.frente .mu .mu{opacity:1}.palco .frente-conta{font-weight:600;font-size:17px;margin-top:8px}
 .palco .frente-num{font-size:clamp(34px,9vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:10px 0 4px;font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
 .frente>.pri{width:auto}
 /* anel */
@@ -52,12 +48,10 @@ main .tela>.dia,main .tela>.escolha,main .tela>.ferramentas{margin-inline:auto}m
 [data-mov=sim] main .trilho>i{transform-origin:0 50%;animation:enche 1.15s .14s cubic-bezier(.16,.84,.3,1) backwards}@keyframes enche{from{transform:scaleX(0)}}
 [data-mov=sim] main .rosca>svg{animation:varre 1.25s .1s cubic-bezier(.22,.78,.25,1) backwards}
 @keyframes varre{from{--varre:0deg;-webkit-mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg));mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg))}to{--varre:360deg;-webkit-mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg));mask-image:conic-gradient(#000 var(--varre),transparent calc(var(--varre) + 1deg))}}
-/* alta e queda pequenas sobre o vidro: a mesma cor, puxada para a letra, para se ler bem */
+/* alta e queda pequenas dentro do quadro: a mesma cor, puxada para a letra, para se ler bem */
 .frente :is(.perigo,.bom,small[class],.mu [class]):not(button){font-weight:600}.frente .perigo:not(button){color:color-mix(in srgb,var(--perigo) 58%,var(--tx))}.frente .bom:not(button){color:color-mix(in srgb,var(--bom) 62%,var(--tx))}
 /* PROFUNDIDADE PELO NEON (pedido do dono, 30/12): o principal brilha, o que se usa agora tem um fio de luz, os resumos só um contorno; o resto fica liso */
 :root{--neon:var(--v2)}[data-tema=escuro]:is([data-cor=fofinho],[data-cor^=fofo-]){--neon:var(--p2)}
-main .card.frente{border-color:color-mix(in srgb,var(--neon) 62%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 34px color-mix(in srgb,var(--neon) 13%,transparent),0 0 0 1px color-mix(in srgb,var(--neon) 16%,transparent),0 0 30px color-mix(in srgb,var(--neon) 34%,transparent),0 14px 34px -20px rgba(4,10,22,.6)}
-[data-tema=escuro] main .card.frente{border-color:color-mix(in srgb,var(--neon) 72%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 40px color-mix(in srgb,var(--neon) 17%,transparent),0 0 10px color-mix(in srgb,var(--neon) 30%,transparent),0 0 38px color-mix(in srgb,var(--neon) 34%,transparent)}
 main .segunda{border-color:color-mix(in srgb,var(--neon) 36%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 18px color-mix(in srgb,var(--neon) 15%,transparent)}
 main .palco>.card.lado,main .hj-palco>.hj-semana{border-color:color-mix(in srgb,var(--neon) 24%,var(--ln));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 /* peso das letras: número principal, título, número dos lados, rótulo */

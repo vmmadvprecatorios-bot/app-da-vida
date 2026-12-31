@@ -1,0 +1,35 @@
+/* QUADRO CENTRAL NA COR DO TEMA (31/12, escolha do dono): o card da frente em tons da cor predominante; os quadros dos lados continuam neutros.
+   Claro: a cor viva, cheia. Escuro: a mesma cor, funda, com o anel e o número na cor viva. Preto e branco e Ônix: quase preto no claro, cinzas no escuro.
+   As cores de cada tema vêm de ferramentas/cores.mjs (central-cores.css). Aqui é só cor, luz e sombra: tamanho e lugar ficam em camadas.css. */
+:root[data-cor][data-tema] main .card.frente{
+  --card:var(--c2);--card2:var(--c2);--foco:var(--ac2);--soft:color-mix(in srgb,var(--tx) 14%,transparent);--ln:color-mix(in srgb,var(--tx) 24%,transparent);--v1:var(--c3);--v2:var(--ac2);--neon:var(--c2);--met:var(--ac2);--hero:var(--marca);--warn:var(--tx);--wbg:var(--campo);--f1:var(--marca);--f2:var(--marca);
+  color:var(--tx);border-color:rgba(255,255,255,var(--fio));
+  background:radial-gradient(120% 78% at 50% 118%,rgba(var(--brilho),.2),transparent 70%),radial-gradient(80% 52% at 12% -6%,rgba(var(--brilho),.13),transparent 72%),linear-gradient(158deg,var(--c1),var(--c2) 46%,var(--c3));
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(0,0,0,.16),0 22px 40px -24px color-mix(in srgb,var(--c3) 78%,#000),0 0 26px -6px color-mix(in srgb,var(--c2) 46%,transparent)}
+/* escuro: a luz vem da cor viva, no contorno e num clarão discreto atrás do anel */
+:root[data-cor][data-tema=escuro] main .card.frente{border-color:color-mix(in srgb,var(--ac) 50%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 44px -14px color-mix(in srgb,var(--ac) 38%,transparent),0 0 36px -10px color-mix(in srgb,var(--ac) 46%,transparent)}
+/* metalizado: faixas escovadas por cima, no mesmo sentido do contraste */
+:root[data-metal=sim][data-cor][data-tema] main .card.frente{background:linear-gradient(112deg,rgba(var(--brilho),.2),transparent 30%,rgba(var(--brilho),.15) 54%,transparent 74%),repeating-linear-gradient(90deg,rgba(var(--brilho),.05) 0 1px,transparent 1px 4px),linear-gradient(158deg,var(--c1),var(--c2) 46%,var(--c3))}
+/* anel, número e barra */
+:root[data-cor][data-tema] main .frente{
+  & .anel .trilha{stroke:color-mix(in srgb,var(--tx) 19%,transparent)}& .anel .luz{opacity:.26}
+  & .prog-trilho{background:color-mix(in srgb,var(--tx) 19%,transparent)}
+  & :is(.porcento,.porcento small){color:var(--ac)}& .porcento small{opacity:1}
+  & .anel-leg b{color:var(--tx)}& .anel-leg i{box-shadow:0 0 0 2.5px #101010}& .anel-leg .e-treino i{background:var(--e1)}
+}
+:root[data-cor][data-tema=escuro] main .frente .anel .luz{opacity:.42}
+/* várias cores (Multiesporte e Triatlo): os anéis ficam num mostrador escuro, em que as quatro cores se leem */
+:root[data-cor][data-tema] main .frente .anel:is(.de-2,.de-3){--tx:#fafafa;--ac:var(--e1);--ac2:var(--e1);--p1:var(--e1a);--p2:var(--e1b);
+  & svg,& .anel-meio{z-index:1}& svg{position:relative}
+  &::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle at 50% 34%,#232323,#0c0c0c 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.09),0 8px 20px -10px rgba(0,0,0,.7)}
+  & .trilha{stroke:color-mix(in srgb,var(--p2) 20%,transparent)}}
+/* a roda dos sinais: mostrador e cores próprias só onde a cor do tema pede (central-cores.css); em Preto e branco e Ônix, três cinzas bem separados */
+:root[data-cor][data-tema] main .frente .sinais-roda{& .anel-meio b{color:var(--meio,var(--ac))}& .anel-meio small{color:var(--meio,var(--tx))}& svg,& .anel-meio{z-index:1}& svg{position:relative}
+  &::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--mostrador,none)}
+  & .compra{stroke:var(--r1,var(--bom))}& .neutro{stroke:var(--r2,var(--ac2))}& .venda{stroke:var(--r3,var(--perigo))}& .sem{stroke:var(--r4,color-mix(in srgb,var(--tx) 30%,transparent))}}
+:root[data-cor][data-tema] main .frente .sinais-legenda{& i{background:var(--r4,color-mix(in srgb,var(--tx) 30%,transparent));box-shadow:var(--contorno,none)}& .compra{background:var(--r1,var(--bom))}& .neutro{background:var(--r2,var(--ac2))}& .venda{background:var(--r3,var(--perigo))}}
+:root:is([data-cor=pb],[data-cor=onix]) main .frente :is(.sinais-roda,.sinais-legenda){--r1:#fff;--r2:#8f8f8f;--r3:#c6c6c6;--r4:#5a5a5a}
+/* botão principal: cheio nas cores de esportes, como no resto da tela; nas outras, a pílula fina do app num tom do quadro */
+:root[data-cor]:not([data-cor^=esp-]) main .frente :is(.pri,.salvar):not(.perigo){background:color-mix(in srgb,var(--ac) 13%,transparent);border-color:color-mix(in srgb,var(--ac) 46%,transparent);color:var(--ac2)}
+:root[data-cor]:not([data-cor^=esp-]) main .frente :is(.pri,.salvar):not(.perigo):hover{background:color-mix(in srgb,var(--ac) 22%,transparent)}

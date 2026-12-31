@@ -5,6 +5,8 @@ import { useCor } from './tema'
 import { ehEsporte, ehMulticor } from './cores'
 import './camadas.css'
 import './esportes.css'
+import './central-cores.css'
+import './central.css'
 // PROGRESSO QUE ENCHE (30/12): ao abrir a tela, o anel, a barra e o número sobem do zero até o valor; quando algo é marcado, andam do valor de antes ao novo.
 // Entrada longa e macia (sem quique), a mesma em toda tela. Com "Efeitos de movimento" desligado, aparece pronto.
 const macio = (k: number) => 1 - (1 - k) ** 4

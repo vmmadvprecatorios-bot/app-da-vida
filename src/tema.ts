@@ -8,7 +8,9 @@ let escolha = ler()
 export const escuro = () => escolha === 'escuro' || (escolha === 'auto' && mq.matches)
 // a barra do celular acompanha a barra de cima do app
 const pintarTopo = () => { const n = getComputedStyle(raiz).getPropertyValue('--barra').match(/[\d.]+/g), h = getComputedStyle(raiz).getPropertyValue('--barra').trim(); if (h) document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.startsWith('#') ? h : `rgb(${n?.slice(0, 3)})`) }
-const aplicar = () => { document.documentElement.dataset.tema = escuro() ? 'escuro' : 'claro'; pintarTopo(); ouvintes.forEach(f => f()) }
+/** Tema ou cor nova: letra, borda e fundo mudam no mesmo quadro (as passagens de cada peça ficam de fora só nesse instante); quem faz o efeito é a tela inteira. */
+const deUmaVez = (muda: () => void) => { raiz.classList.add('de-uma-vez'); muda(); void raiz.offsetHeight; raiz.classList.remove('de-uma-vez') }
+const aplicar = () => { const t = escuro() ? 'escuro' : 'claro'; if (raiz.dataset.tema !== t) deUmaVez(() => { raiz.dataset.tema = t }); pintarTopo(); ouvintes.forEach(f => f()) }
 mq.addEventListener('change', aplicar); aplicar()
 export const escolherTema = (t: Escolha) => { escolha = t; try { localStorage.setItem('vida-tema', t) } catch { /* sem espaço: vale só agora */ } aplicar() }
 export const useTema = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${escolha}|${escuro()}`).split('|') as [Escolha, string]
@@ -30,7 +32,7 @@ type Versoes = Record<string, boolean>
 const soVersoes = (o: unknown): Versoes => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(x => typeof x[1] === 'boolean')) : {}
 let versoes: Versoes = (() => { try { return soVersoes(JSON.parse(localStorage.getItem('vida-vidro-cores') || 'null')) } catch { return {} } })(), porSalvar: Versoes = {}
 const lembra = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
-const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset; d.cor = a.cor; d.vidro = sn(a.vidro); d.letra = a.letra; d.metal = sn(metais.includes(a.cor)); d.fundo = a.fundo; d.veu = a.veu; d.fosco = sn(a.fosco); animar(); pintarTopo(); ouvintes.forEach(f => f()) }
+const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset, metal = sn(metais.includes(a.cor)), poe = () => { d.cor = a.cor; d.vidro = sn(a.vidro); d.metal = metal }; if (d.cor !== a.cor || d.vidro !== sn(a.vidro) || d.metal !== metal) deUmaVez(poe); d.letra = a.letra; d.fundo = a.fundo; d.veu = a.veu; d.fosco = sn(a.fosco); animar(); pintarTopo(); ouvintes.forEach(f => f()) }
 /** O que está guardado (sem a prévia). */
 export const aparenciaSalva = () => salva
 export const metaisSalvos = () => metais
