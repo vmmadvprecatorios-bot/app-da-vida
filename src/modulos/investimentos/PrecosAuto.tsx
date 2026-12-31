@@ -34,8 +34,8 @@ export function JanelaChave({ voltar }: { voltar: () => void }) {
     <Erro>{erro}</Erro><div className="acoes"><button type="button" className="pri salvar" data-guarda disabled={vai} onClick={guardar}>Guardar</button>{d?.tem_chave && <Apagar aoConfirmar={() => void mandar('')}>Tirar a chave</Apagar>}</div></Janela>
 }
 
-const NOME: Record<number, string> = { 12: 'CDI', 11: 'SELIC', 433: 'IPCA' }, pc = (n: number | null) => n === null ? 'sem dado' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'
-const ate = (i: Indice) => !i.ultimo ? 'ainda não veio' : i.serie === 433 ? `até ${i.ultimo.slice(5, 7)}/${i.ultimo.slice(0, 4)}` : `até ${dataBr(i.ultimo)}`
+const NOME: Record<number, string> = { 12: 'CDI', 11: 'SELIC', 433: 'IPCA', 195: 'Poupança' }, pc = (n: number | null) => n === null ? 'sem dado' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'
+const ate = (i: Indice) => !i.ultimo ? 'ainda não veio' : i.serie === 195 ? 'aniversário no dia 1' : i.serie === 433 ? `até ${i.ultimo.slice(5, 7)}/${i.ultimo.slice(0, 4)}` : `até ${dataBr(i.ultimo)}`
 export function Indices() {
   const { indices: l, falhaIndices: f } = useIndices()
   if (!l && !f) return null
