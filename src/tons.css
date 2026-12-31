@@ -1,0 +1,55 @@
+/* TONS (31/12, escolha do dono): a cor do tema em mais lugares e UMA cor de apoio.
+   Um protagonista (o quadro da frente, central.css), dois ou três coadjuvantes em outros tons da mesma cor, o resto neutro. A cor de apoio tem sempre o mesmo papel: o segundo resumo (.lado.dir),
+   o segundo dado do gráfico, os selos e o que falta fazer. As cores saem de ferramentas/cores.mjs (tons-cores.css): --t.. a do tema, --ap.. a de apoio.
+   Aqui é só cor, luz e marca: nada muda de tamanho nem de lugar. Só classes gerais: tela nova que usa Palco, Frente, .segunda, .card, Escolha, .trilho, .tag e tabela já nasce com os tons. */
+/* 1. o escolhido: menu e abas cheios */
+:root[data-cor][data-tema]{
+  & nav a[aria-current=page]{background-color:var(--tv);color:var(--to)}& nav a[aria-current=page]::before{background:var(--to);opacity:.55}
+  & .pilula{background-color:var(--tv);border-color:var(--tv)}& .escolha button[aria-pressed=true]{color:var(--to)}
+  & .agenda-mostra [aria-pressed=true]{background-color:var(--tk);border-color:var(--tb);color:var(--tkt)}
+  /* metalizado: o brilho vai sempre no sentido do contraste da letra */
+  &[data-metal=sim] :is(.pilula,nav a[aria-current=page]){background-image:linear-gradient(180deg,rgba(var(--tg),.24),rgba(var(--tg),.05) 48%,rgba(var(--tg),.12) 52%,transparent)!important}
+}
+/* 2. ícones em chapinha: o contorno é sombra, então o desenho não cresce */
+:root[data-cor^=esp-][data-tema] nav .itens a:not([aria-current=page]) svg{color:var(--ti);background:var(--tc);box-shadow:0 0 0 5px var(--tc);border-radius:3px}
+:root[data-cor][data-tema] nav .itens a:not([aria-current=page]) svg{color:var(--ti)}
+:root[data-cor][data-tema] nav .itens a[aria-current=page] svg{color:var(--to)}
+:root[data-cor][data-tema] main .area-topo>i{background:var(--tc);color:var(--ti)}
+/* 3. os dois resumos ao lado do quadro da frente. Tudo dentro lê as mesmas variáveis do app, trocadas só ali */
+:root[data-cor][data-tema] main .palco>.card.lado{--q:var(--tk);--tx:var(--tkt);--mu:var(--tkm);--ac:var(--tv);--on:var(--to);--ac2:var(--tkn);--foco:var(--tkn);--p1:var(--tb);--p2:var(--tb2);--met:var(--tkn);--ln:color-mix(in srgb,var(--tkt) 20%,transparent);
+  background:var(--q);color:var(--tx);border-color:color-mix(in srgb,var(--p1) 34%,transparent);
+  & :is(.lado-num,.hj-kcal b,.agenda-falta):not(.bom,.perigo,.sobe,.cai){color:var(--tkn)}
+  /* subiu, caiu, vencido e erro continuam nas cores de aviso, em qualquer dos dois quadros */
+  & :is(.bom,.sobe){color:color-mix(in srgb,var(--bom) 72%,var(--tx))}& :is(.perigo,.cai){color:color-mix(in srgb,var(--perigo) 72%,var(--tx))}
+  & .prog{--p1:var(--tb);--p2:var(--tb2)}& .prog-trilho{background:color-mix(in srgb,var(--p1) 22%,transparent)}}
+/* o segundo resumo (.dir) é sempre o da cor de apoio, em toda tela. Em Multiesporte e Triatlo, Hoje, Treino e Dieta já têm uma cor por assunto e ela manda */
+:root[data-cor][data-tema] main .palco:not(.hj-palco,.di-palco,.tr-palco)>.card.lado.dir,:root[data-tema]:not([data-cor=esp-multi],[data-cor=esp-triatlo]) main .palco>.card.lado.dir{--tk:var(--apk);--tkt:var(--apkt);--tkm:var(--apkm);--tkn:var(--apkn);--tv:var(--apv);--to:var(--apo);--tb:var(--apb);--tb2:var(--apb2)}
+/* 4. títulos com uma marca curta na cor, encostada na beira do quadro: no alto do quadro que se usa agora, à esquerda do título nos outros */
+:root[data-cor][data-tema] main :is(.segunda,.hj-semana):not(.segunda *){position:relative;&::before{content:"";position:absolute;left:50%;top:-1px;width:44px;height:4px;margin-left:-22px;border-radius:0 0 4px 4px;background:var(--tb)}}
+:root[data-cor][data-tema] main .card:not(.frente,.lado,.area,.segunda,.hj-semana,.card .card,.segunda .card,.palco *)>:is(h2,h3):first-child,:root[data-cor][data-tema] main .card:not(.frente,.lado,.area,.segunda,.hj-semana,.card .card,.segunda .card,.palco *)>.row:first-child>h3:first-child{position:relative;
+  &::before{content:"";position:absolute;left:-16px;top:.6em;width:4px;height:20px;margin-top:-10px;border-radius:0 4px 4px 0;background:var(--tb)}}
+/* 5. barras e progresso */
+:root[data-cor][data-tema] main .trilho{background:color-mix(in srgb,var(--tb) 18%,transparent)}:root[data-cor][data-tema] main .trilho>i:not([style*="--c"]){background-color:var(--tb)}
+:root[data-cor][data-tema] main :is(.hj-semana,.segunda,.tr-ex) .prog{--p1:var(--tb);--p2:var(--tb2)}
+/* fatia clara de rosca: um fio na cor da letra separa do quadro */
+:root[data-cor^=esp-][data-tema] main .rosca>svg{filter:drop-shadow(0 0 .6px var(--tl))}
+/* 6. marcar o dia: o feito no tom da cor, o que falta com o contorno na cor de apoio */
+:root[data-cor][data-tema] main .hj-fundo .ck[aria-pressed=true]{background:color-mix(in srgb,var(--tk) 45%,var(--campo));border-color:color-mix(in srgb,var(--tb) 55%,transparent);& small{color:var(--tl)}}
+:root[data-cor][data-tema] main .hj-fundo .ck[aria-pressed=false]{border-color:color-mix(in srgb,var(--apl) 55%,transparent);& i{border-color:var(--apl)}& small{color:var(--apl)}}
+/* 7. o dia de hoje e o cabeçalho das tabelas e calendários */
+:root[data-cor][data-tema] main .agenda-mes>b{color:var(--tl)}
+:root[data-cor][data-tema] main .agenda-mes .hoje{background:var(--tk)!important;color:var(--tkt);& .num{background:var(--tv);color:var(--to)}}
+:root[data-cor][data-tema] main .agenda-mes [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--tb)}
+:root[data-cor][data-tema] main .hj-dias [aria-pressed=true]{background:var(--tk);border-color:color-mix(in srgb,var(--tb) 55%,transparent);& :is(b,small){color:var(--tkt)}}
+:root[data-cor][data-tema] main .card table thead :is(th,th button){color:var(--tl)}
+/* 8. a cor de apoio nos selos e no segundo dado do gráfico */
+:root[data-cor][data-tema] main .tag:not(.tr-vez,.perigo,.bom){background:var(--apk);color:var(--apkt);border-color:color-mix(in srgb,var(--apkn) 40%,transparent)}
+:root[data-cor][data-tema] main :is(.painel-svg,.painel-legenda,.painel-dica) .s1{fill:var(--apb);background:var(--apb)}
+/* 9. barra de cima: um fio na cor, embaixo */
+:root[data-cor][data-tema] .topo{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--tv) 70%,transparent)}:root[data-metal=sim][data-cor][data-tema] .topo::after{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 color-mix(in srgb,var(--tv) 70%,transparent)}
+/* 10. entrada: o botão Entrar inteiro na cor viva, como os outros botões principais */
+:root[data-cor][data-tema] .entrada .ent-entrar{background:var(--tv);color:var(--to)}
+/* 11. com foto de fundo: o calendário fica firme como os outros quadros (a foto vazava e a letra sumia) e o feito também; no celular, o botão do alto já está dentro da placa do título */
+:root[data-cor][data-tema][data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main .agenda-mes.segunda{background:var(--card)}
+:root[data-cor][data-tema][data-vidro=sim][data-fundo=foto] main .hj-fundo .ck[aria-pressed=true]{background:color-mix(in srgb,var(--tk) 45%,var(--card2))}
+@media(max-width:760px){:root[data-cor][data-tema][data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main .titulo :is(button,.btn):not(.pri,.investimentos-olho){background-color:transparent}}

@@ -13,5 +13,5 @@ for (const [W, letra] of [[390, 'grande'], [820, 'normal'], [820, 'grande'], [10
         if (/^(H1|H2|H3)$/.test(e.tagName) && r.height > parseFloat(c.lineHeight || 0) * 1.7) o.push('título em 2 linhas: ' + n(e))
         if (e.matches('.painel-nums b,.palco .frente-num,.palco .lado-num,.nums b,b.gde,.area-num b') && r.height > parseFloat(c.fontSize) * 2) o.push('número quebra: ' + n(e)) }
       for (const s of document.querySelectorAll('main select')) { if (!vis(s) || !s.selectedOptions[0]) continue; const x = document.createElement('canvas').getContext('2d'), c = getComputedStyle(s); x.font = c.font; const w = x.measureText(s.selectedOptions[0].text).width; if (w > s.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) o.push('menu cortado: ' + s.selectedOptions[0].text) }
-      if (document.documentElement.scrollWidth > innerWidth + 1) o.push('PÁGINA passa da largura'); return [...new Set(o)] })).filter(x => x !== 'cortado: Tudo guardado')
+      if (document.documentElement.scrollWidth > innerWidth + 1) o.push('PÁGINA passa da largura'); return [...new Set(o)] })).filter(x => !/^cortado: (Tudo guardado|Guardando…)$/.test(x)) // o mesmo rótulo da barra de cima, que no celular é só a bolinha
     ok(`${W} ${letra}, ${t}${a && ' > ' + a}: tudo inteiro e dentro do lugar`, !l.length, l.slice(0, 6).join(' | ')) } } })

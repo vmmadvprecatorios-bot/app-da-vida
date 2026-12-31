@@ -99,6 +99,60 @@ for (const { id, cor, cor2 } of CORES) for (const claro of [true, false]) {
 }
 // a roda dos sinais: onde o verde, o claro e o vermelho ficariam parecidos (letra escura, ou destaque perto do aviso), ela fica num mostrador escuro com cores próprias
 for (const [modo, ids] of Object.entries(mostrador)) if (ids.length) cc += `:root:is(${ids.map(i => `[data-cor=${i}]`).join()})[data-tema=${modo}] main .frente :is(.sinais-roda,.sinais-legenda){--r1:#5fe39a;--r2:#f4f4f4;--r3:#ff7d74;--r4:#6b6b6b;--contorno:0 0 0 2px #101010;--mostrador:radial-gradient(circle at 50% 34%,#232323,#0c0c0c 72%);--meio:#fafafa}\n`
+// TONS (31/12): a cor do tema em mais lugares e uma cor de apoio. De cada cor sai uma família: --t cheio, --to a letra em cima, --tb barra, --tc e --ti a chapinha e o ícone,
+// --tk o quadro em tom suave (claro) ou fundo (escuro), --tkt, --tkm e --tkn a letra, o apagado e o número dentro dele, --tl a letra na cor sobre o cartão. A cor de apoio repete a mesma família com --ap no lugar de --t.
+// Cor de apoio: escolhida à mão nos esportes; nas outras, a primeira da lista que se separa da cor do tema e dos avisos, também para quem não distingue verde e vermelho.
+const APOIO = { 'esp-limao': '#2E9BF0', 'esp-laranja': '#3D7BFF', 'esp-sprint': '#2FA8F0', 'esp-raia': '#A06BFF', 'esp-podio': '#4D7CFF', 'esp-eletrico': '#22C3E6' }, OPCOES = ['#3F8CFF', '#A06BFF', '#1FA9D0', '#C264D6', '#5B6FE0']
+const linear = c => c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }), oklab = ([r, g, b]) => { const l = Math.cbrt(.4122 * r + .5363 * g + .0515 * b), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b), k = Math.cbrt(.0883 * r + .2817 * g + .63 * b); return [.2105 * l + .7936 * m - .0041 * k, 1.978 * l - 2.4286 * m + .4506 * k, .0259 * l + .7828 * m - .8087 * k] }
+// visão comum, sem o vermelho (protan) e sem o verde (deutan): matrizes de Machado, 2009
+const OLHOS = { comum: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], protan: [[.152286, 1.052583, -.204868], [.114503, .786281, .099216], [-.003882, -.048116, 1.051998]], deutan: [[.367322, .860646, -.227968], [.280085, .672501, .047413], [-.01182, .04294, .968881]] }
+const separa = (a, b) => Math.min(...Object.values(OLHOS).map(M => { const [x, y] = [a, b].map(c => { const l = linear(c); return oklab(M.map(q => lim(q[0] * l[0] + q[1] * l[1] + q[2] * l[2], 0, 1))) }); return 100 * Math.hypot(...x.map((v, i) => v - y[i])) }))
+const menorTons = {}, avisosDe = (id, claro) => claro ? ['#a3222c', '#0f6446'].map(deHex) : ['#ff9a9f', '#7fdcb4'].map(deHex)
+/** Família de tons de uma cor. `pt` é a parte cheia do tema (o que já vale no app) quando a cor é a do próprio tema. */
+function familia(cor, { claro, esp, neutro, card, fundo, cheia, luz }) {
+  const [h0, s0, l0] = hsl(cor), s = neutro ? 0 : s0, hf = h0 > 62 && h0 < 100 ? h0 + 14 : h0 > 40 && h0 <= 62 ? h0 - 9 : h0
+  const viva = cheia ? cheia[0] : claro ? tom(h0, s, Math.min(l0, .62), card, 2.2, false) : tom(h0, s, l0, card, 4.6, true)
+  const letra = cheia ? cheia[1] : con(BRANCO, viva) >= 4.6 ? BRANCO : con(PRETO, viva) >= 4.6 ? PRETO : BRANCO, V = letra === BRANCO ? tom(...hsl(viva), BRANCO, 4.6, false) : viva
+  // o quadro: no claro, a cor bem clareada; no escuro, a mesma cor bem funda (mais funda que a do quadro da frente)
+  const k = claro ? sobre(tom(h0, Math.max(s, neutro ? 0 : .6), Math.max(l0, .5), [0, 0, 0], 5, true), luz ? (esp ? .19 : .17) : esp ? .3 : .24, card) : esp ? tom(hf, Math.min(s, .82), .02, PRETO, luz ? 1.32 : 1.42, true) : sobre(tom(h0, s, .3, PRETO, 1.5, true), .45, card)
+  const base = claro ? BRANCO : card
+  const kt = claro ? tom(hf, Math.min(s, .5), .1, k, 11, false) : tom(h0, Math.min(s, .4), .96, k, 11, true), km = claro ? tom(hf, Math.min(s, .4), .28, k, 5.6, false) : tom(h0, Math.min(s, .3), .78, k, 6, true)
+  // tema vermelho: número em vermelho parece que caiu; ali ele fica na cor do texto
+  const vermelha = s > .35 && (h0 <= 16 || h0 >= 348)
+  const kn = vermelha ? kt : claro ? tom(hf, Math.min(s, .95), .36, k, 5.2, false) : tom(h0, s, Math.max(l0, neutro ? .85 : .5), k, 6, true)
+  const pior = lum(k) < lum(card) === claro ? k : card
+  const b = claro ? tom(hf, Math.min(s, .95), .5, pior, luz || 3.25, false) : luz ? tom(h0, s, .2, pior, luz, true) : tom(h0, s, l0, pior, 4, true), b2 = claro ? tom(hf, Math.min(s, .95), .3, pior, Math.max(4.6, (luz || 0) + 1), false) : b
+  const c = claro ? sobre(viva, esp ? .32 : .2, fundo) : esp ? k : sobre(k, .8, fundo), i = claro ? tom(hf, Math.min(s, .95), .34, c, 4.6, false) : tom(h0, s, Math.max(l0, .5), c, 4.6, true)
+  return { '': V, o: letra, b, b2, c, i, k, kt, km, kn, g: letra === BRANCO ? '0,0,0' : '255,255,255', l: vermelha ? tom(h0, s, claro ? .4 : Math.max(l0, .5), claro ? sobre(PRETO, .1, k) : k, claro ? 5.2 : 6, !claro) : claro ? tom(hf, Math.min(s, .95), .4, sobre(PRETO, .1, k), neutro ? 5.8 : 5.2, false) : kn }
+}
+let ct = '/* GERADO por ferramentas/cores.mjs: não editar à mão */\n'
+const escolhidas = {}
+for (const { id, cor, cor2 } of CORES) {
+  const r = ESP[id] ? contaEsporte(id, cor) : conta(cor, S[id]), neutro = SEM_COR.includes(id), esp = !!ESP[id], varias = esp && ESP[id].length > 1, cores = varias ? ESP[id].slice(1) : [cor]
+  const op = varias ? [ESP[id][4]] : neutro ? ['#8c8c8c'] : APOIO[id] ? [APOIO[id]] : [...cor2 ? [cor2] : [], ...OPCOES.filter(x => { const d = Math.abs(hsl(x)[0] - (hsl(cor)[0] + 360) % 360) % 360; return Math.min(d, 360 - d) > 40 })]
+  // a barra do apoio também muda de claridade: é o que separa as duas para quem não distingue as cores
+  const doApoio = (x, claro) => { const o = { claro, esp, neutro, card: claro ? r.vtc : r.vid, fundo: claro ? r.cf2 : r.f2 }, b = familia(cor, o).b; return (claro ? neutro ? [7] : [4.8, 5.8] : neutro ? [3.6] : [3.4, 5, 6.5]).map(luz => familia(x, { ...o, luz })).sort((p, q) => separa(b, q.b) - separa(b, p.b))[0] }
+  const nota = x => Math.min(...[true, false].flatMap(claro => { const o = { claro, esp, neutro, card: claro ? r.vtc : r.vid, fundo: claro ? r.cf2 : r.f2 }, a = doApoio(x, claro); return [separa(familia(cor, o).b, a.b), ...neutro ? [] : avisosDe(id, claro).map(v => separa(v, a.kn) * 1.25)] }))
+  const notas = op.map(x => [x, nota(x)]), bom = notas.find(x => x[1] >= 10) || notas.sort((a, b) => b[1] - a[1])[0], apoio = bom[0]; escolhidas[id] = `${apoio} ${bom[1].toFixed(0)}`
+  if (bom[1] < (neutro || varias ? 4 : 8)) ruins.push(`${id}: apoio ${apoio} perto demais (${bom[1].toFixed(1)})`)
+  for (const claro of [true, false]) {
+    const t = claro ? r.c : r.e, o = { claro, esp, neutro, card: claro ? r.vtc : r.vid, fundo: claro ? r.cf2 : r.f2 }, raiz = `:root:root[data-cor=${id}][data-tema=${claro ? 'claro' : 'escuro'}]`
+    cores.forEach((c, i) => {
+      const cheia = varias ? null : esp || neutro || !claro ? [t.ac, t.on] : [t.marca, BRANCO], fs = { t: familia(c, { ...o, cheia }), a: doApoio(apoio, claro) }
+      for (const [q, f] of Object.entries(fs)) { const anota = (n, k, min) => { if (!(menorTons[n]?.[0] < k)) menorTons[n] = [+k.toFixed(2), id]; if (k < min) ruins.push(`tons ${id} ${claro ? 'claro' : 'escuro'} ${q}${i + 1}: ${n} ${k.toFixed(2)} < ${min}`) }
+        anota('cheio', con(f.o, f['']), 4.5); anota('quadro texto', con(f.kt, f.k), 7); anota('quadro apagado', con(f.km, f.k), 4.5); anota('quadro número', con(f.kn, f.k), 4.5); anota('barra', Math.min(con(f.b, f.k), con(f.b, o.card)), 3); anota('ícone', con(f.i, f.c), 3); anota('apagado do tema no quadro', con(t.mu, f.k), 4.5); anota('letra na cor', con(f.l, o.card), 4.5) }
+      const onde = i === 0 ? raiz : i === 1 ? `${raiz}:has(#menu a[href="#dieta"][aria-current=page]),${raiz} :is(.di-palco,.hj-palco>.dir)` : i === 2 ? `${raiz} .tr-palco>.esq` : `${raiz} :is(.tr-palco>.dir,.hj-semana)`
+      // no caso de várias cores o apoio só entra na 1ª família: as outras já são cores diferentes
+      ct += `${onde}{${Object.entries(fs).filter(x => x[0] === 't' || i === 0).map(([q, f]) => Object.entries(f).filter(([k]) => q === 't' || !['c', 'i', 'g'].includes(k)).map(([k, v]) => `--${q === 'a' ? 'ap' : q}${k || 'v'}:${typeof v === 'string' ? v : hx(v)}`).join(';')).join(';')}}\n`
+    })
+    // roscas e gráficos: nos esportes, tons da mesma cor intercalados com cinza; nos de várias cores, as quatro cores e depois outros tons delas; em Preto e branco e Ônix, cinzas bem separados. A 2ª e a 5ª fatia ficam na cor de apoio em todos os temas de uma cor
+    const ga = doApoio(apoio, claro), [h, s1] = hsl(cor), tn = l => hx(rgb(h > 62 && h < 100 ? h + 8 : h, s1 * .9, l)), g = neutro ? (claro ? ['2e', '9a', 'b9', '62', 'a9', '1a', 'cc', '7c'] : ['ec', '7a', 'c6', 'a4', '8f', 'd8', '66', 'fa']).map(x => '#' + x.repeat(3)) : varias ? [...cores, ...cores].map((c, i) => { const b = familia(c, o).b; return hx(i < 4 ? b : sobre(b, .5, BRANCO)) }) : claro ? [tn(.4), '', tn(.68), tn(.22), '', '#a6a6a6', tn(.54), '#cfcfcf'] : [tn(.6), '', tn(.8), tn(.34), '', '#cfcfcf', tn(.48), '#f0f0f0']
+    if (!varias && !neutro) { g[1] = hx(ga.b); g[4] = hx(sobre(ga.b, claro ? .5 : .55, BRANCO)) }
+    ct += `${raiz}{${g.map((x, i) => esp || neutro || i === 1 || i === 4 ? `--g${i + 1}:${x}` : '').filter(Boolean).join(';')}}\n`
+  }
+}
+console.log('tons', JSON.stringify(menorTons)); console.log('apoio', JSON.stringify(escolhidas))
 console.log(JSON.stringify(menor)); console.log('quadro central', JSON.stringify(menorCentral)); if (ruins.length) { console.log(ruins.join('\n')); process.exit(1) }
 writeFileSync(fileURLToPath(new URL('../src/cores.css', import.meta.url)), css); console.log('cores.css', (css.length / 1024).toFixed(0) + ' KB', CORES.length, 'cores')
 writeFileSync(fileURLToPath(new URL('../src/central-cores.css', import.meta.url)), cc); console.log('central-cores.css', (cc.length / 1024).toFixed(0) + ' KB')
+writeFileSync(fileURLToPath(new URL('../src/tons-cores.css', import.meta.url)), ct); console.log('tons-cores.css', (ct.length / 1024).toFixed(0) + ' KB')
