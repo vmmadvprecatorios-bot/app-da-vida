@@ -1,5 +1,6 @@
 import './sugestoes-op.css'
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
 import { sb, useDados } from '../../dados'
 import { Frente, Palco } from '../../progresso'
 import { Campo, Escolha, Janela, Numero, reais } from '../../ui'
@@ -13,9 +14,12 @@ import { posses } from '../mercado/dados'
 import { Num, Resumo } from '../mercado/Palco'
 import { quando } from '../mercado/partes'
 import { cobertura, type Opcao } from './dados'
-import { casa, dataDe, dm, pc, uteis } from './partes'
+import { casa, dataDe, dm, pc } from './partes'
+import { contar, Curta, PeloPlano, useContasDoPlano, useNoPlano, type Minha } from './PeloPlano'
 import { Abrir } from './Radar'
 import { linhas, useRadar, type Linha } from './radarContas'
+import type { PernaSim } from './Simular'
+import { Acao, Opc, Opcoes, plural } from './SugPartes'
 import { aluguel, cobertas, comCaixa, CRITERIOS, erroCriterios, estadoDe, faltaParaLote, lerCriterios, lotesDe, PRAZOS_IR, seguros, type Criterios, type Liquidez, type NumeroDeCriterio, type Posicao } from './sugestoesContas'
 import { comValeCall, comValePut, LadoALado, Premissas, Proximo, SobraCall, SobraPut, useFuturo, ValeDaCall, ValeDaPut } from './Vale'
 // Sugestões das Opções: junta a carteira, as metas de reequilíbrio e a grade que o radar já leu. Só mostra: nada aqui envia ordem.
@@ -28,11 +32,9 @@ let guardado = ler(); const ouvintes = new Set<() => void>(), por = (p: Partial<
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { localStorage.removeItem(K); guardado = ler(); ouvintes.forEach(f => f()) } })
 const useGuardado = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => guardado)
 
-type Qual = 'coberta' | 'caixa' | 'protecao' | 'aluguel'
-const QUAIS: [Qual, string][] = [['coberta', 'Venda coberta'], ['caixa', 'Put com caixa'], ['protecao', 'Proteção'], ['aluguel', 'Aluguel']]
-const plural = (n: number, um: string, muitos: string) => `${casa(n, 0)} ${n === 1 ? um : muitos}`
+type Qual = 'plano' | 'coberta' | 'caixa' | 'protecao' | 'aluguel'
+const QUAIS: [Qual, string][] = [['plano', 'Pelo Plano'], ['coberta', 'Venda coberta'], ['caixa', 'Put com caixa'], ['protecao', 'Proteção'], ['aluguel', 'Aluguel']]
 const quantas = (l: { liq: Liquidez }[]) => { const n = l.filter(x => x.liq === 'boa').length; return n ? plural(n, 'sugestão', 'sugestões') : l.length ? 'só com pouco negócio' : 'nenhuma agora' }
-const AVISO: Record<Liquidez, string> = { boa: '', pouca: 'Poucos negócios', estranha: 'Preço não combina', parada: 'Sem negócio recente' }
 
 /** A carteira na bolsa com as metas, as ações livres e o que já está protegido ou prometido. */
 function usePosicoes() {
@@ -41,61 +43,67 @@ function usePosicoes() {
     const tem = posses(b).bolsa, cob = cobertura(b, tem), presas = new Map<string, number>(), protegidas = new Map<string, number>(), prometido = new Map<string, number>(), mais = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) || 0) + n)
     for (const p of b.op_posicoes) if (p.situacao === 'aberta') { const q = Number(p.quantidade); if (cob.has(p.id)) mais(presas, p.acao, cob.get(p.id)!.acoes); if (p.tipo === 'put') p.lado === 'compra' ? mais(protegidas, p.acao, q) : mais(prometido, p.acao, q * Number(p.exercicio)) }
     const cod = new Map(b.inv_ativos.map(a => [a.id, codigoBolsa(a.ticker)])), dela = (c: string) => alvos.filter(x => cod.get(x.f.id) === c)
-    const l = [...tem].map(([acao, x]): Posicao & { fii: boolean; vende: boolean; compra: boolean } => { const fs = dela(acao), valor = fs.reduce((s, y) => s + y.f.valor, 0), alvo = fs.length ? fs.reduce((s, y) => s + y.alvo, 0) : null
-      return { acao, qtd: x.qtd, livres: Math.max(0, Math.floor(x.qtd + 1e-9) - (presas.get(acao) || 0)), pm: x.semCusto || !x.qtd ? null : x.custo / x.qtd, valor, alvo, estado: estadoDe(valor, alvo, regras, fs.some(y => y.f.parado)), fii: fs.some(y => y.f.tipo === 'fii'), vende: regras.sinais && b.inv_sinais?.some(s => s.papel === 'bolsa:' + acao && s.sinal === 'venda') || false, compra: b.inv_sinais?.some(s => s.papel === 'bolsa:' + acao && s.sinal === 'compra') || false } }).sort((x, y) => y.valor - x.valor || x.acao.localeCompare(y.acao))
+    const l = [...tem].map(([acao, x]): Minha => { const fs = dela(acao), valor = fs.reduce((s, y) => s + y.f.valor, 0), alvo = fs.length ? fs.reduce((s, y) => s + y.alvo, 0) : null
+      const s = b.inv_sinais?.find(y => y.papel === 'bolsa:' + acao); return { acao, qtd: x.qtd, livres: Math.max(0, Math.floor(x.qtd + 1e-9) - (presas.get(acao) || 0)), pm: x.semCusto || !x.qtd ? null : x.custo / x.qtd, valor, alvo, estado: estadoDe(valor, alvo, regras, fs.some(y => y.f.parado)), fii: fs.some(y => y.f.tipo === 'fii'), vende: regras.sinais && s?.sinal === 'venda', compra: s?.sinal === 'compra', sinal: s?.sinal || null, porque: s?.porque || '' } }).sort((x, y) => y.valor - x.valor || x.acao.localeCompare(y.acao))
     return { l, protegidas, prometido, caixa: Math.max(0, alvos.filter(x => x.f.livre).reduce((s, x) => s + x.f.valor, 0) - [...prometido.values()].reduce((s, n) => s + n, 0)), exemplo: alvos.some(x => x.f.tipo === 'acao' && suposta(x.a, x.g)) }
   }, [b, alvos, regras])
 }
 
-export function Sugestoes({ simular, registrar }: { simular: (o: Opcao, lado: 'compra' | 'venda', acao: string, venc: string) => void; registrar: (o: Opcao, acao: string, venc: string) => void }) {
-  const { r, falha, buscando } = useRadar(), pos = usePosicoes(), { c, taxas, ir } = useGuardado(), din = useDin(), oculto = useOculto(), [qual, setQual] = useLembrado<Qual>('opcoes:sug-qual', 'coberta', ['coberta', 'caixa', 'protecao', 'aluguel']), [ver, setVer] = useState<Linha | null>(null), [jan, setJan] = useState(false)
+export function Sugestoes({ simular, registrar, montar }: { montar: (acao: string, venc: string, pernas: PernaSim[]) => void; simular: (o: Opcao, lado: 'compra' | 'venda', acao: string, venc: string) => void; registrar: (o: Opcao, acao: string, venc: string) => void }) {
+  const { r, falha, buscando } = useRadar(), pos = usePosicoes(), np = useNoPlano(pos), { c, taxas, ir } = useGuardado(), din = useDin(), oculto = useOculto(), [qual, setQual] = useLembrado<Qual>('opcoes:sug-qual', 'plano', ['plano', 'coberta', 'caixa', 'protecao', 'aluguel']), [ver, setVer] = useState<Linha | null>(null), [jan, setJan] = useState(false)
   const todas = useMemo(() => r ? linhas(r) : [], [r]), hoje = r?.hoje || '', bolsa = useMemo(() => pos.l.filter(p => !p.fii), [pos])
-  const codigos = useMemo(() => bolsa.map(p => p.acao).sort(), [bolsa]), maior = useMemo(() => todas.reduce((m, l) => l.venc > m ? l.venc : m, ''), [todas]), { m: futuro, falha: semDiv } = useFuturo(codigos, hoje, maior)
+  const codigos = useMemo(() => [...new Set([...bolsa.map(p => p.acao), ...np.precisa.map(x => x.acao)])].sort(), [bolsa, np]), maior = useMemo(() => todas.reduce((m, l) => l.venc > m ? l.venc : m, ''), [todas]), { m: futuro, falha: semDiv } = useFuturo(codigos, hoje, maior)
+  const doPlano = useContasDoPlano(np, pos.l, todas, r, futuro, c, hoje), conta = contar(doPlano)
   const cob = useMemo(() => bolsa.filter(p => lotesDe(p.livres)).map(p => ({ p, l: comValeCall(cobertas(todas, p, hoje, c), p, futuro.get(p.acao) || null, c) })), [bolsa, todas, hoje, c, futuro])
   const cx = useMemo(() => bolsa.map(p => { const q = pos.prometido.get(p.acao) || 0, v = p.valor + q; return q && p.alvo !== null ? { ...p, valor: v, estado: p.alvo - v > 0 ? p.estado : 'certo' as const } : p }).filter(p => p.estado === 'abaixo').map(p => ({ p, l: p.vende ? [] : comValePut(comCaixa(todas, p, hoje, c), futuro.get(p.acao) || null, c, hoje) })).sort((x, y) => +y.p.compra - +x.p.compra), [bolsa, pos, todas, hoje, c, futuro])
   const seg = useMemo(() => bolsa.filter(p => lotesDe(p.qtd - (pos.protegidas.get(p.acao) || 0))).slice(0, 5).map(p => ({ p, l: seguros(todas, p, pos.protegidas.get(p.acao) || 0, hoje, c) })), [bolsa, pos, todas, hoje, c])
   const melhores = cob.flatMap(x => x.l[0]?.liq === 'boa' && !(c.evita && x.l[0].atravessa) ? [x.l[0]] : []), melhorPut = cx.filter(x => x.l[0]?.liq === 'boa').sort((x, y) => +y.p.compra - +x.p.compra || y.l[0].mes - x.l[0].mes)[0]?.l[0] || null, melhorCall = [...melhores].sort((x, y) => y.mes - x.mes)[0] || null, das = new Map<string, Posicao>(bolsa.map(p => [p.acao, p])), soma = melhores.reduce((s, x) => s + x.total, 0), lotes = cob.reduce((s, x) => s + lotesDe(x.p.livres), 0), quase = bolsa.filter(p => !lotesDe(p.livres)).sort((a, b) => faltaParaLote(a.livres) - faltaParaLote(b.livres) || a.acao.localeCompare(b.acao))
   const item = (a: string) => r?.itens.find(i => i.acao === a), porque = (a: string, nada: string) => { const i = item(a); return !r ? 'Lendo a grade…' : i?.tem === false ? 'Esta ação não tem opções na bolsa.' : !todas.some(x => x.acao === a) ? `A grade de ${a} ainda não chegou. O app busca uma de cada vez${i ? '' : ', e só das que estão em Ações do radar'}.` : nada }
   const n = (x: number) => oculto ? '••' : casa(x, 0), abrir = setVer
-  if (!pos.l.length) return <><Palco frente={<Frente titulo="Sugestões" nota="Ponha as suas ações na Carteira, em Investimentos, e o app mostra o que dá para fazer com elas."><button type="button" className="pri" onClick={() => { lembrar('investimentos:parte', 'carteira'); location.hash = 'investimentos' }}>Abrir a Carteira</button></Frente>} /><p className="mu osug-frase">{FRASE}</p></>
+  if (!pos.l.length && !np.precisa.length) return <><Palco frente={<Frente titulo="Sugestões" nota="Ponha as suas ações na Carteira, em Investimentos, e o app mostra o que dá para fazer com elas."><button type="button" className="pri" onClick={() => { lembrar('investimentos:parte', 'carteira'); location.hash = 'investimentos' }}>Abrir a Carteira</button></Frente>} /><p className="mu osug-frase">{FRASE}</p></>
   const erro = falha || r?.fonte?.erro
-  return <><Palco className="opcoes-palco" frente={<Frente titulo="Prêmio das vendas cobertas" numero={<Num>{din(soma)}</Num>} conta={melhores.length ? `em ${plural(melhores.length, 'ação', 'ações')}, antes de taxas e imposto` : 'nenhuma sugestão agora'} nota={melhores.length ? 'Em troca, você aceita vender as ações pelo preço combinado.' : cob.length ? 'Nada passou nos seus critérios com negócio no último pregão.' : 'É preciso ter 100 ações livres da mesma empresa.'} />}
+  const regua = (texto: ReactNode) => <div className="osug-regua"><p className="mu">{texto} {<Hora ls={todas} lendo={buscando && !r} />}</p><button type="button" onClick={() => setJan(true)}>Critérios</button></div>
+  return <>{qual === 'plano' ? <Palco className="opcoes-palco" frente={<Frente titulo="Opções para o seu Plano" numero={<Num>{`${conta.usa} de ${conta.total}`}</Num>} conta={conta.total ? 'ações com opção no preço que você quer' : 'nada a comprar ou vender agora'} nota={!conta.total ? 'O que falta para as metas e o que passou delas aparece aqui.' : conta.usa ? 'O prêmio é seu; em troca, você aceita comprar ou vender pelo preço combinado.' : 'Nenhuma no seu preço agora. Embaixo, o motivo de cada uma e a compra comum.'} />}
+      esq={<Resumo rotulo="Lote de 100 ações" nome="Esbarram no lote" valor={casa(conta.lote, 0)} diz="passa do que falta, ou falta ação" />}
+      dir={<Resumo rotulo="Sem negócio" nome="Sem opção boa" valor={casa(conta.sem + conta.pouco, 0)} diz={conta.espera ? `${plural(conta.espera, 'grade', 'grades')} a caminho` : 'sem opção ou com pouco negócio'} />} />
+    : <Palco className="opcoes-palco" frente={<Frente titulo="Prêmio das vendas cobertas" numero={<Num>{din(soma)}</Num>} conta={melhores.length ? `em ${plural(melhores.length, 'ação', 'ações')}, antes de taxas e imposto` : 'nenhuma sugestão agora'} nota={melhores.length ? 'Em troca, você aceita vender as ações pelo preço combinado.' : cob.length ? 'Nada passou nos seus critérios com negócio no último pregão.' : 'É preciso ter 100 ações livres da mesma empresa.'} />}
       esq={<Resumo rotulo="Ações que você tem" nome="Lotes livres" valor={n(lotes)} diz={quase[0] ? `Quase lá: ${quase[0].acao}, ${oculto ? 'faltam ••' : `${faltaParaLote(quase[0].livres) === 1 ? 'falta' : 'faltam'} ${faltaParaLote(quase[0].livres)}`}` : '1 lote são 100 ações'} />}
-      dir={<Resumo rotulo="Reequilíbrio" nome="Abaixo da meta" valor={casa(cx.length, 0)} diz={pos.exemplo ? 'parte ainda é suposição' : 'ações que você quer aumentar'} />} />
+      dir={<Resumo rotulo="Reequilíbrio" nome="Abaixo da meta" valor={casa(cx.length, 0)} diz={pos.exemplo ? 'parte ainda é suposição' : 'ações que você quer aumentar'} />} />}
     {erro && <p className="warn" role="alert">{erro}{r ? ' Vale o que já tinha sido lido.' : ''}</p>}
     {semDiv && <p className="warn" role="alert">Dividendos: {semDiv}</p>}
-    <section className="segunda osug"><LadoALado call={melhorCall} put={melhorPut} acoes={das} taxa={a => taxas[a] ?? null} ir={PRAZOS_IR.find(p => p[0] === ir)![2]} rende={c.rende} /><Escolha quieto rotulo="Tipo de sugestão" opcoes={QUAIS} valor={qual} aoMudar={setQual} />
-      {qual !== 'aluguel' && <div className="osug-regua"><p className="mu">{qual === 'protecao' ? <>Seguro a partir de até <b>{casa(c.queda, 0)}%</b> de queda, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis.</> : <>Chance de exercício até <b>{casa(c.chance, 0)}%</b>, prêmio de <b>{casa(c.premio, 1)}%</b> ao mês ou mais, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis{qual === 'coberta' && c.medio && ', só acima do seu preço médio'}{qual === 'coberta' && c.evita && ', no fim as que atravessam um dividendo'}.</>} {<Hora ls={todas} lendo={buscando && !r} />}</p><button type="button" onClick={() => setJan(true)}>Critérios</button></div>}
-      {qual !== 'protecao' && qual !== 'aluguel' && pos.exemplo && <p className="warn">Falta definir a meta de cada ação em Investimentos, Sugestões. Onde ela falta, o app supõe tudo dividido por igual, só como exemplo.</p>}
+    <section className="segunda osug"><Escolha quieto rotulo="Tipo de sugestão" opcoes={QUAIS} valor={qual} aoMudar={setQual} />{qual !== 'plano' && <LadoALado call={melhorCall} put={melhorPut} acoes={das} taxa={a => taxas[a] ?? null} ir={PRAZOS_IR.find(p => p[0] === ir)![2]} rende={c.rende} />}
+      {qual === 'plano' && <PeloPlano k={doPlano} np={np} r={r} c={c} montar={montar} abrir={abrir} criterios={regua(<>Só pelo prêmio: chance até <b>{casa(c.chance, 0)}%</b>. Prêmio de <b>{casa(c.premio, 1)}%</b> ao mês ou mais, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis.</>)} />}
+      {qual !== 'aluguel' && qual !== 'plano' && regua(qual === 'protecao' ? <>Seguro a partir de até <b>{casa(c.queda, 0)}%</b> de queda, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis.</> : <>Chance de exercício até <b>{casa(c.chance, 0)}%</b>, prêmio de <b>{casa(c.premio, 1)}%</b> ao mês ou mais, de <b>{c.de}</b> a <b>{c.ate}</b> dias úteis{qual === 'coberta' && c.medio && ', só acima do seu preço médio'}{qual === 'coberta' && c.evita && ', no fim as que atravessam um dividendo'}.</>)}
+      {(qual === 'plano' || qual === 'coberta' || qual === 'caixa') && pos.exemplo && <p className="warn">Falta definir a meta de cada ação em Investimentos, Sugestões. Onde ela falta, o app supõe tudo dividido por igual, só como exemplo.</p>}
       {qual === 'coberta' && <><p className="osug-diz">É vender uma opção de compra (call) de ações que você já tem. O prêmio é seu na hora. Se for exercido, você entrega as ações pelo preço combinado, mesmo que elas valham mais. Se a ação cair, a perda dela continua sua.</p>
-        {cob.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={quantas(l)} sub={`${n(lotesDe(p.livres))} ${lotesDe(p.livres) === 1 ? 'lote livre' : 'lotes livres'} de ${n(p.qtd)} ações`}>
+        <Curta nome="venda coberta">{cob.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={quantas(l)} sub={`${n(lotesDe(p.livres))} ${lotesDe(p.livres) === 1 ? 'lote livre' : 'lotes livres'} de ${n(p.qtd)} ações`}>
           <p className={'osug-meta ' + p.estado}>{p.estado === 'acima' ? <><b>Acima da meta:</b> passa {din(p.valor - p.alvo!)}. Vender coberto combina com reduzir: ou fica o prêmio, ou a ação sai pelo preço combinado.</> : p.estado === 'abaixo' ? <><b>Abaixo da meta:</b> faltam {din(p.alvo! - p.valor)}. Se for exercido, você perde ações que quer aumentar.</> : p.estado === 'parado' ? <><b>Você marcou para não mexer:</b> se for exercido, as ações saem.</> : p.estado === 'certo' ? 'Perto da meta: se for exercido, ela fica abaixo.' : 'Sem meta de reequilíbrio para comparar.'}{p.pm === null && ' Sem o que você pagou por ela, não dá para comparar com o preço médio.'}</p><Proximo f={futuro.get(p.acao) || null} qtd={p.qtd} />
           <Opcoes l={l} vazio={porque(p.acao, 'Nenhuma call passa nos seus critérios agora.')}>{x => <Opc key={x.l.codigo + x.l.venc} l={x.l} liq={x.liq} abrir={abrir} faz={`Vender call a ${reais(x.l.k)}`} du={x.du}
             ganho={<><b className="bom"><Vivo>{din(x.total)}</Vivo></b><span>{oculto ? '' : `${plural(x.lotes, 'lote', 'lotes')} a ${reais(x.l.preco)} por ação. `}{x.liq === 'parada' ? 'Preço velho: não conte com ele.' : `${pc(x.pct, 2)} do preço da ação, ${pc(x.mes, 2)} ao mês.`}</span></>}
             risco={<><b>{x.chance === null ? 'Chance sem conta' : `${pc(x.chance, 0)} de chance`}</b><span>de vender por {reais(x.l.k)}, {pc(x.sobe)} acima do preço de agora. O que subir além disso não é seu.</span></>}
             pe={<>Com o prêmio, sai por {reais(x.efetivo)}{x.medio !== null && (x.medio >= 0 ? <>; o combinado fica <b className="bom">{pc(x.medio)} acima</b> do seu preço médio</> : <>; o combinado fica <b className="perigo">{pc(-x.medio)} abaixo</b> do seu preço médio</>)}.</>}
-            vale={<><SobraCall x={x} />{c.evita && x.atravessa && <p className="osug-porque">Está no fim porque atravessa um dividendo provável, por volta de {dm(x.cam.antes[0].com)}. Dá para mudar em Critérios.</p>}<ValeDaCall x={x} c={c} /></>} />}</Opcoes></Acao>)}
+            vale={<><SobraCall x={x} />{c.evita && x.atravessa && <p className="osug-porque">Está no fim porque atravessa um dividendo provável, por volta de {dm(x.cam.antes[0].com)}. Dá para mudar em Critérios.</p>}<ValeDaCall x={x} c={c} /></>} />}</Opcoes></Acao>)}</Curta>
         {quase.length > 0 && <Acao p={{ acao: 'Falta para um lote' }} resumo={plural(quase.length, 'ação', 'ações')} sub="Menos de 100 livres: ainda não dá para vender coberto"><ul className="osug-falta">{quase.map(p => <li key={p.acao}><b>{p.acao}</b><span>{n(p.livres)} livres</span><span>faltam <b>{n(faltaParaLote(p.livres))}</b></span></li>)}</ul><p className="mu">Comprar só para chegar a 100 muda o seu equilíbrio: olhe a meta da ação antes.</p></Acao>}
         {!cob.length && !quase.length && <p className="osug-nada">Nenhuma ação na carteira.</p>}</>}
       {qual === 'caixa' && <><p className="osug-diz">É vender uma opção de venda (put) com o dinheiro da compra separado, das ações que estão abaixo da sua meta. O prêmio é seu. Se for exercido, você compra 100 ações por lote pelo preço combinado, mesmo que elas valham bem menos no dia.{cx.some(x => x.p.compra) && ' Primeiro vêm as que estão em hora de comprar.'}</p>
         <p className="mu osug-caixa">Em conta e poupança, livre de outras puts vendidas: <b>{din(pos.caixa)}</b>. Cada sugestão conta sozinha: o mesmo dinheiro não serve para duas.</p>
-        {cx.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={quantas(l)} sub={`${p.compra ? 'Em hora de comprar. ' : ''}Faltam ${din(p.alvo! - p.valor)} para a meta`}>
+        <Curta nome="put com caixa">{cx.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={quantas(l)} sub={`${p.compra ? 'Em hora de comprar. ' : ''}Faltam ${din(p.alvo! - p.valor)} para a meta`}>
           <Proximo f={futuro.get(p.acao) || null} qtd={p.qtd} />
           <Opcoes l={l} vazio={p.vende ? 'Está abaixo da meta, mas com sinal de venda em Investimentos: por isso o app não sugere comprar.' : porque(p.acao, 'Nenhuma put passa nos seus critérios agora.')}>{x => <Opc key={x.l.codigo + x.l.venc} l={x.l} liq={x.liq} abrir={abrir} faz={`Vender put a ${reais(x.l.k)}`} du={x.du}
             ganho={<><b className="bom"><Vivo>{din(x.total)}</Vivo></b><span>{oculto ? '' : `${plural(x.lotes, 'lote', 'lotes')} a ${reais(x.l.preco)} por ação. `}{x.liq === 'parada' ? 'Preço velho: não conte com ele.' : `${pc(x.pct, 2)} do dinheiro separado, ${pc(x.mes, 2)} ao mês.`}</span></>}
             risco={<><b>{x.chance === null ? 'Chance sem conta' : `${pc(x.chance, 0)} de chance`}</b><span>de comprar por {reais(x.l.k)}, {pc(x.cai)} abaixo do preço de agora. Se a ação cair mais, a queda é sua.</span></>}
             pe={<>Separe <b>{din(x.caixa)}</b>{x.caixa > pos.caixa + .005 ? <b className="perigo"> (mais do que há em conta e poupança)</b> : ''}. Se for exercido, sai por {reais(x.vale.efetivo)}, já com o prêmio{x.vale.k < x.l.k ? ' e o dividendo descontado' : ''}.{x.passa && ' Um lote já passa do que falta para a meta.'}</>}
-            vale={<><SobraPut x={x} c={c} /><ValeDaPut x={x} c={c} /></>} />}</Opcoes></Acao>)}
+            vale={<><SobraPut x={x} c={c} /><ValeDaPut x={x} c={c} /></>} />}</Opcoes></Acao>)}</Curta>
         {!cx.length && <p className="osug-nada">Nenhuma ação da carteira está abaixo da meta agora.</p>}</>}
       {qual === 'protecao' && <><p className="osug-diz">É comprar uma opção de venda (put) como seguro. Você paga o prêmio e garante um preço de venda até o vencimento. Se a ação não cair, o dinheiro do seguro se perde inteiro. Aparecem as suas maiores posições com 100 ações ou mais.</p>
-        {seg.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={din(p.valor)} sub={`${n(lotesDe(p.qtd - (pos.protegidas.get(p.acao) || 0)))} ${lotesDe(p.qtd - (pos.protegidas.get(p.acao) || 0)) === 1 ? 'lote' : 'lotes'} sem proteção`}>
+        <Curta nome="proteção">{seg.map(({ p, l }, i) => <Acao key={p.acao} p={p} abre={i < 2} resumo={din(p.valor)} sub={`${n(lotesDe(p.qtd - (pos.protegidas.get(p.acao) || 0)))} ${lotesDe(p.qtd - (pos.protegidas.get(p.acao) || 0)) === 1 ? 'lote' : 'lotes'} sem proteção`}>
           <Opcoes l={l} vazio={porque(p.acao, 'Nenhuma put passa nos seus critérios agora.')}>{x => <Opc key={x.l.codigo + x.l.venc} l={x.l} liq={x.liq} abrir={abrir} faz={`Comprar put a ${reais(x.l.k)}`} du={x.du}
             nomes={['O que segura', 'O custo']}
             ganho={<><b>{reais(x.l.k)} por ação</b><span>É o preço garantido até {dm(x.l.venc)}. A queda de até {pc(x.franquia)} ainda é sua.</span></>}
             risco={<><b className="perigo"><Vivo>{din(x.total)}</Vivo></b><span>{oculto ? '' : `${plural(x.lotes, 'lote', 'lotes')} a ${reais(x.l.preco)} por ação. `}{pc(x.pct, 2)} do valor da ação, que se perde se ela não cair.</span></>}
-            pe={<>No pior caso até o vencimento, já com o custo: perda de {din(x.perdaTotal)} ({pc(x.perda)}).</>} />}</Opcoes></Acao>)}
+            pe={<>No pior caso até o vencimento, já com o custo: perda de {din(x.perdaTotal)} ({pc(x.perda)}).</>} />}</Opcoes></Acao>)}</Curta>
         {!seg.length && <p className="osug-nada">Para o seguro é preciso ter 100 ações da mesma empresa ainda sem proteção.</p>}</>}
-      {qual === 'aluguel' && <Aluguel l={pos.l} />}{(qual === 'coberta' || qual === 'caixa') && <Premissas />}
+      {qual === 'aluguel' && <Aluguel l={pos.l} />}{(qual === 'plano' || qual === 'coberta' || qual === 'caixa') && <Premissas />}
       <p className="mu osug-frase">{FRASE}</p></section>
     {qual !== 'aluguel' && <p className="mu opcoes-fonte">Grades: opcoes.net.br, fonte não oficial, com o último pregão fechado. Negócios de hoje: B3, com atraso de até 15 minutos. Preço médio, metas e dinheiro em conta: a sua carteira em Investimentos. Chance: conta aproximada do app (modelo Black-Scholes, sem dividendos), não é garantia. O app parte do último negócio: a oferta de agora pode ser outra. O valor em "Você recebe" é antes de taxas e imposto; o que sobra está logo abaixo. A corretora pode pedir garantia.</p>}
     {jan && <JanCriterios c={c} fechar={() => setJan(false)} />}{ver && <Abrir l={ver} aoFechar={() => setVer(null)} simular={simular} registrar={registrar} />}</>
@@ -106,22 +114,6 @@ function Hora({ ls, lendo }: { ls: Linha[]; lendo: boolean }) {
   const hoje = ls.filter(x => x.em).map(x => x.em!).sort(), dia = ls.map(x => x.ultimo).sort().at(-1)
   return <>{lendo ? 'Lendo a grade…' : !dia ? 'A grade ainda não chegou.' : `Preços do pregão de ${dataDe(dia)}${hoje.length ? ` e de hoje até ${quando(hoje.at(-1)!)}` : ''}.`}</>
 }
-/** Uma ação: abre e recolhe, com a animação de todo <details> do app. */
-function Acao({ p, abre = false, resumo, sub, children }: { p: { acao: string }; abre?: boolean; resumo: ReactNode; sub: string; children: ReactNode }) {
-  const [ini] = useState(abre)
-  return <details className="osug-acao" open={ini}><summary><span><b>{p.acao}</b><small>{sub}</small></span><span className="osug-res">{resumo}</span></summary><div className="osug-in">{children}</div></details>
-}
-/** Até 3 à vista; o resto fica recolhido. As sem negócio recente já vêm no fim. */
-function Opcoes<T>({ l, vazio, children }: { l: T[]; vazio: string; children: (x: T) => ReactNode }) {
-  if (!l.length) return <p className="osug-nada">{vazio}</p>
-  return <><ul className="osug-ops">{l.slice(0, 3).map(children)}</ul>{l.length > 3 && <details className="osug-mais"><summary>Mais {l.length - 3}</summary><ul className="osug-ops">{l.slice(3, 12).map(children)}</ul></details>}</>
-}
-function Opc({ l, liq, faz, du, ganho, risco, pe, vale, abrir, nomes = ['Você recebe', 'O risco'] }: { l: Linha; liq: Liquidez; faz: string; du: number; ganho: ReactNode; risco: ReactNode; pe: ReactNode; vale?: ReactNode; abrir: (l: Linha) => void; nomes?: [string, string] }) {
-  return <li className={'osug-op ' + liq}><div className="osug-cab"><b>{faz}</b>{AVISO[liq] && <span className="tag">{AVISO[liq]}</span>}<small>{l.codigo}, vence {dataDe(l.venc)} ({uteis(du)})</small></div>
-    <div className="osug-dois"><div><small>{nomes[0]}</small>{ganho}</div><div><small>{nomes[1]}</small>{risco}</div></div><p className="osug-pe">{pe}</p>{vale}
-    <div className="osug-fim"><small>Preço de {l.em ? `hoje, ${quando(l.em)}, B3` : `${dataDe(l.dia)}, opcoes.net.br`}{l.negocios !== null && liq !== 'parada' && `, ${plural(l.negocios, 'negócio', 'negócios')}`}</small><button type="button" aria-label={`Ver ${l.codigo}`} onClick={() => abrir(l)}>Ver a opção</button></div></li>
-}
-
 function JanCriterios({ c, fechar }: { c: Criterios; fechar: () => void }) {
   const [f, setF] = useState<Record<NumeroDeCriterio, number | null>>(c), [m, setM] = useState({ medio: c.medio, evita: c.evita }), [rende, setRende] = useState<'sim' | 'nao'>(c.rende ? 'sim' : 'nao'), [erro, setErro] = useState(''), poe = (k: keyof typeof f) => (n: number | null) => { setErro(''); setF({ ...f, [k]: n }) }
   const guardar = () => { const e = erroCriterios(f); if (e) return setErro(e); por({ c: { ...(f as Criterios), ...m, rende: rende === 'sim' } }); fechar() }
@@ -152,7 +144,7 @@ function Aluguel({ l }: { l: Posicao[] }) {
     <div className="osug-dois osug-junto"><div><small>O que você ganha</small><span>A taxa combinada, e os dividendos continuam chegando para você, como reembolso.</span></div><div><small>O risco</small><span>Se quiser vender, talvez tenha de esperar a devolução. E o voto nas assembleias fica com quem pegou emprestado.</span></div></div>
     <h3>Quanto renderia</h3><p className="mu">Escreva a taxa ao ano que a sua corretora paga a você em cada ação. O app não busca essa taxa, porque ela muda todo dia e varia de uma corretora para outra. Ações que já cobrem calls vendidas ficam de fora.</p>
     <Campo rotulo="Tempo de empréstimo (define o imposto)"><select value={ir} onChange={e => por({ ir: e.target.value })}>{PRAZOS_IR.map(([v, nome, x]) => <option key={v} value={v}>{nome}: {casa(x, 1)}%</option>)}</select></Campo>
-    <ul className="osug-taxas">{conta.map(({ p, v, t, r }) => <li key={p.acao}><span><b>{p.acao}</b><small>{din(v)}</small></span><label><span className="mu">% ao ano</span><Numero rotulo={`Taxa ao ano de ${p.acao}`} dica="0,00" valor={t} max={500} aoMudar={x => { const n = { ...taxas }; if (x) n[p.acao] = x; else delete n[p.acao]; por({ taxas: n }) }} /></label><span className="osug-rende"><small>por mês, sem o imposto</small><b><Vivo>{r ? din(r.liquido) : 'sem taxa'}</Vivo></b></span></li>)}</ul>
+    {[conta.slice(0, 3), conta.slice(3)].map((q, i) => { const l = <ul className="osug-taxas">{q.map(({ p, v, t, r }) => <li key={p.acao}><span><b>{p.acao}</b><small>{din(v)}</small></span><label><span className="mu">% ao ano</span><Numero rotulo={`Taxa ao ano de ${p.acao}`} dica="0,00" valor={t} max={500} aoMudar={x => { const n = { ...taxas }; if (x) n[p.acao] = x; else delete n[p.acao]; por({ taxas: n }) }} /></label><span className="osug-rende"><small>por mês, sem o imposto</small><b><Vivo>{r ? din(r.liquido) : 'sem taxa'}</Vivo></b></span></li>)}</ul>; return i ? q.length > 0 && <details key="mais" className="osug-mais"><summary><span>Mostrar todas ({conta.length})</span></summary>{l}</details> : <div key="3">{l}</div> })}
     {!conta.length && <p className="osug-nada">Nenhuma ação com preço para calcular.</p>}
     <p className="osug-total">No mês, já sem {casa(imposto, 1)}% de imposto: <b><Vivo>{din(total)}</Vivo></b>{!oculto && total > 0 && <span className="mu"> ({din(total * 12)} em 12 meses, se tudo ficar alugado o tempo todo e a taxa não mudar)</span>}</p>
     <h3>Como funciona</h3>

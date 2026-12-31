@@ -13,7 +13,7 @@ const meio = (l: number[]) => { const o = [...l].sort((a, b) => a - b), m = o.le
 
 // ---------- dividendos no caminho ----------
 /** Um provento que vem pela frente, por ação e já sem o imposto do JCP. */
-export type Vem = { com: string; valor: number; anunciado: boolean; /** só na estimativa: o que aconteceu nos anos de antes */ de?: string; ate?: string; menor?: number; maior?: number; anos?: number; /** só no anunciado */ pagamento?: string | null }
+export type Vem = { com: string; valor: number; anunciado: boolean; /** só na estimativa: o que aconteceu nos anos de antes */ de?: string; ate?: string; menor?: number; maior?: number; anos?: number; /** só no anunciado */ pagamento?: string | null; /** de que é feito; na estimativa, o do ano mais novo */ tipos?: Anunciado['tipo'][] }
 const semestre = (d: string) => d.slice(5, 7) <= '06' ? 1 : 2, noAno = (d: string, a: number) => `${a}${d.slice(4) === '-02-29' ? '-02-28' : d.slice(4)}`
 const N = 5, PARTE = .6
 /** Mais meses numa data, sem passar do fim do mês. */
@@ -24,11 +24,11 @@ export function maisMeses(d: string, n: number) { const t = +d.slice(0, 4) * 12 
  * Sem saber dos desdobramentos (fatores nulos), só os anunciados: a estimativa poderia sair várias vezes maior ou menor.
  */
 export function vemPorAi(l: Anunciado[], fatores: Fator[] | null, hoje: string, ate: string): Vem[] {
-  const dias = new Map<string, { valor: number; pagamento: string | null }>()
+  const dias = new Map<string, { valor: number; pagamento: string | null; tipos: Anunciado['tipo'][] }>()
   for (const x of l) { if (x.tipo === 'amortizacao' || !(x.valor_cota > 0)) continue
     // o passado serve para prever: o JCP antigo entra com o imposto de hoje
-    const v = x.valor_cota * (x.tipo === 'jcp' ? 1 - taxaJcp(x.data_com < hoje ? null : x.pagamento) : 1) / fatorDesde(fatores || [], x.data_com, hoje), d = dias.get(x.data_com); dias.set(x.data_com, { valor: (d?.valor || 0) + v, pagamento: d?.pagamento || x.pagamento }) }
-  const todos = [...dias].map(([com, x]) => ({ com, ...x })).sort((a, b) => a.com.localeCompare(b.com)), saida: Vem[] = todos.filter(x => x.com >= hoje && x.com <= ate).map(x => ({ com: x.com, valor: x.valor, anunciado: true, pagamento: x.pagamento }))
+    const v = x.valor_cota * (x.tipo === 'jcp' ? 1 - taxaJcp(x.data_com < hoje ? null : x.pagamento) : 1) / fatorDesde(fatores || [], x.data_com, hoje), d = dias.get(x.data_com); dias.set(x.data_com, { valor: (d?.valor || 0) + v, pagamento: d?.pagamento || x.pagamento, tipos: [...new Set([...d?.tipos || [], x.tipo])] }) }
+  const todos = [...dias].map(([com, x]) => ({ com, ...x })).sort((a, b) => a.com.localeCompare(b.com)), saida: Vem[] = todos.filter(x => x.com >= hoje && x.com <= ate).map(x => ({ com: x.com, valor: x.valor, anunciado: true, pagamento: x.pagamento, tipos: x.tipos }))
   if (fatores && todos.length) for (let a = +hoje.slice(0, 4), h = semestre(hoje); `${a}-${h === 1 ? '01' : '07'}-01` <= ate; h === 1 ? h = 2 : (h = 1, a++)) {
     const doAno = (y: number) => todos.filter(x => +x.com.slice(0, 4) === y && semestre(x.com) === h), fim = (y: number) => `${y}-${h === 1 ? '06-30' : '12-31'}`
     const anos: number[] = []; for (let y = a - 1; anos.length < N && y > a - 1 - N - 1; y--) if (fim(y) < hoje && fim(y) >= todos[0].com) anos.push(y)
@@ -37,7 +37,7 @@ export function vemPorAi(l: Anunciado[], fatores: Fator[] | null, hoje: string, 
       const t = anos.flatMap(y => doAno(y)[k] ? [doAno(y)[k]] : []); if (t.length < 2 || t.length < anos.length * PARTE) break
       const ds = t.map(x => noAno(x.com, a)).sort(), vs = t.map(x => x.valor), usual = ds[(ds.length - 1) >> 1], fimDs = ds.at(-1)!, com = usual > hoje ? usual : fimDs
       if (com <= hoje || com > ate) continue
-      saida.push({ com, valor: meio(vs), anunciado: false, de: ds[0], ate: fimDs, menor: Math.min(...vs), maior: Math.max(...vs), anos: t.length })
+      saida.push({ com, valor: meio(vs), anunciado: false, de: ds[0], ate: fimDs, menor: Math.min(...vs), maior: Math.max(...vs), anos: t.length, tipos: t[0].tipos })
     }
   }
   return saida.sort((x, y) => x.com.localeCompare(y.com))
