@@ -10,9 +10,10 @@ import { IR, type Taxas } from './valeContas'
 const centavo = (n: number) => Math.floor(n * 100 + 1e-6) / 100, VEZ: Record<Liquidez, number> = { boa: 0, pouca: 1, estranha: 2, parada: 3 }
 
 // ---------- o preço que a pessoa quer ----------
-export type Alvo = { valor: number | null; /** de onde veio */ de: 'escrito' | 'media' | 'hoje' | 'pago' | 'sem'; /** o preço em que a média de 5 anos rende o mínimo da pessoa */ teto: number | null }
-/** Comprar: o preço em que a média de 5 anos rende o mínimo dela. Se hoje já rende isso, o de hoje. Sem a média, não inventa. */
-export function alvoCompra(escrito: number | null, media: number | null, minimo: number, s: number | null): Alvo {
+export type Alvo = { valor: number | null; /** de onde veio */ de: 'escrito' | 'media' | 'hoje' | 'pago' | 'livre' | 'sem'; /** o preço em que a média de 5 anos rende o mínimo da pessoa */ teto: number | null }
+/** Comprar: o preço em que a média de 5 anos rende o mínimo dela. Se hoje já rende isso, o de hoje. Sem a média, não inventa. Fora da BESST não há mínimo de dividendo: começa no de hoje. */
+export function alvoCompra(escrito: number | null, media: number | null, minimo: number, s: number | null, besst = true): Alvo {
+  if (!besst) return escrito ? { valor: escrito, de: 'escrito', teto: null } : { valor: s, de: s === null ? 'sem' : 'livre', teto: null }
   const teto = media && minimo > 0 ? centavo(media / (minimo / 100)) : null
   return escrito ? { valor: escrito, de: 'escrito', teto } : !teto ? { valor: null, de: 'sem', teto } : s !== null && teto >= s ? { valor: s, de: 'hoje', teto } : { valor: teto, de: 'media', teto }
 }
