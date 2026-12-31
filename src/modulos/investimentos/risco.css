@@ -18,4 +18,5 @@
 .risco-passa{margin:0 0 14px;padding:2px 14px 12px;border-left:3px solid #c98a1b;border-radius:4px 12px 12px 4px;background:color-mix(in srgb,#c98a1b 8%,transparent)}.risco-passa h4{margin-top:10px}.risco-passa p{margin:4px 0 0;line-height:1.45;font-size:15px}
 .risco-barra-i{padding:8px 0}.risco-barra-i p{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}.risco-barra-i p span{min-width:0;overflow-wrap:anywhere}.risco-barra-i b{font-weight:700;font-variant-numeric:lining-nums tabular-nums}.risco-barra-i small{color:var(--mu);font-size:13px}
 .risco-denovo>.escolha{margin:4px 0 0}.risco-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;align-items:end}.risco-campos .campo{margin:0}
+.risco-dentro>p+.risco-lista{margin-top:10px}.risco-obs{margin:12px 0 0;padding:2px 12px 10px;border-left:3px solid var(--ln);border-radius:4px}.risco-obs p{margin:8px 0 0;line-height:1.5;font-size:15px}
 @media(max-width:480px){.risco-nums{gap:12px}.risco-nums b{font-size:20px}}
