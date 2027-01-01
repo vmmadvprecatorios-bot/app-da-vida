@@ -19,14 +19,15 @@ async function pedir<T>(f: string, p?: Record<string, unknown>): Promise<T> {
   return data as T
 }
 /** Como está este aparelho e quais estão ligados na conta. */
-export async function verAparelhos(): Promise<{ estado: EstadoAparelho; lista: Aparelho[] }> {
-  const sub = suporta() ? await inscricao().catch(() => null) : null, lista = await pedir<Aparelho[]>('push_meus', { p_endpoint: sub?.endpoint ?? null })
+export async function verAparelhos(): Promise<{ estado: EstadoAparelho; lista: Aparelho[]; /** a função que envia já foi publicada? */ pronta: boolean }> {
+  const sub = suporta() ? await inscricao().catch(() => null) : null, [lista, chave] = await Promise.all([pedir<Aparelho[]>('push_meus', { p_endpoint: sub?.endpoint ?? null }), pedir<string | null>('push_chave_publica')])
   const estado = !suporta() ? (ehIphone() ? (noApp() ? 'iphone-antigo' : 'iphone') : 'sem') : ehIphone() && !noApp() ? 'iphone' : Notification.permission === 'denied' ? 'negado' : sub && Notification.permission === 'granted' && lista.some(a => a.este) ? 'ligado' : 'desligado'
-  return { estado, lista }
+  return { estado, lista, pronta: !!chave }
 }
+export const FALTA_PUBLICAR = 'Falta publicar no servidor a parte que envia para o celular. Depois disso, volte aqui e ligue. Os avisos do sino já funcionam.'
 async function inscrever() {
   const chave = await pedir<string | null>('push_chave_publica')
-  if (!chave) throw new Error('Os avisos no aparelho ainda não foram preparados no servidor. Os do sino continuam funcionando.')
+  if (!chave) throw new Error(FALTA_PUBLICAR)
   const r = await pronto(); let s = await r.pushManager.getSubscription()
   // inscrição antiga, de outra chave: troca
   const k = s?.options.applicationServerKey; if (s && k && [...new Uint8Array(k)].join() !== [...bytes(chave)].join()) { await s.unsubscribe(); s = null }

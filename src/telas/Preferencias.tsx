@@ -9,6 +9,7 @@ import { listarFundos, MAX_FUNDOS, subirFundo, temFundo, tirarFundo, usarFundo, 
 import { aparenciaSalva, EFEITOS, escolherAparencia, escolherTema, escuro, guardarMetais, largarPrevia, metaisSalvos, previaAtual, temPorSalvar, useAparencia, useTema, verCor, versaoDe, versoesSalvas, type Aparencia } from '../tema'
 import { Escolha } from '../ui'
 import { AvisosAparelho } from './AvisosAparelho'
+import { EscolhasAvisos } from './EscolhasAvisos'
 import { useLembrado } from '../volta'
 /** Uma linha de escolha, como no SAGA: o nome e a explicação de um lado, a escolha do outro. */
 export const Opcao = ({ t, s, children }: { t: string; s: ReactNode; children: ReactNode }) => <div className="opcao"><div className="opcao-tx"><b>{t}</b><span className="mu">{s}</span></div>{children}</div>
@@ -23,7 +24,7 @@ export function Preferencias() {
     <section className="card segunda cores" key={v}>{v === 'aparencia' ? <><Opcao t="Tema" s="Também dá para trocar no sol e na lua, no alto da tela."><Escolha rotulo="Aparência" valor={tema} aoMudar={x => { const claro = x === 'claro' || (x === 'auto' && !matchMedia('(prefers-color-scheme:dark)').matches); if (claro === !escuro()) escolherTema(x); else trocarTema(claro, () => escolherTema(x)) }} opcoes={[['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao aparelho']]} /></Opcao>
         <Opcao t="Tamanho da letra" s="O app inteiro acompanha. Vale no celular e no computador."><Escolha rotulo="Tamanho da letra" valor={a.letra} aoMudar={letra => mudar({ letra })} opcoes={[['pequena', 'Pequena'], ['normal', 'Normal'], ['grande', 'Grande']]} /></Opcao><div className="opcao-larga"><Cores /></div></>
       : v === 'vidro' ? <Vidro /> : <><Opcao t="Efeitos de movimento" s="Telas, janelas e quadros entram e saem com movimento suave. Desligados, tudo muda na hora."><Escolha rotulo="Efeitos de movimento" valor={mov ? 'sim' : 'nao'} aoMudar={x => { ligarMovimento(x === 'sim'); setMov(x === 'sim') }} opcoes={[['sim', 'Ligados'], ['nao', 'Desligados']]} /></Opcao>
-        <Opcao t="Aba Ciclo" s="Ciclo menstrual: dia do ciclo, fase, próxima data e o registro dos inícios. Só esta conta vê."><Escolha rotulo="Aba Ciclo" valor={ciclo ? 'sim' : 'nao'} aoMudar={x => ligarCiclo(b, x === 'sim')} opcoes={[['nao', 'Ciclo escondido'], ['sim', 'Mostrar Ciclo']]} /></Opcao></>}</section>{v === 'tela' && <AvisosAparelho />}</>
+        <Opcao t="Aba Ciclo" s="Ciclo menstrual: dia do ciclo, fase, próxima data e o registro dos inícios. Só esta conta vê."><Escolha rotulo="Aba Ciclo" valor={ciclo ? 'sim' : 'nao'} aoMudar={x => ligarCiclo(b, x === 'sim')} opcoes={[['nao', 'Ciclo escondido'], ['sim', 'Mostrar Ciclo']]} /></Opcao></>}</section>{v === 'tela' && <><AvisosAparelho /><EscolhasAvisos /></>}</>
 }
 /** Muda a aparência aqui e guarda na conta (vale no celular e no computador). */
 function useMudar() { const { banco: b } = useDados(); return (m: Partial<Aparencia>, mais: Partial<Preferencia> = {}) => { escolherAparencia(m); gravar('preferencias', { ...(b.preferencias[0] || {}), ...paraConta(), nome: b.preferencias[0]?.nome ?? null, ...mais }) } }

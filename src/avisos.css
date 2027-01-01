@@ -35,3 +35,15 @@
   .avisos-ap .opcao{align-items:flex-start}}
 /* tela de 320 px com a letra Grande: o escudo sai para caber tudo (o Painel continua no menu) */
 @media(max-width:350px){[data-letra=grande] .topo .marca{display:none}[data-letra=grande] .topo .busca{margin-left:auto}}
+/* Ajustes: o que avisa, no sino e no celular */
+.av-cab,.av-linha{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px;gap:0 6px;align-items:center}.av-linha:not(:has(>:nth-child(3))){grid-template-columns:minmax(0,1fr) 58px}
+.av-cab{align-items:end;padding-bottom:6px}.av-cab :is(h3,p){margin:0}.av-cab>span{text-align:center;font-size:13px;color:var(--mu)}
+.av-linha{padding:10px 0;border-top:1px solid var(--ln)}.av-linha>div{display:grid;gap:2px;min-width:0;padding-right:8px;max-width:62ch}.av-linha b{font-weight:600}.av-linha small{font-size:14px;line-height:1.4}
+.av-chave{display:grid;place-items:center;width:58px;min-height:53px;padding:0;border:0;background:none}.av-chave i{position:relative;display:block;width:52px;height:30px;border:1px solid var(--ln);border-radius:999px;background:var(--soft)}.av-chave i::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mu)}
+.av-chave[aria-checked=true] i{background:color-mix(in srgb,var(--ac2) 32%,transparent);border-color:var(--ac2)}.av-chave[aria-checked=true] i::before{transform:translateX(22px);background:var(--ac2)}
+[data-mov=sim] :is(.av-chave i,.av-chave i::before){transition:transform .28s var(--cv),background .28s,border-color .28s}
+.avisos-esc>.opcao{border-top:1px solid var(--ln);border-bottom:0;padding:12px 0}.avisos-esc .av-antes{width:auto;min-width:160px;min-height:53px}
+.av-horas{display:flex;flex-wrap:wrap;gap:8px 10px;padding:0 0 12px}.av-horas label{display:flex;align-items:center;gap:6px}.av-horas input{width:auto;min-width:110px;min-height:53px}
+.av-nota{margin:0;padding-top:12px;border-top:1px solid var(--ln);font-size:14px}
+/* veio do aviso: a linha de que ele fala fica marcada */
+.item.alvo{box-shadow:inset 0 0 0 99px color-mix(in srgb,var(--ac2) 15%,transparent)}

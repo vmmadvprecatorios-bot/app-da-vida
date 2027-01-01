@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 // Como no SAGA: ao sair de uma tela e voltar (pelo menu ou pela seta), ela aparece como estava (a parte aberta e a rolagem).
 // Vale nesta aba do navegador. Tocar de novo no item do menu da própria tela abre ela limpa.
 const K = 'vida-volta:'
@@ -10,6 +10,12 @@ export const lembrar = (chave: string, v: string) => pôr(chave, v)
 /** Um recado para a próxima tela: lê uma vez só. */
 export const recado = (chave: string) => ler(chave) || ''
 export const semRecado = (chave: string) => { try { sessionStorage.removeItem(K + chave) } catch { /* nada guardado */ } }
+/** O recado que trouxe a pessoa até esta tela. Só some depois de um instante: ao abrir pela notificação, a tela pode ser montada duas vezes seguidas. */
+export function useRecado(chave: string) {
+  const [v] = useState(() => recado(chave))
+  useEffect(() => { if (!v) return; const t = setTimeout(() => semRecado(chave), 1500); return () => clearTimeout(t) }, [])
+  return v
+}
 export function useLembrado<T extends string>(chave: string, inicial: T, opcoes: readonly T[]): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => { const x = ler(chave) as T | null; return x && opcoes.includes(x) ? x : inicial })
   return [v, x => { pôr(chave, x); setV(x) }]

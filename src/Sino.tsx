@@ -6,6 +6,7 @@ import { bancoAgora, useDados } from './dados'
 import { CURVA, temMovimento } from './movimento'
 import { irAjustes } from './telas/Mais'
 import { lembrar } from './volta'
+import { porSelo } from './selo'
 
 /** Abre a tela do aviso: "mercado" ou, já na parte certa, "mercado:alarmes" (a parte é a que a tela lembra em "<tela>:parte"). */
 export function abrirDestino(d: string, chave = '') {
@@ -14,6 +15,9 @@ export function abrirDestino(d: string, chave = '') {
   if (chave.startsWith('inv:hora:')) lembrar('investimentos:sug-tela', 'oportunidades')
   // caderno de decisões: o Extrato abre já no Caderno, no que há para rever
   if (chave.startsWith('inv:caderno:')) { lembrar('investimentos:ext-tela', 'caderno'); lembrar('investimentos:cad-ver', 'rever') }
+  // conta, compromisso ou lembrete: a tela abre no item (e no dia) de que o aviso fala
+  if (chave.startsWith('conta:')) { lembrar('financas:aviso', chave.slice(6)); lembrar('financas:orc', 'mes'); lembrar('financas:quem', 'eu') }
+  if (/^(comp|lemb):/.test(chave)) lembrar('agenda:aviso', chave)
   // relatório do mês: a Evolução abre já nele, no mês do aviso
   if (/^inv:mes:\d{4}-\d{2}$/.test(chave)) { lembrar('investimentos:evo', 'mes'); lembrar('investimentos:rel-tipo', 'mes'); lembrar('investimentos:rel-mes', chave.slice(8)) }
   const [t, parte] = d.split(':'), tela = ABAS.some(a => a.id === t && a.tela) ? t : 'painel'
@@ -40,13 +44,15 @@ export function Sino() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', volta); navigator.serviceWorker?.removeEventListener('message', m) }
   }, [])
   useEffect(() => {
-    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (/^(rel|inv:mes|inv:caderno):/.test(deLa.chave)) abrirDestino(deLa.destino, deLa.chave) }
+    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (/^(rel|inv:mes|inv:caderno|conta|comp|lemb):/.test(deLa.chave)) abrirDestino(deLa.destino, deLa.chave) }
     if (!lido_em) return
     // o que já estava lá ao abrir o app só conta no número; o que chega depois aparece na tela
     if (vistos.current) { const c = falta.filter(a => !vistos.current!.has(a.id) && a !== deLa); if (c.length && !aberto_.current) setNovo(c) }
     vistos.current = new Set(banco.avisos.map(a => a.id))
   }, [banco.avisos, lido_em])
   useEffect(() => { if (!aberto) return; setNovo([]); setQuantos(PASSO); void conferirAvisos(); const f = (e: Event) => { if (!r.current?.contains(e.target as Node)) setAberto(false) }, k = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); bt.current?.focus() } }; addEventListener('pointerdown', f); addEventListener('keydown', k); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', k) } }, [aberto])
+  // o número no ícone do app, onde o aparelho mostra
+  useEffect(() => { if (lido_em) porSelo(n) }, [n, !!lido_em]); useEffect(() => () => porSelo(0), [])
   const tirar = (a: Aviso, el: HTMLElement | null) => {
     if (!el || !temMovimento()) return apagarAviso(a)
     el.style.overflow = 'hidden'; el.inert = true

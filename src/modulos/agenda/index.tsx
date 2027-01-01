@@ -1,5 +1,5 @@
 import { Rola } from '../../rola'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Modulo } from '../../abas'
 import { apagar, gravar, useDados } from '../../dados'
 import { Apagar, Campo, deIso, Escolha, EscolheDia, Janela, Titulo } from '../../ui'
@@ -8,7 +8,7 @@ import { Bloquinho, Detalhe, corDe, DIAS, DIAS_LONGOS, extenso, FormEvento, Form
 import { Rotina } from './rotina'
 import { dasContas, dosTreinos } from './outros'
 import { buscarSaga, LINK_SAGA, pontaDe, useSaga, type LinkSaga } from './saga'
-import { useLembrado } from '../../volta'
+import { semRecado, useLembrado, useRecado } from '../../volta'
 import { Vivo } from '../../vivo'
 import { PainelAgenda } from './painel'
 import { noComputador } from '../../painel'
@@ -27,17 +27,19 @@ function useItens(de: string, ate: string, outros = false) {
   return { itens, saga, mostra }
 }
 function Tela() {
-  const [parte, setParte] = useLembrado('agenda:parte', noComputador() ? 'painel' : 'agenda', ['painel', 'agenda', 'rotina', 'lembretes'] as const), agora = useAgora(), [dia, setDia] = useState(agora.dia), [novo, setNovo] = useState(false)
+  const [parte, setParte] = useLembrado('agenda:parte', noComputador() ? 'painel' : 'agenda', ['painel', 'agenda', 'rotina', 'lembretes'] as const), agora = useAgora(), [aviso, setAviso] = useState(useRecado('agenda:aviso')), [dia, setDia] = useState(() => /^comp:/.exec(aviso) && /\d{4}-\d{2}-\d{2}/.exec(aviso)?.[0] || agora.dia), [novo, setNovo] = useState(false), visto = () => setAviso('')
   return <><Titulo sub="Seus compromissos, a rotina e os lembretes, junto com a agenda do SAGA." acao={parte === 'agenda' ? <button type="button" onClick={() => setNovo(true)}>+ Novo</button> : undefined}>Agenda</Titulo>
     <Escolha rotulo="Partes da agenda" valor={parte} aoMudar={setParte} opcoes={[['painel', 'Painel'], ['agenda', 'Agenda'], ['rotina', 'Rotina'], ['lembretes', 'Lembretes']]} />
-    {parte === 'painel' ? <PainelAgenda /> : parte === 'agenda' ? <Compromissos dia={dia} setDia={setDia} novo={novo} setNovo={setNovo} /> : parte === 'rotina' ? <Rotina /> : <Lembretes />}</>
+    {parte === 'painel' ? <PainelAgenda /> : parte === 'agenda' ? <Compromissos {...{ dia, setDia, novo, setNovo, aviso, visto }} /> : parte === 'rotina' ? <Rotina /> : <Lembretes aviso={aviso} visto={visto} />}</>
 }
-function Compromissos({ dia, setDia, novo, setNovo }: { dia: string; setDia: (d: string) => void; novo: boolean; setNovo: (n: boolean) => void }) {
+function Compromissos({ dia, setDia, novo, setNovo, aviso, visto }: { aviso: string; visto: () => void; dia: string; setDia: (d: string) => void; novo: boolean; setNovo: (n: boolean) => void }) {
   const { banco: b } = useDados(), agora = useAgora(), [v, setV_] = useState<Visao>(() => (localStorage.getItem('vida-agenda-visao') as Visao) || 'mes'), setV = (x: Visao) => { localStorage.setItem('vida-agenda-visao', x); setV_(x) }, [item, setItem] = useState<Item | null>(null), [ed, setEd] = useState<Evento | null>(null), [lem, setLem] = useState<Lembrete | null>(null), [jan, setJan] = useState<'' | 'tipos' | 'saga'>('')
   const mes1 = dia.slice(0, 8) + '01', de = v === 'mes' ? segundaDe(mes1) : segundaDe(dia), ate = v !== 'mes' ? somaDias(de, 6) : somaDias(de, 41) /* sempre 6 semanas */
   const { itens, saga, mostra } = useItens(de, ate, true), do_ = (d: string) => itens.filter(i => i.dia === d), pend = b.ag_lembretes.filter(l => !l.feito_em && l.dia)
   // atrasado aparece em hoje, menos quando o dia dele já está à vista
   const lemb = (d: string) => pend.filter(l => l.dia === d || (d === agora.dia && l.dia! < (v === 'semana' ? de : d))).sort((x, y) => x.dia!.localeCompare(y.dia!) || (x.hora || '').localeCompare(y.hora || ''))
+  // veio do aviso ("comp:<id>:<dia>:<hora>"): abre o compromisso; se ele saiu da agenda, fica o dia
+  useEffect(() => { const i = aviso && itens.find(x => x.dia === dia && x.evento && aviso.startsWith(`comp:${x.evento.id}:${x.dia}`)); if (i) { setItem(i); visto() } }, [aviso, itens])
   const lista = (d: string, curto?: boolean) => <>{do_(d).map(i => <LinhaItem key={i.chave} i={i} abrir={setItem} agora={doItem(i, agora)} curto={curto} />)}{lemb(d).map(l => <LinhaLembrete key={l.id} l={l} hoje={agora.dia} abrir={setLem} />)}</>
   const cheio = (d: string) => do_(d).length + lemb(d).length > 0
   const passa = (n: number) => setDia(v === 'semana' ? somaDias(dia, 7 * n) : somaMeses(dia, n)), tit = v === 'semana' ? `${de.slice(8)}/${de.slice(5, 7)} a ${ate.slice(8)}/${ate.slice(5, 7)}` : deIso(dia).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
@@ -51,7 +53,7 @@ function Compromissos({ dia, setDia, novo, setNovo }: { dia: string; setDia: (d:
     <div className="agenda-mostra" role="group" aria-label="Mostrar também na agenda"><span className="mu">Mostrar também:</span>{mostra.map(([k, n, s, set]) => <button type="button" key={k} aria-pressed={s} onClick={() => { if (s) localStorage.setItem('vida-agenda-sem-' + k, '1'); else localStorage.removeItem('vida-agenda-sem-' + k); set(!s) }}>{s && '✓ '}{n}</button>)}</div>
     <h2>Ajustes</h2><div className="acoes"><button type="button" onClick={() => setJan('tipos')}>Tipos e cores</button><button type="button" onClick={() => setJan('saga')}>{saga.link ? 'Agenda do SAGA' : 'Ligar a agenda do SAGA'}</button></div>
     {saga.link && <p className="mu">{saga.buscando ? 'Lendo a agenda do SAGA…' : saga.buscado_em ? `SAGA lido em ${dh(saga.buscado_em)}.` : ''}</p>}
-    {item && !ed && <Detalhe i={item} aoFechar={() => setItem(null)} editar={e => { setItem(null); setEd(e) }} />}{(novo || ed) && !jan && <FormEvento inicial={ed || undefined} dia={dia} hora={agora.hora} aoFechar={() => { setNovo(false); setEd(null) }} verTipos={() => { setNovo(false); setEd(null); setJan('tipos') }} />}
+    {item && !ed && <Detalhe i={item} aoFechar={() => { semRecado('agenda:aviso'); setItem(null) }} editar={e => { setItem(null); setEd(e) }} />}{(novo || ed) && !jan && <FormEvento inicial={ed || undefined} dia={dia} hora={agora.hora} aoFechar={() => { setNovo(false); setEd(null) }} verTipos={() => { setNovo(false); setEd(null); setJan('tipos') }} />}
     {lem && <FormLembrete l={lem} hoje={agora.dia} aoFechar={() => setLem(null)} />}{jan === 'tipos' && <JanelaTipos aoFechar={() => setJan('')} />}{jan === 'saga' && <JanelaSaga aoFechar={() => setJan('')} />}</>
 }
 const maceio = (s: string, o: Intl.DateTimeFormatOptions) => new Date(s).toLocaleString('pt-BR', { timeZone: 'America/Maceio', ...o })
@@ -65,8 +67,9 @@ function JanelaSaga({ aoFechar }: { aoFechar: () => void }) {
     {(!s.link || troca) && <><ol><li>No SAGA, abra a Agenda e toque em <b>Ver no celular</b>.</li><li>Escolha o que quer ver e toque em gerar o link.</li><li>Copie o link e cole aqui.</li></ol><p className="mu">O link é pessoal: quem o tiver vê a sua agenda. Gerar um link novo no SAGA desliga o anterior, então, se já usa um no telefone, copie o mesmo.</p>
       <form onSubmit={guardar}><Campo rotulo="Link da agenda do SAGA"><input type="password" autoComplete="off" value={t} onChange={e => setT(e.target.value)} /></Campo>{t && !bom && <p className="perigo" role="alert">Este não é o link da agenda do SAGA. Ele começa com https://fmoskdxgjulagedzjxxk.supabase.co e termina com um código.</p>}<div className="acoes"><button className="pri salvar" disabled={!bom}>Guardar o link</button></div></form></>}</Janela>
 }
-function Lembretes() {
+function Lembretes({ aviso, visto }: { aviso: string; visto: () => void }) {
   const { banco: b } = useDados(), a = useAgora(), [l, setL] = useState<Lembrete | null>(null), p = pendentesDe(b, a.dia), feitos = b.ag_lembretes.filter(x => x.feito_em).sort((x, y) => y.feito_em!.localeCompare(x.feito_em!))
+  useEffect(() => { const x = aviso && b.ag_lembretes.find(y => aviso.startsWith(`lemb:${y.id}:`)); if (x) { setL(x); visto() } }, [aviso, b.ag_lembretes])
   const de = (...g: string[]) => p.filter(x => g.includes(x.grupo)).length, atras = de('atrasado'), hj = de('hoje'), feitosHoje = feitos.filter(x => x.feito_em === a.dia).length, doDia = atras + hj + feitosHoje
   return <><div className="palco pl-centro pl-usa">{p.length || feitosHoje ? <Frente titulo="Lembretes para hoje" valor={doDia ? feitosHoje / doDia : undefined} numero={doDia ? undefined : 'Nenhum'} conta={doDia ? <><Vivo>{feitosHoje} de {doDia}</Vivo> {feitosHoje === 1 ? 'feito' : 'feitos'}</> : undefined} nota={!doDia ? 'Nada marcado para hoje. Os outros estão mais abaixo.' : atras + hj === 0 ? 'Tudo feito por hoje.' : atras + hj === 1 ? 'Falta 1.' : `Faltam ${atras + hj}.`} />
       : <Frente titulo="Lembretes" numero="Nenhum" nota={feitos.length ? 'Tudo o que foi anotado já está feito.' : 'Escreva aqui embaixo o que não quer esquecer. O dia e a hora são opcionais.'} />}
@@ -74,7 +77,7 @@ function Lembretes() {
       <section className="card lado esq"><p className="mu">Atrasados</p><p className="lado-num"><Vivo>{atras || 'Nenhum'}</Vivo></p><p className="mu">{atras ? 'passaram do dia' : 'nada ficou para trás'}</p></section>
       <section className="card lado dir"><p className="mu">Mais à frente</p><p className="lado-num"><Vivo>{de('depois', 'sem') || 'Nenhum'}</Vivo></p><p className="mu">{de('sem') ? `${de('sem')} sem data` : 'com data marcada'}</p></section></div>
     <div className="grade">{([['atrasado', 'Atrasados'], ['hoje', 'Hoje'], ['depois', 'Mais à frente'], ['sem', 'Sem data']] as const).map(([g, n]) => { const x = p.filter(y => y.grupo === g); return x.length > 0 && <Bloquinho key={g} titulo={n}>{x.map(y => <LinhaLembrete key={y.l.id} l={y.l} hoje={a.dia} abrir={setL} />)}</Bloquinho> })}</div>
-    {feitos.length > 0 && <details className="card"><summary>Concluídos ({feitos.length})</summary><div className="in">{feitos.slice(0, 50).map(x => <LinhaLembrete key={x.id} l={x} hoje={a.dia} abrir={setL} />)}</div></details>}{l && <FormLembrete l={l} hoje={a.dia} aoFechar={() => setL(null)} />}</>
+    {feitos.length > 0 && <details className="card"><summary>Concluídos ({feitos.length})</summary><div className="in">{feitos.slice(0, 50).map(x => <LinhaLembrete key={x.id} l={x} hoje={a.dia} abrir={setL} />)}</div></details>}{l && <FormLembrete l={l} hoje={a.dia} aoFechar={() => { semRecado('agenda:aviso'); setL(null) }} />}</>
 }
 function NoHoje({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), a = useAgora(), am = somaDias(a.dia, 1), { itens } = useItens(a.dia, am), na = blocoDeAgora(b.ag_blocos, a.dia, a.hora), abre = () => ir('agenda')

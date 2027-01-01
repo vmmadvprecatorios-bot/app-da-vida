@@ -1,6 +1,6 @@
 import { Recolhe } from '../../../recolher'
 import { Rola } from '../../../rola'
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
 import { gravar, meuId, rebaixar, useDados } from '../../../dados'
 import { Apagar, Campo, dataBr, Dinheiro, Escolha, Janela, reais } from '../../../ui'
 import { Vivo } from '../../../vivo'
@@ -10,6 +10,7 @@ import { useLembrado } from '../../../volta'
 import { Anda } from '../Telas'
 import { mesDe, nomeMes, somaMes } from '../contas'
 import { hojeIso } from '../Lancar'
+import { diaDoAviso, useAlvo } from '../alvo'
 import { abrirMes, type Pessoa } from './acesso'
 import { doDono, fatiasMes, futuro, guardarOrc, novoOrc, resumos, SECOES, somar, type Orc, type OrcConfig, type Resumo, type Secao } from './contas'
 import { FormOrc } from './Lancar'
@@ -17,17 +18,19 @@ import { FrenteAno, FrenteMes, FrenteParcelas, LadosAno, LadosMes, LadosParcelas
 import { RapidoOrc } from './Rapido'
 const curto = (m: string) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') + '/' + m.slice(2, 4)
 const mil = (n: number) => Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
+/** As linhas de que fala o aviso que trouxe a pessoa até aqui. */
+const Alvo = createContext<(dia: string | null) => boolean>(() => false)
 /** Uma linha: o quadradinho marca pago ou recebido; o resto abre para corrigir. */
-export function LinhaOrc({ l, abrir }: { l: Orc; abrir: (l: Orc) => void }) {
+export function LinhaOrc({ l, abrir, alvo }: { l: Orc; abrir: (l: Orc) => void; alvo?: boolean }) {
   const ent = l.secao === 'entrada', sit = ent ? l.feito ? 'Recebido' : 'A receber' : l.feito ? 'Pago' : 'Pendente'
-  return <div className="item orc-linha"><button type="button" className="ok" aria-pressed={l.feito} aria-label={`${l.descricao}: ${sit}. Tocar para mudar`} title={sit} onClick={() => guardarOrc({ ...l, feito: !l.feito })}>✓</button>
+  return <div className={'item orc-linha' + (alvo ? ' alvo' : '')}><button type="button" className="ok" aria-pressed={l.feito} aria-label={`${l.descricao}: ${sit}. Tocar para mudar`} title={sit} onClick={() => guardarOrc({ ...l, feito: !l.feito })}>✓</button>
     <button type="button" className="orc-abre" onClick={() => abrir(l)}><span>{l.descricao}<small>{[l.categoria || 'Sem categoria', l.parcelas && `${l.parcela} de ${l.parcelas}`, l.dia && dataBr(l.dia).slice(0, 5)].filter(Boolean).join(' · ')}{!l.feito && <em> · {sit}</em>}</small>{l.obs && <small className="orc-obs">{l.obs}</small>}</span><b className={ent ? 'financas-v bom' : 'financas-v'}>{l.valor === null ? 'Sem valor' : reais(l.valor)}</b></button></div>
 }
 /** Cada parte do mês abre e fecha pelo título; fechada, continua dizendo quantas linhas tem e o total. */
 function Parte({ s, nome, itens, total, lancar, abrir }: { s: Secao; nome: string; itens: Orc[]; total: number; lancar: () => void; abrir: (l: Orc) => void }) {
-  const [v, setV] = useLembrado<'sim' | 'nao'>('financas:orc-' + s, 'sim', ['sim', 'nao']), aberta = v === 'sim', falta = itens.filter(x => !x.feito).length
+  const alvo = useContext(Alvo), [v, setV] = useLembrado<'sim' | 'nao'>('financas:orc-' + s, 'sim', ['sim', 'nao']), aberta = v === 'sim', falta = itens.filter(x => !x.feito).length
   return <section className="card" aria-label={nome}><div className="row"><button type="button" className="orc-titulo" aria-expanded={aberta} onClick={() => setV(aberta ? 'nao' : 'sim')}><h3>{nome}</h3><i aria-hidden="true" />{!aberta && <small>{itens.length} {itens.length === 1 ? 'linha' : 'linhas'}{falta > 0 && ` · ${falta} em aberto`}</small>}</button><button type="button" aria-label={`Lançar em ${nome}`} onClick={lancar}>+ Lançar</button></div>
-    <Recolhe aberto={aberta}>{itens.length ? <Rola nome={nome}>{itens.map(y => <LinhaOrc key={y.id} l={y} abrir={abrir} />)}</Rola> : <p className="mu">Nada aqui neste mês.</p>}</Recolhe><div className="row orc-total"><span>Total</span><b><Vivo>{reais(total)}</Vivo></b></div></section>
+    <Recolhe aberto={aberta}>{itens.length ? <Rola nome={nome}>{itens.map(y => <LinhaOrc key={y.id} l={y} abrir={abrir} alvo={!y.feito && s !== 'entrada' && alvo(y.dia)} />)}</Rola> : <p className="mu">Nada aqui neste mês.</p>}</Recolhe><div className="row orc-total"><span>Total</span><b><Vivo>{reais(total)}</Vivo></b></div></section>
 }
 function Mes({ c, l, x, mes, setMes, abrir }: { c: OrcConfig; l: Orc[]; x: Resumo; mes: string; setMes: (m: string) => void; abrir: (l: Orc, nova?: boolean) => void }) {
   const atual = mesDe(hojeIso()), doMes = l.filter(y => y.mes === mes), [vai, setVai] = useState(false), [erro, setErro] = useState('')
@@ -61,7 +64,7 @@ function Ajustes({ c, l, aoFechar }: { c: OrcConfig; l: Orc[]; aoFechar: () => v
 }
 /** As finanças mês a mês de alguém: as próprias ou as que a pessoa liberou. */
 export function MesAMes({ c, nome, com, erro, mudar }: { c: OrcConfig; nome?: string; com: Pessoa[]; erro: string; mudar: (l: boolean) => Promise<void> }) {
-  const { banco: b } = useDados(), minha = c.user_id === meuId(), l = doDono(b, c.user_id), r = resumos(c, l), atual = mesDe(hojeIso()), [parte, setParte] = useLembrado<'mes' | 'ano' | 'parcelas'>('financas:orc', 'mes', ['mes', 'ano', 'parcelas']), [m, setMes] = useState(atual < c.ate ? atual : c.ate), mes = m > c.ate ? c.ate : m < c.inicio ? c.inicio : m
+  const { banco: b } = useDados(), minha = c.user_id === meuId(), l = doDono(b, c.user_id), r = resumos(c, l), atual = mesDe(hojeIso()), [parte, setParte] = useLembrado<'mes' | 'ano' | 'parcelas'>('financas:orc', 'mes', ['mes', 'ano', 'parcelas']), [m, setMes] = useState(() => diaDoAviso() ? mesDe(diaDoAviso()) : atual < c.ate ? atual : c.ate), alvo = useAlvo(), mes = m > c.ate ? c.ate : m < c.inicio ? c.inicio : m
   const [form, setForm] = useState<{ l: Orc; nova?: boolean } | null>(null), [aj, setAj] = useState(false), [vai, setVai] = useState(false), nomes = { ...Object.fromEntries(com.map(p => [p.id, p.nome])), ...(nome ? { [c.user_id]: nome } : {}) }, abrir = (x: Orc, nova?: boolean) => setForm({ l: x, nova }), p = com[0], aDois = !minha || !!p?.ligado
   // cuidadas a dois: com a tela à vista (e nenhuma janela aberta), traz sozinho o que o outro mudou
   useEffect(() => { if (!aDois || form || aj) return; const t = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) void rebaixar(['orc_config', 'orc_lancamentos']).catch(() => { /* tenta de novo na próxima volta; o erro de gravação já aparece no alto */ }) }, 20000); return () => clearInterval(t) }, [aDois, form, aj])
@@ -74,7 +77,7 @@ export function MesAMes({ c, nome, com, erro, mudar }: { c: OrcConfig; nome?: st
   // o campo de lançar fica no mesmo lugar da árvore em toda parte: trocar de parte não apaga o que foi escrito
   return <><Escolha rotulo="Partes das finanças" valor={parte} aoMudar={setParte} opcoes={[['mes', 'Mês'], ['ano', 'Ano'], ['parcelas', 'Parcelas']]} />{o.escolhe}
     <RapidoOrc c={c} mes={mes} nomes={nomes} aoGuardar={x => { setMes(x.mes); setParte('mes') }} palco={form => <div className="palco pl-centro pl-usa fin-palco"><Fragment key={'f' + parte}>{o.frente}</Fragment>{form}<Fragment key={'l' + parte}>{o.lados}</Fragment></div>} />
-    <Fragment key={parte}>{o.resto}</Fragment>
+    <Alvo.Provider value={alvo}><Fragment key={parte}>{o.resto}</Fragment></Alvo.Provider>
     <h2>Ajustes</h2><div className="acoes"><button type="button" onClick={() => setAj(true)}>Categorias e saldo inicial</button></div>
     {minha && p && <section className="card orc-acesso"><h3>Quem cuida destas finanças</h3><Escolha rotulo="Quem cuida destas finanças" valor={p.ligado ? 'dois' : 'eu'} aoMudar={v => { if (vai) return; setVai(true); void mudar(v === 'dois').finally(() => setVai(false)) }} opcoes={[['eu', 'Só eu'], ['dois', `${p.nome} e eu`]]} />
       <p className="mu">{p.ligado ? `${p.nome} pode ver, lançar, corrigir e apagar aqui. Só as finanças: treino, dieta, peso, agenda e o resto continuam só seus.` : `Ligando, ${p.nome} passa a ver, lançar, corrigir e apagar aqui. Só as finanças: o resto da sua conta continua fechado. Dá para desligar quando quiser.`}</p>{erro && <p className="perigo" role="alert">{erro}</p>}</section>}
