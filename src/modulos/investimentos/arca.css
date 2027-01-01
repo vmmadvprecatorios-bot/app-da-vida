@@ -29,3 +29,4 @@
 /* no celular o nome usa a linha inteira e a porcentagem desce para o lado do valor: nome comprido não quebra no meio da palavra */
 @media(max-width:760px){.arca-cartao.arca-cartao{grid-template-columns:minmax(0,1fr) auto;gap:7px 6px}.arca-cartao>.row{display:contents}.arca-cartao strong,.arca-cartao>:is(.arca-barra,.arca-pe){grid-column:1/-1}.arca-cartao strong{font-size:15px}.arca-cartao b{grid-column:2;grid-row:2;font-size:17px;align-self:center}.arca-cartao .arca-valor{grid-column:1;grid-row:2;align-self:center;font-size:14.5px}}
 @media(max-width:760px){:is(.arca-lista,.arca-lugares) button{min-width:49px;text-align:left}}
+.arca-confirma{padding:12px 14px;margin-top:6px;border:1px solid var(--ln);border-radius:14px;background:color-mix(in srgb,var(--ac2) 8%,transparent)}.arca-confirma p{margin:0 0 10px;font-weight:500;overflow-wrap:anywhere}.arca-confirma .acoes{margin:0;gap:8px}.arca-confirma button{min-height:48px}.arca-foi{margin:0 0 14px}

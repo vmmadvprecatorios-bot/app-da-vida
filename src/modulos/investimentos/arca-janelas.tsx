@@ -1,11 +1,11 @@
 import { Recolhe } from '../../recolher'
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { novoId, type Banco } from '../../dados'
 import { Rosca, topo } from '../../rosca'
 import { Apagar, Janela, Numero } from '../../ui'
 import { ativas, comSeteAreas, faltaPara100, SETE_AREAS, lugarDe, lugarPelaRegra, MAX_PARTES, naProporcao, ORIGENS, partesIguais, voltarAoPadrao, type Parte, type Plano, type Sub } from './arca'
 import { AUTO, guardarPlano, mudarLugar, nomeDoPosto, valorDoLugar, type Linha } from './arca-dados'
-import { nomeAtivo } from './contas'
+import { nomeAtivo, type Ativo } from './contas'
 import type { Jan } from './janelas'
 import { Erro, useCurto, useDin } from './partes'
 
@@ -73,18 +73,23 @@ function SeteAreas({ aoConfirmar }: { aoConfirmar: () => void }) {
     <Recolhe aberto={q}><div className="warn" role="alertdialog" aria-label="Usar as sete áreas"><p>As subdivisões de agora saem da lista, sem apagar nada, e as sete entram com essas metas. Fundo que você pôs à mão numa área que sai volta para o lugar automático. Depois, mude as metas como quiser.</p><div className="acoes"><button type="button" className="pri" onClick={aoConfirmar}>Usar as sete</button><button type="button" onClick={() => setQ(false)}>Cancelar</button></div></div></Recolhe></div>
 }
 /** Em que parte e subdivisão o ativo entra. "Automático" segue a classe e o tipo dele. */
-export function EscolheLugar({ b, plano, l }: { b: Banco; plano: Plano; l: Linha }) {
-  const a = l.r.a, auto = lugarPelaRegra(b, a, plano)
-  return <select aria-label={`Lugar de ${nomeAtivo(a)}`} value={valorDoLugar(l.posto)} onChange={e => mudarLugar(b, a, e.target.value)}><option value={AUTO}>Automático: {nomeDoPosto(plano, auto)}</option>
+export function EscolheLugar({ b, plano, l, mudou }: { b: Banco; plano: Plano; l: Linha; /** avisa quem abriu, com o lugar de antes, para poder desfazer */ mudou?: (a: Ativo, antes: string) => void }) {
+  const a = l.r.a, auto = lugarPelaRegra(b, a, plano), atual = valorDoLugar(l.posto), [novo, setNovo] = useState(atual), troca = novo !== atual, vista = useRef(''), id = useId()
+  useEffect(() => setNovo(atual), [atual])
+  const nome = (v: string) => v === AUTO ? nomeDoPosto(plano, auto) : nomeDoPosto(plano, { parte: v.split('/')[0], sub: v.split('/')[1] || null }); if (troca) vista.current = nome(novo)
+  // quem ainda não tem lugar entra direto; quem já tem só muda depois de confirmar: um toque sem querer tirava o ativo da área
+  const escolhe = (v: string) => { if (l.posto.parte) setNovo(v); else mudarLugar(b, a, v) }
+  return <><select aria-label={`Lugar de ${nomeAtivo(a)}`} aria-describedby={troca ? id : undefined} value={novo} onChange={e => escolhe(e.target.value)}><option value={AUTO}>Automático: {nomeDoPosto(plano, auto)}</option>
     {ativas(plano).map(p => <optgroup key={p.id} label={p.nome}>{p.subs.filter(x => x.ativa).map(x => <option key={x.id} value={`${p.id}/${x.id}`}>{p.nome}, {x.nome}</option>)}<option value={`${p.id}/`}>{p.nome}{p.subs.some(x => x.ativa) ? ', sem subdivisão' : ''}</option></optgroup>)}</select>
+    <Recolhe aberto={troca}><div className="arca-confirma"><p id={id} role="status">Mudar {nomeAtivo(a)} de {nomeDoPosto(plano, l.posto)} para {vista.current}?</p><div className="acoes"><button type="button" className="salvar" onClick={() => { mudarLugar(b, a, novo); mudou?.(a, atual) }}>Mudar</button><button type="button" onClick={() => setNovo(atual)}>Cancelar</button></div></div></Recolhe></>
 }
 /** Uma subdivisão aberta: a rosca dos ativos de dentro e a troca de lugar. */
 export function DentroDe({ b, plano, parte, sub, linhas, abrir, fechar }: { b: Banco; plano: Plano; parte: string; /** nulo: os sem subdivisão */ sub: string | null; linhas: Linha[]; abrir: (j: Jan) => void; fechar: () => void }) {
-  const din = useDin(), curto = useCurto(), p = plano.find(x => x.id === parte)!, l = linhas.filter(x => x.posto.parte === parte && x.posto.sub === sub), nome = p.subs.find(s => s.id === sub)?.nome || (p.subs.some(s => s.ativa) ? 'Sem subdivisão' : 'tudo'), total = l.reduce((t, x) => t + x.r.atual, 0)
-  return <Janela titulo={`${p.nome}: ${nome}`} aoFechar={fechar}>{l.length ? <Rosca titulo="Os ativos de dentro" itens={topo(l.map(x => ({ id: x.r.a.id, nome: nomeAtivo(x.r.a), valor: x.r.atual })))} formato={n => din(n)} centro={curto(total)} rotulo={nome} /> : <p className="mu">Nenhum ativo aqui ainda.</p>}
-    {l.length > 0 && <><h3>Lugar de cada um</h3><p className="mu investimentos-sub">Mudou, já fica guardado.</p><Lugares b={b} plano={plano} linhas={l} abrir={abrir} /></>}</Janela>
+  const din = useDin(), curto = useCurto(), p = plano.find(x => x.id === parte)!, l = linhas.filter(x => x.posto.parte === parte && x.posto.sub === sub), nome = p.subs.find(s => s.id === sub)?.nome || (p.subs.some(s => s.ativa) ? 'Sem subdivisão' : 'tudo'), total = l.reduce((t, x) => t + x.r.atual, 0), [foi, setFoi] = useState<{ a: Ativo; antes: string } | null>(null), onde = foi && linhas.find(x => x.r.a.id === foi.a.id)
+  return <Janela titulo={`${p.nome}: ${nome}`} aoFechar={fechar}>{foi && onde && <div className="arca-confirma arca-foi"><p role="status">{nomeAtivo(foi.a)} foi para {nomeDoPosto(plano, onde.posto)}. As cotas continuam suas.</p><div className="acoes"><button type="button" onClick={() => { mudarLugar(b, foi.a, foi.antes); setFoi(null) }}>Desfazer</button></div></div>}{l.length ? <Rosca titulo="Os ativos de dentro" itens={topo(l.map(x => ({ id: x.r.a.id, nome: nomeAtivo(x.r.a), valor: x.r.atual })))} formato={n => din(n)} centro={curto(total)} rotulo={nome} /> : <p className="mu">Nenhum ativo aqui ainda.</p>}
+    {l.length > 0 && <><h3>Lugar de cada um</h3><p className="mu investimentos-sub">É só a área em que ele conta. Não compra nem vende nada.</p><Lugares b={b} plano={plano} linhas={l} abrir={abrir} mudou={(a, antes) => setFoi({ a, antes })} /></>}</Janela>
 }
-export function Lugares({ b, plano, linhas, abrir }: { b: Banco; plano: Plano; linhas: Linha[]; abrir: (j: Jan) => void }) {
+export function Lugares({ b, plano, linhas, abrir, mudou }: { mudou?: (a: Ativo, antes: string) => void; b: Banco; plano: Plano; linhas: Linha[]; abrir: (j: Jan) => void }) {
   const din = useDin()
-  return <ul className="arca-lugares">{linhas.map(l => <li key={l.r.a.id}><span className="row"><button type="button" className="investimentos-nomeb" onClick={() => abrir({ t: 'ativo', id: l.r.a.id })}>{nomeAtivo(l.r.a)}</button><b>{din(l.r.atual)}</b></span><EscolheLugar b={b} plano={plano} l={l} /></li>)}</ul>
+  return <ul className="arca-lugares">{linhas.map(l => <li key={l.r.a.id}><span className="row"><button type="button" className="investimentos-nomeb" onClick={() => abrir({ t: 'ativo', id: l.r.a.id })}>{nomeAtivo(l.r.a)}</button><b>{din(l.r.atual)}</b></span><EscolheLugar b={b} plano={plano} l={l} mudou={mudou} /></li>)}</ul>
 }
