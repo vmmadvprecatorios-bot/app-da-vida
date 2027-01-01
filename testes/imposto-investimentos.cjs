@@ -1,5 +1,6 @@
 /* Imposto dos investimentos: contas feitas à mão, a tela e uma carteira de tamanho real. Só dados inventados. */
 const { abrir, u } = require('./simulado.cjs'), path = require('path'), assert = require('assert')
+const { escolhe } = require('./partes.cjs')
 // ---------- 1. Contas ----------
 const cod = require('esbuild').buildSync({ stdin: { contents: "export * from './imposto'", resolveDir: path.join(__dirname, '../src/modulos/investimentos'), loader: 'ts' }, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'error', external: ['react', 'react-dom', 'react/jsx-runtime', '@supabase/supabase-js'], define: { 'import.meta.env': '{}' } }).outputFiles[0].text
 const M = { exports: {} }, R = Date, AGORA = +new R('2026-12-24T21:30:00Z')
@@ -42,7 +43,7 @@ conta('carteira grande: a conta do ano em menos de 150 ms', () => { const b = B(
 const limpo = s => s.replace(/\u00a0/g, ' ')
 module.exports = { tabelas }
 if (require.main === module) abrir({ tabelas, prints: process.env.PRINTS }, async ({ p, ok, ir, parte, foto, largo, rede }) => {
-  const texto = async () => limpo(await p.innerText('main')), cabe = async q => ok(q + ': cabe na largura', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), sub = async q => { await p.locator('.investimentos-ir .escolha').getByRole('button', { name: q, exact: true }).click(); await p.waitForTimeout(150) }, cheia = async q => { await foto(q); if (process.env.PRINTS) await p.screenshot({ path: path.join(process.env.PRINTS, `${largo ? 'pc' : 'cel'}_${await p.evaluate(() => localStorage.getItem('vida-tema'))}_${q}_inteira.png`), fullPage: true }) }
+  const texto = async () => limpo(await p.innerText('main')), cabe = async q => ok(q + ': cabe na largura', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), sub = async q => { await escolhe(p, 'Parte do imposto', q); await p.waitForTimeout(150) }, cheia = async q => { await foto(q); if (process.env.PRINTS) await p.screenshot({ path: path.join(process.env.PRINTS, `${largo ? 'pc' : 'cel'}_${await p.evaluate(() => localStorage.getItem('vida-tema'))}_${q}_inteira.png`), fullPage: true }) }
   const r = doImposto(B(tabelas), 2026), real = v => limpo(v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
   await p.evaluate(() => { window.copiado = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.copiado = t } } }) })
   await ir('investimentos'); await parte('Imposto'); await p.waitForSelector('.investimentos-ir'); await cabe('resumo'); let t = await texto()

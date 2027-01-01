@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Controles, Seletor } from '../../suspenso'
 import { dataBr, Escolha } from '../../ui'
 import { Frente, Palco } from '../../progresso'
 import { Vivo } from '../../vivo'
@@ -17,6 +18,7 @@ import { Risco } from './Risco'
 import { SimulaPassado } from './SimulaPassado'
 
 type Ver = 'investido' | 'mes' | 'rende' | 'resultado' | 'proventos' | 'comparar' | 'passado' | 'risco'
+const VER: [Ver, string, string?][] = [['investido', 'Patrimônio', 'O que foi investido e quanto vale'], ['mes', 'Relatório do mês', 'O mês ou o ano, parte por parte'], ['rende', 'Quanto rende', 'A carteira contra o CDI'], ['resultado', 'Resultado', 'Ganho ou perda de cada mês'], ['proventos', 'Proventos', 'O que caiu na conta, mês a mês'], ['comparar', 'Comparar', 'Carteira, CDI, inflação e bolsa'], ['passado', 'Simular o passado', 'E se tivesse aplicado antes'], ['risco', 'Risco', 'Quanto a carteira balança']]
 type Quando = '6m' | '12m' | 'ano' | 'tudo'
 const soma = (l: Mes[], f: (m: Mes) => number) => r2(l.reduce((s, m) => s + f(m), 0))
 /** A carteira no tempo: um gráfico grande que muda de assunto, os números do período e a linha do tempo por mês. */
@@ -24,17 +26,17 @@ export function Evolucao(v: V) {
   const { b, todo, ir, abrir } = v, din = useDin(), curto = useCurto(), [ver, setVer] = useLembrado<Ver>('investimentos:evo', 'investido', ['investido', 'mes', 'rende', 'resultado', 'proventos', 'comparar', 'passado', 'risco']), [quando, setQuando] = useLembrado<Quando>('investimentos:evo-quando', '12m', ['6m', '12m', 'ano', 'tudo']), [soma_, setSoma] = useLembrado<'mes' | 'junto'>('investimentos:evo-soma', 'mes', ['mes', 'junto'])
   const todos = useMemo(() => mensal(b), [b]), c = carteira(b), hoje = hojeIso(), l = useMemo(() => quando === 'tudo' ? todos : quando === 'ano' ? todos.filter(m => m.mes.startsWith(hoje.slice(0, 4))) : todos.slice(-parseInt(quando)), [todos, quando]), inteira = b === todo
   const pontos = l.map(m => ({ curto: mesCurto(m.mes), longo: mesLongo(m.mes) })), noMes = (tipo: string) => (i: number) => ir({ v: 'extrato', ex: { tipo, quando: l[i].mes, ativo: 'todas' } }), junta = (f: (m: Mes) => number) => { let s = 0; return l.map(m => soma_ === 'junto' ? r2(s += f(m)) : f(m)) }
-  if (!todos.length) return <><Palco frente={<Frente titulo="Evolução" nota="A evolução começa com a primeira compra, aporte ou provento, na Carteira." />} /><Guardados {...v} /><SimulaPassado /></>
+  if (!todos.length) return <><Controles /><Palco frente={<Frente titulo="Evolução" nota="A evolução começa com a primeira compra, aporte ou provento, na Carteira." />} /><Guardados {...v} /><SimulaPassado /></>
   const tipos = ([['dividendo', 'Dividendos'], ['jcp', 'JCP'], ['rendimento', 'Rendimentos'], ['juros', 'Juros']] as const).filter(t => l.some(m => m[t[0]]))
   // o quadro da frente segue o assunto do gráfico; os outros números do período ficam dos lados
   const oculto = useOculto(), noPer = { '6m': 'Em 6 meses', '12m': 'Em 12 meses', ano: `Em ${hoje.slice(0, 4)}`, tudo: 'Desde o começo' }[quando], res = soma(l, m => m.resultado), prov = soma(l, m => m.proventos), investido = `investido hoje ${din(c.investido)}`, corRes: Partial<Dif> = res && !oculto ? { bom: res > 0 } : {}
   const vendas: Dif = { texto: `vendas ${din(res, true)}`, ...corRes }
-  const escolha = <Escolha quieto rotulo="O que ver" valor={ver} aoMudar={setVer} opcoes={[['investido', 'Investido e patrimônio'], ['mes', 'Relatório do mês'], ['rende', 'Quanto rende'], ['resultado', 'Resultado'], ['proventos', 'Proventos'], ['comparar', 'Comparar'], ['passado', 'Simular o passado'], ['risco', 'Risco']]} />
+  const escolha = <Seletor rotulo="O que ver" valor={ver} aoMudar={setVer} opcoes={VER} />
   if (ver === 'mes') return <RelatorioMes menu={escolha} filtrado={b !== todo} />
-  if (ver === 'rende') return <><div className="ferramentas investimentos-evo">{escolha}</div><QuantoRende b={b} todo={todo} abrir={abrir} /></>
+  if (ver === 'rende') return <><Controles>{escolha}</Controles><QuantoRende b={b} todo={todo} abrir={abrir} /></>
   if (ver === 'risco') return <Risco menu={escolha} filtrado={b !== todo} />
-  if (ver === 'passado') return <><div className="ferramentas investimentos-evo">{escolha}</div><SimulaPassado /></>
-  return <><div className="ferramentas investimentos-evo">{escolha}<Escolha quieto rotulo="Período" valor={quando} aoMudar={setQuando} opcoes={[['6m', '6 meses'], ['12m', '12 meses'], ['ano', 'Ano'], ['tudo', 'Tudo']]} /></div>
+  if (ver === 'passado') return <><Controles>{escolha}</Controles><SimulaPassado /></>
+  return <><Controles>{escolha}<Seletor rotulo="Período" valor={quando} aoMudar={setQuando} opcoes={[['6m', '6 meses'], ['12m', '12 meses'], ['ano', 'Ano'], ['tudo', 'Tudo']]} /></Controles>
     <Palco frente={ver === 'resultado' ? <Frente titulo="Resultado das vendas" numero={<Valor>{din(res, true)}</Valor>} conta={noPer.toLowerCase()} nota={investido.replace(/^./, x => x.toUpperCase())} /> : ver === 'proventos' ? <Frente titulo="Proventos" numero={<Valor>{din(prov)}</Valor>} conta={noPer.toLowerCase()} nota={investido.replace(/^./, x => x.toUpperCase())} />
         : <Frente titulo="Investido hoje" numero={<Valor>{din(c.investido)}</Valor>} conta={`vale hoje ${din(c.total)}`} nota={c.semCusto ? `Sem contar ${c.semCusto} ${c.semCusto === 1 ? 'ativo' : 'ativos'} sem o que foi pago.` : undefined} />}
       esq={<Lado rotulo={noPer} titulo="Entrou" valor={din(soma(l, m => m.entrou))} dif={{ texto: `saiu ${din(soma(l, m => m.saiu))}` }} />}

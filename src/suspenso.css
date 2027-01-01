@@ -1,0 +1,47 @@
+/* MENU SUSPENSO e a linha de controles do alto das telas (suspenso.tsx). Cores só das variáveis do tema. */
+.sus-seta{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.sus-bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0}[data-mov=sim] .sus-seta{transition:transform .24s var(--cv)}.sus-bt[aria-expanded=true] .sus-seta{transform:rotate(180deg)}
+.sus-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.escolha .sus-bt{gap:4px}.escolha .sus-seta{margin-right:-5px}.sus-aqui{white-space:pre;margin-left:-4px}
+/* o menu: por cima de tudo, preso ao documento (a tela rola com ele) */
+.sus-folha{position:absolute;inset:auto;left:0;top:0;z-index:60;margin:0;width:max-content;max-width:min(330px,var(--cabe,calc(100vw - 16px)));padding:6px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border-radius:16px;border:1px solid color-mix(in srgb,var(--ac2) 30%,var(--ln));background:linear-gradient(var(--card2),var(--card2)),var(--bg);color:var(--tx);box-shadow:0 18px 46px rgba(6,12,24,.4);font-size:14px;line-height:1.3;opacity:0;outline:none;scrollbar-width:thin}
+.sus-folha.aberto{opacity:1}
+[data-mov=sim] .sus-folha{transform:translateY(-8px) scale(.97);transform-origin:top center;transition:opacity .16s,transform .2s var(--cv)}[data-mov=sim] .sus-folha[data-lado=cima]{transform:translateY(8px) scale(.97);transform-origin:bottom center}[data-mov=sim] .sus-folha.aberto{transform:none}
+.sus-folha>button{display:grid;gap:1px;width:100%;min-height:36px;align-content:center;padding:6px 12px;border:1px solid transparent;border-radius:10px;background:none;color:inherit;text-align:left;font-size:14px;font-weight:400;line-height:1.3}
+.sus-folha>button>b{font-weight:500}.sus-folha>button>small{color:var(--mu);font-size:12px;line-height:1.3}
+.sus-folha>button:is(:hover,:focus-visible):not(:disabled){background:color-mix(in srgb,var(--ac2) 13%,transparent)}.sus-folha>button:focus-visible{outline:2px solid var(--foco);outline-offset:-2px}
+.sus-folha>button[aria-checked=true]{background:var(--tv,var(--soft));color:var(--to,var(--tx))}.sus-folha>button[aria-checked=true]>b{font-weight:600}.sus-folha>button[aria-checked=true]>small{color:inherit;opacity:.88}
+.sus-folha>button:disabled{opacity:.5;cursor:default}
+.sus-grupo{padding:10px 12px 4px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.sus-pe{width:0;min-width:100%;box-sizing:border-box;margin:6px 0 0;padding:8px 12px 6px;border-top:1px solid var(--ln);font-size:12px;line-height:1.4;color:var(--mu);text-align:center;text-wrap:balance}
+/* painel de campos (Filtros) */
+.sus-painel{display:none;gap:12px;width:min(320px,var(--cabe,calc(100vw - 16px)));padding:16px}.sus-painel:popover-open,.sus-painel.aberto{display:grid}
+.sus-painel label{display:grid;gap:4px;min-width:0}.sus-painel label>span{font-size:12.5px;color:var(--mu)}.sus-painel select{width:100%;min-width:0;min-height:42px;font-size:14px;text-overflow:ellipsis}.sus-folha.sus-painel>button{display:block;width:auto;justify-self:center;min-width:140px;text-align:center;border-color:var(--ln)}.controles .pri{width:auto;min-height:44px}.sus-painel p{margin:0;font-size:12.5px;color:var(--mu);text-align:center}
+/* a linha de controles: o meio nunca sai do lugar; o que aparece dos lados cresce para fora */
+.controles{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 12px;margin:10px 0}
+.ct-esq,.ct-meio,.ct-dir{grid-row:1;display:flex;align-items:center;gap:8px;min-width:0}.ct-esq{grid-column:1;justify-content:flex-end;flex-wrap:wrap}.ct-meio{grid-column:2;justify-content:center;flex-wrap:wrap}.ct-dir{grid-column:3}.so-lado>.ct-esq{grid-column:1/-1;justify-content:center}
+.controles :is(.dia,.escolha){margin:0}.controles select{width:auto;max-width:100%;min-width:0}
+.controles :is(.sus-bt,.hj,.ct-etq,select){min-height:44px;border:1px solid var(--ln);border-radius:14px;background-color:var(--card);padding:5px 14px;font-size:15px}.controles .escolha .sus-bt{border-color:transparent;background:none}
+.controles .per-nome{width:286px;max-width:100%}.per-nome>b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;padding-left:22px;text-align:center}.per-nome>b::first-letter{text-transform:none}
+.controles .sus-um{max-width:280px}.controles .ligado{border-color:var(--ac2)}
+.ct-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--tv,var(--ac));color:var(--to,var(--on));font-size:12px;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+.ct-etqs{display:contents}.controles .ct-etq{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:220px;border-radius:999px;border-color:var(--ac2)}.ct-etq>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ct-etq>i{font-style:normal;font-size:18px;line-height:1;opacity:.8}
+[data-mov=sim] .controles .hj{animation:ct-vem .2s var(--cv)}@keyframes ct-vem{from{opacity:0}}
+/* de quem são as finanças: embaixo do título */
+.titulo .sus-quem{min-height:36px;padding:4px 14px;border-radius:999px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:15px}.titulo .sus-quem.outro{border-color:var(--ac2);font-weight:600}.titulo p:has(.sus-quem){margin-top:7px}
+/* celular: as abas de uma tela com muitas partes viram um botão só */
+.escolha-curta{display:flex;justify-content:center;margin:10px 0}.escolha-curta .sus-parte{min-width:min(100%,290px);max-width:100%;min-height:53px;padding:6px 20px;border:1px solid var(--tv,var(--ac2));border-radius:999px;background:var(--card);font-weight:600}.sus-parte>.sus-dono{white-space:pre;margin-right:-6px;font-weight:400;color:var(--mu)}
+@media(max-width:760px){
+  .sus-folha{font-size:15px}.sus-folha>button{min-height:48px;font-size:15px;padding:5px 14px}.sus-folha>button>small{font-size:12.5px}.sus-painel select{min-height:48px;font-size:16px}
+  .controles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}.ct-esq,.ct-meio{display:contents}.ct-dir{display:contents}.ct-dir>.hj{display:none}
+  .controles :is(.sus-bt,.ct-etq,select){min-height:53px;font-size:15px;padding-inline:12px}.controles .escolha button{min-height:45px}
+  .controles>*>.dia{flex:1 1 200px;width:auto;min-width:0;max-width:100%}.controles .dia>button:not(.sus-bt){flex:none;width:48px;height:53px}.controles .per-nome{flex:1;width:auto;min-width:0;padding-inline:8px}.per-nome>b{padding-left:18px}
+  .inv-filtros{position:relative}.inv-filtros .ct-n{position:absolute;right:-5px;top:-7px}
+  .controles .sus-um{flex:1 1 auto;max-width:max-content}.controles>.ct-dir>.pri{padding-inline:6px}
+  /* imposto: o ano fica sozinho na segunda linha */
+  .controles>*>.investimentos-ano{order:8;flex:1 0 100%;justify-content:center}.ct-etqs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;order:9;flex:1 0 100%}.ct-etqs:empty{display:none}.so-lado .ct-etqs{order:0;flex:0 1 auto}
+  .titulo .sus-quem{min-height:53px}
+}
+/* vidro com foto de fundo: o botão solto sobre a foto ganha fundo firme, como os outros */
+[data-vidro=sim][data-fundo=foto]:not([data-veu=forte]) main :is(.controles .sus-bt,.controles .ct-etq,.controles .hj,.escolha-curta .sus-parte,.titulo .sus-quem):not(.escolha *){background-color:var(--card2)}
+@media print{.controles,.sus-folha{display:none!important}}

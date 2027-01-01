@@ -6,7 +6,7 @@ abrir({ prints: process.env.PRINTS }, async ({ p, db, ok, ir, parte, foto, rede,
   const cabe = async n => ok(n + ': cabe', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.jan,.card')].every(e => e.scrollWidth <= e.clientWidth + 1)))
   const dedo = async n => { const l = await p.evaluate(() => [...document.querySelectorAll('main button,dialog[open] button,dialog[open] input,dialog[open] select,main select,main input:not([type=checkbox])')].map(e => [e.innerText || e.type, e.offsetHeight]).filter(([, h]) => h && h < 44).map(x => x.join(' '))); ok(n + ': toque de 44', largo || !l.length, l.join('; ')) }
   // o segundo grupo de botões da tela: Moedas, Commodities...
-  const grupo = async n => { await p.locator('main .escolha').nth(1).getByRole('button', { name: n, exact: true }).click(); await espera(500) }
+  const grupo = async n => { await p.locator('main .escolha:not([aria-label="Parte do Mercado"])').first().getByRole('button', { name: n, exact: true }).click(); await espera(500) }
   const linha = t => p.locator('.mercado-linha', { hasText: t }).first(), pede = [], graf = [], mundo = rpc.mer_atualizar, serie = rpc.mer_serie; let muda = r => r
   rpc.mer_atualizar = q => { pede.push(q); const r = mundo(q); return q.p_mercado === 'mundo' ? muda(r) : r }; rpc.mer_serie = q => { graf.push(q); return serie(q) }
   // moedas

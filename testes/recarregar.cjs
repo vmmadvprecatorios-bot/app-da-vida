@@ -2,6 +2,7 @@
 // o conteúdo aparece suave no próprio lugar. Nada anda para o lado nem muda de largura depois de aparecer.
 // TELAS=hoje,agenda limita as telas; CASOS=computador-claro limita os casos.
 const { abrir } = require('./simulado.cjs'), grande = require('./dados/carteira-grande.cjs')
+const { irParte } = require('./partes.cjs')
 const TELAS = (process.env.TELAS || 'painel,hoje,agenda,treino,dieta,evolucao,compras,financas,investimentos,mercado,imposto,mais').split(','), PARTES = ['Painel', 'Carteira', 'Extrato', 'Evolução', 'Proventos', 'Imposto'], DURA = 1500
 // o relógio do simulado é inventado (o dos quadros também): aqui valem os de verdade, para gravar o que o navegador pinta
 const gravador = dura => { const real = window.__pwClock?.builtins || window, hora = () => real.performance.now(), quadro = f => real.requestAnimationFrame.call(window, f), q = window.__quadros = [], ids = new WeakMap(), t0 = hora(); let n = 0
@@ -43,7 +44,7 @@ const CASOS = (process.env.CASOS || 'computador-claro,computador-escuro,celular-
   const f5 = async (nome, faz = () => p.reload(), { cheio = true } = {}) => { await p.evaluate(() => { window.__velha = 1 }); const antes = await agora(); await faz(); await p.waitForFunction(() => !window.__velha && window.__acabou, null, { timeout: 15000 }); const [q, e] = await analisa(antes, cheio); ok(`${nome}: nada anda, barra e menu parados, tema certo (${q.length} quadros)`, !e.length, e.join(' | ')); if (cheio) ok(`${nome}: o conteúdo aparece suave`, suave(q), suave(q) ? '' : q.slice(0, 14).map(x => Math.round(x.t) + 'ms:' + (x.l.find(e => /header\.titulo/.test(e[0]))?.[4] ?? '-')).join(' ')); return q }
   await p.reload(); await p.waitForFunction(() => window.__acabou)
   for (const t of TELAS) { await ir(t); await p.waitForTimeout(450); await f5(t) }
-  if (TELAS.includes('investimentos')) for (const x of PARTES) { await ir('investimentos'); await p.locator('main .escolha').first().getByRole('button', { name: x, exact: true }).click(); await p.waitForTimeout(450); await f5('investimentos > ' + x) }
+  if (TELAS.includes('investimentos')) for (const x of PARTES) { await ir('investimentos'); await irParte(p, x); await p.waitForTimeout(450); await f5('investimentos > ' + x) }
   await ir('investimentos'); await p.waitForTimeout(400)
   rede.banco = 350; rede.arquivos = 60; await f5('internet lenta, com a cópia do aparelho')
   await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('vida-banco-')).forEach(k => localStorage.removeItem(k))); rede.banco = 150; await f5('internet lenta, sem cópia no aparelho'); rede.banco = rede.arquivos = 0

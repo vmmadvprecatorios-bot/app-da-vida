@@ -1,6 +1,7 @@
 import { Rola } from '../../rola'
 import { useMemo, useState, type ReactNode } from 'react'
 import { atualizar, rebaixar, sb, type Banco } from '../../dados'
+import { Controles, Suspenso, type Item } from '../../suspenso'
 import { Frente, Palco } from '../../progresso'
 import { Rosca, topo } from '../../rosca'
 import { Apagar, Campo, dataBr, Escolha, Vazio } from '../../ui'
@@ -22,6 +23,7 @@ import { PrecosAuto } from './PrecosAuto'
 import { portaDe, PORTAS, setorDe, tipoRF, type Porta } from './setores'
 
 export type V = { /** já com o filtro */ b: Banco; /** a carteira inteira */ todo: Banco; onde: Onde; ir: Ir; trocar: Ir; abrir: (j: Jan) => void }
+const ADICIONAR: Item<'editar' | 'cripto' | 'importar' | 'nota' | 'ligar' | 'precos'>[] = [{ v: 'editar', nome: 'Novo ativo', diz: 'Ação, fundo, CDB ou saldo da conta' }, { v: 'cripto', nome: 'Adicionar cripto', diz: 'Moeda, carteira ou transferência' }, { v: 'importar', nome: 'Importar da B3', diz: 'A planilha com tudo de uma vez' }, { v: 'nota', nome: 'Ler nota', diz: 'Nota de corretagem em PDF' }, { v: 'ligar', nome: 'Ligar corretora', diz: 'Trazer os saldos sozinho' }, { v: 'precos', nome: 'Digitar preços', diz: 'Quando o automático não acha' }]
 const p1 = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'
 /** Caminho de um pedaço da carteira, para os gráficos levarem até lá. */
 export const caminhoDaClasse = (b: Banco, codigo: string) => { const a = b.inv_ativos.find(x => x.classe === codigo); const p: Porta = a ? portaDe(a) : 'rv'; return p === 'rf' ? 'rf' : `${p}/${codigo}` }
@@ -34,10 +36,10 @@ type Grupo = { id: string; nome: string; para: string; itens: Resumo[] }
 export function Carteira(v: V) {
   const { b, todo, onde, ir, trocar, abrir } = v, c = carteira(b), lista = onde.c === 'lista', nv = useNivel(b, c, lista ? '' : onde.c)
   if (!todo.inv_ativos.length) return <><Palco frente={<Frente titulo="Sua carteira" nota="Comece pelo primeiro ativo: uma ação, um CDB ou o saldo da conta. Se já investe pela B3, a planilha de lá traz tudo de uma vez."><button type="button" className="pri" onClick={() => abrir({ t: 'editar' })}>Novo ativo</button></Frente>} /><div className="acoes investimentos-comeco"><button type="button" onClick={() => abrir({ t: 'cripto' })}>Adicionar cripto</button><button type="button" onClick={() => ir({ v: 'importar' })}>Importar da B3</button><button type="button" onClick={() => ir({ v: 'nota' })}>Ler nota de corretagem</button><button type="button" onClick={() => abrir({ t: 'ligar' })}>Ligar corretora</button></div><Ajustes {...v} /></>
-  return <>{!nv.raiz && <div role="navigation" className="investimentos-caminho" aria-label="Caminho"><ol>{nv.nomes.map(([x, n], i) => <li key={x}>{i < nv.nomes.length - 1 ? <button type="button" onClick={() => ir({ c: x })}>{n}</button> : <b aria-current="page">{n}</b>}</li>)}</ol></div>}
+  return <><Controles><Escolha rotulo="Ver a carteira" valor={lista ? 'lista' : 'areas'} aoMudar={x => trocar({ c: x === 'lista' ? 'lista' : '' })} opcoes={[['areas', 'Por área'], ['lista', 'Lista']]} />
+    {(lista || !onde.c) && <Suspenso rotulo="Adicionar" className="inv-adicionar" itens={ADICIONAR} aoEscolher={q => q === 'precos' || q === 'importar' || q === 'nota' ? ir({ v: q }) : abrir({ t: q })}>Adicionar</Suspenso>}</Controles>
+    {!nv.raiz && <div role="navigation" className="investimentos-caminho" aria-label="Caminho"><ol>{nv.nomes.map(([x, n], i) => <li key={x}>{i < nv.nomes.length - 1 ? <button type="button" onClick={() => ir({ c: x })}>{n}</button> : <b aria-current="page">{n}</b>}</li>)}</ol></div>}
     <Topo b={b} c={c} nv={nv} so={soDe(todo, onde)} inteira={carteira(todo).total} />
-    <div className="ferramentas investimentos-ver"><Escolha rotulo="Ver a carteira" valor={lista ? 'lista' : 'areas'} aoMudar={x => trocar({ c: x === 'lista' ? 'lista' : '' })} opcoes={[['areas', 'Por área'], ['lista', 'Lista']]} />
-      {(lista || !onde.c) && <div className="investimentos-atalhos"><button type="button" onClick={() => ir({ v: 'precos' })}>Digitar preços</button><button type="button" onClick={() => abrir({ t: 'editar' })}>Novo ativo</button><button type="button" onClick={() => abrir({ t: 'cripto' })}>Adicionar cripto</button><button type="button" onClick={() => ir({ v: 'importar' })}>Importar da B3</button><button type="button" onClick={() => ir({ v: 'nota' })}>Ler nota</button><button type="button" onClick={() => abrir({ t: 'ligar' })}>Ligar corretora</button></div>}</div>
     {lista ? <><ListaInteira {...v} /><PrecosAuto abrirChave={() => abrir({ t: 'chave' })} /></> : <Nivel {...v} c={c} nv={nv} />}</>
 }
 

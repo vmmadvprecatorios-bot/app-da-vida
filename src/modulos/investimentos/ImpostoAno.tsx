@@ -1,3 +1,4 @@
+import { Controles, Seletor } from '../../suspenso'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Banco } from '../../dados'
 import { Colunas, faixa, Grade } from '../../painel'
@@ -42,8 +43,8 @@ export function ImpostoAno({ b, abrir }: { b: Banco; abrir: (j: Jan) => void }) 
   // o imposto retido na fonte que as notas de corretagem lidas mostraram: fica à parte, não entra em custo nem em conta nenhuma
   const retido = r2(b.inv_importacoes.reduce((s, i) => s + (i.fez.nota?.dia.startsWith(ano + '-') ? i.fez.nota.irrf || 0 : 0), 0))
   const p = { r, din, oculto, abertos, trocar, abrir }
-  return <div className="investimentos-ir"><div className="ferramentas"><div className="dia investimentos-ano"><button type="button" aria-label="Ano anterior" onClick={() => setAno(ano - 1)}>‹</button><label><b aria-live="polite">{ano}</b></label><button type="button" aria-label="Próximo ano" disabled={ano >= agora} onClick={() => setAno(ano + 1)}>›</button></div>
-    <div className="investimentos-abas"><Escolha quieto rotulo="Parte do imposto" valor={parte} aoMudar={v => ir(v)} opcoes={PARTES} /></div></div>
+  return <div className="investimentos-ir"><Controles><div className="dia investimentos-ano"><button type="button" aria-label="Ano anterior" onClick={() => setAno(ano - 1)}>‹</button><label><b aria-live="polite">{ano}</b></label><button type="button" aria-label="Próximo ano" disabled={ano >= agora} onClick={() => setAno(ano + 1)}>›</button></div>
+    <Seletor rotulo="Parte do imposto" valor={parte} aoMudar={v => ir(v)} opcoes={PARTES} /></Controles>
     <p className="mu investimentos-ir-diz">Só organiza os números: não substitui a declaração. Confira com os informes e com o contador.{r.atual && ' O ano ainda não acabou: vale a posição de hoje.'}</p>
     {parte === 'resumo' ? <Resumo {...p} ir={ir} faltas={faltas} /> : parte === 'bens' ? <Bens {...p} /> : parte === 'vendas' ? <Vendas {...p} retido={retido} /> : parte === 'rend' ? <Rendimentos {...p} /> : <Conferir {...p} />}
     <div className="acoes"><button type="button" onClick={baixar}>Baixar em CSV</button><button type="button" onClick={() => { setFolha(true); scrollTo(0, 0) }}>Resumo para imprimir</button><button type="button" onClick={() => { location.hash = 'imposto' }}>Abrir o Imposto de renda</button></div></div>

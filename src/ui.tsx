@@ -3,6 +3,7 @@ import { useContext, createContext, useEffect, useLayoutEffect, useRef, useState
 import { CURVA, entrarDepois, temMovimento } from './movimento'
 let abertas = 0
 import { iso, num } from './regras'
+import { Suspenso, useEstreita, type Item } from './suspenso'
 import { gravou } from './gravou'
 export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const dataBr = (s: string) => s.split('-').reverse().join('/')
@@ -14,23 +15,39 @@ export function Titulo({ children, acao, sub }: { children: ReactNode; acao?: Re
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="card vazio mu">{children}</p>
 /** Tela sem nada ainda: diz o que ela faz e por onde começar. */
 export const Comeco = ({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) => <section className="card comeco"><h3>{titulo}</h3><p className="mu">{texto}</p><div className="acoes">{children}</div></section>
-/** Escolha de uma opção (abas de dentro da tela, tipos, períodos). Já nasce sem mexer nos quadros; só as abas do alto, logo depois do título, trazem a parte nova com movimento (entrarDepois). `quieto` desliga até nelas. */
-export function Escolha<T extends string>({ rotulo, opcoes, valor, aoMudar, quieto }: { quieto?: boolean; rotulo: string; opcoes: readonly (readonly [T, string])[]; valor: T; aoMudar: (v: T) => void }) {
+/** Escolha de uma opção (abas de dentro da tela, tipos, períodos). Já nasce sem mexer nos quadros; só as abas do alto, logo depois do título, trazem a parte nova com movimento (entrarDepois). `quieto` desliga até nelas.
+    `menus`: a opção que junta várias partes abre um menu (a chave é a opção; o valor é a parte). `curto`: no celular, em vez da fila que rola para o lado, um botão só, com tudo no menu. */
+type Esc<T extends string> = { quieto?: boolean; curto?: boolean; rotulo: string; opcoes: readonly (readonly [string, string])[]; valor: T; aoMudar: (v: T) => void; menus?: Partial<Record<string, readonly Item<T>[]>> }
+export const Escolha = <T extends string>(p: { opcoes: readonly (readonly [T, string])[] } & Omit<Esc<T>, 'opcoes' | 'menus'> | Esc<T> & { menus: object }) => p.curto ? <QueCabe {...p as Esc<T>} /> : <Pilulas {...p as Esc<T>} />
+const QueCabe = <T extends string>(p: Esc<T>) => useEstreita() ? <Curta {...p} /> : <Pilulas {...p} />
+function Curta<T extends string>({ rotulo, opcoes, valor, aoMudar, menus, quieto }: Esc<T>) {
+  const r = useRef<HTMLDivElement>(null), antes = useRef(valor)
+  useLayoutEffect(() => { if (antes.current === valor) return; antes.current = valor; if (!quieto) entrarDepois(r.current!) }, [valor])
+  // as que são uma parte só vêm antes; depois, cada grupo com o seu título
+  const itens = [...opcoes.filter(o => !menus?.[o[0]]).map(([v, nome]): Item<T> => ({ v: v as T, nome })), ...opcoes.flatMap(([v, nome]) => menus?.[v]?.map((x, i): Item<T> => i ? x : { ...x, grupo: nome }) || [])], dono = opcoes.find(o => menus?.[o[0]]?.some(x => x.v === valor)), nome = itens.find(i => i.v === valor)?.nome || rotulo
+  return <div className="escolha-curta" ref={r}><Suspenso rotulo={rotulo} className="sus-parte" valor={valor} aoEscolher={aoMudar} itens={itens} botao={{ 'data-partes': '' }}>{dono && dono[1] !== nome && <span className="sus-dono">{dono[1]} · </span>}<span className="sus-nome">{nome}</span></Suspenso></div>
+}
+function Pilulas<T extends string>({ rotulo, opcoes, valor, aoMudar, quieto, menus }: Esc<T>) {
   // a seleção mora DENTRO do botão escolhido (sempre no centro da palavra) e desliza do lugar anterior até ele: uma peça só, sem troca nem piscada
-  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(valor), de = useRef<DOMRect | null>(null)
+  const r = useRef<HTMLDivElement>(null), p = useRef<HTMLElement>(null), antes = useRef(''), de = useRef<DOMRect | null>(null), eh = (v: string) => v === valor || !!menus?.[v]?.some(x => x.v === valor), atual = opcoes.find(o => eh(o[0]))?.[0] || '', anda = useRef(valor)
+  const guarda = () => { de.current = p.current?.getBoundingClientRect() || null }
   useLayoutEffect(() => {
     const c = r.current!, i = p.current, e = i?.parentElement
     // se as opções não cabem na tela, a escolhida fica à vista
     if (e && c.scrollWidth > c.clientWidth) c.scrollLeft = e.offsetLeft - (c.clientWidth - e.offsetWidth) / 2
-    if (antes.current === valor) return
-    const saiu = [...c.children].find(b => (b as HTMLElement).dataset.v === antes.current), a = de.current || saiu?.getBoundingClientRect(); antes.current = valor; de.current = null
+    const velho = antes.current; antes.current = atual
+    if (anda.current === valor) return
+    anda.current = valor
+    const saiu = [...c.children].find(b => (b as HTMLElement).dataset.v === velho), a = de.current || saiu?.getBoundingClientRect(); de.current = null
     if (i && a?.width && temMovimento()) {
       const z = i.getBoundingClientRect(), k = z.width / i.offsetWidth || 1
       i.animate([{ transform: `translate(${(a.left - z.left) / k}px,${(a.top - z.top) / k}px)`, width: a.width / k + 'px', height: a.height / k + 'px' }, { transform: 'none', width: z.width / k + 'px', height: z.height / k + 'px' }], { duration: 340, easing: CURVA })
     }
     if (!quieto) entrarDepois(c)
   }, [valor, opcoes.map(o => o[1]).join()])
-  return <div className="escolha" role="group" aria-label={rotulo} ref={r}>{opcoes.map(([v, n]) => <button type="button" key={v} data-v={v} aria-pressed={v === valor} onClick={() => { de.current = p.current?.getBoundingClientRect() || null; aoMudar(v) }}>{v === valor && <i className="pilula" ref={p} aria-hidden="true" />}{n}</button>)}</div>
+  return <div className="escolha" role="group" aria-label={rotulo} ref={r}>{opcoes.map(([v, n]) => { const m = menus?.[v], sel = v === atual, pil = sel && <i className="pilula" ref={p} aria-hidden="true" />, aqui = sel && m?.find(x => x.v === valor)?.nome
+    return m ? <Suspenso key={v} rotulo={n} valor={valor} itens={m} aoEscolher={x => { guarda(); aoMudar(x) }} botao={{ 'data-v': v, 'aria-pressed': sel }}>{pil}{n}{aqui && aqui !== n && <span className="sus-aqui"> · {aqui}</span>}</Suspenso>
+      : <button type="button" key={v} data-v={v} aria-pressed={sel} onClick={() => { guarda(); aoMudar(v as T) }}>{pil}{n}</button> })}</div>
 }
 /** Janela no meio da tela (formulários e detalhes). Esc e o fundo fecham (desistir de escolher um arquivo, não). */
 export function Janela({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {

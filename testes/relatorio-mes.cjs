@@ -1,5 +1,6 @@
 // Investimentos > Evolução > Relatório do mês. Tudo INVENTADO; as contas foram feitas à mão. Banco: testes/relatorio-mes-banco.sql (0075).
 const { abrir, u } = require('./simulado.cjs'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('assert')
+const { escolhe } = require('./partes.cjs')
 const monta = arq => { const cod = require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/modulos/investimentos/' + arq)], bundle: true, resolveExtensions: ['.ts', '.tsx', '.js'], write: false, format: 'cjs', platform: 'node', logLevel: 'error' }).outputFiles[0].text, M = { exports: {} }; new Function('module', 'exports', 'require', cod)(M, M.exports, require); return M.exports }
 const R = monta('relatorio-mes.ts'), { gerarPdf, largura, quebrar } = monta('relatorio-pdf.ts'), H = '2026-12-24', limpo = s => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, ''), { lerPdf } = require('./ler-pdf.cjs')
 const conta = async (m, f) => { try { await f(); console.log('OK     [contas]', m) } catch (e) { console.log('FALHOU [contas]', m, e.message.slice(0, 600)); process.on('exit', () => { process.exitCode = 1 }) } }, igual = assert.deepEqual
@@ -67,7 +68,7 @@ const exemplo = require('./relatorio-mes-dados.cjs')
 const roteiro = async ({ p, db, ok, ir, parte: abre, foto, caso, recarregar }) => {
   const txt = async (s = 'main') => limpo(await p.locator(s).first().innerText()), espera = (ms = 450) => p.waitForTimeout(ms), cabe = async q => { const w = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok('cabe na largura: ' + q, w <= 0, `+${w}px`) }, erros = []; p.on('pageerror', e => erros.push(e.message))
   const quer = async (m, re, s = 'main') => { const t0 = Date.now(); let t = ''; while (Date.now() - t0 < 9000) { t = await txt(s); if (re.test(t)) return ok(m, true); await p.waitForTimeout(150) } ok(m, false, t.slice(0, 900)) }
-  await ir('investimentos'); await abre('Evolução'); await espera(); await p.locator('.investimentos-evo .escolha').first().getByRole('button', { name: 'Relatório do mês', exact: true }).click(); await p.waitForSelector('.relmes'); await espera(1800)
+  await ir('investimentos'); await abre('Evolução'); await espera(); await escolhe(p, 'O que ver', 'Relatório do mês'); await p.waitForSelector('.relmes'); await espera(1800)
   await quer('abre no último mês terminado', /novembro de 2026/); await quer('as sete partes, na ordem', /Patrimônio[\s\S]*Renda recebida[\s\S]*O que comprei e vendi[\s\S]*Meta de renda[\s\S]*Plano[\s\S]*O que vem[\s\S]*De onde vêm os números/, '.relmes'); await cabe('novembro'); await foto('1-alto')
   await quer('a meta saiu da conta do Mapa', /da renda que você escolheu/, '.relmes'); ok('sem travessão', !/—/.test(await txt())); for (const [i, s] of ['patrimonio', 'renda', 'negocios', 'meta', 'plano', 'vem', 'fontes'].entries()) { await p.locator('#relmes-' + s).evaluate(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 90)); await espera(300); await foto(`2-${i + 1}-${s}`) }
   // o que aparece na tela é o que está no arquivo

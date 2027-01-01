@@ -2,6 +2,7 @@
    const { abrir } = require('./simulado.cjs')
    abrir({ tabelas: { minha_tabela: [...] }, prints: '/caminho' }, async ({ p, db, ok, ir, foto, tema }) => { ... })
    Roda cada caso no celular (390x844) claro e escuro, e no computador (1280x800) claro. Antes: npm run build. */
+const { irParte } = require('./partes.cjs')
 const navegador = require('playwright')[process.env.NAVEGADOR || 'chromium'], http = require('http'), fs = require('fs'), path = require('path')
 const RAIZ = process.env.DOCS || path.join(__dirname, '..', 'docs'), UID = '11111111-1111-4111-8111-111111111111', AGORA = '2026-12-24T21:30:00Z' // quinta, 18h30 em Maceió
 const u = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -126,7 +127,7 @@ async function abrir({ /** erro do console que o caso provoca de propósito */ e
     const ir = async alvo => { const [id, aba] = alvo.split(':'); await p.evaluate(([i, a]) => { if (a) { sessionStorage.setItem('vida-volta:mais:parte', a); dispatchEvent(new CustomEvent('vida-ajustes', { detail: a })) } location.hash = i }, [id, aba || '']); await p.waitForFunction(i => i === 'mais' ? document.querySelector('main h1')?.textContent === 'Ajustes' : document.querySelector('nav [aria-current=page]')?.getAttribute('href') === '#' + i, id); await p.waitForTimeout(120); const w = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(`${id}: cabe na largura`, w <= 0, w > 0 ? `+${w}px` : ''); await foto(id) }
     try { await p.goto(site + (comeco ?? '#hoje')); await p.evaluate(([s, t, m]) => { localStorage.setItem('vida-movimento', m); localStorage.setItem('sb-xeofdznibekjqyozasvk-auth-token', JSON.stringify(s)); localStorage.setItem('vida-tema', t) }, [ses, esc ? 'escuro' : 'claro', movimento]); await p.reload(); await p.waitForSelector('.topo'); await p.waitForTimeout(300)
       // parte(nome): escolhe a parte de dentro da tela (no computador algumas áreas abrem no Painel)
-      const parte = async n => { const x = p.locator('main .escolha').first().getByRole('button', { name: n, exact: true }); if (await x.getAttribute('aria-pressed') !== 'true') { await x.click(); await p.waitForTimeout(300) } }
+      const parte = n => irParte(p, n)
       await roteiro({ p, db, ok, ir, parte, foto, caso, largo, rede, rpc, recarregar: async () => { await p.reload(); await p.waitForSelector('.topo'); await p.waitForTimeout(300) } }) } catch (e) { ok('roteiro', false, e.message.slice(0, 400)); await foto('erro') }
     await c.close() }))
   await b.close(); srv.close(); console.log(falhas.length ? `\n${falhas.length} FALHA(S)` : '\nTUDO CERTO'); process.exitCode = falhas.length ? 1 : 0

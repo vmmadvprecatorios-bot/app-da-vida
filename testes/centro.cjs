@@ -7,7 +7,7 @@ const MB = 1024 ** 2, resp = (banco, arq) => ({ agora: '2026-12-24T21:00:00Z', b
 const pessoa = (ordem, nome, eu, b, a) => ({ ordem, nome, eu, sem_acesso: false, banco_bytes: b * MB, anotacoes: ordem * 100, arquivos_bytes: a * MB, arquivos: 3, fotos: 2 })
 const TELAS = ['painel', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais']
 const medir = () => {
-  const fora = '.cor-nome,.cor-metal,.item,.ck,.mod,.avatar,summary,nav *,.cal *,.agenda-ev,.eu-menu *,[role=option],.campo-busca,.busca *', sai = []
+  const fora = '.cor-nome,.cor-metal,.item,.ck,.mod,.avatar,summary,nav *,.cal *,.agenda-ev,.eu-menu *,.sus-folha *,[role=option],.campo-busca,.busca *', sai = []
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden' }
   for (const b of document.querySelectorAll('button,a.btn')) {
     if (b.matches(fora) || !vis(b) || !b.innerText.trim() || b.querySelector('svg,img,small,p,div')) continue
@@ -28,7 +28,7 @@ for (const [letra, cor] of [['normal', 'azul'], ['grande', 'azul'], ['pequena', 
     await p.evaluate(([l, c]) => { document.documentElement.dataset.letra = l; document.documentElement.dataset.cor = c }, [letra, cor])
     for (const t of TELAS) { await ir(t); await p.waitForTimeout(450); await junta(`${t} ${letra} ${cor}`)
       // troca cada escolha da tela e mede depois do deslize
-      const n = await p.locator('main .escolha').count(); for (let i = 0; i < Math.min(n, 3); i++) { const o = p.locator('main .escolha').nth(i).locator('button'), q = await o.count().catch(() => 0); for (let j = letra === 'normal' ? 0 : Math.max(0, q - 1); j < q; j++) { if (/Minha foto/.test(await o.nth(j).innerText().catch(() => ''))) continue; await o.nth(j).click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(420); await junta(`${t} escolha ${i}.${j} ${letra} ${cor}`) } } }
+      const n = await p.locator('main .escolha').count(); for (let i = 0; i < Math.min(n, 3); i++) { const o = p.locator('main .escolha').nth(i).locator('button'), q = await o.count().catch(() => 0); for (let j = letra === 'normal' ? 0 : Math.max(0, q - 1); j < q; j++) { if (/Minha foto/.test(await o.nth(j).innerText().catch(() => ''))) continue; await o.nth(j).click({ timeout: 1500 }).catch(() => {}); if (await p.locator('.sus-folha.aberto').count()) await p.locator('.sus-folha.aberto button').last().click(); await p.waitForTimeout(420); await junta(`${t} escolha ${i}.${j} ${letra} ${cor}`) } } }
   }
   for (const [x, o] of achados) console.log(`  [${caso} ${letra}] ${x}   (${o.length}x: ${o[0]})`)
   ok(`palavra no centro da seleção em todos os botões, letra ${letra}`, achados.size === 0, achados.size)
