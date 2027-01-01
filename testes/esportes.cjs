@@ -1,4 +1,4 @@
-/* Cores de esportes: o grupo aparece, cada paleta vale e volta igual ao recarregar, a letra se lê, o anel enche (e passa de 100%) e as outras cores continuam como eram. Tudo inventado. */
+/* Cores de esportes: o grupo aparece, cada paleta vale e volta igual ao recarregar, a letra se lê, os anéis enchem (e passam de 100%) e as outras cores continuam como eram. Tudo inventado. */
 const { abrir, u } = require('./simulado.cjs'), { tabelas } = require('./dados/inventados.cjs')
 const ESP = [['esp-limao', 'Verde-limão'], ['esp-laranja', 'Laranja vivo'], ['esp-sprint', 'Vermelho sprint'], ['esp-raia', 'Ciano de raia'], ['esp-podio', 'Amarelo pódio'], ['esp-eletrico', 'Roxo elétrico'], ['esp-multi', 'Multiesporte'], ['esp-triatlo', 'Triatlo']]
 // como eram antes das cores de esportes: letra do destaque, fundo, vermelho do aviso e grossura do anel (não podem mudar)
@@ -36,22 +36,22 @@ const veste = (p, cor, vidro, metal = 'nao') => p.evaluate(([c, v, m]) => { cons
     const mudou = []; for (const [cor, quer] of Object.entries(ANTES[escuro ? 'escuro' : 'claro'])) { await veste(p, cor, 'sim'); await p.evaluate(() => dispatchEvent(new Event('x'))); const tem = await p.evaluate(() => { const s = getComputedStyle(document.documentElement); return ['--ac2', '--bg', '--perigo'].map(n => s.getPropertyValue(n)) }); if (tem.join() !== quer.slice(0, 3).join()) mudou.push(cor + ' ' + tem) }
     ok('as cores de antes não mudaram', !mudou.length, mudou.join(' | '))
     await ir('mais:preferencias'); await b('Azul').click(); await b('Salvar cor do tema').click(); await ir('hoje'); await p.waitForTimeout(300)
-    ok('fora de esportes, o anel fino de sempre e nenhum anel a mais', await p.evaluate(() => getComputedStyle(document.querySelector('.anel .linha')).strokeWidth === '7px' && !document.querySelector('.anel-esp,.anel-leg') && document.querySelectorAll('.anel .linha').length === 1 && /Cormorant/.test(getComputedStyle(document.querySelector('main h1')).fontFamily)))
+    ok('fora de esportes, a letra de sempre e os mesmos três anéis', await p.evaluate(() => !document.querySelector('.anel-esp') && document.querySelectorAll('.aneis svg>g').length === 3 && /Cormorant/.test(getComputedStyle(document.querySelector('main h1')).fontFamily)))
   })
-  // anel: um só nas de uma cor; vários nas de várias cores, com os números que a tela já mostra
+  // anéis: os mesmos em todas as cores, com os números que a tela já mostra
   await abrir({ tabelas: { ...tabelas, treino_dias: ['14', '15', '16', '17', '18', '19', '21', '22', '23', '24'].map((d, i) => ({ dia: '2026-12-' + d, ficha_id: u(i % 5 + 1), situacao: 'feito' })), preferencias: [{ id: 1, cor: 'esp-multi', vidro: true }] }, prints: process.env.PRINTS, casos: ['celular-escuro', 'computador-claro'] }, async ({ p, ok, ir, db, foto }) => {
     await p.evaluate(() => localStorage.setItem('vida-cor', 'esp-multi')); await p.reload(); await p.waitForSelector('.topo'); await ir('hoje'); await p.waitForTimeout(300)
     const v = () => p.evaluate(() => [...document.querySelectorAll('.anel :is(.linha,.outra)')].map(e => Math.round(parseFloat(e.style.strokeDasharray) * 10) / 10)), leg = () => p.locator('.anel-leg b').allInnerTexts()
     const a = await v(), l = await leg(), conta = l.map(t => t.split(' de ').map(Number)).map(([x, y]) => Math.round(x / y * 1000) / 10); ok('Hoje: três anéis, cada um com o número escrito', a.length === 3 && a.every((x, i) => Math.abs(x - conta[i]) < .15), JSON.stringify([a, l]))
     ok('as barras dizem o mesmo', await p.evaluate(l => l[1] === document.querySelector('.hj-palco .dir .prog b').textContent && l[2] === document.querySelector('.hj-palco .esq .prog b').textContent, l))
-    await ir('treino'); await p.locator('.set .ok').first().click(); await p.waitForTimeout(400); ok('Treino: séries e semana', (await v()).length === 2 && (await leg()).length === 2, JSON.stringify(await leg()))
+    await ir('treino'); await p.locator('.set .ok').first().click(); await p.waitForTimeout(400); ok('Treino: séries, exercícios e semana', (await leg()).length === 3, JSON.stringify(await leg()))
     ok('cada assunto na sua cor', await p.evaluate(() => new Set(['.tr-palco .frente', '.tr-palco .esq', '.tr-palco .dir'].map(s => getComputedStyle(document.querySelector(s)).getPropertyValue('--ac'))).size === 3))
-    // na semana passada, 6 treinos numa meta de 5: a linha dá a volta e continua, sem defeito
+    // na semana passada, 6 treinos numa meta de 5: o anel fica cheio e o número diz quanto passou
     await ir('hoje'); for (let i = 0; i < 5; i++) { await p.locator('.dia button').first().click(); await p.waitForTimeout(80) } await p.waitForTimeout(400)
-    const pa = await p.evaluate(() => { const g = document.querySelector('.anel svg>.e-semana'), o = g.querySelector('.outra'); return { cheia: parseFloat(g.querySelector('.linha').style.strokeDasharray), resto: o && Math.round(parseFloat(o.style.strokeDasharray)), sombra: !!g.querySelector('.sombra') } }), t = (await leg())[2]
-    ok('6 de 5: passa de 100% com a sombra na ponta', t === '6 de 5' && pa.cheia === 100 && pa.resto === 20 && pa.sombra, t + JSON.stringify(pa)); await foto('passou')
+    const pa = await p.evaluate(() => parseFloat(document.querySelector('.anel svg>.a3 .linha').style.strokeDasharray)), t = (await leg())[2], diz = await p.locator('.anel-leg button').nth(2).getAttribute('aria-label')
+    ok('6 de 5: anel cheio e quanto passou', t === '6 de 5' && pa === 100 && /passou 1/.test(diz), t + pa + diz); await foto('passou')
     await p.evaluate(() => { document.documentElement.dataset.cor = 'esp-limao' }); await p.evaluate(() => localStorage.setItem('vida-cor', 'esp-limao')); db.preferencias[0].cor = 'esp-limao'; await p.reload(); await p.waitForSelector('.topo'); await ir('hoje'); await p.waitForTimeout(300)
-    ok('uma cor só: um anel grosso', (await v()).length === 1 && await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.anel .linha')).strokeWidth) > 12 && getComputedStyle(document.querySelector('.anel .linha')).strokeLinecap === 'round'))
+    ok('uma cor só: os mesmos anéis, em tons diferentes', (await v()).length === 3 && await p.evaluate(() => new Set([...document.querySelectorAll('.aneis svg>g')].map(g => getComputedStyle(g).getPropertyValue('--a'))).size === 3))
   })
   console.log('menor contraste medido:', JSON.stringify(menor))
 })()

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { apagar, gravar, useDados } from '../dados'
-import { br, doDia, porOrdem, refeicoesDo, TIPO_DO_DIA } from '../regras'
+import { br, doDia, iso, mais, porOrdem, segunda, refeicoesDo, TIPO_DO_DIA } from '../regras'
 import { Frente, Palco } from '../progresso'
 import { Vivo } from '../vivo'
 import { Escolha, EscolheDia, Titulo } from '../ui'
@@ -15,12 +15,13 @@ export function Dieta({ ir }: { ir: (id: string) => void }) {
   const trocar = (v: string) => { b.dia_marcas.filter(m => m.dia === dia && m.item.startsWith(TIPO_DO_DIA)).forEach(m => apagar('dia_marcas', m)); if (v !== a.auto) gravar('dia_marcas', { dia, item: TIPO_DO_DIA + v, feito: true }) }
   // só as refeições que estão em "Marcar o dia" contam; as outras aparecem na lista, sem marca
   const contam = refeicoesDo(b), feita = (n: string) => !!b.dia_marcas.find(m => m.dia === dia && m.item === n)?.feito, comidas = contam.filter(feita).length, falta = contam.filter(n => !feita(n)), nomeDoDia = ehHoje ? 'Refeições de hoje' : 'Refeições do dia'
+  const semana = Array.from({ length: 7 }, (_, i) => iso(mais(segunda(d), i)))
   const fechar = () => setEditar(''), edTipo = tipos.find(x => 't' + x.tipo === editar)
   if (!tipos.length && !rs.length) return <><Titulo sub="As refeições do dia e o que já foi marcado.">Dieta</Titulo>
     <Palco frente={<Frente titulo="Nenhuma dieta ainda" nota="Monte a dieta com as refeições, os horários e as quantidades. Se já tem a dieta em PDF, Excel, Word ou texto, o app lê e monta."><div className="acoes frente-bts"><button type="button" className="salvar" onClick={() => setEditar('nova')}>Criar a primeira dieta</button><button type="button" onClick={() => setEditar('subir')}>Trazer de um arquivo</button></div></Frente>} /><DietasGuardadas />
     {editar === 'nova' && <NovaDieta aoFechar={fechar} />}{editar === 'subir' && <SubirDieta aoFechar={fechar} />}</>
   return <><Titulo sub="As refeições do dia e o que já foi marcado." acao={<div className="sb-acoes"><button onClick={() => setEditar('nova')}>Nova dieta</button><button onClick={() => setEditar('subir')}>Subir dieta</button><button onClick={() => setEditar('refeicoes')}>Editar refeições</button></div>}>Dieta</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
-    <Palco className="meio di-palco" frente={contam.length ? <Frente titulo={nomeDoDia} valor={comidas / contam.length} conta={<><Vivo>{comidas} de {contam.length}</Vivo> {comidas === 1 ? 'feita' : 'feitas'}</>} nota={!falta.length ? 'Todas as refeições do dia foram feitas.' : falta.length < 3 ? `Falta: ${falta.join(' e ')}.` : `Faltam ${falta.length} refeições.`}><button type="button" className="pri" onClick={() => ir('hoje')}>{falta.length ? 'Marcar em Hoje' : 'Ver o dia em Hoje'}</button></Frente>
+    <Palco className="meio di-palco" frente={contam.length ? <Frente titulo={nomeDoDia} partes={[{ nome: ehHoje ? 'Hoje' : 'Dia', feito: comidas, total: contam.length }, { nome: 'Semana', feito: b.dia_marcas.filter(m => m.feito && semana.includes(m.dia) && contam.includes(m.item)).length, total: contam.length * 7 }]} nota={!falta.length ? 'Todas as refeições do dia foram feitas.' : falta.length < 3 ? `Falta: ${falta.join(' e ')}.` : `Faltam ${falta.length} refeições.`}><button type="button" className="pri" onClick={() => ir('hoje')}>{falta.length ? 'Marcar em Hoje' : 'Ver o dia em Hoje'}</button></Frente>
         : <Frente titulo={nomeDoDia} numero={rs.length} conta={rs.length === 1 ? 'refeição na dieta' : 'refeições na dieta'} nota="Nenhuma refeição está em Marcar o dia, na tela Hoje." />}
       esq={<Lado rotulo="Tipo do dia" titulo={`Tipo ${t}`} nota={atual?.quando}><p className="mu">{t === a.auto ? 'Escolhido conforme o treino.' : `Trocado à mão só neste dia. Pelo treino seria tipo ${a.auto}.`}</p></Lado>}
       dir={atual ? <Lado rotulo="Calorias do dia" num={`${br(atual.kcal)} kcal`}><p className="di-macros">{([['proteína', atual.proteina], ['carbo', atual.carbo], ['gordura', atual.gordura]] as const).map(([n, v]) => <span key={n}><b><Vivo>{v} g</Vivo></b><small>{n}</small></span>)}</p><button type="button" onClick={() => setEditar('t' + t)} aria-label={`Editar o tipo ${t}`}>Editar</button></Lado>

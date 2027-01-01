@@ -5,7 +5,7 @@ abrir({ casos: ['celular-claro', 'celular-escuro', 'computador-claro'] }, async 
   let hora = await p.evaluate(() => Date.now()); const passar = async s => { hora += s * 1000; await p.clock.setFixedTime(hora); await p.waitForTimeout(450) }
   const c = p.locator('.cron'), diz = () => c.innerText(), seg = async () => { const [m, s] = (await p.locator('.cron-anel b').innerText()).split(':').map(Number); return m * 60 + s }
   await ir('treino'); await p.waitForTimeout(400); ok('sem descanso não há cronômetro', !await c.count())
-  const total = +(/de (\d+) séries/.exec(await p.locator('.frente').innerText()) || [])[1]; ok('o anel conta as séries do treino', total > 1 && total === await p.locator('.set .ok').count(), String(total))
+  const total = +(/Séries: \d+ de (\d+)/.exec(await p.locator('.anel-leg button').first().getAttribute('aria-label')) || [])[1]; ok('o anel conta as séries do treino', total > 1 && total === await p.locator('.set .ok').count(), String(total))
   await p.locator('.set .ok').first().click(); await p.waitForTimeout(350)
   ok('marcou a série: começa sozinho, do zero, e diz a próxima', await c.isVisible() && await seg() <= 1 && /Faltam 1:1[45]/.test(await diz()) && /Série 2 de/.test(await diz()), await diz())
   await passar(1); ok('conta para a frente', await seg() === 1, String(await seg()))

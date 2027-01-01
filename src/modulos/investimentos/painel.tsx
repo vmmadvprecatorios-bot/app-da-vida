@@ -2,7 +2,8 @@ import type { Banco } from '../../dados'
 import { Linha } from '../../ui'
 import { Rosca, topo } from '../../rosca'
 import { comparar, EscolhePeriodo, Grade, noPeriodo, porBalde, usePeriodo, passo } from '../../painel'
-import { Frente, Palco } from '../../progresso'
+import { Frente, Palco, Porcento } from '../../progresso'
+import { partesDoAnel, useRetrato } from './arca-dados'
 import { carteira, nomeAtivo, nomeClasse, r2, todasClasses, TODAS } from './contas'
 import { caminhoDaClasse, caminhoDoSetor, type V } from './Carteira'
 import { Lugares, soDe } from './filtro'
@@ -10,6 +11,7 @@ import { Grafico } from './graficos'
 import { pct } from './janelas'
 import { Lado, Valor } from './lado'
 import { setorDe } from './setores'
+import { lembrar } from '../../volta'
 import { useCurto, useDin, useOculto } from './partes'
 const valorOp = (o: Banco['inv_operacoes'][number]) => (o.quantidade || 0) * (o.preco || 0) + (o.tipo === 'compra' ? o.custos || 0 : -(o.custos || 0))
 /** Painel dos investimentos: o que entrou e saiu (aportes, compras, resgates, vendas), proventos e o patrimônio. */
@@ -24,9 +26,9 @@ export function PainelInvest({ b, todo, onde, ir, abrir }: V) {
   const curto = useCurto(), pontos = per.baldes.map(x => ({ curto: x.curto, longo: x.longo })), noDia = (tipo: string, i: number) => ir({ v: 'extrato', ex: { tipo, quando: `${per.baldes[i].de}_${per.baldes[i].ate}`, ativo: TODAS } }), provCol = [{ nome: 'Proventos', valores: porBalde(per.baldes, p, x => x.dia, x => x.valor) }]
   const setores = new Map<string, number>(); for (const r of c.itens) if (r.a.classe === 'acoes' && r.atual) { const k = setorDe(b, r.a); setores.set(k, r2((setores.get(k) || 0) + r.atual)) }
   const esc = (n: number) => oculto ? '••••' : din(n)
-  const so = soDe(todo, onde)
+  const so = soDe(todo, onde), { ret } = useRetrato(todo), anel = so ? undefined : partesDoAnel(ret, p => { lembrar('investimentos:arca-parte', p); ir({ v: 'arca' }) })
   return <><EscolhePeriodo per={per} />
-    <Palco frente={c.itens.length ? <Frente titulo={so ? `Só ${so}` : 'Patrimônio hoje'} numero={<Valor>{din(c.total)}</Valor>} conta={c.base > 0 && <span className={c.ganho > 0 ? 'bom' : c.ganho < 0 ? 'perigo' : undefined}>{c.ganho < 0 ? 'Perda' : 'Ganho'} de {din(Math.abs(c.ganho))} ({pct(c.ganho / c.base)})</span>} nota={so ? `Parte dos ${din(carteira(todo).total)} da carteira inteira.` : c.semCusto ? `${c.semCusto === 1 ? '1 ativo fica' : `${c.semCusto} ativos ficam`} fora do ganho: falta o que foi pago.` : undefined} />
+    <Palco frente={c.itens.length ? <Frente titulo={so ? `Só ${so}` : 'Patrimônio hoje'} {...anel ? { partes: anel, valor: ret.alinhamento / 100, meio: <><Porcento valor={ret.alinhamento / 100} /><small className="investimentos-noanel">no lugar</small></> } : {}} numero={<Valor>{din(c.total)}</Valor>} conta={c.base > 0 && <span className={c.ganho > 0 ? 'bom' : c.ganho < 0 ? 'perigo' : undefined}>{c.ganho < 0 ? 'Perda' : 'Ganho'} de {din(Math.abs(c.ganho))} ({pct(c.ganho / c.base)})</span>} nota={so ? `Parte dos ${din(carteira(todo).total)} da carteira inteira.` : c.semCusto ? `${c.semCusto === 1 ? '1 ativo fica' : `${c.semCusto} ativos ficam`} fora do ganho: falta o que foi pago.` : undefined} />
       : <Frente titulo="Patrimônio hoje" nota="Comece pelo primeiro ativo, na Carteira. O patrimônio aparece aqui."><button type="button" className="pri" onClick={() => ir({ v: 'carteira' })}>Abrir a Carteira</button></Frente>}
       esq={<Lado rotulo="No período" titulo="Aplicado" valor={din(soma(e))} dif={oculto ? undefined : comparar(soma(e), soma(entra(per.antes)), per.nomeAntes, true)}><p className="mu">Retirado: {din(soma(s))}</p></Lado>}
       dir={<Lado rotulo="No período" titulo="Proventos" valor={din(recebeu(p))} dif={oculto ? undefined : comparar(recebeu(p), recebeu(prov(per.antes)), per.nomeAntes, true)}><p className="mu">{p.length ? `${p.length} ${p.length === 1 ? 'pagamento' : 'pagamentos'}` : 'nenhum pagamento'}</p></Lado>} />

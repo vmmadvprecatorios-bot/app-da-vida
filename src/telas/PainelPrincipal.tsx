@@ -3,7 +3,7 @@ import { Vivo } from '../vivo'
 import { useMemo, type ReactNode } from 'react'
 import { ABAS } from '../abas'
 import { useDados } from '../dados'
-import { br, daMeta, iso, itensDo, mais, metaSemana, nome, primeiroDia, proximo, segunda } from '../regras'
+import { br, daMeta, iso, itensDo, mais, metaSemana, nome, primeiroDia, proximo, refeicoesDo, segunda } from '../regras'
 import { dataBr, Faisca, reais, Titulo } from '../ui'
 import { nomeDe } from '../perfil'
 import { Frente, Palco, Progresso } from '../progresso'
@@ -61,9 +61,12 @@ export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
     ...lemb.filter(x => x.dia && x.dia <= hoje).slice(0, 4).map((x): [string, string, string, () => void, boolean?] => [x.id, x.texto, x.dia! < hoje ? `lembrete de ${dataBr(x.dia!)}` : 'lembrete de hoje', () => ir('agenda')]),
     ...(px && naSemana < meta ? [['treino', `Faltam ${meta - naSemana} ${meta - naSemana === 1 ? 'treino' : 'treinos'} nesta semana`, `próximo: ${nome(px)}`, () => ir('treino')] as [string, string, string, () => void]] : []),
     ...(up && up.dia < iso(mais(new Date(), -8)) ? [['peso', 'Pesagem atrasada', `a última foi em ${dataBr(up.dia)}`, () => vai('evolucao', 'peso')] as [string, string, string, () => void]] : [])]
+  // as mesmas partes da tela Hoje, na mesma cor, mais os blocos da rotina de hoje
+  const comeu = refeicoesDo(b), rot = blocosDoDia(b.ag_blocos, semanaDe(hoje)), partesDoDia = [{ nome: 'Dia', feito: feitos, total: itens.length }, { nome: 'Dieta', feito: comeu.filter(r => !falta.includes(r)).length, total: comeu.length, ir: () => ir('dieta') }, { nome: 'Semana', feito: naSemana, total: meta, ir: () => vai('evolucao', 'dias') },
+    { nome: 'Rotina', feito: rot.filter(x => b.ag_bloco_dias.some(y => y.dia === hoje && y.bloco_id === x.id && y.situacao === 'concluido')).length, total: rot.length, ir: () => vai('agenda', 'rotina') }]
   const temInv = c.total > 0 || pat.length > 0
   return <><Titulo sub="O resumo de cada área da sua vida, num lugar só.">{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}{quem ? `, ${quem}` : ''}</Titulo><EscolhePeriodo per={per} />
-    <Palco className="meio" frente={<Frente titulo="Seu dia" valor={feitos / itens.length} conta={<><Vivo>{feitos} de {itens.length}</Vivo> {feitos === 1 ? 'feito' : 'feitos'}</>} nota={!falta.length ? 'Dia completo.' : !feitos ? 'Nada marcado hoje ainda.' : falta.length < 3 ? `Falta: ${falta.join(' e ')}.` : `Faltam ${falta.length} itens.`}><button type="button" className="pri" onClick={() => { irDia(hoje); ir('hoje') }}>{falta.length ? 'Marcar o dia' : 'Ver o dia'}</button></Frente>}
+    <Palco className="meio" frente={<Frente titulo="Seu dia" partes={partesDoDia} nota={!falta.length ? 'Dia completo.' : !feitos ? 'Nada marcado hoje ainda.' : falta.length < 3 ? `Falta: ${falta.join(' e ')}.` : `Faltam ${falta.length} itens.`}><button type="button" className="pri" onClick={() => { irDia(hoje); ir('hoje') }}>{falta.length ? 'Marcar o dia' : 'Ver o dia'}</button></Frente>}
       esq={<Lado rotulo={t.sobra < 0 ? 'Faltou no período' : 'Sobrou no período'} num={curto(Math.abs(t.sobra))} nota={t.entrou || t.saiu ? undefined : 'Nenhum lançamento neste período.'}>{t.entrou > 0 && <Progresso nome="Já saiu" texto={`${Math.round(t.saiu / t.entrou * 100)}%`} valor={t.saiu / t.entrou} atraso={120} />}<button type="button" onClick={() => vai('financas')}>Abrir Finanças</button></Lado>}
       dir={vem[0] ? <Lado rotulo="Próximo compromisso" texto={vem[0].titulo} nota={`${vem[0].dia === hoje ? 'Hoje' : dataBr(vem[0].dia).slice(0, 5)} · ${horario(vem[0])}`}><button type="button" onClick={() => vai('agenda')}>Abrir Agenda</button></Lado> : <Lado rotulo="Próximo compromisso" nota="Nada marcado para os próximos 7 dias."><button type="button" onClick={() => vai('agenda')}>Abrir Agenda</button></Lado>} />
     <section className="card segunda"><h3>Precisa da sua atenção</h3>{atencao.length ? <div className="pp-atencao">{atencao.map(([k, n, d, f, ruim]) => <button type="button" className="item" key={k} onClick={f}><span>{n}<small className={ruim ? 'perigo' : ''}>{d}</small></span><span aria-hidden="true">›</span></button>)}</div> : <p className="mu pp-calmo">Nada atrasado nem vencendo. Tudo em dia.</p>}</section>

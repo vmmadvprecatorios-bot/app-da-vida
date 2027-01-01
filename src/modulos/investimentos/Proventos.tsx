@@ -1,11 +1,12 @@
 import { Controles, Seletor } from '../../suspenso'
+import { configDe } from './previdencia-dados'
 import { Recolhe } from '../../recolher'
 import { useMemo, useState } from 'react'
 import { apagar, gravar, novoId, type Banco } from '../../dados'
 import { Colunas, comparar, Grade, type Balde } from '../../painel'
-import { Frente, Palco } from '../../progresso'
+import { Frente, Palco, Porcento, reaisCurto } from '../../progresso'
 import { Rosca, topo } from '../../rosca'
-import { dataBr, Escolha, Vazio } from '../../ui'
+import { dataBr, Escolha, Vazio, reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { Agenda } from './Agenda'
@@ -43,11 +44,12 @@ export function Proventos({ b, abrir, irPara }: P) {
   const lancados = useMemo(() => provs.filter(x => serve(qual, x.tipo)), [provs, qual]), prev = useMemo(() => previstos(b, hoje), [b, hoje])
   const entre = (de: string, ate = hoje) => soma(provs.filter(p => p.dia >= de && p.dia <= ate)), umAno = voltaMeses(hoje, 12), mes = entre(hoje.slice(0, 7) + '-01'), ano = entre(hoje.slice(0, 4) + '-01-01'), doze = r2(entre(umAno) - entre(umAno, umAno))
   const receber = prev.filter(g => g.estado === 'receber' && g.tipo !== 'amortizacao'), futuro = prev.filter(g => g.estado === 'futuro' && g.tipo !== 'amortizacao'), antes = voltaMeses(hoje, 1), passado = voltaMeses(hoje, 24)
+  const meta = configDe(b).renda_mes
   const dif = (a: number, z: number, nome: string) => oculto ? undefined : comparar(a, z, nome, true)
   const difAno = dif(ano, entre(voltaMeses(hoje, 12).slice(0, 4) + '-01-01', umAno), 'o ano anterior'), dif12 = doze ? dif(doze, r2(entre(passado, umAno) - entre(passado, passado)), 'o período anterior') : undefined, nada = !provs.length && !receber.length && !futuro.length
   return <><Controles className="proventos-topo" dir={<button type="button" className="pri" disabled={!b.inv_ativos.length} onClick={() => abrir({ t: 'provento' })}>Lançar</button>}><Seletor rotulo="O que ver" valor={visao} aoMudar={setVisao} opcoes={VISOES} />{visao !== 'ano' && visao !== 'meta' && <Seletor rotulo="Tipo de provento" valor={qual} aoMudar={setQual} opcoes={QUAIS} />}</Controles>
     {visao === 'meta' && mapa ? <PalcoMeta r={mapa} /> : <Palco frente={nada ? <Frente titulo="Proventos" nota={b.inv_ativos.length ? 'Nada lançado ainda. Lance o que caiu na conta ou importe a Movimentação da B3, na Carteira.' : 'Primeiro o ativo, na Carteira. Depois, os dividendos, o JCP e os rendimentos aparecem aqui.'} />
-      : <Frente titulo="Recebido no ano" numero={<Valor>{din(ano)}</Valor>} conta={difAno && <span className={corDif(difAno)}>{difAno.texto}</span>} nota={<>Em 12 meses: {din(doze)}, {din(r2(doze / 12))} por mês, em média.{dif12?.texto && dif12.texto !== difAno?.texto && ` ${dif12.texto.replace(/^./, x => x.toUpperCase())}.`}</>} />}
+      : <Frente titulo="Recebido no ano" partes={meta && !oculto ? [{ nome: 'No ano', feito: ano, total: r2(meta * 12), formato: reais, curto: reaisCurto }, { nome: 'Neste mês', feito: mes, total: meta, formato: reais, curto: reaisCurto }] : undefined} meio={meta && !oculto ? <><Porcento valor={ano / meta / 12} /><small className="investimentos-noanel">da meta</small></> : undefined} numero={<Valor>{din(ano)}</Valor>} conta={difAno && <span className={corDif(difAno)}>{difAno.texto}</span>} nota={<>Em 12 meses: {din(doze)}, {din(r2(doze / 12))} por mês, em média.{dif12?.texto && dif12.texto !== difAno?.texto && ` ${dif12.texto.replace(/^./, x => x.toUpperCase())}.`}</>} />}
       esq={!nada && <Lado rotulo="Recebido" titulo="Neste mês" valor={din(mes)} dif={dif(mes, entre(antes.slice(0, 7) + '-01', antes), 'o mês anterior')} />}
       dir={!nada && <Lado rotulo="Anunciado" titulo="A receber" valor={din(r2(receber.reduce((s, g) => s + g.valor, 0)))} dif={{ texto: receber.length ? `${receber.length} ${receber.length === 1 ? 'pagamento já garantido' : 'pagamentos já garantidos'}` : futuro.length ? `${futuro.length} com direito em aberto` : 'nada anunciado agora' }} />} />}
     {visao === 'agenda' ? <Agenda b={b} qual={qual} /> : visao === 'meta' ? <MetaRenda verPlano={() => irPara('plano')} aoContar={setMapa} /> : visao === 'ano' ? <RendaMeses b={b} abrir={abrir} verMeta={() => setVisao('meta')} verRecebidos={() => setVisao('recebidos')} verPlano={() => irPara('plano')} verMetas={() => irPara('arca')} /> : visao === 'mapa' ? <AgendaMapa b={b} qual={qual} /> : visao === 'ativo' ? <AgendaAtivo b={b} qual={qual} /> : !b.inv_ativos.length ? <Vazio>Cadastre o ativo na Carteira antes de lançar um provento.</Vazio> : <>

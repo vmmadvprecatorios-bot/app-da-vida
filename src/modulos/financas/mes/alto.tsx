@@ -1,4 +1,4 @@
-import { Frente, Porcento } from '../../../progresso'
+import { Frente, Porcento, reaisCurto } from '../../../progresso'
 import { reais } from '../../../ui'
 import { Cabe, Nota, Num, Saiu } from '../alto'
 import { nomeMes, somaMes } from '../contas'
@@ -7,7 +7,7 @@ import { futuro, somar, type Orc, type Resumo } from './contas'
 const neg = (n: number) => n < 0 ? 'financas-neg' : ''
 export function FrenteMes({ x }: { x: Resumo }) {
   const pago = x.saiu > 0 ? (x.saiu - x.pagar) / x.saiu : undefined
-  return <Frente titulo="Saldo final do mês" valor={pago} meio={<><Porcento valor={pago || 0} /><small className="fin-meio">das despesas já pagas</small></>} numero={<span className={neg(x.saldo)}><Cabe>{reais(x.saldo)}</Cabe></span>}
+  return <Frente titulo="Saldo final do mês" valor={pago} partes={pago === undefined ? undefined : [{ nome: 'Pago', feito: Math.round((x.saiu - x.pagar) * 100) / 100, total: x.saiu, formato: reais, curto: reaisCurto }, { nome: 'Recebido', feito: x.recebido, total: Math.round((x.recebido + x.receber) * 100) / 100, formato: reais, curto: reaisCurto }]} conta="" meio={<><Porcento valor={pago || 0} /><small className="fin-meio">das despesas já pagas</small></>} numero={<span className={neg(x.saldo)}><Cabe>{reais(x.saldo)}</Cabe></span>}
     nota={<Nota d={{ texto: x.receber ? `se receber tudo: ${reais(x.saldo + x.receber)}` : x.comprometida === null ? 'nada recebido ainda' : `${x.comprometida}% das entradas foram gastas`, ...(x.saldo < 0 ? { bom: false } : {}) }} />} />
 }
 export function LadosMes({ x, a, semValor }: { x: Resumo; a?: Resumo; semValor: number }) {
@@ -25,8 +25,8 @@ export function LadosAno({ r, ano }: { r: Resumo[]; ano: number }) {
     <section className="card lado dir"><Num rotulo="Saldo no fim" valor={reais(fim?.saldo || 0)} cor={neg(fim?.saldo || 0)} nota={<Nota t={fim ? nomeMes(fim.mes) : ''} />} /></section></>
 }
 export function FrenteParcelas({ l, mes }: { l: Orc[]; mes: string }) {
-  const f = futuro(l, mes).pagar, falta = somar(f.map(x => ({ valor: x.resta }))), tudo = f.reduce((s, { x }) => s + (x.valor || 0) * x.parcelas!, 0)
-  return <Frente titulo="Ainda a pagar" valor={tudo > 0 ? (tudo - falta) / tudo : undefined} meio={<><Porcento valor={tudo ? (tudo - falta) / tudo : 0} /><small className="fin-meio">das parcelas pagas</small></>} numero={<Cabe>{reais(falta)}</Cabe>} nota={<Nota t={f.length ? `em parcelas, depois de ${nomeMes(mes)}` : 'nenhuma parcela pela frente'} />} />
+  const u = futuro(l, mes), f = u.pagar, conta = (v: typeof f) => { const falta = somar(v.map(x => ({ valor: x.resta }))), tudo = Math.round(v.reduce((s, { x }) => s + (x.valor || 0) * x.parcelas! * 100, 0)) / 100; return { falta, tudo, feito: Math.round((tudo - falta) * 100) / 100 } }, { falta, tudo } = conta(f), rec = conta(u.receber)
+  return <Frente titulo="Ainda a pagar" valor={tudo > 0 ? (tudo - falta) / tudo : undefined} partes={tudo > 0 ? [{ nome: 'Pagas', feito: conta(f).feito, total: tudo, formato: reais, curto: reaisCurto }, { nome: 'Recebidas', feito: rec.feito, total: rec.tudo, formato: reais, curto: reaisCurto }] : undefined} conta="" meio={<><Porcento valor={tudo ? (tudo - falta) / tudo : 0} /><small className="fin-meio">das parcelas pagas</small></>} numero={<Cabe>{reais(falta)}</Cabe>} nota={<Nota t={f.length ? `em parcelas, depois de ${nomeMes(mes)}` : 'nenhuma parcela pela frente'} />} />
 }
 export function LadosParcelas({ l, mes }: { l: Orc[]; mes: string }) {
   const f = futuro(l, mes)

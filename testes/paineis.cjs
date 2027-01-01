@@ -34,7 +34,7 @@ abrir({ prints: process.env.PRINTS, tabelas, movimento: 'sim' }, async ({ p, ok,
   await p.waitForTimeout(600) /* o número conta até o valor novo */; t = await nums(); ok('semana anterior: só o aluguel', t.includes('R$ 1.200,00'), t.replace(/\n/g, ' ')); await voltaHoje(p); await p.waitForTimeout(150); ok('Hoje volta para esta semana', (await p.locator('.painel-periodo .dia b').innerText()).startsWith('Esta semana'))
   await per('Mês').click(); await p.waitForTimeout(150)
   // Saúde
-  await aba('evolucao', 'Painel'); t = (await p.locator('.palco').innerText()).replace(/\u00a0/g, ' '); ok('saúde: números da saúde', /Treinos de musculação\s*\d+/.test(t) && /Dieta em dia\s*\d+%/.test(t) && /\d+ de \d+ dias?/.test(t), t.replace(/\n/g, ' ')); await foto('saude')
+  await aba('evolucao', 'Painel'); t = (await p.locator('.palco').innerText()).replace(/\u00a0/g, ' '); ok('saúde: números da saúde', /Treinos de musculação\s*\d+/.test(t) && /Dieta em dia\s*\d+%/.test(t) && /Exercício\s*\d+ de \d+/.test(t), t.replace(/\n/g, ' ')); await foto('saude')
   // Agenda
   await aba('agenda', 'Painel'); t = await nums(); ok('agenda: consulta toda semana = 4 em dezembro', /Compromissos\s*4/.test(t), t.replace(/\n/g, ' ')); await foto('agenda')
   // Investimentos

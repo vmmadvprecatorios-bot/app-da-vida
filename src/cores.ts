@@ -16,4 +16,3 @@ export const CORES: Cor[] = [
 /** Cor do grupo Esportes: anel grosso, letra reta e cor viva só no que importa. */
 export const ehEsporte = (id: string) => id.startsWith('esp-')
 /** Esportes em que cada assunto tem a sua cor: treino, dieta, descanso e semana. */
-export const ehMulticor = (id: string) => id === 'esp-multi' || id === 'esp-triatlo'

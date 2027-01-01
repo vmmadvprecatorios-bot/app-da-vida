@@ -14,7 +14,7 @@ import { INDICES, usePassado, type IdIndice } from './passado-dados'
 import { codigoDe } from './previstos'
 import './renda.css'
 
-const LIVRE = { includes: () => true } as unknown as readonly string[], COR = ['var(--ac2)', 'var(--g2)', 'var(--g3)', 'var(--g6)'], CODIGO = /^[A-Z][A-Z0-9]{3}\d{1,2}B?$/
+const LIVRE = { includes: () => true } as unknown as readonly string[], COR = ['var(--ac2)', 'var(--g2)', 'var(--g3)', 'var(--g4)'], CODIGO = /^[A-Z][A-Z0-9]{3}\d{1,2}B?$/
 type Pede = { codigos: string[]; ini: string; fim: string; inicial: number | null; mensal: number | null }
 const ler = (t: string, comeco: Pede): Pede => { try { const x = JSON.parse(t) as Pede, m = /^\d{4}-\d\d$/; if (Array.isArray(x.codigos) && x.codigos.every(c => CODIGO.test(c)) && m.test(x.ini) && m.test(x.fim)) return x } catch { /* começa do zero */ } return comeco }
 const mm = (m: string) => `${m.slice(5)}/${m.slice(0, 4)}`, pct = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`

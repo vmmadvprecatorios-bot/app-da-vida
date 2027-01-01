@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useDados } from '../../dados'
 import { comparar, noPeriodo, type Num as TNum, type usePeriodo } from '../../painel'
-import { Frente, Porcento, Progresso, useEnche } from '../../progresso'
+import { Frente, Porcento, Progresso, reaisCurto, useEnche, type Parte } from '../../progresso'
 import { dataBr, reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { contas } from './categorias'
@@ -18,16 +18,18 @@ export const Num = ({ rotulo, valor, nota, cor = '', menor }: { rotulo: string; 
 /** Porcentagem que pode passar de 100 (gastou mais do que entrou): o anel enche inteiro e o número conta a verdade. */
 function Quanto({ v }: { v: number }) { const p = v * 100, x = useEnche(p), fim = Math.abs(x - p) < .05; return <b className="porcento"><span>{(fim ? p : x).toLocaleString('pt-BR', { maximumFractionDigits: fim && p <= 100 ? 1 : 0 })}</span><small>%</small></b> }
 /** Quanto saiu. O anel só existe quando há entrada lançada; sem entrada só neste mês, uma frase guarda o lugar dele. */
-export function Saiu({ titulo, entrou, saiu, algumaEntrada, nota, children }: { titulo: string; entrou: number; saiu: number; algumaEntrada: boolean; nota: ReactNode; children?: ReactNode }) {
-  return <Frente titulo={titulo} valor={entrou > 0 ? saiu / entrou : algumaEntrada ? 0 : undefined} meio={entrou > 0 ? <><Quanto v={saiu / entrou} /><small className="fin-meio">do que entrou</small></> : <span className="mu fin-sem">Nenhuma entrada lançada</span>} numero={<Cabe>{reais(saiu)}</Cabe>} nota={nota}>{children}</Frente>
+export function Saiu({ titulo, entrou, saiu, algumaEntrada, nota, contas, children }: { titulo: string; entrou: number; saiu: number; algumaEntrada: boolean; /** as contas do mesmo período: o que já foi pago e recebido */ contas?: Parte[]; nota: ReactNode; children?: ReactNode }) {
+  return <Frente titulo={titulo} valor={entrou > 0 ? saiu / entrou : algumaEntrada ? 0 : undefined} meio={entrou > 0 ? <><Quanto v={saiu / entrou} /><small className="fin-meio">do que entrou</small></> : <span className="mu fin-sem">Nenhuma entrada lançada</span>} partes={entrou > 0 && contas ? [{ nome: 'Gasto', feito: saiu, total: entrou, formato: reais, curto: reaisCurto, falta: saiu > entrou ? `passou ${reais(Math.round((saiu - entrou) * 100) / 100)} do que entrou` : `sobram ${reais(Math.round((entrou - saiu) * 100) / 100)} do que entrou` }, ...contas] : undefined} numero={<Cabe>{reais(saiu)}</Cabe>} nota={nota}>{children}</Frente>
 }
+/** Contas com vencimento no período: quantas já foram pagas e quantas entradas já caíram. */
+const contasDe = (b: ReturnType<typeof useDados>['banco'], de: string, ate: string): Parte[] => { const l = ocorrencias(b, ate).filter(v => v.vence >= de), p = (nome: string, tipo: string, cor: 2 | 3) => { const d = l.filter(v => v.tipo === tipo); return { nome, feito: d.filter(v => v.pago).length, total: d.length, cor } }; return [p('Pagas', 'saida', 2), p('Recebidas', 'entrada', 3)] }
 const temEntrada = (b: ReturnType<typeof useDados>['banco']) => b.fin_lancamentos.some(l => l.tipo === 'entrada')
 const lancs = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'lançamento' : 'lançamentos'}`
 type Per = ReturnType<typeof usePeriodo>
 const doPeriodo = (b: ReturnType<typeof useDados>['banco'], per: Per) => { const no = (f: { de: string; ate: string }) => b.fin_lancamentos.filter(x => noPeriodo(x.dia, f) && x.tipo !== 'transferencia'), l = no(per); return { l, t: totais(l), ta: totais(no(per.antes)) } }
 export function FrentePainel({ per }: { per: Per }) {
   const { banco: b } = useDados(), { l, t, ta } = doPeriodo(b, per)
-  return <Saiu titulo="Saiu no período" entrou={t.entrou} saiu={t.saiu} algumaEntrada={temEntrada(b)} nota={<Nota d={comparar(t.saiu, ta.saiu, per.nomeAntes, false, reais)} t="nada gasto neste período" />}><p className="mu"><Vivo>{lancs(l.length)}</Vivo></p></Saiu>
+  return <Saiu titulo="Saiu no período" entrou={t.entrou} saiu={t.saiu} algumaEntrada={temEntrada(b)} contas={contasDe(b, per.de, per.ate)} nota={<Nota d={comparar(t.saiu, ta.saiu, per.nomeAntes, false, reais)} t="nada gasto neste período" />}><p className="mu"><Vivo>{lancs(l.length)}</Vivo></p></Saiu>
 }
 export function LadosPainel({ per }: { per: Per }) {
   const { banco: b } = useDados(), { t, ta } = doPeriodo(b, per)
@@ -36,7 +38,7 @@ export function LadosPainel({ per }: { per: Per }) {
 }
 export function FrenteMes({ mes }: { mes: string }) {
   const { banco: b } = useDados(), l = b.fin_lancamentos.filter(x => mesDe(x.dia) === mes), t = totais(l)
-  return <Saiu titulo="Saiu no mês" entrou={t.entrou} saiu={t.saiu} algumaEntrada={temEntrada(b)} nota={l.length ? lancs(l.length) : 'Nada lançado neste mês. Escreva o primeiro gasto aqui embaixo.'} />
+  return <Saiu titulo="Saiu no mês" entrou={t.entrou} saiu={t.saiu} algumaEntrada={temEntrada(b)} contas={contasDe(b, mes, somaDia(somaMes(mes, 1), -1))} nota={l.length ? lancs(l.length) : 'Nada lançado neste mês. Escreva o primeiro gasto aqui embaixo.'} />
 }
 export function LadosMes({ mes }: { mes: string }) {
   const { banco: b } = useDados(), t = totais(b.fin_lancamentos.filter(x => mesDe(x.dia) === mes)), falta = emAberto(b, somaDia(somaMes(mes, 1), -1)).filter(v => v.tipo === 'saida' && v.vence >= mes)
@@ -45,15 +47,15 @@ export function LadosMes({ mes }: { mes: string }) {
     <section className="card lado dir"><Num rotulo="Falta pagar neste mês" valor={falta.length ? reais(soma(falta.map(v => ({ valor: v.valor || 0 })))) : 'Nada'} nota={<Nota t={!falta.length ? 'nenhuma conta em aberto' : `${falta.length} ${falta.length === 1 ? 'conta' : 'contas'}${mais && `, ${mais}`}`} />} /></section></>
 }
 export function FrentePagar() {
-  const { banco: b } = useDados(), hoje = hojeIso(), mes = mesDe(hoje), abertas = emAberto(b, somaDia(hoje, 31)).filter(v => v.tipo === 'saida'), doMes = ocorrencias(b, somaDia(somaMes(mes, 1), -1)).filter(v => v.mes === mes && v.tipo === 'saida'), pagas = doMes.filter(v => v.pago).length
+  const { banco: b } = useDados(), hoje = hojeIso(), mes = mesDe(hoje), abertas = emAberto(b, somaDia(hoje, 31)).filter(v => v.tipo === 'saida'), todas = ocorrencias(b, somaDia(somaMes(mes, 1), -1)).filter(v => v.mes === mes), doMes = todas.filter(v => v.tipo === 'saida'), entram = todas.filter(v => v.tipo === 'entrada'), pagas = doMes.filter(v => v.pago).length
   if (!b.fin_previstos.length && !abertas.length) return <Frente titulo="Contas a pagar" nota="Cadastre aluguel, luz, internet, o que tem dia para pagar. O app avisa aqui e na tela Hoje." />
-  return <Frente titulo="Falta pagar" valor={doMes.length ? pagas / doMes.length : undefined} meio={<><Porcento valor={doMes.length ? pagas / doMes.length : 0} /><small className="fin-meio">contas do mês pagas</small></>} numero={abertas.length ? <Cabe>{reais(soma(abertas.map(v => ({ valor: v.valor || 0 }))))}</Cabe> : 'Nada'} nota={!abertas.length ? 'Nada vence nos próximos 30 dias.' : `Até ${dataBr(somaDia(hoje, 31)).slice(0, 5)}${abertas.some(v => v.valor === null) ? ', mais o que está sem valor' : ''}`} />
+  return <Frente titulo="Falta pagar" valor={doMes.length ? pagas / doMes.length : undefined} partes={doMes.length ? [{ nome: 'Pagas', feito: pagas, total: doMes.length }, { nome: 'Recebidas', feito: entram.filter(v => v.pago).length, total: entram.length }] : undefined} conta="" meio={<><Porcento valor={doMes.length ? pagas / doMes.length : 0} /><small className="fin-meio">contas do mês pagas</small></>} numero={abertas.length ? <Cabe>{reais(soma(abertas.map(v => ({ valor: v.valor || 0 }))))}</Cabe> : 'Nada'} nota={!abertas.length ? 'Nada vence nos próximos 30 dias.' : `Até ${dataBr(somaDia(hoje, 31)).slice(0, 5)}${abertas.some(v => v.valor === null) ? ', mais o que está sem valor' : ''}`} />
 }
 export function LadosPagar() {
   const { banco: b } = useDados(), hoje = hojeIso(), mes = mesDe(hoje), abertas = emAberto(b, somaDia(hoje, 31)), atras = abertas.filter(v => v.vence < hoje && v.tipo === 'saida'), receber = abertas.filter(v => v.tipo === 'entrada'), doMes = ocorrencias(b, somaDia(somaMes(mes, 1), -1)).filter(v => v.mes === mes && v.tipo === 'saida'), pagas = doMes.filter(v => v.pago).length
   if (!b.fin_previstos.length && !abertas.length) return null
   return <><section className="card lado esq"><Num rotulo="Atrasadas" valor={atras.length ? String(atras.length) : 'Nenhuma'} cor={atras.length ? 'financas-neg' : ''} nota={<Nota t={atras.length ? `somam ${reais(soma(atras.map(v => ({ valor: v.valor || 0 }))))}` : 'tudo em dia'} />} /></section>
-    <section className="card lado dir">{receber.length > 0 ? <Num rotulo="A receber" valor={reais(soma(receber.map(v => ({ valor: v.valor || 0 }))))} cor="bom" nota={<Nota t="nos próximos 30 dias" />} /> : <Num rotulo="Contas deste mês" valor={String(doMes.length)} />}{doMes.length > 0 && <Progresso nome="Pagas" texto={`${pagas} de ${doMes.length}`} valor={pagas / doMes.length} atraso={120} />}</section></>
+    <section className="card lado dir">{receber.length > 0 ? <Num rotulo="A receber" valor={reais(soma(receber.map(v => ({ valor: v.valor || 0 }))))} cor="bom" nota={<Nota t="nos próximos 30 dias" />} /> : <Num rotulo="Contas deste mês" valor={String(doMes.length)} />}{doMes.length > 0 && <Progresso cor={ocorrencias(b, somaDia(somaMes(mes, 1), -1)).some(v => v.mes === mes && v.tipo === 'entrada') ? 1 : undefined} nome="Pagas" texto={`${pagas} de ${doMes.length}`} valor={pagas / doMes.length} atraso={120} />}</section></>
 }
 /** Os cartões e a fatura à vista. */
 export function verFatura(b: ReturnType<typeof useDados>['banco'], v: { id: string; f: string }) {
