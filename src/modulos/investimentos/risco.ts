@@ -130,7 +130,7 @@ export const comoFicou = (muda: number): 'cairam' | 'iguais' | 'subiram' => muda
 /** quem: os que fizeram um pagamento só, acima do dobro do costume. sem: como teria ficado com o pagamento de costume no lugar. */
 export type Extra = { quem: { nome: string; dia: string }[]; sem: number }
 export type Grupo = { antes: number; depois: number; /** depois ÷ antes − 1; nulo se nada foi pago antes */ muda: number | null; /** quanto do valor da classe entrou, de 0 a 1 */ cob: number; /** quanto a classe vale na carteira */ valor: number; extra: Extra | null }
-export type Pagou = { /** rendimentos: sempre conhecidos */ fundos: Grupo; /** só as ações em que dá para separar o dividendo */ acoes: Grupo; /** as outras: dividendo e JCP num número só, à parte */ juntas: Grupo; /** fundos + ações separadas; só quando as duas partes têm 60% */ total: Grupo | null; /** das ações separadas, já sem o imposto */ jcpAntes: number; jcpDepois: number; fora: { nome: string; motivo: string }[] }
+export type Pagou = { /** rendimentos: sempre conhecidos */ fundos: Grupo; /** só as ações em que dá para separar o dividendo */ acoes: Grupo; /** as outras: dividendo e JCP num número só, à parte */ juntas: Grupo; /** fundos + ações separadas; só quando as duas partes têm 60% */ total: Grupo | null; /** das ações separadas, já sem o imposto */ jcpAntes: number; jcpDepois: number; /** parte do valor dos fundos, de 0 a 1, em fundos que ainda não existiam */ novos?: number; fora: { nome: string; motivo: string }[] }
 type Paga = { nome: string; qtd: number; valor: number; l: [string, number][]; /** anos de que a lista não é completa */ duvida: number[] }
 const meio = (l: number[]) => { const o = [...l].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2 }
 /** O costume de cada papel: o maior pagamento de cada 12 meses vizinhos, no meio da lista (assim, quem paga pouco por mês e bastante uma vez por ano não parece extraordinário). Só fala quando isso muda a resposta. */
@@ -147,23 +147,23 @@ export const FALTAM = 'sem os pagamentos dessa época'
 const temBuraco = (l: [string, number][], a: string, m: string, z: string) => { const n = (de: string, ate: string) => new Set(l.filter(x => x[0] > de && x[0] <= ate).map(x => x[0].slice(0, 7))).size, x = n(a, m), y = n(m, z); return Math.min(x, y) * 2 < Math.max(x, y) || !x && !y }
 /** Os pagamentos dos 12 meses antes e dos 12 seguintes, com as cotas de hoje, por partes. Só entra quem já estava na bolsa nos dois anos. Vale a data com direito. */
 export function dividendosEm(l: Papel[], dado: (id: string) => { desde: string | null; d: Dividendos | null }, comeco: string, hoje = '9999-12-31'): Pagou {
-  const a = andaAno(comeco, -1), z = andaAno(comeco, 1), ya = +a.slice(0, 4), yz = +z.slice(0, 4) - (z.endsWith('-01-01') ? 1 : 0), fora: Pagou['fora'] = [], cai = { fundos: [] as Paga[], acoes: [] as Paga[], juntas: [] as Paga[] }, s = (p: [string, number][], de: string, ate: string) => soma(p.filter(y => y[0] > de && y[0] <= ate).map(y => y[1])); let jcpAntes = 0, jcpDepois = 0
+  const a = andaAno(comeco, -1), z = andaAno(comeco, 1), ya = +a.slice(0, 4), yz = +z.slice(0, 4) - (z.endsWith('-01-01') ? 1 : 0), fora: Pagou['fora'] = [], cai = { fundos: [] as Paga[], acoes: [] as Paga[], juntas: [] as Paga[] }, s = (p: [string, number][], de: string, ate: string) => soma(p.filter(y => y[0] > de && y[0] <= ate).map(y => y[1])); let jcpAntes = 0, jcpDepois = 0, novos = 0
   for (const x of l) { if (x.tipo !== 'acao' && x.tipo !== 'fii') continue
     const { desde, d } = dado(x.id); if (!d || !desde) { fora.push({ nome: x.nome, motivo: 'sem histórico de pagamentos' }); continue }
-    if (desde > depois(a)) { fora.push({ nome: x.nome, motivo: 'ainda não estava na bolsa' }); continue }
+    if (desde > depois(a)) { if (x.tipo === 'fii') novos += x.valor; fora.push({ nome: x.nome, motivo: 'ainda não estava na bolsa' }); continue }
     const p = { nome: x.nome, qtd: x.qtd, valor: x.valor }; if (x.tipo === 'fii') { let certo = true; for (let y = ya; y <= yz; y++) certo &&= !!d.antigo?.certos.includes(y); if (!certo && temBuraco(d.div, a, comeco, z)) { fora.push({ nome: x.nome, motivo: FALTAM }); continue } cai.fundos.push({ ...p, l: d.div, duvida: [] }); continue }
     if (d.duvida.some(y => y >= ya && y <= yz)) { cai.juntas.push({ ...p, l: d.tudo || [], duvida: [] }); continue }
     cai.acoes.push({ ...p, l: d.div, duvida: d.duvida }); jcpAntes += s(d.jcp, a, comeco) * x.qtd; jcpDepois += s(d.jcp, comeco, z) * x.qtd }
   const grupo = (ps: Paga[], valor: number): Grupo => { const antes = soma(ps.map(p => s(p.l, a, comeco) * p.qtd)), dps = soma(ps.map(p => s(p.l, comeco, z) * p.qtd)); return { antes, depois: dps, muda: antes > 0 ? dps / antes - 1 : null, cob: valor > 0 ? soma(ps.map(p => p.valor)) / valor : 0, valor, extra: foraDoCostume(ps, comeco, hoje, antes, dps) } }
   const vale = (t: Papel['tipo']) => soma(l.filter(x => x.tipo === t).map(x => x.valor)), vf = vale('fii'), va = vale('acao'), fundos = grupo(cai.fundos, vf), acoes = grupo(cai.acoes, va), basta = (g: Grupo) => g.valor === 0 || g.cob >= MIN_COBERTURA - 1e-9
-  const t = grupo([...cai.fundos, ...cai.acoes], vf + va); return { fundos, acoes, juntas: grupo(cai.juntas, va), total: vf + va > 0 && basta(fundos) && basta(acoes) && t.muda !== null ? t : null, jcpAntes, jcpDepois, fora }
+  const t = grupo([...cai.fundos, ...cai.acoes], vf + va); return { fundos, acoes, juntas: grupo(cai.juntas, va), total: vf + va > 0 && basta(fundos) && basta(acoes) && t.muda !== null ? t : null, jcpAntes, jcpDepois, ...(novos ? { novos: novos / vf } : {}), fora }
 }
 /** A frase curta da crise fechada: só o que se sabe, dizendo de quem é. pc: escreve uma porcentagem; menos: a mesma, arredondada para baixo. */
 export function resumoDividendos(p: Pagou, pc: (n: number) => string, menos: (n: number) => string): string {
   const diz = (g: Grupo) => `${DIZ[comoFicou(g.muda!)]}${comoFicou(g.muda!) === 'iguais' ? '' : ` ${pc(Math.abs(g.muda!))}`}${g.extra ? ', por um pagamento fora do costume' : ''}`, basta = (n: number) => n >= MIN_COBERTURA - 1e-9
   if (p.total) return `dividendos ${diz(p.total)}`
   const l: string[] = [], { fundos: f, acoes: s, juntas: j } = p, ha = (g: Grupo) => g.cob > 0 && g.muda !== null, cob = s.cob + j.cob
-  if (f.valor > 0) l.push(ha(f) ? basta(f.cob) ? `rendimentos dos fundos ${diz(f)}` : `fundos: só ${menos(f.cob)} têm dado` : 'fundos: sem dado')
+  if (f.valor > 0) l.push(ha(f) ? basta(f.cob) ? `rendimentos dos fundos ${diz(f)}` : f.cob + (p.novos || 0) >= .99 ? `rendimentos dos fundos que já existiam ${diz(f)}` : `fundos: só ${menos(f.cob)} têm dado` : 'fundos: sem dado')
   if (s.valor > 0) { const g = s.cob >= j.cob ? s : j; l.push(ha(g) && basta(cob) ? g === s ? `dividendos ${basta(s.cob) ? 'das ações' : 'de parte das ações'} ${diz(s)}` : `${basta(j.cob) ? 'ações' : 'parte das ações'}: dividendos e JCP juntos ${diz(j)}` : cob > 0 && !basta(cob) ? `ações: só ${menos(cob)} têm dado` : 'ações: sem dado') }
   return l.length && l.some(x => !/dado$/.test(x) || /só/.test(x)) ? l.join('; ') : 'dividendos: sem dado bastante'
 }
