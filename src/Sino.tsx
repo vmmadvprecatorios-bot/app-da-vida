@@ -20,6 +20,7 @@ export function abrirDestino(d: string, chave = '') {
   if (/^(comp|lemb):/.test(chave)) lembrar('agenda:aviso', chave)
   // relatório do mês: a Evolução abre já nele, no mês do aviso
   if (/^inv:mes:\d{4}-\d{2}$/.test(chave)) { lembrar('investimentos:evo', 'mes'); lembrar('investimentos:rel-tipo', 'mes'); lembrar('investimentos:rel-mes', chave.slice(8)) }
+  if (chave.startsWith('op:grandes:')) lembrar('opcoes:radar-parte', 'grandes')
   const [t, parte] = d.split(':'), tela = ABAS.some(a => a.id === t && a.tela) ? t : 'painel'
   if (d === 'mais:preferencias') return irAjustes('preferencias')
   if (parte && t === tela) lembrar(tela + ':parte', parte)
