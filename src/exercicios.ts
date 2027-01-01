@@ -39,7 +39,9 @@ const MOVIMENTOS: Movimento[] = [
   mov('remada', 'costas', /remada|cavalinho|serrote|\brow\b/, 'Polia: Remada baixa na polia, Remada unilateral na polia | Máquina: Remada na máquina, Remada cavalinho | Barra: Remada curvada com barra | Halteres: Remada serrote com halter, Remada apoiada no banco'),
   mov('puxada', 'costas', /puxada|pulley|pull ?down|barra fixa|graviton|pull ?up|chin ?up|\bcostas\b|dorsal/, 'Polia: Puxada frontal na polia, Puxada com triângulo, Puxada supinada, Puxada unilateral na polia | Peso do corpo: Barra fixa | Máquina: Barra fixa no graviton, Puxada na máquina articulada'),
 ]
-const limpo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+export const limpo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/** Tudo o que o catálogo tem, com o movimento e o músculo de cada um. */
+export const CATALOGO = MOVIMENTOS.flatMap(m => m.itens.map(i => ({ ...i, mov: m.id, musculo: m.musculo })))
 /** O mesmo nome escrito de outro jeito (acento, maiúscula, traço, espaço) é o mesmo exercício. */
 export const mesmoNome = (x: string, y: string) => limpo(x) === limpo(y)
 const LIGA = new Set(['com', 'no', 'na', 'de', 'do', 'da', 'e', 'em', 'a', 'o']), palavras = (t: string) => limpo(t).split(' ').filter(p => p && !LIGA.has(p))

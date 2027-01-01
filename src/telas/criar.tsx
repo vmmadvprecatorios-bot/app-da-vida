@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { gravar, novoId, useDados, type Ficha, type Refeicao, type Tipo } from '../dados'
-import { entrarEmpatada, porOrdem } from '../regras'
+import { ehLivre, entrarEmpatada, porOrdem } from '../regras'
 import { Apagar, Campo, Janela, Numero } from '../ui'
 import { codigoLivre, novoPlano, usarDieta } from './subir/guardar'
 // Criar um treino ou uma dieta à mão, numa janela só, do zero ou a partir do que já existe. Depois tudo se edita como sempre.
@@ -8,14 +8,14 @@ type Ex = { k: string; nome: string; volume: string; obs: string }
 const linha = (): Ex => ({ k: novoId(), nome: '', volume: '', obs: '' })
 const seriesDe = (v: string) => { const n = +(v.match(/^\s*(\d+)\s*x/i)?.[1] || 0); return n >= 1 && n <= 12 ? n : 3 }
 export function NovoTreino({ aoFechar, aoPronto }: { aoFechar: () => void; aoPronto?: (id: string) => void }) {
-  const { banco: b } = useDados(), fs = porOrdem(b.treino_fichas), tipos = b.dieta_tipos.map(t => t.tipo).sort(), blocos = [...new Set(fs.flatMap(f => f.bloco ? [f.bloco] : []))]
+  const { banco: b } = useDados(), todas = porOrdem(b.treino_fichas), fs = todas.filter(f => !ehLivre(f.id)), tipos = b.dieta_tipos.map(t => t.tipo).sort(), blocos = [...new Set(fs.flatMap(f => f.bloco ? [f.bloco] : []))]
   const [nome, setNome] = useState(''), [base, setBase] = useState(''), [dieta, setDieta] = useState(tipos[0] || 'A'), [desc, setDesc] = useState<number | null>(75), [bloco, setBloco] = useState(''), [exs, setExs] = useState<Ex[]>([linha(), linha(), linha()]), [erro, setErro] = useState('')
   const copiar = (id: string) => { setBase(id); const f = fs.find(x => x.id === id); if (!f) return setExs([linha(), linha(), linha()]); setDieta(f.dieta_tipo); setDesc(f.descanso_seg); setBloco(f.bloco || ''); setExs(porOrdem(b.treino_exercicios.filter(e => e.ficha_id === id && e.ativo)).map(e => ({ k: novoId(), nome: e.nome, volume: e.volume, obs: e.obs || '' }))) }
   const por = (k: string, m: Partial<Ex>) => setExs(exs.map(e => e.k === k ? { ...e, ...m } : e)), mover = (i: number, n: number) => { const l = [...exs]; [l[i], l[i + n]] = [l[i + n], l[i]]; setExs(l) }
   const guardar = () => {
     const l = exs.filter(e => e.nome.trim()); if (!nome.trim()) return setErro('Dê um nome ao treino.'); if (!l.length) return setErro('Escreva pelo menos um exercício.')
-    const id = novoId(), usados = new Set(fs.map(f => f.codigo.toLowerCase())), codigo = codigoLivre('T' + (fs.length + 1), usados)
-    gravar('treino_fichas', { id, codigo, nome: nome.trim(), dieta_tipo: dieta, descanso_seg: desc || 75, ordem: Math.max(0, ...fs.map(f => f.ordem)) + 1, na_sequencia: true, aviso: null, ativo: true, bloco: bloco.trim() || null, feitas_antes: entrarEmpatada(b, id, bloco.trim() || null) } satisfies Ficha)
+    const id = novoId(), usados = new Set(todas.map(f => f.codigo.toLowerCase())), codigo = codigoLivre('T' + (fs.length + 1), usados)
+    gravar('treino_fichas', { id, codigo, nome: nome.trim(), dieta_tipo: dieta, descanso_seg: desc || 75, ordem: Math.max(0, ...todas.map(f => f.ordem)) + 1, na_sequencia: true, aviso: null, ativo: true, bloco: bloco.trim() || null, feitas_antes: entrarEmpatada(b, id, bloco.trim() || null) } satisfies Ficha)
     l.forEach((e, i) => gravar('treino_exercicios', { id: novoId(), ficha_id: id, nome: e.nome.trim(), volume: e.volume.trim() || '3x10', series: seriesDe(e.volume), obs: e.obs.trim() || null, cargas_antigas: null, ordem: i + 1, ativo: true })); aoFechar(); aoPronto?.(id)
   }
   return <Janela titulo="Novo treino" aoFechar={aoFechar}><form onSubmit={e => { e.preventDefault(); guardar() }}><div className="campos">
