@@ -1,3 +1,4 @@
+import { ehLivre } from './regras'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaReact } from 'react'
 import { ABAS } from './abas'
 import { useDados } from './dados'
@@ -34,7 +35,7 @@ export function Busca() {
     por('Compras', [...l('cmp_listas').filter(e => bate(e.nome)).map(e => ({ grupo: '', titulo: String(e.nome), detalhe: 'Lista de compras', ir: ir('compras') })),
       ...l('cmp_itens').filter(e => bate(e.nome)).map(e => ({ grupo: '', titulo: String(e.nome), detalhe: e.comprado_em ? 'Comprado' : 'Na lista', ir: ir('compras') }))])
     por('Treino', [...l('treino_fichas').filter(e => e.ativo !== false && bate(e.nome, e.codigo)).map(e => ({ grupo: '', titulo: [e.codigo, e.nome].filter(Boolean).join(' '), detalhe: 'Ficha de treino', ir: ir('treino') })),
-      ...l('treino_exercicios').filter(e => e.ativo !== false && bate(e.nome)).map(e => ({ grupo: '', titulo: String(e.nome), detalhe: 'Exercício' + (e.volume ? ' · ' + e.volume : ''), ir: ir('evolucao') }))])
+      ...l('treino_exercicios').filter(e => e.ativo !== false && !ehLivre(String(e.ficha_id)) && bate(e.nome)).map(e => ({ grupo: '', titulo: String(e.nome), detalhe: 'Exercício' + (e.volume ? ' · ' + e.volume : ''), ir: ir('evolucao') }))])
     por('Investimentos', l('inv_ativos').filter(e => bate(e.nome, e.ticker)).map(e => ({ grupo: '', titulo: String(e.nome), detalhe: e.ticker ? String(e.ticker) : 'Investimento', ir: ir('investimentos') })))
     return r
   }, [q, banco])

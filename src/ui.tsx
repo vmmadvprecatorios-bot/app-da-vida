@@ -110,7 +110,7 @@ export function Barras({ itens, formato = String }: { itens: { nome: string; val
   return <div className="barras">{itens.map(i => <div key={i.nome}><div className="row"><span>{i.nome}</span><b><Vivo>{formato(i.valor)}</Vivo>{i.meta ? <small className="mu"> de {formato(i.meta)}</small> : null}</b></div><div className="trilho"><i style={{ width: `${Math.max(0, i.valor) / m * 100}%`, background: i.meta && i.valor > i.meta ? 'var(--perigo)' : i.cor }} /></div></div>)}</div>
 }
 /** Linha no tempo (carga, peso, patrimônio). */
-export function Linha({ pontos, formato = String, rotulo }: { pontos: { x: string; y: number }[]; formato?: (n: number) => string; rotulo: string }) {
+export function Linha({ pontos, formato = String, rotulo }: { pontos: { x: string; y: number; /** ponto só com o contorno: outra origem */ vazado?: boolean }[]; formato?: (n: number) => string; rotulo: string }) {
   const mn = Math.min(...pontos.map(p => p.y)), mx = Math.max(...pontos.map(p => p.y)), alt = useDesliza(pontos.map(p => mx === mn ? .5 : (p.y - mn) / (mx - mn)), { estica: true })
   // no celular o desenho acompanha a largura; no computador fica largo e baixo, com o traço sempre fino
   const fig = useRef<HTMLElement>(null), [L, setL] = useState(320), poucos = pontos.length < 2
@@ -118,7 +118,7 @@ export function Linha({ pontos, formato = String, rotulo }: { pontos: { x: strin
   const A = L > 320 ? 200 : 120, R = pontos.length > 25 ? 2.2 : 3.5
   if (poucos) return <p className="mu">O gráfico aparece a partir de duas anotações.</p>
   const ys = pontos.map(p => p.y), X = (i: number) => 8 + i / (pontos.length - 1) * (L - 16), Y = (i: number) => +(A - 16 - alt[i] * (A - 32)).toFixed(2)
-  return <figure className="linha" ref={fig}><svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${rotulo}: de ${formato(ys[0])} em ${pontos[0].x} a ${formato(ys.at(-1)!)} em ${pontos.at(-1)!.x}`}><polygon points={`8,${A - 4} ${pontos.map((_, i) => `${X(i)},${Y(i)}`).join(' ')} ${L - 8},${A - 4}`} /><polyline points={pontos.map((_, i) => `${X(i)},${Y(i)}`).join(' ')} />{pontos.map((p, i) => <circle key={i} cx={X(i)} cy={Y(i)} r={R}><title>{p.x}: {formato(p.y)}</title></circle>)}</svg>
+  return <figure className="linha" ref={fig}><svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${rotulo}: de ${formato(ys[0])} em ${pontos[0].x} a ${formato(ys.at(-1)!)} em ${pontos.at(-1)!.x}`}><polygon points={`8,${A - 4} ${pontos.map((_, i) => `${X(i)},${Y(i)}`).join(' ')} ${L - 8},${A - 4}`} /><polyline points={pontos.map((_, i) => `${X(i)},${Y(i)}`).join(' ')} />{pontos.map((p, i) => <circle key={i} className={p.vazado ? 'vazado' : undefined} cx={X(i)} cy={Y(i)} r={R}><title>{p.x}: {formato(p.y)}</title></circle>)}</svg>
     <figcaption className="row mu"><span>{pontos[0].x}: {formato(ys[0])}</span><span>{pontos.at(-1)!.x}: {formato(ys.at(-1)!)}</span></figcaption></figure>
 }
 /** Gráfico pequenininho, para pôr ao lado de um nome: a linha e o último ponto. */

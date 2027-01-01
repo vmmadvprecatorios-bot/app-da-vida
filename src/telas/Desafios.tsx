@@ -4,12 +4,12 @@ import { Vivo } from '../vivo'
 import { Lado, Trilho } from './frente'
 import { useState } from 'react'
 import { apagar, gravar, novoId, useDados, type Banco, type Conquista, type Desafio } from '../dados'
-import { iso, mais, segunda } from '../regras'
+import { iso, mais, segunda, treinosFeitos } from '../regras'
 import { Apagar, Campo, dataBr, deIso, Janela, Numero, Vazio } from '../ui'
 // Desafio da semana (um por segunda-feira) e conquistas pelo total de treinos. Tudo editável.
 const PRONTOS = ['Beber 2 litros de água todos os dias 💧', 'Cumprir todos os treinos da semana 🏋️', 'Mobilidade em pelo menos 5 dias 🧘', 'Bater a proteína em 6 dos 7 dias 🥩', 'Subir a carga em 2 exercícios 📈', 'Dormir até as 23h em 5 noites 😴', '8.000 passos em 5 dias 👟', 'Cardio 3 vezes na semana 🏃']
 const MARCOS: [string, string, number][] = [['🌱', 'Primeiros passos', 10], ['💪', 'Pegando firme', 25], ['🔥', 'Virou hábito', 50], ['🏆', 'Imparável', 100]]
-export const totalTreinos = (b: Banco) => b.treino_dias.filter(d => d.situacao === 'feito').length + b.treino_fichas.reduce((s, f) => s + (f.feitas_antes || 0), 0)
+export const totalTreinos = (b: Banco) => treinosFeitos(b).length + b.treino_fichas.reduce((s, f) => s + (f.feitas_antes || 0), 0)
 export const daSemana = (b: Banco, d: Date) => b.desafios.find(x => x.semana === iso(segunda(d)))
 const Resposta = ({ d }: { d: Desafio }) => <div className="acoes desafio-resp">{([[true, 'Cumpri'], [false, 'Não deu']] as const).map(([v, t]) => <button type="button" key={t} aria-pressed={d.cumprido === v} className={d.cumprido === v ? 'active' : ''} onClick={() => gravar('desafios', { ...d, cumprido: d.cumprido === v ? null : v })}>{d.cumprido === v && '✓ '}{t}</button>)}</div>
 /** Cartão da tela Hoje: o desafio desta semana e a próxima conquista. */

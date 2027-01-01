@@ -1,5 +1,5 @@
 import { largarCampo } from '../digitar'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { apagar, bancoAgora, gravar, novoId, useDados, type Ajuste, type Exercicio } from '../dados'
 import { ajusteDe, br, cargaLeve, exerciciosDoDia, pontosDeCarga, type NoDia } from '../regras'
 import { equivalentes, mesmoNome, MUSCULOS, reconhecer, type Musculo } from '../exercicios'
@@ -26,7 +26,7 @@ export function Adaptacao({ e, dia, kg, antes, depois }: { e: Exercicio; dia: st
 }
 
 /** − N + : quantas séries neste dia. Tirar leva a última; série já feita não sai. */
-export function SeriesDoDia({ x, dia, ehHoje, antes, trocar }: { x: NoDia; dia: string; ehHoje: boolean; antes: () => void; trocar: () => void }) {
+export function SeriesDoDia({ x, dia, ehHoje, antes, trocar, mudarLivre }: { x: NoDia; dia: string; ehHoje: boolean; antes: () => void; trocar: () => void; /** no treino livre, o menu no lugar de Trocar; e não há ficha que peça outro número */ mudarLivre?: ReactNode }) {
   const b = useDados().banco, [presa, setPresa] = useState(0), n = x.numeros.length, { e, base } = x, avisa = presa === n && b.treino_series.some(s => s.dia === dia && s.exercicio_id === e.id && s.numero === presa && s.feita)
   const mudar = (alvo: number) => {
     const l = suas(dia, e.id); let t = n
@@ -34,8 +34,8 @@ export function SeriesDoDia({ x, dia, ehHoje, antes, trocar }: { x: NoDia; dia: 
     if (t < alvo) t = alvo
     antes(); ajustar(dia, e.id, { series: t === base ? null : t }); setPresa(t > alvo ? t : 0)
   }
-  return <><div className="tr-pe"><div role="group" aria-label={`Quantidade no dia, ${e.nome}`}><span className="mu">{ehHoje ? 'Séries de hoje' : 'Séries do dia'}</span><button type="button" className="tr-mm" aria-label={`Tirar uma série de ${e.nome}`} disabled={n <= 1} onClick={() => mudar(n - 1)}>−</button><b aria-live="polite">{n}</b><button type="button" className="tr-mm" aria-label={`Pôr mais uma série de ${e.nome}`} disabled={n >= 12} onClick={() => mudar(n + 1)}>+</button></div><button type="button" className="tr-trocar" onClick={trocar} aria-label={`Trocar ${e.nome}`}>Trocar</button></div>
-    <Recolhe aberto={n !== base}><p className="tr-pede mu"><span>{x.de ? `O previsto era ${base}.` : `A ficha pede ${base}.`}</span><button type="button" onClick={() => mudar(base)} aria-label={`Voltar para ${plural(base)} de ${e.nome}`}>Voltar para {base}</button></p></Recolhe>
+  return <><div className="tr-pe"><div role="group" aria-label={`Quantidade no dia, ${e.nome}`}><span className="mu">{ehHoje ? 'Séries de hoje' : 'Séries do dia'}</span><button type="button" className="tr-mm" aria-label={`Tirar uma série de ${e.nome}`} disabled={n <= 1} onClick={() => mudar(n - 1)}>−</button><b aria-live="polite">{n}</b><button type="button" className="tr-mm" aria-label={`Pôr mais uma série de ${e.nome}`} disabled={n >= 12} onClick={() => mudar(n + 1)}>+</button></div>{mudarLivre || <button type="button" className="tr-trocar" onClick={trocar} aria-label={`Trocar ${e.nome}`}>Trocar</button>}</div>
+    <Recolhe aberto={!mudarLivre && n !== base}><p className="tr-pede mu"><span>{x.de ? `O previsto era ${base}.` : `A ficha pede ${base}.`}</span><button type="button" onClick={() => mudar(base)} aria-label={`Voltar para ${plural(base)} de ${e.nome}`}>Voltar para {base}</button></p></Recolhe>
     <Recolhe aberto={avisa}><p className="aviso-campo" role="status">A série {n} já foi feita. Para tirar, desmarque o ✓ dela.</p></Recolhe></>
 }
 
