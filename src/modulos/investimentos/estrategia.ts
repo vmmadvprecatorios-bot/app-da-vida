@@ -1,6 +1,7 @@
 import { aportar, repartir, retrato, type Item, type Plano as Arca, type Retrato } from './arca'
 import { alvosDaParte, metasDasAreas, suposta, valorDe, type Folha, type Grupo, type Regras, type Vaga } from './equilibrio'
-import { dividir, filaDe, partesDeCaixa, quantoMigra, type Compra, type Escolhida, type Escolher, type Fila, type Migra } from './plano-aportes'
+import { dividir, filaDe, partesDeCaixa, porqueFica, quantoMigra, type Compra, type Escolhida, type Escolher, type Fila, type Migra } from './plano-aportes'
+import { DEFS, zonaDe, type Voto } from './sinais-contas'
 import type { Teto } from './tetos'
 import { emPortugues } from './risco-partes'
 // Estratégia: a carteira inteira numa árvore só (área, subdivisão, ativo), com o que falta comprar e o que passou da meta. Contas puras, conferidas em testes/estrategia.cjs.
@@ -8,10 +9,12 @@ import { emPortugues } from './risco-partes'
 // Vender pede DUAS coisas ao mesmo tempo: passar da meta mais que a folga das Regras e ter sinal de venda. Só passar da meta é "parar de comprar".
 
 export type Faz = 'comprar' | 'vender' | 'parar' | 'esperar' | 'certo'
-export type Ativo = { id: string; nome: string; /** do alto até ele: parte, subdivisão */ caminho: string[]; onde: string; valor: number; /** nulo: não tem meta que se use (renda fixa, sem lugar) */ alvo: number | null; /** reais: falta (+) ou sobra (−) */ falta: number | null; /** unidades que cabem no que falta ou sobra */ un: number | null; faz: Faz; motivo: string; /** nulo: lugar ainda sem ativo */ f: Folha | null; escolher?: Escolher; /** escolhido pela pessoa, ainda fora da carteira */ novo?: boolean; regular?: boolean }
+export type Ativo = { id: string; nome: string; /** do alto até ele: parte, subdivisão */ caminho: string[]; onde: string; valor: number; /** nulo: não tem meta que se use (renda fixa, sem lugar) */ alvo: number | null; /** reais: falta (+) ou sobra (−) */ falta: number | null; /** unidades que cabem no que falta ou sobra */ un: number | null; faz: Faz; motivo: string; /** nulo: lugar ainda sem ativo */ f: Folha | null; escolher?: Escolher; /** escolhido pela pessoa, ainda fora da carteira */ novo?: boolean; /** fundo de índice: compra um pouco todo mês, e os critérios não decidem */ regular?: boolean; /** o que o Plano compra dele nesta parcela. un nulo: lugar por escolher ou sem preço */ mes?: { valor: number; un: number | null }; /** por que fica fora desta parcela */ depois?: string }
+/** A parcela do Plano: o que já saiu de montar(), sem refazer conta. */
+export type DoMes = { compras: { f: { id: string }; qtd: number | null; valor: number }[]; escolher: { id: string; mes: number }[]; total: number; /** "Neste mês" ou "Em janeiro" */ quando: string }
 export type No = { id: string; nome: string; cor?: number; valor: number; alvo: number | null; /** % de hoje e da meta, dentro do de cima */ hoje: number | null; meta: number | null; filhos: No[]; /** só no último degrau */ ativo?: Ativo }
 export type Estrategia = { raiz: No; ativos: Ativo[]; fila: Fila; m: Migra | null; reserva: number; /** ainda sem área na ARCA */ aDefinir: number; /** as metas da ARCA somam 100% */ vale: boolean; /** só comprando não resolve tudo: há área de risco acima da meta */ acima: string[] }
-export type Pede = { ret: Retrato; arca: Arca; grupos: Grupo[]; regras: Regras; tetos?: Teto[]; escolhas?: Escolhida[]; reserva: number; /** dinheiro já escrito (com o olho fechado, sem número) */ din: (n: number) => string; /** o porquê do sinal de cada ativo */ porque?: (id: string) => string; /** o preço está abaixo do teto de dividendos dela? nulo: sem média */ barato?: (f: Folha) => boolean | null }
+export type Pede = { ret: Retrato; arca: Arca; grupos: Grupo[]; regras: Regras; tetos?: Teto[]; escolhas?: Escolhida[]; reserva: number; /** dinheiro já escrito (com o olho fechado, sem número) */ din: (n: number) => string; /** o porquê do sinal de cada ativo */ porque?: (id: string) => string; /** o preço está abaixo do teto de dividendos dela? nulo: sem média */ barato?: (f: Folha) => boolean | null; /** o sinal de compra só continua por causa da folga dos Sinais */ seguro?: (id: string) => boolean; /** nulo: plano ainda não montado */ mes?: DoMes | null }
 const cent = (n: number) => Math.round(n * 100), soma = (l: number[]) => l.reduce((t, x) => t + x, 0), E = .005, pc = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%', semPonto = (t: string) => t.replace(/\.$/, '')
 /** "Caixa" diz pouco fora da ARCA: aqui a área se chama pelo que tem dentro. Nome que a pessoa deu fica como está. */
 export const nomeDaArea = (n: string) => n === 'Caixa' ? 'Renda fixa e reserva' : emPortugues(n)
@@ -49,7 +52,7 @@ export function montarEstrategia(o: Pede): Estrategia {
       if (f.parado) { sai('esperar', 'Você marcou para deixar parado: não entra em compra nem em venda.'); continue }
       if (f.saldo || !f.preco) { sai('esperar', f.saldo ? 'Só tem saldo, sem preço por unidade: não entra nas trocas.' : 'Sem preço agora: não dá para dizer quanto falta.'); continue }
       if (d) { const so = x.falta! - d.falta > .01, t = o.barato?.(f), n = unidades(f, d.falta); if (!n) { sai('esperar', `Falta ${din(d.falta)}, menos que uma unidade. Espere juntar.`); continue }
-        sai('comprar', d.regular ? `Falta ${din(d.falta)} para a meta. É compra regular: um pouco por mês, sem esperar sinal.` : `Falta ${din(d.falta)} ${so ? 'até o teto do mesmo inquilino' : 'para a meta'} e ${t ? 'o preço está abaixo do seu teto' : 'os seus limites dão compra'}.`, d.falta); continue }
+        sai('comprar', d.regular ? `Falta ${din(d.falta)} para a meta. É compra regular: um pouco por mês, sem esperar sinal.` : `Falta ${din(d.falta)} ${so ? 'até o teto do mesmo inquilino' : 'para a meta'} e ${o.seguro?.(f.id) ? 'está quase no seu limite: já estava em compra, e a folga dos Sinais mantém' : t ? 'o preço está abaixo do seu teto' : 'os seus limites dão compra'}.`, d.falta); continue }
       const falta = x.falta!, sobra = -falta, porque = semPonto(o.porque?.(f.id) || '')
       if (falta >= Math.max(R.minimo, .01)) { sai('esperar', fila.barrados.includes(f.nome) ? `Falta ${din(falta)}, mas o grupo do mesmo inquilino está no seu teto. Não compre mais por agora.` : f.sinal === 'venda' ? `Falta ${din(falta)}, mas os indicadores estão fracos${porque ? ': ' + porque : ''}. Não compre agora; também não precisa vender.` : f.sinal === 'neutro' ? `Falta ${din(falta)}, mas ainda não está na hora${porque ? ': ' + porque : ''}.` : `Falta ${din(falta)}, mas faltam números para dizer se está na hora.`); continue }
       if (cent(f.valor) > cent(q * (1 + R.folga / 100)) && sobra >= R.minimo) {
@@ -62,16 +65,18 @@ export function montarEstrategia(o: Pede): Estrategia {
     // lugar vazio: o que a pessoa já escolheu e o que ainda falta escolher
     const doLugar = (e: Escolher) => { const a = e.id.split('/').slice(2).join('/'), g = gs.find(x => (x.sub || '') === e.sub), k = g ? lugar(g, a || null) : e.sub || e.id; if (!nos.has(k)) nos.set(k, { id: k, nome: e.nome, valor: 0, alvo: e.falta, hoje: 0, meta: 100, filhos: [] }); return k }, vazio = (e: Escolher, id: string, nome: string, faz: Faz, motivo: string, f: Folha | null, falta = e.falta, regular?: boolean) => { const k = doLugar(e); por(k, { id, nome, caminho: cam(k), onde: e.nome, valor: 0, alvo: e.falta, falta, un: f ? unidades(f, falta) : null, faz, motivo, f, escolher: e, ...f || faz === 'esperar' ? { novo: true } : {}, ...regular ? { regular } : {} }) }
     for (const x of fila.escolhidos) if (x.parte === p.id) vazio(x.escolha!, x.f.id, x.f.nome, 'comprar', `Você escolheu para ${x.escolha!.nome}, que ainda está vazio. Falta ${din(x.falta)}.`, x.f, x.falta, x.regular)
-    for (const x of fila.guardados) if (x.e.parte === p.id) vazio(x.e, 'guardado:' + x.e.id, x.codigo, 'esperar', x.motivo, null)
+    for (const x of fila.guardados) if (x.e.parte === p.id) { const c = (o.escolhas || []).find(y => y.lugar === x.e.id); vazio(x.e, 'guardado:' + x.e.id, x.codigo, 'esperar', x.motivo, c?.preco ? { id: 'escolha:' + x.e.id, nome: c.codigo, valor: 0, qtd: 0, preco: c.preco, pm: null, inteira: true, tipo: c.tipo === 'acao' || c.tipo === 'fii' ? c.tipo : 'outro', saldo: false, livre: false, parado: false, meta: null, quantidade: null, sinal: c.sinal } : null) }
     for (const e of fila.escolher) if (e.parte === p.id) vazio(e, 'vaga:' + e.id, `${e.nome}: escolher o ativo`, 'comprar', `Falta ${din(e.falta)} e ainda não há nenhum ativo aqui.${e.codigos.length ? ` Para estudar: ${e.codigos.join(', ')}.` : ''}`, null)
     const juntos = [...nos.values()].filter(n => n.valor > 0 || n.alvo! > E || n.filhos.length).map(n => ({ ...n, alvo: caixa || !vale || n.id === '?' ? null : Math.round(n.alvo! * 100) / 100, filhos: n.filhos.sort((a, b) => Math.max(b.valor, b.alvo || 0) - Math.max(a.valor, a.alvo || 0) || a.nome.localeCompare(b.nome)) })), filhos = juntos.flatMap(n => n.id ? [n] : n.filhos)
     return { id: p.id, nome: nomeDaArea(p.nome), cor: p.cor, valor: p.valor, alvo, hoje: p.pct, meta: p.meta, filhos }
   })
+  const q = o.mes, tem = new Map<string, NonNullable<Ativo['mes']>>([...(q?.compras || []).map(c => [c.f.id, { valor: c.valor, un: c.qtd }] as const), ...(q?.escolher || []).filter(e => e.mes > 0).map(e => ['vaga:' + e.id, { valor: e.mes, un: null }] as const)])
+  if (q) for (const a of ativos) if (a.faz === 'comprar') { const n = tem.get(a.id); if (n) a.mes = n; else a.depois = porqueFica(q.total, a.f?.preco ?? null, q.quando) }
   return { raiz: tudo(partes), ativos: ordem(ativos), fila, m, reserva, aDefinir: ret.aDefinir, vale, acima: vale ? acima : [] }
 }
 const VEM: Record<Faz, number> = { comprar: 0, vender: 1, parar: 2, esperar: 3, certo: 4 }
-/** O que se faz primeiro: comprar, com o mais atrasado na própria meta na frente (a ordem do Plano). Lugar por escolher vem depois do que já tem nome. */
-export const ordem = (l: Ativo[]) => { const atraso = (x: Ativo) => x.alvo ? (x.falta || 0) / x.alvo : 0; return [...l].sort((a, b) => VEM[a.faz] - VEM[b.faz] || +!!(a.escolher && !a.novo) - +!!(b.escolher && !b.novo) || (a.faz === 'comprar' ? atraso(b) - atraso(a) : 0) || Math.abs(b.falta || 0) - Math.abs(a.falta || 0) || a.nome.localeCompare(b.nome)) }
+/** O que se faz primeiro: o que o Plano compra nesta parcela; depois o resto de comprar, com o mais atrasado na própria meta na frente (a ordem do Plano). Lugar por escolher vem depois do que já tem nome. */
+export const ordem = (l: Ativo[]) => { const atraso = (x: Ativo) => x.alvo ? (x.falta || 0) / x.alvo : 0; return [...l].sort((a, b) => VEM[a.faz] - VEM[b.faz] || +!!b.mes - +!!a.mes || +!!(a.escolher && !a.novo) - +!!(b.escolher && !b.novo) || (a.faz === 'comprar' ? atraso(b) - atraso(a) : 0) || Math.abs(b.falta || 0) - Math.abs(a.falta || 0) || a.nome.localeCompare(b.nome)) }
 
 // ---------- andar na árvore e filtrar ----------
 /** Os nós do caminho, do alto até o último que existe: caminho velho nunca deixa a tela vazia. */
@@ -83,6 +88,12 @@ export const daqui = (l: Ativo[], caminho: string[], busca = '') => { const q = 
 export type Conta = { n: number; reais: number }
 /** Quantos e quanto em cada situação. Em reais: o que falta, para comprar e esperar; o que sobra, para vender e parar. */
 export const contar = (l: Ativo[]): Record<Faz, Conta> => Object.fromEntries((Object.keys(VEM) as Faz[]).map(k => { const q = l.filter(a => a.faz === k); return [k, { n: q.length, reais: k === 'certo' ? 0 : soma(q.map(a => k === 'vender' || k === 'parar' ? Math.max(0, -cent(a.falta || 0)) : Math.max(0, cent(a.falta || 0)))) / 100 }] })) as Record<Faz, Conta>
+/** Destes, quantos e quanto o Plano compra nesta parcela. */
+export const noMes = (l: Ativo[]): Conta => { const q = l.filter(a => a.mes); return { n: q.length, reais: soma(q.map(a => cent(a.mes!.valor))) / 100 } }
+/** Critério por critério. "quase": fora do limite de compra, mas dentro da folga dos Sinais. A folga só mantém em compra quem já estava; aqui ela aparece igual para todos,
+    senão dois papéis da mesma empresa, quase com o mesmo número, sairiam um com ✓ e outro com ✗. O sinal não muda. */
+export type Marca = 'passa' | 'quase' | 'venda' | 'nao' | 'sem' | 'na'
+export const marcaDe = (v: Voto, folga: number): Marca => { const d = DEFS[v.id], z = zonaDe(d, v.regra, v.valor); return z === 'compra' ? 'passa' : z === 'sem' || z === 'na' ? z : zonaDe(d, v.regra, v.valor, folga, 'compra') === 'compra' ? 'quase' : z === 'venda' ? 'venda' : 'nao' }
 /** O resultado de vender a sobra, contra o preço médio. Nulo sem o que foi pago. */
 export const resultadoDaVenda = (a: Ativo) => a.f?.pm && a.f.preco && a.un ? { reais: Math.round(a.un * (a.f.preco - a.f.pm) * 100) / 100, pct: (a.f.preco / a.f.pm - 1) * 100 } : null
 
