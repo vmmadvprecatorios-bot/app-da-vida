@@ -1,7 +1,9 @@
 import { Vivo } from '../vivo'
 import { useState, useSyncExternalStore } from 'react'
 import { apagar, gravar, useDados, type Ficha, type Tipo } from '../dados'
-import { blocoEm, br, doDia, iso, nome, porOrdem } from '../regras'
+import { blocoEm, br, doDia, ehLivre, iso, nome, porOrdem } from '../regras'
+import { comecar, temLivre, tirarLivre } from '../livre'
+import { idLivre } from '../livre-id'
 import { Apagar, Campo, deIso, Numero } from '../ui'
 import './treino.css'
 export const Numeros = ({ t }: { t?: Tipo }) => t ? <div className="nums"><div><b><Vivo>{br(t.kcal)}</Vivo></b><span>kcal</span></div><div><b><Vivo>{t.proteina} g</Vivo></b><span>proteína</span></div><div><b><Vivo>{t.carbo} g</Vivo></b><span>carbo</span></div><div><b><Vivo>{t.gordura} g</Vivo></b><span>gordura</span></div></div> : <p className="mu">Dieta ainda não cadastrada.</p>
@@ -16,6 +18,14 @@ export function useDia() {
   return { dia, hoje, d: deIso(dia), ehHoje: dia === hoje }
 }
 
+/** No dia com ficha e treino livre, qual dos dois está na tela. Sem escolha, o que ainda não terminou. */
+let vista: { dia: string; livre: boolean } | null = null
+export const verNoDia = (dia: string, livre: boolean) => { vista = { dia, livre }; ouvintes.forEach(f => f()) }
+export function useVista(dia: string) {
+  const { banco: b } = useDados(), v = useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => vista), a = doDia(b, deIso(dia)), dois = !!a.livre && !a.noLivre && !!a.reg?.ficha_id
+  return { dois, livre: a.noLivre || !!a.livre && (!dois || (v?.dia === dia ? v.livre : !a.livre.feito)) }
+}
+
 /** Fichas num menu suspenso. Com blocos, separadas: primeiro as da vez. */
 export function OpcoesFichas({ fichas, dia }: { fichas: Ficha[]; dia?: string }) {
   const { banco: b } = useDados(), k = blocoEm(b.preferencias[0]?.treino_blocos, dia || iso(new Date())), op = (l: Ficha[]) => l.map(x => <option key={x.id} value={x.id}>{nome(x)}</option>)
@@ -25,18 +35,22 @@ export function OpcoesFichas({ fichas, dia }: { fichas: Ficha[]; dia?: string })
 }
 /** Troca a ficha do dia, também depois de concluído. Dia passado: escolher a ficha já diz que o treino foi feito. */
 export function EscolheTreino({ dia, rotulo }: { dia: string; rotulo: string }) {
-  const { banco: b } = useDados(), a = doDia(b, deIso(dia)), passado = dia < iso(new Date()), id = 'treino-' + dia
-  const mudar = (v: string) => { if (v) gravar('treino_dias', { dia, ficha_id: v === 'd' ? null : v, situacao: v === 'd' ? 'descanso' : passado || a.feito ? 'feito' : 'escolhido' }); else if (a.reg) apagar('treino_dias', a.reg) }
+  const { banco: b } = useDados(), a = doDia(b, deIso(dia)), passado = dia < iso(new Date()), id = 'treino-' + dia, v = useVista(dia), LV = idLivre(), cheio = temLivre(b, dia)
+  const mudar = (v: string) => {
+    if (v === LV) { comecar(dia); return verNoDia(dia, true) }
+    // o treino livre com algo anotado continua no dia, ao lado da ficha; vazio, sai
+    if (a.livre || a.noLivre) { if (!cheio) tirarLivre(dia); else if (v && v === a.reg?.ficha_id) return verNoDia(dia, false); else verNoDia(dia, false) }
+    if (v) gravar('treino_dias', { dia, ficha_id: v === 'd' ? null : v, situacao: v === 'd' ? 'descanso' : passado || a.feito && !a.noLivre ? 'feito' : 'escolhido' }); else if (a.reg && !(a.noLivre && !cheio)) apagar('treino_dias', a.reg) }
   return <div className="campo"><label className="mu" htmlFor={id}>{rotulo}</label>
-    <select id={id} value={a.descanso ? 'd' : a.ficha?.id || ''} onChange={e => mudar(e.target.value)}>
-      {(passado || a.reg || !a.ficha) && <option value="">{passado ? 'Nenhum treino anotado' : 'Seguir a sequência'}</option>}
-      <OpcoesFichas fichas={porOrdem(b.treino_fichas).filter(x => x.ativo || x.id === a.ficha?.id)} dia={dia} /><option value="d">Descanso</option></select></div>
+    <select id={id} value={v.livre ? LV : a.descanso ? 'd' : a.ficha?.id || ''} onChange={e => mudar(e.target.value)}>
+      {!cheio && (passado || a.reg || !a.ficha) && <option value="">{passado ? 'Nenhum treino anotado' : 'Seguir a sequência'}</option>}
+      <OpcoesFichas fichas={porOrdem(b.treino_fichas).filter(x => !ehLivre(x.id) && (x.ativo || x.id === a.ficha?.id))} dia={dia} />{LV && <option value={LV}>Treino livre</option>}{!cheio && <option value="d">Descanso</option>}</select></div>
 }
-export const temAlgo = (b: ReturnType<typeof useDados>['banco'], dia: string) => b.treino_dias.some(x => x.dia === dia) || b.treino_series.some(x => x.dia === dia) || b.treino_ajustes.some(x => x.dia === dia) || b.dia_marcas.some(x => x.dia === dia)
+export const temAlgo = (b: ReturnType<typeof useDados>['banco'], dia: string) => b.treino_dias.some(x => x.dia === dia) || b.treino_series.some(x => x.dia === dia) || b.treino_ajustes.some(x => x.dia === dia) || b.treino_livres.some(x => x.dia === dia) || b.dia_marcas.some(x => x.dia === dia)
 export function LimparDia({ dia }: { dia: string }) {
   const { banco: b } = useDados()
   if (!temAlgo(b, dia)) return null
-  const limpar = () => { b.treino_ajustes.filter(x => x.dia === dia).forEach(x => apagar('treino_ajustes', x)); b.treino_series.filter(x => x.dia === dia).forEach(x => apagar('treino_series', x)); b.treino_dias.filter(x => x.dia === dia).forEach(x => apagar('treino_dias', x)); b.dia_marcas.filter(x => x.dia === dia).forEach(x => apagar('dia_marcas', x)) }
+  const limpar = () => { b.treino_livres.filter(x => x.dia === dia).forEach(x => apagar('treino_livres', x)); b.treino_ajustes.filter(x => x.dia === dia).forEach(x => apagar('treino_ajustes', x)); b.treino_series.filter(x => x.dia === dia).forEach(x => apagar('treino_series', x)); b.treino_dias.filter(x => x.dia === dia).forEach(x => apagar('treino_dias', x)); b.dia_marcas.filter(x => x.dia === dia).forEach(x => apagar('dia_marcas', x)) }
   return <div className="acoes"><Apagar key={dia} aoConfirmar={limpar}>Limpar o dia</Apagar><small className="mu tr-dica">Tira treino, cargas e marcações deste dia. O peso fica.</small></div>
 }
 /** Peso e medidas de um dia. Sem anotação: campos e Salvar. Já anotado: mostra os valores, com Alterar (abre os campos) e Apagar. */

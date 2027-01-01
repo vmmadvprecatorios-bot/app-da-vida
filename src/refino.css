@@ -21,6 +21,8 @@
 :root[data-tema=escuro][data-vidro=sim][data-fundo=foto]{--brilha:.6;--piso:calc((max(.2,var(--luz-max)) - .14)/(max(.2,var(--luz-max)) - .09))}
 /* quanto mais o fundo passa, mais a letra apagada e o número puxam para a cor do texto */
 :root{--puxa:calc(var(--fa)*32%)}:root[data-tema=escuro]{--puxa:calc(var(--fa)*46%)}:root[data-vidro=sim][data-fundo=foto]{--puxa:calc(12% + var(--fa)*34%)}
+/* a cor de destaque usada como LETRA (links, mais e menos): escurece no claro e clareia no escuro junto com o fumê */
+main{--ac-letra:color-mix(in srgb,var(--ac2),var(--tx) calc(12% + var(--fa)*16% + var(--fb)*10%))}:root[data-tema=escuro] main{--ac-letra:color-mix(in srgb,var(--ac2),#fff calc(var(--fa)*10% + var(--fb)*8%))}main .frente{--ac-letra:var(--ac2)}
 /* celular: sem desfoque (a tela rola leve) e um pouco mais de cobertura no lugar */
 @media(max-width:760px),(pointer:coarse){:root{--mais:.14;--borra:none}}
 /* ---------- letra, marcas, listas e gráficos ---------- */
@@ -56,7 +58,7 @@
   & main .item:not(.agenda-ev,.orc-linha,.ck){background:none;border-radius:14px;padding:9px 4px;min-height:56px}
   & main .item>span[data-ini]{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;align-items:center;line-height:1.3;font-size:14.5px;flex:1}
   & main .item>span[data-ini]::before{content:attr(data-ini);content:attr(data-ini) / "";grid-row:1/3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13.5px;font-weight:600;color:var(--tx);background:linear-gradient(160deg,color-mix(in srgb,var(--tx) 17%,transparent),color-mix(in srgb,var(--tx) 7%,transparent));box-shadow:inset 0 1px 0 var(--luz1)}
-  & main .item>span[data-ini]>small{grid-column:2;font-size:12.5px}
+  & main .item>span[data-ini]>small{grid-column:2;font-size:12.5px}& main .item>span[data-ini]:not(:has(>small))::before{grid-row:1}
   & main .pp-atencao .item{background:var(--ladrilho);border:1px solid var(--fio1);border-radius:16px;padding:11px 14px}& main .pp-atencao .item>span[data-ini]::before{color:var(--ti);background:var(--tc)}
   & main .pp-atencao{display:grid;gap:10px 20px}
   & .ref-hora{color:var(--mu);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -1,6 +1,7 @@
 import { createClient, type Session } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 import { gravou } from './gravou'
+import { porDono } from './livre-id'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY
 export const configurado = !!(URL_ && KEY)
@@ -22,6 +23,12 @@ export type Dia = { dia: string; ficha_id: string | null; situacao: 'escolhido' 
 export type Serie = { dia: string; exercicio_id: string; numero: number; kg: number | null; reps: number | null; feita: boolean }
 /** O que mudou só naquele dia: quantas séries, o exercício que entrou no lugar e a série de adaptação (que nunca conta como série). */
 export type Ajuste = { dia: string; exercicio_id: string; series: number | null; troca_id: string | null; ad_kg: number | null; ad_reps: number | null; ad_feita: boolean; ad_pular: boolean }
+/** Treino montado na hora, um por dia. `itens`: a ordem do dia e, quando veio de uma ficha, no lugar de qual exercício. `ficha_id`: a ficha que era a do dia (dela vem a dieta e, com vale = 'ficha', é ela que anda na sequência). */
+export type Livre = { dia: string; lugar_id: string | null; itens: { id: string; de?: string }[]; ficha_id: string | null; vale: 'ficha' | 'extra' | null; feito: boolean }
+/** Onde se treina e o que existe lá. */
+export type LugarTreino = { id: string; nome: string; equipamentos: string[]; ordem: number; ativo: boolean }
+/** A pessoa disse à mão se um exercício do treino livre é (ou não é) o mesmo de uma ficha. */
+export type Ligacao = { exercicio_id: string; com_id: string; igual: boolean }
 export type Marca = { dia: string; item: string; feito: boolean }
 export type Tipo = { tipo: string; quando: string; kcal: number; proteina: number; carbo: number; gordura: number }
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
@@ -35,16 +42,16 @@ export type NotaDia = { dia: string; texto: string }
 export type Blocos = { inicio: string; semanas: number; ordem: string[] }
 export type Peso = { dia: string; kg: number; cintura?: number | null; quadril?: number | null }
 /** Cada módulo acrescenta as tabelas dele: declare module '../../dados' { interface Banco { minha_tabela: Linha[] } } */
-export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; treino_ajustes: Ajuste[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[]; desafios: Desafio[]; conquistas: Conquista[]; dia_notas: NotaDia[] }
+export interface Banco { treino_fichas: Ficha[]; treino_exercicios: Exercicio[]; treino_dias: Dia[]; treino_series: Serie[]; treino_ajustes: Ajuste[]; treino_livres: Livre[]; treino_lugares: LugarTreino[]; treino_ligacoes: Ligacao[]; dia_marcas: Marca[]; dieta_tipos: Tipo[]; dieta_refeicoes: Refeicao[]; mobilidade: Mob[]; notas_saude: Nota[]; preferencias: Preferencia[]; pesos: Peso[]; desafios: Desafio[]; conquistas: Conquista[]; dia_notas: NotaDia[] }
 export type Tabela = keyof Banco & string
-const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], treino_ajustes: ['dia', 'exercicio_id'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], dia_notas: ['dia'], preferencias: ['id'] }
-const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], treino_ajustes: ['dia', 'exercicio_id'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'], desafios: ['semana', 'id'], conquistas: ['treinos', 'id'], dia_notas: ['dia'] }
+const CHAVE: Record<string, string[]> = { treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], treino_ajustes: ['dia', 'exercicio_id'], treino_livres: ['dia'], treino_ligacoes: ['exercicio_id', 'com_id'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], pesos: ['dia'], dia_notas: ['dia'], preferencias: ['id'] }
+const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exercicios: ['ordem', 'id'], treino_dias: ['dia'], treino_series: ['dia', 'exercicio_id', 'numero'], treino_ajustes: ['dia', 'exercicio_id'], treino_livres: ['dia'], treino_lugares: ['ordem', 'id'], treino_ligacoes: ['exercicio_id', 'com_id'], dia_marcas: ['dia', 'item'], dieta_tipos: ['tipo'], dieta_refeicoes: ['ordem'], mobilidade: ['ordem'], notas_saude: ['ordem'], preferencias: ['id'], pesos: ['dia'], desafios: ['semana', 'id'], conquistas: ['treinos', 'id'], dia_notas: ['dia'] }
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
 /** so: a linha nasce no banco e o app só muda estas colunas (ex.: avisos: lido e apagado). */
 /** nova: a tabela pode ainda não existir no banco (o app sobe antes da migração). Enquanto não existe ela é lida vazia, não vira erro na tela e a fila dela não segura a das outras: o que foi escrito espera neste aparelho. */
 export type DefTabela = { chave?: string[]; ordem: string[]; so?: string[]; nova?: boolean }
-const SO: Record<string, string[]> = {}, NOVAS = new Set<string>(), faltam = new Set<string>()
+const SO: Record<string, string[]> = {}, NOVAS = new Set<string>(['treino_livres', 'treino_lugares', 'treino_ligacoes']), faltam = new Set<string>()
 /** Coluna que o banco ainda não tem (o app subiu antes da migração): a linha vai sem ela, e o valor fica neste aparelho. */
 const COLUNAS_NOVAS: Record<string, string[]> = { preferencias: ['fume'] }, semColuna = new Set<string>()
 const semAsNovas = (p: { t: string; linha: Record<string, unknown> }) => semColuna.size && COLUNAS_NOVAS[p.t] ? Object.fromEntries(Object.entries(p.linha).filter(([c]) => !semColuna.has(p.t + '.' + c))) : p.linha
@@ -95,7 +102,7 @@ async function baixar(t: Tabela, insiste = true) {
 /** A sessão que já está neste aparelho, lida na hora: ao atualizar a página, a barra e o menu nascem no 1º desenho, sem esperar a conferência do login. */
 export const guardada = (() => { try { const s = ler<Session | null>(`sb-${new URL(URL_).hostname.split('.')[0]}-auth-token`, null); return s?.user?.id ? s : null } catch { return null } })()
 /** Mostra a cópia deste aparelho (não fala com o banco). */
-export function abrirGuardado(s: Session) { if (uid === s.user.id) return; uid = s.user.id; fila = ler('vida-fila-' + uid, []); const c = ler<Banco | null>('vida-banco-' + uid, null); mudar({ banco: { ...vazio(), ...c }, pronto: !!c, erro: '' }) }
+export function abrirGuardado(s: Session) { if (uid === s.user.id) return; uid = s.user.id; porDono(uid); fila = ler('vida-fila-' + uid, []); const c = ler<Banco | null>('vida-banco-' + uid, null); mudar({ banco: { ...vazio(), ...c }, pronto: !!c, erro: '' }) }
 type Trocar = (aplicar: () => void) => void | Promise<void>
 const espera = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 let leituras = 0, valeu = 0; const subindo = new Set<Pendente[]>()

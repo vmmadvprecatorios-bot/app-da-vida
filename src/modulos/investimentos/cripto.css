@@ -5,7 +5,7 @@
 .cripto-lista b{font-weight:600}.cripto-lista span{min-width:0;overflow-wrap:anywhere}.cripto-lista .tag{margin-left:8px}.cripto-lista em{font-style:normal;color:var(--mu);font-size:14px;font-variant-numeric:lining-nums tabular-nums}.cripto-lista p{padding:12px;margin:0}
 .cripto-escolhida{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--ln);border-radius:12px}.cripto-escolhida>span{min-width:0}.cripto-escolhida small{display:block}.cripto-escolhida button{flex:none}
 .cripto-jan .campos{align-items:start}.cripto-jan .campo{margin:0}.cripto-jan .campos{gap:12px}
-.cripto-onde{display:grid;gap:10px;align-content:start;min-width:0}.cripto-qtd{display:flex;gap:8px;align-items:end;min-width:0}.cripto-qtd .campo{flex:1;min-width:0}.cripto-qtd button{flex:none;color:var(--ac2)}
+.cripto-onde{display:grid;gap:10px;align-content:start;min-width:0}.cripto-qtd{display:flex;gap:8px;align-items:end;min-width:0}.cripto-qtd .campo{flex:1;min-width:0}.cripto-qtd button{flex:none;color:var(--ac-letra,var(--ac2))}
 .cripto-arq{overflow-wrap:anywhere;font-weight:600}
 @media(max-width:760px),(pointer:coarse){.cripto-jan :is(button,select,input:not([type=checkbox])){min-height:49px}}
 /* imposto: cripto mês a mês */

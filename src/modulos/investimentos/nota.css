@@ -9,7 +9,7 @@
 .nota-campos{padding-top:12px}.nota-palpites{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .nota-conta{border-top:1px solid var(--ln)}.nota-conta summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;min-height:48px;align-items:center}
 .nota-conta>summary,.nota-conta>.in{padding-inline:0}.nota-custos li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-variant-numeric:tabular-nums}.nota-custos li>:last-child{text-align:right}
-.nota-link{border:0;background:none;padding:0 4px;min-height:44px;color:var(--ac2);text-decoration:underline;box-shadow:none}
+.nota-link{border:0;background:none;padding:0 4px;min-height:44px;color:var(--ac-letra,var(--ac2));text-decoration:underline;box-shadow:none}
 .nota-linha .nota-duvida input[type=radio]{width:22px;height:22px;min-height:22px;max-height:22px;align-self:center}
 @media(max-width:760px){.nota-entrada>button{min-height:49px}.nota-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nota-lancar{display:block;width:100%;margin:14px 0 0}

@@ -35,7 +35,7 @@
 .mapa-det{padding:2px 14px 14px}.mapa-det h4{margin:14px 0 0;font-size:15px}.mapa-det>p{margin:10px 0 0;font-size:14.5px;line-height:1.45}.mapa-det .mapa-trilha{margin:8px 0 4px}
 .mapa-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0;padding-top:12px;border-top:1px solid var(--ln)}.mapa-nums div{min-width:0}.mapa-nums dt{font-size:13px;line-height:1.35;color:var(--mu)}.mapa-nums dd{margin:0;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:lining-nums tabular-nums}
 .mapa-aviso{padding-left:10px;border-left:3px solid #c98a1b}.mapa-hora{padding-left:10px;border-left:3px solid var(--ac2)}
-:is(.mapa,.mapa-det) .link{display:inline-flex;align-items:center;width:auto;min-height:44px;padding:0 6px;border:0;background:none;box-shadow:none;color:var(--ac2);font-weight:600}
+:is(.mapa,.mapa-det) .link{display:inline-flex;align-items:center;width:auto;min-height:44px;padding:0 6px;border:0;background:none;box-shadow:none;color:var(--ac-letra,var(--ac2));font-weight:600}
 .mapa-mudar{width:auto;margin-top:12px}
 .mapa-total{margin-top:0;padding:14px 2px 2px;border-top:2px solid color-mix(in srgb,var(--tx) 28%,transparent)}.mapa-total p{margin:0}.mapa-total .row{font-size:17px;font-weight:600}.mapa-total .mu{margin-top:4px;font-size:14px;line-height:1.45}
 .mapa-vagas{margin-top:16px;padding:12px 14px 4px;border:1.5px dashed color-mix(in srgb,var(--mu) 55%,transparent);border-radius:14px}.mapa-vagas h4{margin:0;font-size:15.5px}.mapa-vagas p{margin:4px 0 6px;font-size:14px;line-height:1.45}

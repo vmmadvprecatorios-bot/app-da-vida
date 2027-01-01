@@ -6,7 +6,7 @@
 .relatorios-doc p{margin:0}.relatorios-doc .btn{white-space:nowrap}
 .relatorios-selos{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px}.relatorios-selos b{font-weight:600}.relatorios-selos .tag{padding:1px 9px;font-size:12.5px}
 .relatorios-titulo{margin-top:3px!important;line-height:1.4;overflow-wrap:anywhere}
-.tag.fato{color:var(--warn);background:var(--wbg)}.tag.relatorios-novo{background:none;border:1px solid var(--ac2);color:var(--ac2);font-weight:600}
+.tag.fato{color:var(--warn);background:var(--wbg)}.tag.relatorios-novo{background:none;border:1px solid var(--ac2);color:var(--ac-letra,var(--ac2));font-weight:600}
 .relatorios-avisar{width:100%;margin-top:14px;padding:10px 14px;font-weight:400}.relatorios-avisar small{display:block;margin-top:2px;line-height:1.4}
 .relatorios-ativo{margin-top:22px;border-top:1px solid var(--ln);padding-top:4px}.relatorios-ativo .relatorios-cab .investimentos-h{margin:14px 0 4px}
 /* quadros dos indicadores: mesma largura e mesma altura na fileira, com a fonte sempre no pé */
@@ -21,5 +21,5 @@
 @media(min-width:960px){dialog:has(.relatorios-ativo){width:min(1040px,100%)}}
 .relatorios-porque{margin-top:5px!important;font-size:13.5px;line-height:1.4}.relatorios-leitura{display:inline-flex;align-items:center;gap:6px;margin-right:6px;font-weight:600;font-size:13px;white-space:nowrap}.relatorios-leitura::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mu);flex:none}.relatorios-leitura.bom::before{background:var(--bom)}.relatorios-leitura.ruim::before{background:var(--perigo)}.relatorios-leitura.nada::before{background:none;border:1.5px solid var(--mu)}.relatorios-leitura:is(.nada,.neutro){font-weight:500;color:var(--mu)}
 .relatorios-semana{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--soft)}.relatorios-semana>p{margin:0;line-height:1.45}
-.relatorios-regra summary{min-height:44px;display:flex;align-items:center;color:var(--ac2);font-size:14px}.relatorios-regra p{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--mu)}
+.relatorios-regra summary{min-height:44px;display:flex;align-items:center;color:var(--ac-letra,var(--ac2));font-size:14px}.relatorios-regra p{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--mu)}
 @media(max-width:760px){.relatorios-regra summary{min-height:49px}.relatorios-filtro:not(.indicadores-comparar *) label:first-of-type{grid-column:1/-1}}

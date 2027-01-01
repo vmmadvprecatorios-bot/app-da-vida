@@ -13,7 +13,7 @@
 .renda-ordem{display:flex;gap:6px}.renda-ordem button{min-width:44px}
 .renda-form>.escolha{margin:0 0 4px}.renda-form .renda-dica{margin:0 0 12px;font-size:14px}.renda-rotulo{display:block;margin-top:4px;font-size:14px;color:var(--mu)}.renda-lugar{min-height:48px;margin-bottom:12px}
 .renda-dupla,.renda-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;align-items:start}
-.renda-pe p{margin:8px 0 0}.renda-pe .link{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ac2);font-weight:600}
+.renda-pe p{margin:8px 0 0}.renda-pe .link{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ac-letra,var(--ac2));font-weight:600}
 .renda-item{cursor:default}
 .renda-como>summary{min-height:44px}.card.renda-como>summary{min-height:52px}.renda-como:not(.card)>summary,.renda-como:not(.card)>.in{padding-inline:0}:is(.renda-meta,.renda-planos) .proventos-cab>button{flex:none;width:auto}
 .renda-codigos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 12px}.renda-codigos .tag{display:inline-flex;align-items:center;gap:2px;padding:0 0 0 14px;font-size:15px;font-weight:600;min-height:44px}.renda-codigos .tag button{min-width:44px;min-height:44px;padding:0;border:0;background:none;font-size:20px;line-height:1}

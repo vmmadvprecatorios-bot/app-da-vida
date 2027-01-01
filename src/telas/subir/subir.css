@@ -10,4 +10,4 @@
 .sb-mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sb-mac label{font-size:13px;color:var(--mu)}.sb-mac input{color:var(--tx);padding:8px 6px;text-align:center}
 .sb-tipo{padding:8px 0;border-top:1px solid var(--ln)}
 .sb-ok{color:var(--bom);font-weight:600}
-.sb-bloco summary{padding:10px 0;color:var(--tx);font-size:14px;min-height:44px}.sb-bloco summary::before{content:"▸";color:var(--ac2)}.sb-bloco details[open]>summary::before{content:"▾"}.sb-bloco summary>span:first-child{flex:1}
+.sb-bloco summary{padding:10px 0;color:var(--tx);font-size:14px;min-height:44px}.sb-bloco summary::before{content:"▸";color:var(--ac-letra,var(--ac2))}.sb-bloco details[open]>summary::before{content:"▾"}.sb-bloco summary>span:first-child{flex:1}

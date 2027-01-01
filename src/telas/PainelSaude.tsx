@@ -2,7 +2,7 @@ import { Rola } from '../rola'
 import { Nome } from '../refino'
 import { useState } from 'react'
 import { useDados, type Banco } from '../dados'
-import { br, itensDo, nome, pontosDeCarga, porOrdem, primeiroDia, refeicoesDo } from '../regras'
+import { br, ehLivre, itensDo, nome, osMesmos, pontosDeCarga, porOrdem, primeiroDia, refeicoesDo, treinosFeitos } from '../regras'
 import { dataBr, Faisca, Linha } from '../ui'
 import { Rosca } from '../rosca'
 import { Colunas, comparar, diasVividos, EscolhePeriodo, Grade, noPeriodo, passo, porBalde, usePeriodo, type Num } from '../painel'
@@ -12,7 +12,7 @@ import { Lado } from './frente'
 import { curta } from './partes'
 type F = { de: string; ate: string }
 const pct = (q: number, n: number) => n ? Math.round(q / n * 100) : 0
-export const treinosDe = (b: Banco, f: F) => b.treino_dias.filter(d => d.situacao === 'feito' && noPeriodo(d.dia, f))
+export const treinosDe = (b: Banco, f: F) => treinosFeitos(b).filter(d => noPeriodo(d.dia, f))
 export const marcasDe = (b: Banco, f: F, item: string) => b.dia_marcas.filter(m => m.feito && m.item === item && noPeriodo(m.dia, f))
 /** Quanto da dieta foi cumprido no período, em %, sobre os dias que já passaram. */
 export const dietaDe = (b: Banco, f: F) => { const r = refeicoesDo(b), n = diasVividos(f, primeiroDia(b)).length; return pct(r.reduce((s, i) => s + marcasDe(b, f, i).length, 0), n * (r.length || 1)) }
@@ -42,7 +42,7 @@ export function PainelSaude() {
     { nome: 'Peso', a: ult('kg', per), z: ult('kg', per.antes), un: 'kg', neutro: true }, { nome: 'Cintura', a: ult('cintura', per), z: ult('cintura', per.antes), un: 'cm', menosBom: true }, { nome: 'Quadril', a: ult('quadril', per), z: ult('quadril', per.antes), un: 'cm', neutro: true }]
   const v = (n: number | null, un?: string) => n === null ? '–' : br(n, un === 'kg' || un === 'cm' ? 1 : 0) + (un === '%' ? '%' : un && un !== 'dias' ? ' ' + un : '')
   // cargas: a maior do período contra a maior de antes dele
-  const cargas = b.treino_exercicios.filter(e => e.ativo && (!sel || e.ficha_id === sel.id)).flatMap(e => { const pt = pontosDeCarga(b, e), no = pt.filter(x => noPeriodo(x.dia, per)), ant = pt.filter(x => x.dia < per.de); return no.length ? [{ e, pt, agora: Math.max(...no.map(x => x.y)), antes: ant.length ? Math.max(...ant.map(x => x.y)) : no.length > 1 ? no[0].y : null }] : [] }).sort((x, y) => (y.antes === null ? -1 : y.agora - y.antes) - (x.antes === null ? -1 : x.agora - x.antes))
+  const cargas = b.treino_exercicios.filter(e => e.ativo && (sel ? e.ficha_id === sel.id : !ehLivre(e.ficha_id) || !osMesmos(b, e).some(x => x.ativo && !ehLivre(x.ficha_id)))).flatMap(e => { const pt = pontosDeCarga(b, e), no = pt.filter(x => noPeriodo(x.dia, per)), ant = pt.filter(x => x.dia < per.de); return no.length ? [{ e, pt, agora: Math.max(...no.map(x => x.y)), antes: ant.length ? Math.max(...ant.map(x => x.y)) : no.length > 1 ? no[0].y : null }] : [] }).sort((x, y) => (y.antes === null ? -1 : y.agora - y.antes) - (x.antes === null ? -1 : x.agora - x.antes))
   return <><EscolhePeriodo per={per} />
     <Palco className="meio" frente={p0 && vividos.length ? <Frente titulo="Dias com exercício" partes={[{ nome: 'Exercício', feito: ativos, total: vividos.length }, { nome: 'Refeições', feito: comidas, total: previstas, dif: va.length ? comparar(dietaDe(b, per), dietaDe(b, per.antes), per.nomeAntes)?.texto : undefined }]} nota={vividos.length === ativos ? 'Nenhum dia sem exercício.' : vividos.length - ativos === 1 ? '1 dia ficou sem exercício.' : `${vividos.length - ativos} dias ficaram sem exercício.`}><div className="ev-par">{([['Treinos de musculação', feitos.length, comparar(feitos.length, treinosDe(b, per.antes).length, per.nomeAntes)], ['Dias com cardio', cardio.length, comparar(cardio.length, marcasDe(b, per.antes, 'Cardio').length, per.nomeAntes)]] as const).map(([n, q, d]) => <p key={n}><span>{n}</span><b><Vivo>{q}</Vivo></b><Mudou d={d} /></p>)}</div></Frente>
         : <Frente titulo="Dias com exercício" nota={p0 ? 'Este período ainda não começou.' : 'Nada anotado ainda. Marque o primeiro dia na tela Hoje.'} />}
