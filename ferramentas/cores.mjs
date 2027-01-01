@@ -125,6 +125,29 @@ function familia(cor, { claro, esp, neutro, card, fundo, cheia, luz }) {
   const c = claro ? sobre(viva, esp ? .32 : .2, fundo) : esp ? k : sobre(k, .8, fundo), i = claro ? tom(hf, Math.min(s, .95), .34, c, 4.6, false) : tom(h0, s, Math.max(l0, .5), c, 4.6, true)
   return { '': V, o: letra, b, b2, c, i, k, kt, km, kn, g: letra === BRANCO ? '0,0,0' : '255,255,255', l: vermelha ? tom(h0, s, claro ? .4 : Math.max(l0, .5), claro ? sobre(PRETO, .1, k) : k, claro ? 5.2 : 6, !claro) : claro ? tom(hf, Math.min(s, .95), .4, sobre(PRETO, .1, k), neutro ? 5.8 : 5.2, false) : kn }
 }
+// ANÉIS (01/01/2027, pedido do dono): os anéis de várias partes ficam num mostrador escuro, no tom do tema, igual no claro e no escuro. Ordem fixa em todo tema: --a1 a cor viva, --a2 outro tom bem
+// diferente da mesma família, --a3 a cor de apoio, --a4 o outro tom dela; --aNt é o trilho (a parte que falta), sempre à vista. Preto e branco e Ônix, quatro cinzas; Multiesporte e Triatlo, as quatro cores.
+// A claridade de cada uma é procurada por conta: 3 para 1 com o mostrador e com o próprio trilho, e o mais longe possível umas das outras, também para quem não distingue verde e vermelho.
+// passada a diferença que basta, ganha o tom mais colorido: o segundo anel é da família do tema, não um branco qualquer
+const notaDe = (sep, c) => Math.min(sep, 17) - (sep < 9 ? 10 : 0) + (Math.max(...c) - Math.min(...c)) * (Math.max(...c) > 1 ? 1 / 255 : 1) * 7
+const menorAneis = {}, passos = (de, ate, p) => { const r = []; for (let x = de; x <= ate + 1e-9; x += p) r.push(x); return r }
+const trilhoDe = (c, d) => { let a = .2; while (con(sobre(c, a, d), d) < 1.55 && a < .6) a += .02; return sobre(c, a, d) }
+function aneis(id, cor, apoio, { neutro, esp, varias }) {
+  const [h, s0, l0] = hsl(cor), [ha, sa] = hsl(apoio), hf = h > 62 && h < 100 ? h + 14 : h, d1 = neutro || esp ? cinza(.137) : rgb(hf, lim(s0 * .5, .12, .42), .135), d2 = neutro || esp ? cinza(.047) : rgb(hf, lim(s0 * .5, .12, .42), .048)
+  const serve = (c, min) => con(c, d1) >= min && con(c, trilhoDe(c, d1)) >= 3, tons = (h, s, de, ate, min) => passos(de, ate, .02).map(l => rgb(h, s, l)).filter(c => serve(c, min))
+  let a
+  if (neutro) a = [1, .64, .83, .51].map(cinza); else if (varias) a = [varias[0], varias[1], varias[3], varias[2]].map(deHex)
+  else {
+    const s = Math.max(s0, .3), viva = tons(h, s, Math.max(l0 - .04, .4), Math.max(.82, l0 + .06), 4.6).slice(0, 6), outro = [...tons(h, s, .3, .95, 3.2), ...tons(h, s * .6, .3, .95, 3.2)], ap = tons(ha, Math.max(sa, .55), .4, .86, 3.2), ap2 = [.35, .55, .75, 1].flatMap(k => tons(ha, sa * k, .3, .95, 3.2))
+    let nota = -1; for (const x of viva) for (const y of outro) { const xy = separa(x, y); if (xy < 9) continue; for (const z of ap) { const n = notaDe(Math.min(xy, separa(y, z), separa(x, z)), y) + notaDe(9, x); if (n > nota) { nota = n; a = [x, y, z] } } }
+    a.push(ap2.map(c => [c, notaDe(Math.min(...a.map(x => separa(c, x))), c)]).sort((p, q) => q[1] - p[1])[0][0])
+  }
+  const anota = (n, k, min) => { if (!(menorAneis[n]?.[0] < k)) menorAneis[n] = [+k.toFixed(2), id]; if (k < min) ruins.push(`anéis ${id}: ${n} ${k.toFixed(2)} < ${min}`) }
+  const t = a.map(c => trilhoDe(c, d1)); a.forEach((c, i) => { anota('mostrador', Math.min(con(c, d1), con(c, d2)), 3); anota('trilho', con(c, t[i]), 2.4); anota('trilho à vista', con(t[i], d1), 1.5) }); anota('número', con(a[0], d1), 4.5)
+  anota('três anéis', Math.min(separa(a[0], a[1]), separa(a[1], a[2]), separa(a[0], a[2])), 9); anota('quarto anel', Math.min(...a.slice(0, 3).map(x => separa(x, a[3]))), 6)
+  return `:root:root[data-cor=${id}]{${a.map((c, i) => `--a${i + 1}:${hx(c)};--a${i + 1}t:${hx(t[i])}`).join(';')};--d1:${hx(d1)};--d2:${hx(d2)}}\n`
+}
+let ca = '/* GERADO por ferramentas/cores.mjs: não editar à mão */\n'
 let ct = '/* GERADO por ferramentas/cores.mjs: não editar à mão */\n'
 const escolhidas = {}
 for (const { id, cor, cor2 } of CORES) {
@@ -135,6 +158,7 @@ for (const { id, cor, cor2 } of CORES) {
   const nota = x => Math.min(...[true, false].flatMap(claro => { const o = { claro, esp, neutro, card: claro ? r.vtc : r.vid, fundo: claro ? r.cf2 : r.f2 }, a = doApoio(x, claro); return [separa(familia(cor, o).b, a.b), ...neutro ? [] : avisosDe(id, claro).map(v => separa(v, a.kn) * 1.25)] }))
   const notas = op.map(x => [x, nota(x)]), bom = notas.find(x => x[1] >= 10) || notas.sort((a, b) => b[1] - a[1])[0], apoio = bom[0]; escolhidas[id] = `${apoio} ${bom[1].toFixed(0)}`
   if (bom[1] < (neutro || varias ? 4 : 8)) ruins.push(`${id}: apoio ${apoio} perto demais (${bom[1].toFixed(1)})`)
+  ca += aneis(id, cor, apoio, { neutro, esp, varias: varias && ESP[id].slice(1) })
   for (const claro of [true, false]) {
     const t = claro ? r.c : r.e, o = { claro, esp, neutro, card: claro ? r.vtc : r.vid, fundo: claro ? r.cf2 : r.f2 }, raiz = `:root:root[data-cor=${id}][data-tema=${claro ? 'claro' : 'escuro'}]`
     cores.forEach((c, i) => {
@@ -145,14 +169,21 @@ for (const { id, cor, cor2 } of CORES) {
       // no caso de várias cores o apoio só entra na 1ª família: as outras já são cores diferentes
       ct += `${onde}{${Object.entries(fs).filter(x => x[0] === 't' || i === 0).map(([q, f]) => Object.entries(f).filter(([k]) => q === 't' || !['c', 'i', 'g'].includes(k)).map(([k, v]) => `--${q === 'a' ? 'ap' : q}${k || 'v'}:${typeof v === 'string' ? v : hx(v)}`).join(';')).join(';')}}\n`
     })
-    // roscas e gráficos: nos esportes, tons da mesma cor intercalados com cinza; nos de várias cores, as quatro cores e depois outros tons delas; em Preto e branco e Ônix, cinzas bem separados. A 2ª e a 5ª fatia ficam na cor de apoio em todos os temas de uma cor
-    const ga = doApoio(apoio, claro), [h, s1] = hsl(cor), tn = l => hx(rgb(h > 62 && h < 100 ? h + 8 : h, s1 * .9, l)), g = neutro ? (claro ? ['2e', '9a', 'b9', '62', 'a9', '1a', 'cc', '7c'] : ['ec', '7a', 'c6', 'a4', '8f', 'd8', '66', 'fa']).map(x => '#' + x.repeat(3)) : varias ? [...cores, ...cores].map((c, i) => { const b = familia(c, o).b; return hx(i < 4 ? b : sobre(b, .5, BRANCO)) }) : claro ? [tn(.4), '', tn(.68), tn(.22), '', '#a6a6a6', tn(.54), '#cfcfcf'] : [tn(.6), '', tn(.8), tn(.34), '', '#cfcfcf', tn(.48), '#f0f0f0']
-    if (!varias && !neutro) { g[1] = hx(ga.b); g[4] = hx(sobre(ga.b, claro ? .5 : .55, BRANCO)) }
-    ct += `${raiz}{${g.map((x, i) => esp || neutro || i === 1 || i === 4 ? `--g${i + 1}:${x}` : '').filter(Boolean).join(';')}}\n`
+    // roscas e gráficos: a mesma ordem dos anéis. Cor do tema, outro tom dela, cor de apoio, outro tom do apoio; da 5ª em diante, tons claros das quatro. Nas de várias cores, as quatro; em Preto e branco e Ônix, cinzas bem separados
+    let g
+    if (neutro) g = (claro ? ['2e', '9a', 'b9', '62', 'a9', '1a', 'cc', '7c'] : ['ec', '7a', 'c6', 'a4', '8f', 'd8', '66', 'fa']).map(x => '#' + x.repeat(3))
+    else {
+      const ga = doApoio(apoio, claro), [h, s1] = hsl(cor), [ha, sa] = hsl(apoio), a = varias ? [0, 1, 3, 2].map(i => familia(cores[i], o).b) : [familia(cor, o).b, null, ga.b]
+      if (!varias) { const acha = (h, s) => [.45, .7, 1].flatMap(k => passos(.14, .96, .02).map(l => rgb(h, s * k, l))).filter(c => con(c, o.card) >= 3.05).map(c => [c, Math.min(...a.filter(Boolean).map(x => separa(c, x)))]).sort((p, q) => notaDe(q[1], q[0]) - notaDe(p[1], p[0]))[0]
+        const x = acha(h, Math.max(s1, .3)); a[1] = x[0]; const y = acha(ha, sa); a[3] = y[0]; for (const [n, v, min] of [['2ª série', x[1], 9], ['4ª série', y[1], 5]]) { if (!(menorAneis[n]?.[0] < v)) menorAneis[n] = [+v.toFixed(2), id]; if (v < min) ruins.push(`gráfico ${id} ${claro ? 'claro' : 'escuro'}: ${n} ${v.toFixed(2)} < ${min}`) } }
+      g = [...a, ...a.map(c => sobre(c, .5, BRANCO))].map(hx)
+    }
+    ct += `${raiz}{${g.map((x, i) => `--g${i + 1}:${x}`).join(';')}}\n`
   }
 }
-console.log('tons', JSON.stringify(menorTons)); console.log('apoio', JSON.stringify(escolhidas))
+console.log('anéis', JSON.stringify(menorAneis)); console.log('tons', JSON.stringify(menorTons)); console.log('apoio', JSON.stringify(escolhidas))
 console.log(JSON.stringify(menor)); console.log('quadro central', JSON.stringify(menorCentral)); if (ruins.length) { console.log(ruins.join('\n')); process.exit(1) }
 writeFileSync(fileURLToPath(new URL('../src/cores.css', import.meta.url)), css); console.log('cores.css', (css.length / 1024).toFixed(0) + ' KB', CORES.length, 'cores')
 writeFileSync(fileURLToPath(new URL('../src/central-cores.css', import.meta.url)), cc); console.log('central-cores.css', (cc.length / 1024).toFixed(0) + ' KB')
 writeFileSync(fileURLToPath(new URL('../src/tons-cores.css', import.meta.url)), ct); console.log('tons-cores.css', (ct.length / 1024).toFixed(0) + ' KB')
+writeFileSync(fileURLToPath(new URL('../src/aneis-cores.css', import.meta.url)), ca); console.log('aneis-cores.css', (ca.length / 1024).toFixed(0) + ' KB')

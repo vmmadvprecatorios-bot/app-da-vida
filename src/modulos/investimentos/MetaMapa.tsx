@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { apagar, gravar, novoId } from '../../dados'
-import { Frente, Palco } from '../../progresso'
+import { Frente, Palco, reaisCurto } from '../../progresso'
 import { Recolhe } from '../../recolher'
-import { Apagar, Campo, Comeco, dataBr, Dinheiro, Escolha, Janela, Numero } from '../../ui'
+import { Apagar, Campo, Comeco, dataBr, Dinheiro, Escolha, Janela, Numero, reais } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { MESES, precoBr, qtdBr } from './contas'
@@ -25,7 +25,7 @@ const useReais = () => { const din = useDin(); return (n: number) => { const t =
 
 export function PalcoMeta({ r }: { r: ResumoMeta }) {
   const din = useDin(), rs = useReais(), oculto = useOculto(), falta = Math.max(0, Math.round((r.meta - r.recebe) * 100) / 100), parte = Math.min(1, r.recebe / r.meta)
-  return <Palco frente={<Frente titulo="Meta de renda por mês" valor={oculto ? 0 : parte} meio={oculto ? <b>••••</b> : undefined} conta={<>{din(r.recebe)} de {rs(r.meta)}</>} nota={falta ? `Faltam ${din(falta)} por mês.` : 'O que você já tem paga a sua meta.'}>{r.juro > 0 && <p className="mu mapa-deque">{din(r.dividendos)} de dividendos + {din(r.juro)} da renda fixa</p>}</Frente>}
+  return <Palco frente={<Frente titulo="Meta de renda por mês" valor={oculto ? 0 : parte} partes={oculto || r.necessario === null || r.falta === null ? undefined : [{ nome: 'Renda', feito: r.recebe, total: r.meta, formato: reais, curto: reaisCurto }, { nome: 'Carteira', feito: Math.round(Math.max(0, r.necessario - r.falta) * 100) / 100, total: r.necessario, formato: reais, curto: reaisCurto }]} meio={oculto ? <b>••••</b> : undefined} conta={<>{din(r.recebe)} de {rs(r.meta)}</>} nota={falta ? `Faltam ${din(falta)} por mês.` : 'O que você já tem paga a sua meta.'}>{r.juro > 0 && <p className="mu mapa-deque">{din(r.dividendos)} de dividendos + {din(r.juro)} da renda fixa</p>}</Frente>}
     esq={r.necessario !== null && <Lado rotulo="Fora a reserva" titulo="Precisa ter ao todo" valor={din(r.necessario)} />} dir={r.falta !== null && <Lado rotulo="Aos preços de hoje" titulo="Falta em dinheiro" valor={din(r.falta)} />} />
 }
 

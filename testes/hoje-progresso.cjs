@@ -2,7 +2,7 @@
 const { abrir } = require('./simulado.cjs'), { tabelas } = require('./dados/inventados.cjs')
 abrir({ tabelas, casos: ['celular-claro', 'celular-escuro', 'computador-claro', 'computador-escuro'] }, async ({ p, db, ok, ir, recarregar, largo }) => {
   await ir('hoje'); await p.waitForTimeout(400)
-  const anel = () => p.locator('.anel').innerText().then(t => t.replace(/\s/g, '')), cheio = () => p.evaluate(() => { const l = document.querySelector('.anel .linha'); return l ? Math.round(parseFloat(l.style.strokeDasharray) * 10) / 10 : 0 }), hojeNaSemana = () => p.locator('.hj-dias [aria-pressed=true] small').innerText()
+  const anel = () => p.locator('.anel').innerText().then(t => t.replace(/\s/g, '')), cheio = () => p.evaluate(() => { const l = document.querySelector('.anel svg>g:first-child .linha'); return l ? Math.round(parseFloat(l.style.strokeDasharray) * 10) / 10 : 0 }), hojeNaSemana = () => p.locator('.hj-dias [aria-pressed=true] small').innerText()
   ok('começa com 7 de 8: 87,5%', await anel() === '87,5%' && await cheio() === 87.5, await anel()); ok('a semana diz o mesmo que o anel', await hojeNaSemana() === '87,5%', await hojeNaSemana())
   const falta = p.locator('.checks .ck[aria-pressed=false]'); await falta.first().click(); await p.waitForTimeout(700)
   ok('marcou o último: 100% e dia completo', await anel() === '100%' && await cheio() === 100 && /Dia completo/.test(await p.locator('.frente').innerText())); ok('a marca foi guardada', db.dia_marcas.some(m => m.item === 'Dormiu 22h30' && m.feito))

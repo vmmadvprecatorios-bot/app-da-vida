@@ -1,5 +1,5 @@
 import { Vivo } from '../vivo'
-import { Anel, pct, Progresso, useEnche } from '../progresso'
+import { Frente, pct, Progresso, useEnche } from '../progresso'
 import { lembrar } from '../volta'
 import { gravar, useDados } from '../dados'
 import { daMeta, doDia, iso, itensDo, mais, metaSemana, nome, refeicoesDo, segunda } from '../regras'
@@ -20,20 +20,18 @@ export function Hoje({ ir }: { ir: (id: string) => void }) {
   return <><Titulo sub="O treino, a dieta, a agenda e as finanças do dia, num lugar só.">{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}{nomeDe(b.preferencias[0]?.nome) ? `, ${nomeDe(b.preferencias[0]?.nome)}` : ''}</Titulo><EscolheDia dia={dia} ate={hoje} aoMudar={irDia} />
     {!ehHoje && <p className="mu" role="status">O que marcar agora vale para este dia, não para hoje.</p>}
     <div className="palco hj-palco">
-      <section className="card frente"><h2>{ehHoje ? 'Seu dia' : 'Esse dia'}</h2>
-        <Anel valor={feitos / itens.length} nome="Dia" texto={`${feitos} de ${itens.length}`} mais={[{ nome: 'Dieta', texto: `${comidas} de ${refeicoes.length}`, valor: comidas / refeicoes.length, tipo: 'dieta' }, { nome: 'Semana', texto: `${treinos} de ${metaSemana(b, dia)}`, valor: treinos / metaSemana(b, dia), tipo: 'semana' }]} />
-        <p className="frente-conta"><Vivo>{feitos} de {itens.length}</Vivo> {feitos === 1 ? 'feito' : 'feitos'}</p>
-        <p className="mu" role="status">{!faltam.length ? 'Dia completo.' : !feitos ? 'Marque o primeiro item aqui embaixo.' : faltam.length < 3 ? `Falta: ${faltam.join(' e ')}.` : `Faltam ${faltam.length} itens.`}</p></section>
+      <Frente titulo={ehHoje ? 'Seu dia' : 'Esse dia'} partes={[{ nome: 'Dia', feito: feitos, total: itens.length }, { nome: 'Dieta', feito: comidas, total: refeicoes.length, ir: () => ir('dieta') }, { nome: 'Semana', feito: treinos, total: metaSemana(b, dia), ir: () => { lembrar('evolucao:parte', 'dias'); ir('evolucao') } }]}
+        nota={!faltam.length ? 'Dia completo.' : !feitos ? 'Marque o primeiro item aqui embaixo.' : faltam.length < 3 ? `Falta: ${faltam.join(' e ')}.` : `Faltam ${faltam.length} itens.`} />
       <section className="segunda hj-fundo" aria-labelledby="hj-marcar"><h2 id="hj-marcar">Marcar o dia</h2><p className="mu">Cada item vale {pct(vale)} do dia.</p>
         <div className="checks">{itens.map(i => { const s = marcado(dia, i); return <button key={i} className="ck" aria-pressed={s} aria-label={`${i}, vale ${pct(vale)} do dia`} onClick={() => gravar('dia_marcas', { dia, item: i, feito: !s })}><i>{s && '✓'}</i><span>{i}</span><small>{pct(vale)}</small></button> })}</div><NotaDoDia key={dia} dia={dia} /></section>
       <section className="card lado esq">{!ehHoje && !f && !a.descanso ? <><h3>Nenhum treino anotado neste dia</h3><EscolheTreino dia={dia} rotulo="Se treinou, escolha a ficha" /></>
         : <><p className="mu">{a.feito ? ehHoje ? 'Treino feito hoje' : 'Treino feito' : a.descanso ? 'Descanso' : ehHoje ? 'Próximo treino' : 'Treino não concluído'}</p><h3>{f ? nome(f) : a.descanso ? 'Dia de descanso' : 'Nenhum treino ainda'}</h3>
           {f && <p className="mu">{b.treino_exercicios.filter(e => e.ficha_id === f.id && e.ativo).length} exercícios{a.rodada > 0 && ` · rodada ${a.rodada} de 4`}</p>}
           <button className="pri" onClick={() => ir('treino')}>{!ehHoje ? 'Ver e corrigir o treino' : a.feito ? 'Ver o treino' : f ? 'Abrir o treino' : 'Criar o primeiro treino'}</button></>}
-        <Progresso nome="Treinos na semana" texto={`${treinos} de ${metaSemana(b, dia)}`} valor={treinos / metaSemana(b, dia)} atraso={120} /></section>
+        <Progresso cor={3} nome="Treinos na semana" texto={`${treinos} de ${metaSemana(b, dia)}`} valor={treinos / metaSemana(b, dia)} atraso={120} /></section>
       <section className="card lado dir"><p className="mu">{ehHoje ? 'Dieta de hoje' : 'Dieta do dia'}</p><h3>Tipo {a.tipo}</h3>
         {dieta ? <><p className="hj-kcal"><b>{dieta.kcal?.toLocaleString('pt-BR') ?? '–'}</b> kcal</p><p className="hj-macros">{([['proteína', dieta.proteina], ['carbo', dieta.carbo], ['gordura', dieta.gordura]] as const).map(([n, v]) => <span key={n}><b>{v ?? '–'} g</b><small>{n}</small></span>)}</p></> : <p className="mu">Dieta ainda não cadastrada.</p>}
-        <Progresso nome="Refeições" texto={`${comidas} de ${refeicoes.length}`} valor={comidas / refeicoes.length} atraso={120} /></section>
+        <Progresso cor={2} nome="Refeições" texto={`${comidas} de ${refeicoes.length}`} valor={comidas / refeicoes.length} atraso={120} /></section>
       <section className="card hj-semana"><h3>{semana.includes(hoje) ? 'Esta semana' : 'Semana deste dia'}</h3>
         <div className="hj-dias">{semana.map((s, i) => { const v = noDia(s) / itens.length, fut = s > hoje; return <button key={s} type="button" disabled={fut} aria-pressed={s === dia} aria-label={`${DIAS[i]}: ${fut ? 'ainda não chegou' : pct(v * 100) + ' do dia'}`} onClick={() => irDia(s)}><small>{fut ? '' : pct(v * 100)}</small><Coluna v={fut ? 0 : v} i={i} /><b>{LETRA[i]}</b></button> })}</div>
         <Progresso nome="Cardio" texto={`${cardio} de 7`} valor={cardio / 7} atraso={240} /></section>

@@ -9,7 +9,7 @@ const veste = (p, cor, vidro = 'sim', metal = 'nao') => p.evaluate(d => Object.a
 // nele antes da outra (com a máquina ocupada, as duas viravam uma só, o app não via nada e a medida pegava a roda da cor anterior).
 // Só segue quando a roda é a da cor nova e o quadro ficou parado por 6 imagens seguidas; se em 6 s não ficar, é falha à vista.
 const quieto = p => p.evaluate(() => new Promise((certo, erro) => { const fim = performance.now() + 6000; let antes = '', n = 0
-  const ve = () => { const cor = document.documentElement.dataset.cor, esp = cor.startsWith('esp-'), F = [...document.querySelectorAll('main .card.frente')], certa = F.every(f => [...f.querySelectorAll('.anel:not(.sinais-roda)')].every(a => a.classList.contains('anel-esp') === esp && (!/ de-\d/.test(' ' + a.className) || ['esp-multi', 'esp-triatlo'].includes(cor))))
+  const ve = () => { const cor = document.documentElement.dataset.cor, esp = cor.startsWith('esp-'), F = [...document.querySelectorAll('main .card.frente')], certa = F.every(f => [...f.querySelectorAll('.anel:not(.sinais-roda,.aneis)')].every(a => a.classList.contains('anel-esp') === esp))
     const agora = JSON.stringify([...document.querySelectorAll('main .palco,main .palco>*,main .frente *')].map(e => { const q = e.getBoundingClientRect(); return [e.className.baseVal ?? e.className, q.x, q.y, q.width, q.height] })); n = certa && agora === antes ? n + 1 : 0; antes = agora
     if (n >= 6) certo(); else if (performance.now() > fim) erro(new Error(`o quadro não parou depois da troca de cor (${cor}, roda ${certa ? 'certa' : 'da cor anterior'})`)); else requestAnimationFrame(ve) }
   ve() }))

@@ -4,7 +4,7 @@ import { Dinheiro, Escolha } from '../../ui'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { aportar, ativas, lerPosicao, naProporcao, partesIguais, sobras, type Fatia, type Leitura, type Plano, type Retrato, type SinalDoAtivo } from './arca'
-import { guardarPlano, nomeDoPosto, useArca, type Linha } from './arca-dados'
+import { guardarPlano, nomeDoPosto, useArca, type Linha, partesDoAnel } from './arca-dados'
 import { COR, DentroDe, falta100, Lugares, Partes, Subdivisoes } from './arca-janelas'
 import type { V } from './Carteira'
 import { juntarTetos } from './tetos'
@@ -29,7 +29,7 @@ export function Arca({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' | 'abrir
   const acerta = (m: number[]) => { const l = ativas(plano); guardarPlano(plano, plano.map(p => { const i = l.indexOf(p); return i < 0 ? p : { ...p, meta: m[i] } })) }, metas = ret.partes.map(p => p.meta)
   return <><p className="mu arca-inteira">A ARCA olha sempre a carteira inteira: os filtros de instituição e classe não valem aqui.</p>
     {!ret.vale ? <Palco frente={<Frente titulo={`As metas somam ${p1(100 - ret.faltam)}: ${falta100(ret.faltam)}`} nota="Só valem quando somam 100%. Até lá, o app mostra a carteira como está, sem calcular o que falta nem dividir o aporte."><div className="acoes"><button type="button" onClick={() => acerta(partesIguais(metas.length))}>Dividir por igual</button><button type="button" onClick={() => acerta(naProporcao(metas))}>Ajustar na proporção</button></div></Frente>} />
-      : ret.total ? <Palco frente={<Frente titulo="Alinhamento" valor={ret.alinhamento / 100} conta={ret.foraDoLugar < .05 ? 'tudo no lugar' : `${p1(ret.foraDoLugar)} fora do lugar`} nota={<Conta ret={ret} />} />}
+      : ret.total ? <Palco frente={<Frente titulo="Alinhamento" valor={ret.alinhamento / 100} partes={partesDoAnel(ret, vai)} conta={ret.foraDoLugar < .05 ? 'tudo no lugar' : `${p1(ret.foraDoLugar)} fora do lugar`} nota={<Conta ret={ret} />} />}
       esq={<Lado rotulo="Carteira inteira" titulo="Total de hoje" valor={din(ret.total)} dif={{ texto: plural(linhas.length, 'ativo', 'ativos') }} />}
       dir={atras.falta > 0 && atras.estado === 'abaixo' ? <Lado rotulo="A mais atrasada" titulo={atras.nome} valor={p1(atras.pct)} dif={{ texto: `da meta de ${p1(atras.meta)}` }} /> : <Lado rotulo="A mais atrasada" titulo="Nenhuma" valor={p1(100 - ret.foraDoLugar)} dif={{ texto: 'todas perto da meta' }} />} />
       : <Palco frente={<Frente titulo="ARCA" nota="A carteira dividida em partes, cada uma com a sua meta. Começa com quatro de 25% e muda como quiser. Ponha os ativos na Carteira e o app mostra quanto falta em cada uma."><button type="button" className="pri" onClick={() => ir({ v: 'carteira' })}>Abrir a Carteira</button></Frente>} />}

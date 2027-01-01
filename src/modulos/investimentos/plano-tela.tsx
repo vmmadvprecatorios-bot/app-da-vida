@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { apagar, gravar } from '../../dados'
-import { Frente, Palco } from '../../progresso'
+import { Frente, Palco, reaisCurto } from '../../progresso'
 import { Apagar, Campo, Comeco, dataBr, Dinheiro, Escolha, Janela, Numero } from '../../ui'
 import { Recolhe } from '../../recolher'
 import { Vivo } from '../../vivo'
@@ -66,7 +66,7 @@ export function PlanoAportes({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' 
   const peloJcp = papeis.filter(k => k.tenho && soComJcp(k)).flatMap(k => { const l = fila.semSinal.filter(y => k.ids.includes(y.f.id)); return l.length ? [{ chave: k.papel, nome: k.nome, sub: k.sub, j: k.jcp!, pede: pedido(k.seg)!, falta: `Faltam ${din(l.reduce((s, y) => s + y.falta, 0))} para a sua meta.`, abrir: () => abrir({ t: 'ativo', id: l[0].f.id }) }] : [] })
   const v = (n: number) => <Vivo>{din(n)}</Vivo>
   return <><p className="mu arca-inteira">Vale para a carteira inteira: os filtros não contam aqui.</p>
-    <Palco frente={<Frente titulo="Plano de aportes" valor={p.progresso} conta={m.migra ? `Faltam ${din(m.migra)} para migrar` : 'Nada a migrar agora'} nota={`${p.feito ? `Já foram ${din(p.feito)}. ` : ''}${c.reserva ? `A reserva de ${din(c.reserva)} fica fora da conta.` : 'Sem reserva separada.'}`}><button type="button" onClick={() => setJan({ t: 'config' })}>Ajustar o plano</button></Frente>}
+    <Palco frente={<Frente titulo="Plano de aportes" valor={p.progresso} partes={oculto ? undefined : [{ nome: 'Migrado', feito: p.feito, total: Math.round((p.feito + m.migra) * 100) / 100, formato: din, curto: reaisCurto }, { nome: 'Prazo', feito: Math.min(q.passados, c.prazo_max), total: c.prazo_max, formato: n => `${n} ${n === 1 ? 'mês' : 'meses'}`, curto: n => String(n) }, { nome: 'Reserva', feito: Math.round((c.reserva - m.faltaReserva) * 100) / 100, total: c.reserva, formato: din, curto: reaisCurto }]} conta={m.migra ? `Faltam ${din(m.migra)} para migrar` : 'Nada a migrar agora'} nota={`${p.feito ? `Já foram ${din(p.feito)}. ` : ''}${c.reserva ? `A reserva de ${din(c.reserva)} fica fora da conta.` : 'Sem reserva separada.'}`}><button type="button" onClick={() => setJan({ t: 'config' })}>Ajustar o plano</button></Frente>}
       esq={<Lado rotulo={`Aporte de ${mes}`} titulo="Parcela" valor={din(p.valor)} dif={{ texto: m.migra ? p.base === p.rapido ? 'passo único' : { base: 'passo da base', meio: 'passo do meio', rapido: 'passo acelerado' }[p.degrau] : 'só dinheiro novo' }} />}
       dir={<Lado rotulo="Neste passo" titulo="Termina em" valor={fim ? mesCurto(fim) : 'pronto'} dif={{ texto: p.meses ? plural(p.meses, 'parcela', 'parcelas') : 'o caixa está na meta' }} />} />
     <section className="segunda sug plano-mes"><h2>Aporte de {mesLongo(q.mes)}</h2>

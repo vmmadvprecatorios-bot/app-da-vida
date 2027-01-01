@@ -16,14 +16,8 @@
   & .anel .trilha{stroke:color-mix(in srgb,var(--tx) 19%,transparent)}& .anel .luz{opacity:.26}
   & .prog-trilho{background:color-mix(in srgb,var(--tx) 19%,transparent)}
   & :is(.porcento,.porcento small){color:var(--ac)}& .porcento small{opacity:1}
-  & .anel-leg b{color:var(--tx)}& .anel-leg i{box-shadow:0 0 0 2.5px #101010}& .anel-leg .e-treino i{background:var(--e1)}
 }
 :root[data-cor][data-tema=escuro] main .frente .anel .luz{opacity:.42}
-/* várias cores (Multiesporte e Triatlo): os anéis ficam num mostrador escuro, em que as quatro cores se leem */
-:root[data-cor][data-tema] main .frente .anel:is(.de-2,.de-3){--tx:#fafafa;--ac:var(--e1);--ac2:var(--e1);--p1:var(--e1a);--p2:var(--e1b);
-  & svg,& .anel-meio{z-index:1}& svg{position:relative}
-  &::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle at 50% 34%,#232323,#0c0c0c 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.09),0 8px 20px -10px rgba(0,0,0,.7)}
-  & .trilha{stroke:color-mix(in srgb,var(--p2) 20%,transparent)}}
 /* a roda dos sinais: mostrador e cores próprias só onde a cor do tema pede (central-cores.css); em Preto e branco e Ônix, três cinzas bem separados */
 :root[data-cor][data-tema] main .frente .sinais-roda{& .anel-meio b{color:var(--meio,var(--ac))}& .anel-meio small{color:var(--meio,var(--tx))}& svg,& .anel-meio{z-index:1}& svg{position:relative}
   &::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--mostrador,none)}

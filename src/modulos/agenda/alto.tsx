@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { useDados } from '../../dados'
-import { Frente, Palco, Progresso } from '../../progresso'
+import { Frente, Palco, Progresso, type Parte } from '../../progresso'
 import { Vivo } from '../../vivo'
 import { blocoDeAgora, blocosDoDia, itensDe, porHora, segundaDe, semanaDe, somaDias, type Bloco, type Item } from './contas'
 import { DIAS_LONGOS, extenso, useAgora } from './partes'
@@ -30,14 +30,16 @@ export function PalcoRotina({ dia, comecar }: { dia: string; comecar: () => void
   const feitos = lista.filter(x => b.ag_bloco_dias.some(y => y.dia === dia && y.bloco_id === x.id && y.situacao === 'concluido')).length, pri = b.ag_prioridades.filter(x => x.dia === dia && x.texto), priF = pri.filter(x => x.feito).length
   if (!b.ag_blocos.length) return <Palco className="pl-centro" frente={<Frente titulo="Sua rotina" nota="Ainda está em branco. Comece pelos blocos que se repetem de segunda a sexta; depois ajuste cada dia."><button type="button" className="pri agenda-ver" onClick={comecar}>Começar a rotina</button></Frente>} />
   // o bloco pode ter começado ontem e virar a meia-noite
-  const tempo = (x: Bloco, d: string) => { const ini = min(x.de), fim = min(x.ate) + (x.ate < x.de ? UM_DIA : 0), t = min(agora.hora) + (d === agora.dia ? 0 : UM_DIA); return { valor: (t - ini) / (fim - ini), falta: fim - t } }
+  const tempo = (x: Bloco, d: string) => { const ini = min(x.de), fim = min(x.ate) + (x.ate < x.de ? UM_DIA : 0), t = min(agora.hora) + (d === agora.dia ? 0 : UM_DIA); return { valor: (t - ini) / (fim - ini), foi: t - ini, falta: fim - t } }
   const ja = hoje ? na.agora : undefined, vem = hoje ? na.depois : undefined, t = ja && tempo(ja.bloco, ja.dia), doDia = !ja && !vem
-  const frente = ja && t ? <Frente titulo="Agora" valor={t.valor} meio={<Falta m={t.falta} />} conta={ja.bloco.nome} nota={`Até ${ja.bloco.ate}`}>{ja.bloco.obs && <p className="mu agenda-obs">{ja.bloco.obs}</p>}</Frente>
+  // o que está feito e o que falta da rotina e das prioridades do dia, sempre na mesma cor
+  const partes: Parte[] = [{ nome: 'Blocos', feito: feitos, total: lista.length, cor: ja ? 2 : 1 }, { nome: 'Prioridades', feito: priF, total: pri.length, cor: 3 }]
+  const frente = ja && t ? <Frente titulo="Agora" valor={t.valor} meio={<Falta m={t.falta} />} partes={[{ nome: 'Tempo', feito: t.foi, total: t.foi + t.falta, formato: dura }, ...partes]} conta={ja.bloco.nome} nota={`Até ${ja.bloco.ate}`}>{ja.bloco.obs && <p className="mu agenda-obs">{ja.bloco.obs}</p>}</Frente>
     : vem ? <Frente titulo="Tempo livre até" numero={vem.de} conta={`Depois: ${vem.nome}`} nota={vem.obs || undefined} />
-      : lista.length ? <Frente titulo={hoje ? 'Rotina de hoje' : extenso(dia)} valor={feitos / lista.length} conta={<><Vivo>{feitos} de {lista.length}</Vivo> {lista.length === 1 ? 'bloco' : 'blocos'}</>} nota={feitos === lista.length ? 'Tudo concluído.' : hoje ? 'Os horários de hoje já passaram.' : undefined} />
+      : lista.length ? <Frente titulo={hoje ? 'Rotina de hoje' : extenso(dia)} partes={partes} nota={feitos === lista.length ? 'Tudo concluído.' : hoje ? 'Os horários de hoje já passaram.' : undefined} />
         : <Frente titulo={hoje ? 'Rotina de hoje' : extenso(dia)} numero="Dia livre" nota={`Nenhum bloco na ${DIAS_LONGOS[s - 1].toLowerCase()}. Em Semana inteira dá para criar ou copiar de outro dia.`} />
-  const prioridades = <><p className="mu">Prioridades</p><p className="lado-num"><Vivo>{pri.length || 'Nenhuma'}</Vivo></p><p className="mu">{pri.length ? 'para este dia' : 'escrita ainda'}</p>{pri.length > 0 && <Progresso nome="Feitas" texto={`${priF} de ${pri.length}`} valor={priF / pri.length} atraso={120} />}</>
+  const prioridades = <><p className="mu">Prioridades</p><p className="lado-num"><Vivo>{pri.length || 'Nenhuma'}</Vivo></p><p className="mu">{pri.length ? 'para este dia' : 'escrita ainda'}</p>{pri.length > 0 && <Progresso cor={(ja || doDia) && lista.length ? 3 : undefined} nome="Feitas" texto={`${priF} de ${pri.length}`} valor={priF / pri.length} atraso={120} />}</>
   return <Palco className="pl-centro" frente={frente} esq={doDia ? <><p className="mu">Primeiro bloco</p><p className="lado-num">{lista[0]?.de || 'Nenhum'}</p><p className="mu">{lista[0]?.nome || 'neste dia'}</p></>
-    : <><p className="mu">Rotina de hoje</p><p className="lado-num"><Vivo>{lista.length}</Vivo></p><p className="mu">{lista.length === 1 ? 'bloco' : 'blocos'}</p>{lista.length > 0 && <Progresso nome="Concluídos" texto={`${feitos} de ${lista.length}`} valor={feitos / lista.length} atraso={120} />}</>}
+    : <><p className="mu">Rotina de hoje</p><p className="lado-num"><Vivo>{lista.length}</Vivo></p><p className="mu">{lista.length === 1 ? 'bloco' : 'blocos'}</p>{lista.length > 0 && <Progresso cor={ja ? 2 : undefined} nome="Concluídos" texto={`${feitos} de ${lista.length}`} valor={feitos / lista.length} atraso={120} />}</>}
     dir={ja && vem ? <><p className="mu">Depois</p><p className="lado-num">{vem.de}</p><h3>{vem.nome}</h3></> : prioridades} />
 }

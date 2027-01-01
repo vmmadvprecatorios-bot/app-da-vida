@@ -10,3 +10,4 @@
 .palco .frente .bom{color:color-mix(in srgb,var(--bom) 66%,var(--tx))}.palco .frente .perigo{color:color-mix(in srgb,var(--perigo) 66%,var(--tx))}
 /* o quadro da segunda camada quando ele também é um cartão comum da tela */
 .card.segunda{border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--alto2);background:linear-gradient(var(--card),var(--card)),color-mix(in srgb,var(--card2) 55%,transparent)}
+.investimentos-noanel{font-size:13px;line-height:1.2}
