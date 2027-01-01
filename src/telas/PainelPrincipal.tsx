@@ -1,5 +1,5 @@
 import { Rola } from '../rola'
-import { Vivo } from '../vivo'
+import { ComUnidade, useRefino } from '../refino'
 import { useMemo, type ReactNode } from 'react'
 import { ABAS } from '../abas'
 import { useDados } from '../dados'
@@ -27,10 +27,10 @@ type M = { rotulo: string; valor: string; dif?: Num['dif'] }
 const icone = (id: string) => ABAS.find(a => a.id === id)?.icone || ''
 function Area({ id, titulo, abrir, medidas, children, pe }: { id: string; titulo: string; abrir: () => void; medidas: M[]; children?: ReactNode; pe?: ReactNode }) {
   return <section className="card area"><button type="button" className="area-topo" onClick={abrir} aria-label={`Abrir ${titulo}`}><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icone(id)} /></svg></i><h3>{titulo}</h3><span aria-hidden="true">›</span></button>
-    <div className="area-num">{medidas.map(m => <div key={m.rotulo}><span className="mu">{m.rotulo}</span><b><Vivo>{m.valor}</Vivo></b><small className={m.dif?.bom === undefined ? 'mu' : m.dif.bom ? 'bom' : 'perigo'}>{m.dif?.texto.replace(/ frente .*/, '').replace(/^igual .*/, 'igual').replace(/^sem nada.*/, 'novo') || '\u00a0'}</small></div>)}</div>{children}{pe && <p className="mu area-pe">{pe}</p>}</section>
+    <div className="area-num">{medidas.map(m => <div key={m.rotulo}><span className="mu">{m.rotulo}</span><b><ComUnidade>{m.valor}</ComUnidade></b><small data-sem={m.dif ? undefined : ''} className={m.dif?.bom === undefined ? 'mu' : m.dif.bom ? 'bom' : 'perigo'}>{m.dif?.texto.replace(/ frente .*/, '').replace(/^igual .*/, 'igual').replace(/^sem nada.*/, 'novo') || '\u00a0'}</small></div>)}</div>{children}{pe && <p className="mu area-pe">{pe}</p>}</section>
 }
 export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
-  const { banco: b } = useDados(), per = usePeriodo('painel'), hoje = iso(new Date()), h = new Date().getHours(), oculto = useOculto(), din = useDin()
+  const { banco: b } = useDados(), per = usePeriodo('painel'), hoje = iso(new Date()), h = new Date().getHours(), oculto = useOculto(), din = useDin(), fino = useRefino()
   const vai = (id: string, parte = 'painel') => { lembrar(id + ':parte', parte); ir(id) }, quem = nomeDe(b.preferencias[0]?.nome)
   const curto = (n: number) => Math.abs(n) >= 999950 ? `R$ ${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi` : Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
   // saúde
@@ -82,5 +82,5 @@ export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
       <Area id="compras" titulo="Compras" abrir={() => vai('compras', 'gastos')} medidas={[{ rotulo: 'Gasto', valor: curto(gc), dif: comparar(gc, gcA, per.nomeAntes, false) }, { rotulo: 'Compras', valor: String(cs.length) }, { rotulo: 'Falta comprar', valor: String(faltaComprar) }]} pe={cs.length ? `Média de ${reais(gc / cs.length)} por compra.` : 'Nenhuma compra fechada neste período.'} />
       <Area id="imposto" titulo="Imposto de renda" abrir={() => ir('imposto')} medidas={[{ rotulo: 'Documentos', valor: docs.length ? `${docs.filter(d => d.situacao === 'tenho').length} de ${docs.length}` : '–' }, { rotulo: 'Faltando', valor: String(faltando(b, ano).length) }, { rotulo: 'Guias vencendo', valor: String(guias.length) }]} pe={docs.length ? `Documentos da declaração de ${ano}.` : 'O checklist ainda não começou.'} /></div>
     <Grade><Rosca titulo="Para onde foi o dinheiro" itens={gastos} formato={reais} centro={curto(t.saiu)} rotulo="saiu" vazio="Nenhum gasto neste período." /><Rosca titulo="Como foram os dias" itens={comoForam(b, per)} rotulo={vivi === 1 ? 'dia' : 'dias'} vazio="Nenhum dia anotado neste período." />
-      <section className="card"><h3>Próximos compromissos</h3>{vem.length ? <Rola nome="Próximos compromissos">{vem.slice(0, 7).map(i => <button type="button" className="item" key={i.chave + i.dia} onClick={() => ir('agenda')}><span>{i.titulo}<small>{i.dia === hoje ? 'Hoje' : dataBr(i.dia).slice(0, 5)} · {horario(i)}{i.saga ? ' · SAGA' : ''}</small></span><span aria-hidden="true">›</span></button>)}</Rola> : <p className="mu">Nada marcado para os próximos 7 dias.</p>}{prox.erro && <p className="warn" role="status">Agenda do SAGA: {prox.erro}</p>}</section></Grade></>
+      <section className="card"><h3>Próximos compromissos</h3>{vem.length ? <Rola nome="Próximos compromissos">{vem.slice(0, 7).map(i => <button type="button" className="item" key={i.chave + i.dia} onClick={() => ir('agenda')}><span>{i.titulo}<small>{i.dia === hoje ? 'Hoje' : dataBr(i.dia).slice(0, 5)}{!fino && ` · ${horario(i)}`}{i.saga ? ' · SAGA' : ''}</small></span>{fino && <small className="ref-hora">{horario(i)}</small>}<span aria-hidden="true">›</span></button>)}</Rola> : <p className="mu">Nada marcado para os próximos 7 dias.</p>}{prox.erro && <p className="warn" role="status">Agenda do SAGA: {prox.erro}</p>}</section></Grade></>
 }

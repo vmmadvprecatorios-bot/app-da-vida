@@ -1,5 +1,6 @@
 import { useRola } from './rola'
 import { Vivo } from './vivo'
+import { useRefino } from './refino'
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 // Gráfico de pizza (rosca) no padrão do SAGA: metal escovado, as cores de lá, total no meio, a lista ao lado e o
 // toque na fatia que filtra. Cada fatia pode ter uma posição de cor fixa (k): trocar o período não troca a cor.
@@ -19,7 +20,7 @@ function pintar(l: Fatia[]) {
 }
 export function Rosca({ titulo, itens, formato = n => n.toLocaleString('pt-BR'), centro, rotulo = 'total', vazio = 'Nada neste período.', ativa, aoEscolher, children }: { titulo: string; itens: Fatia[]; formato?: (n: number) => string; centro?: string; rotulo?: string; vazio?: string; ativa?: string | null; aoEscolher?: (id: string | null) => void; children?: ReactNode }) {
   const [minha, setMinha] = useState<string | null>(null), uid = useId().replace(/\W/g, ''), sel = aoEscolher ? ativa ?? null : minha, l = itens.filter(x => x.valor > 0), total = l.reduce((t, x) => t + x.valor, 0)
-  const teve = useRef(false); if (l.length) teve.current = true
+  const teve = useRef(false), fino = !!useRefino(); if (l.length) teve.current = true
   // o quadro guarda a maior altura que já teve nesta largura: trocar o período muda as informações, não o lugar do que vem abaixo
   const caixa = useRef<HTMLElement>(null), alt = useRef({ w: 0, h: 0 })
   useLayoutEffect(() => { const e = caixa.current!; e.style.minHeight = ''; const w = e.offsetWidth, h = e.offsetHeight; alt.current = alt.current.w === w ? { w, h: Math.max(h, alt.current.h) } : { w, h }; if (alt.current.h > h) e.style.minHeight = alt.current.h + 'px' })
@@ -28,7 +29,7 @@ export function Rosca({ titulo, itens, formato = n => n.toLocaleString('pt-BR'),
   return <section className="card painel-graf rosca-cartao" ref={caixa}><div className="row"><h3>{titulo}</h3>{a && <button type="button" className="rosca-limpa" onClick={() => toca(a.id)}>Ver tudo</button>}</div>
     {!l.length ? <p className={'mu' + (teve.current ? ' painel-lugar' : '')}>{vazio}</p> : <div className="rosca-corpo"><div className={'rosca' + (a ? ' filtrada' : '')}><svg viewBox="0 0 100 100" role="group" aria-label={`${titulo}: ${formato(total)}`}>
       <defs>{l.map((x, i) => <linearGradient key={x.id} id={uid + i} gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="97" y2="97" className="metal" style={{ '--c': cor(x, i) } as object}>{[0, .17, .36, .48, .6, .78, 1].map((o, j) => <stop key={j} offset={o} className={'m' + j} />)}</linearGradient>)}</defs>
-      <circle className="trilho-r" cx="50" cy="50" r={R} /><g transform="rotate(-90 50 50)">{l.map((x, i) => { const n = x.valor / total * C, g = l.length > 1 ? Math.min(2.2, n * .4) : 0, d = ja; ja += n; return <circle key={x.id} className={'fatia' + (x.id === sel ? ' ativa' : '')} cx="50" cy="50" r={R} style={{ stroke: `url(#${uid + i})` }} strokeDasharray={`${Math.max(.3, n - g).toFixed(2)} ${(C - Math.max(.3, n - g)).toFixed(2)}`} strokeDashoffset={(-d).toFixed(2)} onClick={() => toca(x.id)}><title>{`${x.nome}: ${formato(x.valor)} (${pct(x.valor)})`}</title></circle> })}</g></svg>
+      <circle className="trilho-r" cx="50" cy="50" r={R} /><g transform="rotate(-90 50 50)">{l.map((x, i) => { const n = x.valor / total * C, g = l.length > 1 ? fino ? Math.min(7.6, n - .01) : Math.min(2.2, n * .4) : 0, d = ja + (fino ? g / 2 : 0); ja += n; return <circle key={x.id} className={'fatia' + (x.id === sel ? ' ativa' : '')} cx="50" cy="50" r={R} style={{ stroke: `url(#${uid + i})` }} strokeDasharray={`${Math.max(fino ? .01 : .3, n - g).toFixed(2)} ${(C - Math.max(fino ? .01 : .3, n - g)).toFixed(2)}`} strokeDashoffset={(-d).toFixed(2)} onClick={() => toca(x.id)}><title>{`${x.nome}: ${formato(x.valor)} (${pct(x.valor)})`}</title></circle> })}</g></svg>
       <div className="rosca-meio"><b className={meio.length > 9 ? 'longo' : meio.length > 6 ? 'medio' : undefined}><Vivo>{meio}</Vivo></b><small>{a ? a.nome : rotulo}</small></div></div>
       <div className="rosca-lista rola" ref={lista}>{l.map((x, i) => <button type="button" key={x.id} aria-pressed={x.id === sel} title={x.dica || x.nome} onClick={() => toca(x.id)}><i style={{ background: cor(x, i) }} /><span>{x.nome}</span><b><Vivo>{formato(x.valor)}</Vivo></b><small><Vivo>{pct(x.valor)}</Vivo></small></button>)}</div></div>}{children}</section>
 }

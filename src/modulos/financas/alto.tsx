@@ -4,15 +4,16 @@ import { comparar, noPeriodo, type Num as TNum, type usePeriodo } from '../../pa
 import { Frente, Porcento, Progresso, reaisCurto, useEnche, type Parte } from '../../progresso'
 import { dataBr, reais } from '../../ui'
 import { Vivo } from '../../vivo'
+import { ComUnidade, EmPilula } from '../../refino'
 import { contas } from './categorias'
 import { emAberto, fatura, faturaDa, mesDe, ocorrencias, soma, somaDia, somaMes, totais, type Conta } from './contas'
 import { hojeIso } from './Lancar'
 // O alto das finanças: na frente, quanto saiu e a parte do que entrou que já foi gasta; dos lados, o que entrou e o que falta pagar.
 /** Valor em dinheiro numa linha só: a letra diminui até caber no quadro. */
-export const Cabe = ({ children }: { children: string }) => <span className="fin-cabe" style={{ '--n': children.length } as CSSProperties}><Vivo>{children}</Vivo></span>
+export const Cabe = ({ children }: { children: string }) => <span className="fin-cabe" style={{ '--n': children.length } as CSSProperties}><ComUnidade>{children}</ComUnidade></span>
 type Dif = { texto: string; bom?: boolean } | undefined
 /** Linha curta embaixo do número. Está sempre lá: trocar o mês ou o período não tira nada do lugar. */
-export const Nota = ({ d, t = '' }: { d?: Dif | TNum['dif']; t?: string }) => <span className={'fin-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}>{d?.texto || t || '\u00a0'}</span>
+export const Nota = ({ d, t = '' }: { d?: Dif | TNum['dif']; t?: string }) => <span className={'fin-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}><EmPilula>{d?.texto || t || '\u00a0'}</EmPilula></span>
 /** Um número dos lados: o nome, o valor grande e a explicação curta. */
 export const Num = ({ rotulo, valor, nota, cor = '', menor }: { rotulo: string; valor: string; nota?: ReactNode; cor?: string; menor?: boolean }) => <div className={'fin-num' + (menor ? ' menor' : '')}><p className="mu">{rotulo}</p><p className={'lado-num ' + cor}><Cabe>{valor}</Cabe></p>{nota}</div>
 /** Porcentagem que pode passar de 100 (gastou mais do que entrou): o anel enche inteiro e o número conta a verdade. */

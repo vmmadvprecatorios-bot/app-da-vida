@@ -1,6 +1,7 @@
 import { conferirDono } from './telas/Convites'
 import { limparTela } from './volta'
 import { Metais } from './painel'
+import { Tintas } from './refino'
 import { Calendario } from './Calendario'
 // Barra de cima e menu lateral, no desenho do SAGA: no computador o menu fica aberto ou recolhido (só ícones);
 // no celular ele entra pela esquerda. Ao trocar de tela, os dois ficam parados: só o conteúdo muda.
@@ -56,7 +57,7 @@ export function Moldura({ aba, nome, email }: { aba: string; nome: string; email
   const grupo = (n: string) => { const f = fechados.includes(n) ? fechados.filter(x => x !== n) : [...fechados, n]; setFechados(f); lembrar('vida-menu-grupos', JSON.stringify(f)) }
   const rotulo = cel ? (aberto ? 'Fechar o menu' : 'Abrir o menu') : curto ? 'Abrir o menu' : 'Recolher o menu'
   return <><header className="topo"><button id="botao-menu" type="button" className="menu-bt" aria-label={rotulo} title={rotulo} aria-expanded={cel ? aberto : !curto} aria-controls="menu" onClick={botao}><i /><i /><i /></button>
-      <a className="marca" href="#painel"><img src={ICONE} alt="" width="30" height="30" decoding="sync" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><i id="fio" aria-hidden="true" /><Calendario /><Metais />
+      <a className="marca" href="#painel"><img src={ICONE} alt="" width="30" height="30" decoding="sync" /><b>App da Vida</b></a><Busca /><Situacao /><Sino /><Atualizar /><Tema /><Eu nome={nome} email={email} /></header><i id="fio" aria-hidden="true" /><Calendario /><Metais /><Tintas />
     <div className="veu" onClick={() => setAberto(false)} />
     <nav id="menu" className={espia ? 'espia' : undefined} aria-label="Principal" onTouchStart={e => setToque(e.touches[0].clientX)} onTouchEnd={e => { if (cel && toque !== null && toque - e.changedTouches[0].clientX > 60) setAberto(false); setToque(null) }}>
       {lista.map(([n, as]): [string, Aba[]] => [n, as.filter(a => !a.mostrar || a.mostrar(banco))]).filter(g => g[1].length).map(([n, as]) => { const f = fechados.includes(n); return <section key={n} className={f ? 'fechado' : undefined}><button type="button" className="grupo" aria-expanded={!f} title={n} onClick={() => grupo(n)}><span>{n}</span><Icone d="M7 10l5 5 5-5" /></button>

@@ -5,6 +5,7 @@ let abertas = 0
 import { iso, num } from './regras'
 import { Suspenso, useEstreita, type Item } from './suspenso'
 import { gravou } from './gravou'
+import { curva, useRefino } from './refino'
 export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const dataBr = (s: string) => s.split('-').reverse().join('/')
 export const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d) }
@@ -121,10 +122,11 @@ export function Linha({ pontos, formato = String, rotulo }: { pontos: { x: strin
   return <figure className="linha" ref={fig}><svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`${rotulo}: de ${formato(ys[0])} em ${pontos[0].x} a ${formato(ys.at(-1)!)} em ${pontos.at(-1)!.x}`}><polygon points={`8,${A - 4} ${pontos.map((_, i) => `${X(i)},${Y(i)}`).join(' ')} ${L - 8},${A - 4}`} /><polyline points={pontos.map((_, i) => `${X(i)},${Y(i)}`).join(' ')} />{pontos.map((p, i) => <circle key={i} cx={X(i)} cy={Y(i)} r={R}><title>{p.x}: {formato(p.y)}</title></circle>)}</svg>
     <figcaption className="row mu"><span>{pontos[0].x}: {formato(ys[0])}</span><span>{pontos.at(-1)!.x}: {formato(ys.at(-1)!)}</span></figcaption></figure>
 }
+const FaiscaFina = ({ p, alt, ponto }: { p: [number, number][]; alt: number; ponto: boolean }) => { const d = curva(p), f = p.at(-1)!; return <><path className="ref-area" d={`${d}L${f[0]},${alt}L${p[0][0]},${alt}Z`} /><path className="ref-linha" d={d} vectorEffect="non-scaling-stroke" />{ponto && <path className="ref-ponto" d={`M${f[0] - 3},${f[1]}h.01`} vectorEffect="non-scaling-stroke" />}</> }
 /** Gráfico pequenininho, para pôr ao lado de um nome: a linha e o último ponto. */
 export function Faisca({ ys, rotulo, cheia }: { ys: number[]; rotulo: string; cheia?: boolean }) {
   const mn = Math.min(...ys), mx = Math.max(...ys), h = useDesliza(ys.map(y => mx === mn ? .5 : (y - mn) / (mx - mn)), { estica: true })
-  if (ys.length < 2) return null
+  const fino = useRefino(); if (ys.length < 2) return null
   const larg = cheia ? 260 : 84, alt = cheia ? 44 : 26, m = cheia ? 0 : 4, X = (i: number) => m + i / (ys.length - 1) * (larg - 2 * m), Y = (i: number) => alt - 4 - h[i] * (alt - 8), l = ys.map((_, i) => `${X(i).toFixed(1)},${Y(i).toFixed(1)}`).join(' ')
-  return <svg className="faisca" width={cheia ? undefined : larg} height={cheia ? undefined : alt} preserveAspectRatio={cheia ? 'none' : undefined} viewBox={`0 0 ${larg} ${alt}`} role="img" aria-label={rotulo}><polygon points={`${X(0)},${alt} ${l} ${X(ys.length - 1)},${alt}`} /><polyline points={l} vectorEffect="non-scaling-stroke" />{!cheia && <circle cx={X(ys.length - 1)} cy={Y(ys.length - 1)} r="3" />}</svg>
+  return <svg className="faisca" width={cheia ? undefined : larg} height={cheia ? undefined : alt} preserveAspectRatio={cheia ? 'none' : undefined} viewBox={`0 0 ${larg} ${alt}`} role="img" aria-label={rotulo}>{fino ? <FaiscaFina p={ys.map((_, i) => [X(i), Y(i)])} alt={alt} ponto={!!cheia} /> : <><polygon points={`${X(0)},${alt} ${l} ${X(ys.length - 1)},${alt}`} /><polyline points={l} vectorEffect="non-scaling-stroke" /></>}{!cheia && <circle cx={X(ys.length - 1)} cy={Y(ys.length - 1)} r="3" />}</svg>
 }

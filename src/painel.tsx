@@ -1,4 +1,5 @@
 import { useDesliza, Vivo } from './vivo'
+import { TituloDe, useRefino } from './refino'
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLembrado } from './volta'
 import { Controles, DoLado, Suspenso, useEstreita, type Item } from './suspenso'
@@ -97,14 +98,16 @@ export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nad
   useLayoutEffect(() => { const c = caixa.current; if (!c) return; const f = () => { const w = Math.round(c.clientWidth); if (w > 0) setW(w) }; f(); const o = new ResizeObserver(f); o.observe(c); return () => o.disconnect() }, [tem])
   const inteiro = series.every(s => s.valores.every(Number.isInteger)), marcas = inteiro && !Number.isInteger(max / 2) ? [0, 1] : [0, .5, 1]
   const larg = (W - E - D) / n, bw = Math.max(3, Math.min(26, (larg * (larg < 14 ? .9 : .72) - (series.length - 1) * (larg < 14 ? 1 : 2)) / series.length)), y = (v: number) => T + (H - T - B) * (1 - Math.max(0, v) / max)
+  // prévia do refino: barras finas de ponta redonda num trilho apagado, e só uma na cor viva (a tocada; sem toque, a maior)
+  const fino = useRefino(), fw = Math.max(3, Math.min(series.length > 1 ? 11 : 15, larg * (larg < 16 ? .62 : .44) / series.length)), soma = baldes.map((_, i) => series[0].valores[i] || 0), forte = sob ?? soma.indexOf(Math.max(...soma)), vao = fw < 6 ? 1.5 : 4
   const passo = Math.ceil(n / Math.max(4, Math.min(16, Math.floor((W - E) / 44)))), dica = sob === null ? null : baldes[sob]
-  return <section className="card painel-graf"><div className="row"><h3>{titulo}</h3>{series.length > 1 && tem && <div className="painel-legenda">{series.map((s, i) => <span key={s.nome}><i className={'s' + i} />{s.nome}</span>)}</div>}</div>
+  return <section className="card painel-graf"><div className="row"><TituloDe>{titulo}</TituloDe>{series.length > 1 && tem && <div className="painel-legenda">{series.map((s, i) => <span key={s.nome}><i className={'s' + i} />{s.nome}</span>)}</div>}</div>
     {!tem ? <p className={'mu' + (teve.current ? ' painel-lugar' : '')}>{vazio}</p> : <>
       <div className="painel-svg" ref={caixa} onPointerLeave={() => setSob(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titulo}: ${series.map((s, i) => `${s.nome} ${formato(total[i])} no total`).join('; ')}`}>
           {marcas.map(k => <g key={k}><line className="grade-l" x1={E} x2={W - D} y1={y(max * k)} y2={y(max * k)} /><text className="eixo" x={E - 6} y={y(max * k) + 4} textAnchor="end">{formato(max * k)}</text></g>)}
           {baldes.map((b, i) => { const x0 = E + i * larg + (larg - (bw * series.length + (series.length - 1) * 2)) / 2; return <g key={i} className={sob === i ? 'sob' : undefined}>
-            {series.map((s, j) => { const v = s.valores[i]; return <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(alt[i * series.length + j] * max), bw, H - B - y(alt[i * series.length + j] * max))} data-v={v} /> })}
+            {fino ? series.map((s, j) => { const x = E + i * larg + (larg - fw * series.length - vao * (series.length - 1)) / 2 + j * (fw + vao), h = s.valores[i] > 0 ? Math.max(fw, alt[i * series.length + j] * (H - T - B)) : 0; return <g key={j}><rect className="ref-trilho" x={x} y={T} width={fw} height={H - T - B} rx={fw / 2} />{h > 0 && <rect className="ref-barra" x={x} y={H - B - h} width={fw} height={h} rx={fw / 2} style={{ fill: `url(#ref-${i === forte ? 'viva' : 'calma'}${j})` }} data-v={s.valores[i]} />}</g> }) : series.map((s, j) => { const v = s.valores[i]; return <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(alt[i * series.length + j] * max), bw, H - B - y(alt[i * series.length + j] * max))} data-v={v} /> })}
             {i % passo === 0 && <text className="eixo" x={E + i * larg + larg / 2} y={H - 8} textAnchor="middle">{b.curto}</text>}
             <rect className="alvo" x={E + i * larg} y={0} width={larg} height={H} tabIndex={-1} onPointerEnter={() => setSob(i)} onClick={() => setSob(i)} /></g> })}
         </svg>
