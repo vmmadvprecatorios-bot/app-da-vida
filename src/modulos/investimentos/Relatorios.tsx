@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDados, type Banco } from '../../dados'
 import { Frente, Palco } from '../../progresso'
 import { Escolha, Janela } from '../../ui'
-import { recado, semRecado } from '../../volta'
+import { useRecado } from '../../volta'
 import { Vivo } from '../../vivo'
 import type { Ativo } from './contas'
 import { comparaTri, conferePapel, curto, grande, indicadores, isoBr, mudou, nomeTri, oficial, trimestres, type Ficha, type Indicador, type Par, type Tri } from './indicadores'
@@ -46,7 +46,7 @@ export function Relatorios({ b }: { b: Banco }) {
   const lidas = useMemo(() => { const t = new Map<string, Tri[]>(); for (const e of es) for (const c of e.codigos) { const l = serie(s.fichas[c] || null, renda.itens[c]?.lucros || null).tris; if (l.length > (t.get(e.raiz)?.length || 0)) t.set(e.raiz, l) } return new Map((s.lista?.docs || []).map(d => [d.id, lerDoc(d, tituloDoc(d), t.get(d.raiz) || [])])) }, [es, s.lista, s.fichas, renda.itens])
   useEffect(() => { if (pronto && s.lista) marcarVisto(banco) }, [pronto, s.lista])
   // veio de um aviso do sino ("rel:HGLG:2026-12-30"): mostra o documento dele, mesmo com a carteira filtrada
-  const [alvo, setAlvo] = useState(() => recado('investimentos:rel-aviso')); useEffect(() => semRecado('investimentos:rel-aviso'), [])
+  const [alvo, setAlvo] = useState(useRecado('investimentos:rel-aviso'))
   const janela = alvo && <DoAviso chave={alvo} docs={s.lista?.docs} buscando={!!s.buscando || !s.lista} falha={s.falha} nome={empresas(banco).find(e => e.raiz === alvo.split(':')[1])?.codigos.join(', ')} fechar={() => setAlvo('')} />
   const nome = new Map(es.map(e => [e.raiz, e.codigos.join(', ')])), meus = (s.lista?.docs || []).filter(d => nome.has(d.raiz)), empOk = nome.has(emp) ? emp : TODAS, daEmp = meus.filter(d => empOk === TODAS || d.raiz === empOk)
   const tipos = (Object.keys(NOME_DOC) as GrupoDoc[]).map(g => [g, daEmp.filter(d => d.grupo === g).length] as const).filter(x => x[1] || x[0] === tipo), termo = sem(busca.trim()).split(/\s+/).filter(Boolean)
