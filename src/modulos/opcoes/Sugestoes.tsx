@@ -37,7 +37,7 @@ const QUAIS: [Qual, string][] = [['plano', 'Pelo Plano'], ['coberta', 'Venda cob
 const quantas = (l: { liq: Liquidez }[]) => { const n = l.filter(x => x.liq === 'boa').length; return n ? plural(n, 'sugestão', 'sugestões') : l.length ? 'só com pouco negócio' : 'nenhuma agora' }
 
 /** A carteira na bolsa com as metas, as ações livres e o que já está protegido ou prometido. */
-function usePosicoes() {
+export function usePosicoes() {
   const { banco: b } = useDados(), { grupos, regras } = useEquilibrio(b), alvos = useMemo(() => equilibrio(grupos).alvos, [grupos])
   return useMemo(() => {
     const tem = posses(b).bolsa, cob = cobertura(b, tem), presas = new Map<string, number>(), protegidas = new Map<string, number>(), prometido = new Map<string, number>(), mais = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) || 0) + n)
