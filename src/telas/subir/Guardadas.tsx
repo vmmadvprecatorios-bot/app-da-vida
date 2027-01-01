@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Nome } from '../../refino'
 import { gravar, useDados } from '../../dados'
 import { br, porOrdem } from '../../regras'
 import { Campo, dataBr, Janela } from '../../ui'
@@ -9,7 +10,7 @@ const quando = (p: Plano) => p.em_uso ? 'em uso' : p.guardado_em ? dataBr(p.guar
 export function DietasGuardadas() {
   const { banco: b } = useDados(), l = b.saude_planos.filter(p => p.tipo === 'dieta' && (p.em_uso || p.conteudo.refeicoes)).sort((x, y) => +y.em_uso - +x.em_uso || (y.guardado_em || '').localeCompare(x.guardado_em || '')), [ver, setVer] = useState(''), p = l.find(x => x.id === ver)
   if (!l.length) return null
-  return <><h2>Dietas guardadas</h2><div className="card">{l.map(x => <button type="button" className="item" key={x.id} onClick={() => setVer(x.id)}><span>{x.nome}<small>{x.em_uso ? 'É a que está valendo' : `${x.conteudo.refeicoes!.length} refeições`}</small></span><span className="tag">{quando(x)}</span></button>)}</div>{p && <Ver key={p.id} p={p} aoFechar={() => setVer('')} />}</>
+  return <><h2>Dietas guardadas</h2><div className="card">{l.map(x => <button type="button" className="item" key={x.id} onClick={() => setVer(x.id)}><Nome de={x.nome}><small>{x.em_uso ? 'É a que está valendo' : `${x.conteudo.refeicoes!.length} refeições`}</small></Nome><span className="tag">{quando(x)}</span></button>)}</div>{p && <Ver key={p.id} p={p} aoFechar={() => setVer('')} />}</>
 }
 function Ver({ p, aoFechar }: { p: Plano; aoFechar: () => void }) {
   const { banco: b } = useDados(), [nome, setNome] = useState(p.nome), c = p.conteudo

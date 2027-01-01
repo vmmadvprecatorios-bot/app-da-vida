@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Nome } from '../refino'
 import { apagar, gravar, novoId, useDados, type Exercicio, type Ficha, type Mob, type Nota, type Refeicao, type Tabela, type Tipo } from '../dados'
 import { blocoEm, br, entrarEmpatada, iso, naVez, porOrdem, vezes } from '../regras'
 import { Apagar, Campo, dataBr, Janela, Numero } from '../ui'
@@ -27,7 +28,7 @@ const fim = (l: Ord[]) => Math.max(0, ...l.map(x => x.ordem)) + 1
 /** Lista com ▲ ▼: a ordem nova vai inteira para o banco, só nas linhas que mudaram. */
 function Lista<T extends Ord>({ t, itens, linha, abrir }: { t: Tabela; itens: T[]; linha: (x: T) => [string, string]; abrir: (x: T) => void }) {
   const mover = (i: number, n: number) => { const l = [...itens]; [l[i], l[i + n]] = [l[i + n], l[i]]; l.forEach((x, j) => { if (x.ordem !== j + 1) gravar(t, { ...x, ordem: j + 1 } as never) }) }
-  return <div>{itens.map((x, i) => { const [a, s] = linha(x); return <div className="tr-linha" key={x.id}><button type="button" className="item" onClick={() => abrir(x)}><span>{a}<small>{s}</small></span></button><button type="button" aria-label={`Subir ${a}`} disabled={!i} onClick={() => mover(i, -1)}>▲</button><button type="button" aria-label={`Descer ${a}`} disabled={i === itens.length - 1} onClick={() => mover(i, 1)}>▼</button></div> })}</div>
+  return <div>{itens.map((x, i) => { const [a, s] = linha(x); return <div className="tr-linha" key={x.id}><button type="button" className="item" onClick={() => abrir(x)}><Nome de={a}><small>{s}</small></Nome></button><button type="button" aria-label={`Subir ${a}`} disabled={!i} onClick={() => mover(i, -1)}>▲</button><button type="button" aria-label={`Descer ${a}`} disabled={i === itens.length - 1} onClick={() => mover(i, 1)}>▼</button></div> })}</div>
 }
 /** Janela de lista + formulário para as tabelas simples. */
 function Editor<T extends Ord>({ titulo, t, itens, linha, campos, novo, rotuloNovo, ler = x => x as unknown as V, montar = (x, v) => ({ ...x, ...v }), aoFechar }: { titulo: string; t: Tabela; itens: T[]; linha: (x: T) => [string, string]; campos: Def[]; novo: () => T; rotuloNovo: string; ler?: (x: T) => V; montar?: (x: T, v: V) => T; aoFechar: () => void }) {
@@ -65,7 +66,7 @@ function TrocaDeBloco({ aoFechar, aoVoltar }: { aoFechar: () => void; aoVoltar: 
   const mover = (i: number, n: number) => { const l = [...ordem]; [l[i], l[i + n]] = [l[i + n], l[i]]; setOrdem(l) }
   return <Janela titulo="Troca de bloco" aoFechar={aoFechar}>{ordem.length < 2 ? <><p className="mu">Serve para revezar dois ou mais grupos de fichas, por exemplo a cada 4 semanas. Primeiro escreva o nome do bloco em cada ficha: toque na ficha, em Mudar os dados da ficha, e preencha Bloco. Com dois blocos, a troca aparece aqui.</p><div className="acoes"><button type="button" onClick={aoVoltar}>Voltar</button>{c && <button type="button" onClick={() => { pôr(null); aoVoltar() }}>Desligar a troca</button>}</div></>
     : <form onSubmit={e => { e.preventDefault(); if (certo) { pôr({ inicio, semanas: semanas!, ordem }); aoVoltar() } }}><div className="campos"><Campo rotulo="O primeiro bloco começou em"><input type="date" required value={inicio} onChange={e => setInicio(e.target.value)} /></Campo><Campo rotulo="Trocar a cada (semanas)"><Numero valor={semanas} inteiro max={26} aoMudar={setSemanas} /></Campo></div>
-      <h3 className="tr-h3">Ordem</h3>{ordem.map((x, i) => <div className="tr-linha" key={x}><span className="item"><span>{x}<small>{b.treino_fichas.filter(f => f.ativo && f.na_sequencia && f.bloco === x).map(f => f.codigo).join(', ')}</small></span></span><button type="button" aria-label={`Subir ${x}`} disabled={!i} onClick={() => mover(i, -1)}>▲</button><button type="button" aria-label={`Descer ${x}`} disabled={i === ordem.length - 1} onClick={() => mover(i, 1)}>▼</button></div>)}
+      <h3 className="tr-h3">Ordem</h3>{ordem.map((x, i) => <div className="tr-linha" key={x}><span className="item"><Nome de={x}><small>{b.treino_fichas.filter(f => f.ativo && f.na_sequencia && f.bloco === x).map(f => f.codigo).join(', ')}</small></Nome></span><button type="button" aria-label={`Subir ${x}`} disabled={!i} onClick={() => mover(i, -1)}>▲</button><button type="button" aria-label={`Descer ${x}`} disabled={i === ordem.length - 1} onClick={() => mover(i, 1)}>▼</button></div>)}
       {k && <p role="status">Agora: <b>{k.atual}</b>. Em {dataBr(k.troca)} passa para <b>{k.seguinte}</b>.</p>}
       <div className="acoes"><button type="submit" className="pri salvar" disabled={!certo}>Guardar</button><button type="button" onClick={aoVoltar}>Voltar</button>{c && <button type="button" onClick={() => { pôr(null); aoVoltar() }}>Desligar a troca</button>}</div></form>}</Janela>
 }
@@ -95,5 +96,5 @@ export function EditarFichas({ inicial, exercicio, subir, aoFechar }: { inicial?
     <div className="acoes"><button type="button" className="pri" onClick={novaFicha}>Nova ficha</button><button type="button" onClick={() => setBlocos(true)}>Troca de bloco</button>{subir && <button type="button" onClick={subir}>Subir treino de um arquivo</button>}</div><Fora itens={fora} nome={x => `${x.codigo} ${x.nome}`} abrir={setF} /></Janela>
 }
 function Fora<T extends Ord>({ itens, nome, abrir }: { itens: T[]; nome: (x: T) => string; abrir: (x: T) => void }) {
-  return itens.length ? <details className="card"><summary>Fora da lista<span className="tag">{itens.length}</span></summary><div className="in">{itens.map(x => <button type="button" className="item" key={x.id} onClick={() => abrir(x)}><span>{nome(x)}<small>O histórico continua guardado</small></span></button>)}</div></details> : null
+  return itens.length ? <details className="card"><summary>Fora da lista<span className="tag">{itens.length}</span></summary><div className="in">{itens.map(x => <button type="button" className="item" key={x.id} onClick={() => abrir(x)}><Nome de={nome(x)}><small>O histórico continua guardado</small></Nome></button>)}</div></details> : null
 }

@@ -1,4 +1,5 @@
 import { Rola } from '../rola'
+import { Nome } from '../refino'
 import { Vivo } from '../vivo'
 import { useLembrado } from '../volta'
 import { useState } from 'react'
@@ -42,7 +43,7 @@ function Dias({ ir, abrir }: { ir: (id: string) => void; abrir: (p: Parte) => vo
       const dito = `${x.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${dataBr(k)}: ${oque}, ${q} de ${itensDo(b).length} itens do dia${b.dia_notas.some(z => z.dia === k) ? ', com anotação' : ''}`
       return <button key={k} disabled={k > h} className={[f ? 't' : r?.situacao === 'descanso' ? 'd' : '', k === h ? 'h' : '', x.getMonth() !== m.getMonth() ? 'fora' : '', b.dia_notas.some(z => z.dia === k) ? 'nota' : ''].join(' ')} aria-label={dito} title={dito} onClick={() => setAberto(k)}><span>{x.getDate()}</span><b>{f ? f.codigo : r?.situacao === 'descanso' ? 'desc.' : ''}</b><Barrinha v={q / itensDo(b).length} /></button> })}</div>
       <section className="card"><h3>No mês</h3><div className="nums tr-mes">{([[t.treinos, 'musculação'], [t.cardio, 'cardio'], [t.mobilidade, 'mobilidade'], [t.perdidos, 'dias úteis perdidos']] as const).map(([x, r]) => <div key={r}><b><Vivo>{x}</Vivo></b><span>{r}</span></div>)}</div>
-        <h3 className="tr-feitos">Treinos feitos, desde o início</h3>{fs.length ? <Rola nome="Treinos feitos">{fs.map(f => <div className="item" key={f.id}><span>{nome(f)}{!f.ativo && <small className="mu"> · fora da lista</small>}</span><b><Vivo>{vezes(b, f.id)}</Vivo></b></div>)}</Rola> : <p className="mu">Nenhuma ficha ainda.</p>}</section></Grade>
+        <h3 className="tr-feitos">Treinos feitos, desde o início</h3>{fs.length ? <Rola nome="Treinos feitos">{fs.map(f => <div className="item" key={f.id}><Nome de={nome(f)}>{!f.ativo && <small className="mu"> · fora da lista</small>}</Nome><b><Vivo>{vezes(b, f.id)}</Vivo></b></div>)}</Rola> : <p className="mu">Nenhuma ficha ainda.</p>}</section></Grade>
     <p className="mu">O dia pintado é dia com treino feito. A barrinha mostra quanto dos {itensDo(b).length} itens do dia foi cumprido. O pontinho no canto diz que há uma anotação.</p>
     <Semanas />
     {aberto && <DiaAberto dia={aberto} aoFechar={() => setAberto('')} ir={ir} />}</>
@@ -72,6 +73,6 @@ function Pesos() {
     <div className="grade">{grafico('Peso', 'kg', p, x => x.kg)}{grafico('Cintura', 'cm', cs, x => x.cintura!)}{grafico('Quadril', 'cm', qs, x => x.quadril!)}</div>
     <AjusteDeMedir />
     <div className="row tr-sec"><h2>Pesagens</h2><button onClick={() => { setNovo(true); setDia(hoje) }}>De outro dia</button></div>
-    {l.length > 0 && <div className="card">{(todas ? l : l.slice(0, 6)).map(x => <button className="item" key={x.dia} onClick={() => { setNovo(false); setDia(x.dia) }}><span>{dataBr(x.dia)}{(x.cintura != null || x.quadril != null) && <small>{[x.cintura != null && `cintura ${br(x.cintura, 1)} cm`, x.quadril != null && `quadril ${br(x.quadril, 1)} cm`].filter(Boolean).join(' · ')}</small>}</span><b>{br(x.kg, 1)} kg</b></button>)}</div>}{l.length > 6 && <button className="solto" onClick={() => setTodas(!todas)}>{todas ? 'Só as últimas' : `Ver as ${l.length} pesagens`}</button>}
+    {l.length > 0 && <div className="card">{(todas ? l : l.slice(0, 6)).map(x => <button className="item" key={x.dia} onClick={() => { setNovo(false); setDia(x.dia) }}><Nome de={dataBr(x.dia)}>{(x.cintura != null || x.quadril != null) && <small>{[x.cintura != null && `cintura ${br(x.cintura, 1)} cm`, x.quadril != null && `quadril ${br(x.quadril, 1)} cm`].filter(Boolean).join(' · ')}</small>}</Nome><b>{br(x.kg, 1)} kg</b></button>)}</div>}{l.length > 6 && <button className="solto" onClick={() => setTodas(!todas)}>{todas ? 'Só as últimas' : `Ver as ${l.length} pesagens`}</button>}
     {dia && <Janela titulo={novo ? 'Pesagem de outro dia' : `Pesagem de ${dataBr(dia)}`} aoFechar={() => setDia('')}>{novo && <EscolheDia dia={dia} ate={hoje} aoMudar={setDia} />}<FormPeso key={dia} dia={dia} aoPronto={() => setDia('')} /></Janela>}</>
 }

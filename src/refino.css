@@ -1,43 +1,61 @@
-/* PRÉVIA DO REFINO (01/01/2027), ligada só por data-refino no <html>: "1" Suave (acabamento sobre os quadros de hoje), "2" Vidro fumê (o material da imagem que o dono escolheu).
-   Nada aqui vale sem o atributo. Cores: só as variáveis do tema. Menu, barra e alto das telas não mudam. */
-:root[data-refino]{
-  --rv0a:color-mix(in srgb,var(--tb) 62%,#fff);--rv0b:var(--tb);--rv1a:color-mix(in srgb,var(--apb) 62%,#fff);--rv1b:var(--apb);
-  --rc0a:color-mix(in srgb,var(--tx) 62%,transparent);--rc0b:color-mix(in srgb,var(--tx) 30%,transparent);--rc1a:color-mix(in srgb,var(--apb) 76%,transparent);--rc1b:color-mix(in srgb,var(--apb) 40%,transparent);
-  --ra:color-mix(in srgb,var(--tb) 54%,transparent);--fio1:color-mix(in srgb,var(--tx) 9%,transparent);--luz1:rgba(255,255,255,.1);--sombra1:0 12px 20px -18px rgba(0,0,0,.7);--ladrilho:color-mix(in srgb,var(--tx) 4.5%,transparent)}
-:root[data-refino]:not([data-tema=escuro]){--rv0a:var(--tv);--rv0b:var(--tb);--rv1a:var(--apv);--rv1b:var(--apb);--rc0a:color-mix(in srgb,var(--tx) 30%,transparent);--rc0b:color-mix(in srgb,var(--tx) 46%,transparent);--rc1a:color-mix(in srgb,var(--apv) 62%,transparent);--rc1b:color-mix(in srgb,var(--apb) 72%,transparent);
-  --ra:color-mix(in srgb,var(--tb) 34%,transparent);--luz1:rgba(255,255,255,.95);--sombra1:0 14px 22px -19px color-mix(in srgb,var(--tb2) 50%,#1a1a1a)}
-/* ---------- as duas versões: letra, marcas, listas e gráficos ---------- */
-:root:root:root[data-refino][data-cor][data-tema]{
+/* ACABAMENTO DOS QUADROS E FUMÊ (01/01/2027, escolha do dono). Vale no app inteiro; cores só pelas variáveis do tema. Menu, barra e alto das telas não mudam.
+   FUMÊ: --fume vai de 0 (quadros cheios) a 1 (bem fumê), posto por public/tema.js antes do 1º desenho e por tema.ts quando a pessoa mexe. Tudo sai dele por conta, sem classe:
+   --fa sobe de 0 a 1 na primeira metade, --fb na segunda. Com foto de fundo, --piso é o mínimo de cobertura para a letra continuar legível, pela luz mais clara e mais escura da foto (--luz-max e --luz-min, medidas em perfil.ts). */
+:root{--fume:.5;--fa:min(1,var(--fume)*2);--fb:max(0,var(--fume)*2 - 1);--piso:0;--mais:0;--luz-max:1;--luz-min:0;--borra:blur(calc(3px + var(--fume)*30px)) saturate(calc(1 + var(--fume)*.6));
+  --rv0a:var(--tv);--rv0b:var(--tb);--rv1a:var(--apv);--rv1b:var(--apb);--rc0a:color-mix(in srgb,var(--tx) 30%,transparent);--rc0b:color-mix(in srgb,var(--tx) 46%,transparent);--ra:color-mix(in srgb,var(--tb) 34%,transparent);
+  --fio1:color-mix(in srgb,var(--tb2) 13%,rgba(255,255,255,.5));--luz1:#fff;--sombra1:0 16px 26px -21px color-mix(in srgb,var(--tb2) 62%,#222);
+  --cobre:max(var(--piso),.74 - var(--fa)*.19 - var(--fb)*.19 + var(--mais));
+  --folha:linear-gradient(168deg,rgba(255,255,255,calc(var(--fa)*.8 - var(--fb)*.08)),rgba(255,255,255,calc(var(--fa)*.17)) 46%,rgba(255,255,255,calc(var(--fa)*.3 - var(--fb)*.04)));
+  --base:color-mix(in srgb,color-mix(in srgb,var(--tb) calc(9% - var(--fb)*5%),#fff) calc(var(--cobre)*100%),transparent);
+  --ladrilho:linear-gradient(168deg,rgba(255,255,255,calc(.5 + var(--fa)*.4)),rgba(255,255,255,calc(.3 + var(--fa)*.15)));--tinta:calc(21% - var(--fb)*14%)}
+:root[data-tema=escuro]{--rv0a:color-mix(in srgb,var(--tb) 62%,#fff);--rv1a:color-mix(in srgb,var(--apb) 62%,#fff);--rc0a:color-mix(in srgb,var(--tx) 62%,transparent);--rc0b:color-mix(in srgb,var(--tx) 30%,transparent);--ra:color-mix(in srgb,var(--tb) 54%,transparent);
+  --fio1:rgba(255,255,255,.08);--luz1:rgba(255,255,255,calc(.1 + var(--fa)*.1 + var(--fb)*.06));--sombra1:0 14px 22px -20px rgba(0,0,0,.85);
+  --cobre:max(var(--piso),.76 - var(--fa)*.18 - var(--fb)*.16 + var(--mais));
+  --folha:linear-gradient(168deg,rgba(255,255,255,calc((var(--fa)*.125 + var(--fb)*.02)*var(--brilha,1))),rgba(255,255,255,calc(var(--fa)*.04*var(--brilha,1))) 36%,rgba(255,255,255,calc(var(--fa)*.012)) 70%,rgba(0,0,0,calc(var(--fa)*.08)));
+  --base:color-mix(in srgb,color-mix(in srgb,var(--card2) calc(100% - var(--fb)*76%),#000) calc(var(--cobre)*100%),transparent);
+  --ladrilho:linear-gradient(168deg,rgba(255,255,255,calc(.045 + var(--fa)*.03)),rgba(255,255,255,calc(.045 - var(--fa)*.02)))}
+/* a cor de hoje, que some conforme o fumê sobe */
+:root{--cheio:color-mix(in srgb,var(--card) calc((1 - var(--fa))*100%),transparent)}
+/* foto de fundo: cobertura mínima. Escuro: a foto mais clara não passa do cinza escuro. Claro: a mais escura não desce do cinza claro */
+:root[data-vidro=sim][data-fundo=foto]{--piso:calc((.83 - min(.8,var(--luz-min)))/(.97 - min(.8,var(--luz-min))))}
+:root[data-tema=escuro][data-vidro=sim][data-fundo=foto]{--brilha:.6;--piso:calc((max(.2,var(--luz-max)) - .14)/(max(.2,var(--luz-max)) - .09))}
+/* quanto mais o fundo passa, mais a letra apagada e o número puxam para a cor do texto */
+:root{--puxa:calc(var(--fa)*32%)}:root[data-tema=escuro]{--puxa:calc(var(--fa)*46%)}:root[data-vidro=sim][data-fundo=foto]{--puxa:calc(12% + var(--fa)*34%)}
+/* celular: sem desfoque (a tela rola leve) e um pouco mais de cobertura no lugar */
+@media(max-width:760px),(pointer:coarse){:root{--mais:.14;--borra:none}}
+/* ---------- letra, marcas, listas e gráficos ---------- */
+:root:root:root:root[data-cor][data-tema]{
   /* o quadro */
   & main :is(.card:not(.frente,.lado,details,.card .card,.segunda .card),.segunda){border:1px solid var(--fio1);border-radius:20px;box-shadow:inset 0 1px 0 var(--luz1),var(--sombra1);padding:20px}
   & main .palco>.card.lado{border-radius:22px;border-color:color-mix(in srgb,var(--p1) 20%,transparent)}
   & main .card.frente{border-radius:26px}
   /* título em peso médio; nada de marca grossa na beira */
   & main .card :is(h2,h3),& main .segunda h3{font-weight:550;letter-spacing:-.005em}
-  & main .card :is(h3,.row>h3)::before,& main .card>h3:first-child::before,& main :is(.segunda,.hj-semana)::before,& main .area.card::before{content:none!important}
+  & main .card :is(h3,.row>h3)::before,& main .card>h3:first-child::before,& main :is(.segunda,.hj-semana)::before,& main .area.card::before,& main .painel-nums .card::before{content:none!important}& main .painel-nums .card{padding-left:18px}
   & main .frente>h2{font-size:19px;font-weight:550}
-  & main .card .ref-sub{font-family:"Montserrat Variable",system-ui,sans-serif;font-size-adjust:none;display:block;margin-top:4px;line-height:1.3;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--mu)}
+  & main .card .ref-tit{min-width:0;& h3{margin:0}}& main .card .ref-sub{font-family:"Montserrat Variable",system-ui,sans-serif;font-size-adjust:none;margin:4px 0 0;line-height:1.3;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--mu)}
   & main .card .mu{font-weight:400}
   /* números em peso médio, a unidade menor */
   & main .frente-num{font-weight:600;letter-spacing:-.035em}& main .frente-conta.frente-conta{font-weight:500;font-size:15px}
-  & main .lado-num{font-weight:550;font-size:28px;letter-spacing:-.03em;line-height:1.15;margin:2px 0}
+  & main .palco>.card.lado{container-type:inline-size}& main .lado-num{font-weight:550;font-size:clamp(17px,15.5cqi,28px);letter-spacing:-.03em;line-height:1.15;margin:2px 0}
   & main .frente .porcento{font-weight:600}
-  & .ref-uni{font-size:.56em;font-weight:500;letter-spacing:0;margin-left:.22em}& .ref-uni.pct{margin-left:.06em}& .ref-uni.antes{margin:0 .26em 0 0}
+  & .ref-uni{font-size:.56em;font-weight:500;letter-spacing:0;margin-left:.05em}& .ref-uni.antes{margin:0 .05em 0 0}
   & main .area-num b{font-weight:550;font-size:clamp(15px,6.2cqi,21px);letter-spacing:-.025em}& main .area-num>div>span{font-size:12px;flex:none}& main .area-num>div{gap:3px}& main .area-num b{line-height:26px}
   & main .anel-leg b{font-weight:550}& main .item>b{font-weight:550}
   /* pílulas: variação, situação e selos */
-  & .ref-pil,& main .area-num>div>small:not([data-sem]){display:inline-block;width:fit-content;padding:2px 8px;border-radius:99px;font-style:normal;font-size:11.5px;font-weight:550;line-height:1.35;min-height:0;white-space:nowrap;background:color-mix(in srgb,currentColor 13%,transparent)}
+  & .ref-pil,& main .area-num>div>small:not([data-sem]){display:inline-block;width:fit-content;padding:2px 8px;border-radius:99px;font-style:normal;font-size:11.5px;font-weight:550;line-height:1.35;min-height:0;white-space:nowrap;background:color-mix(in srgb,currentColor 11%,transparent)}
   & main .area-num>div>small{margin-top:3px}
+  & main :is(.bom,.area-num>div>small.bom):not(.frente *,button,.tag){color:color-mix(in srgb,var(--bom),var(--tx) var(--puxa))}& main :is(.perigo,.area-num>div>small.perigo):not(.frente *,button,.tag){color:color-mix(in srgb,var(--perigo),var(--tx) var(--puxa))}
   & .ref-resto{display:block;margin-top:5px;font-weight:400;color:var(--mu)}& main .frente .ref-resto{color:var(--tx)}
   & main .tag:not(.tr-vez,.perigo,.bom){border:0;padding:3px 10px;font-size:12px;font-weight:500;background:color-mix(in srgb,var(--apk) 72%,transparent)}
   /* ícone do canto: um botão redondo pequeno */
   & main .area-topo>i{width:32px;height:32px;border-radius:50%}& main .area-topo svg{width:16px;height:16px}
-  & main :is(.area-topo>span,.item>span[aria-hidden]:last-child){flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--mu);font-size:16px;line-height:1;padding-bottom:2px}
+  & main :is(.area-topo>span,.item>span[aria-hidden]:last-child){flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--tx);font-size:16px;line-height:1;padding-bottom:2px}
   & main .area-pe{border-top-color:var(--fio1)}
   /* listas: inicial redonda, nome, linha apagada; sem zebra */
   & main .item:not(.agenda-ev,.orc-linha,.ck){background:none;border-radius:14px;padding:9px 4px;min-height:56px}
   & main .item>span[data-ini]{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;align-items:center;line-height:1.3;font-size:14.5px;flex:1}
-  & main .item>span[data-ini]::before{content:attr(data-ini);grid-row:1/3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13.5px;font-weight:600;color:var(--tx);background:linear-gradient(160deg,color-mix(in srgb,var(--tx) 17%,transparent),color-mix(in srgb,var(--tx) 7%,transparent));box-shadow:inset 0 1px 0 var(--luz1)}
+  & main .item>span[data-ini]::before{content:attr(data-ini);content:attr(data-ini) / "";grid-row:1/3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13.5px;font-weight:600;color:var(--tx);background:linear-gradient(160deg,color-mix(in srgb,var(--tx) 17%,transparent),color-mix(in srgb,var(--tx) 7%,transparent));box-shadow:inset 0 1px 0 var(--luz1)}
   & main .item>span[data-ini]>small{grid-column:2;font-size:12.5px}
   & main .pp-atencao .item{background:var(--ladrilho);border:1px solid var(--fio1);border-radius:16px;padding:11px 14px}& main .pp-atencao .item>span[data-ini]::before{color:var(--ti);background:var(--tc)}
   & main .pp-atencao{display:grid;gap:10px 20px}
@@ -46,8 +64,8 @@
   /* gráfico de barras */
   & main .painel-svg .grade-l{stroke:none}& main .painel-svg .eixo{font-size:11.5px}
   & .ref-trilho{fill:color-mix(in srgb,var(--tx) 5.5%,transparent)}& .ref-barra{transition:none}& main .painel-svg g.sob .alvo,& main .investimentos-faixa{fill:transparent!important}
-  & main :is(.painel-legenda,.investimentos-legenda) i{width:8px;height:8px;border-radius:50%}
-  & main .painel-graf:has(.ref-barra) :is(.painel-legenda,.painel-dica) span:nth-of-type(1)>i{background:linear-gradient(90deg,var(--tb) 50%,color-mix(in srgb,var(--tx) 62%,transparent) 50%)!important;width:14px;border-radius:5px}& main .painel-graf:has(.ref-barra) :is(.painel-legenda,.painel-dica) span:nth-of-type(2)>i{background:var(--apb)!important}
+  & main :is(.painel-legenda,.investimentos-legenda) i{width:8px;height:8px;border-radius:50%}& main :is(.painel-legenda,.painel-dica) i.s0{background:var(--rv0b)}& main :is(.painel-legenda,.painel-dica) i.s1{background:var(--rv1b)}
+  & main .di-refs>article{background:var(--ladrilho);border-color:var(--fio1)}
   & main .painel-dica{border-radius:14px;border-color:var(--fio1)}
   & main .painel-tabela>summary{font-size:12.5px}
   /* rosca fina, ponta redonda, porcentagem em destaque na lista */
@@ -60,7 +78,7 @@
   & main .faisca .ref-area{fill:url(#ref-area);stroke:none}& main .faisca .ref-linha{fill:none;stroke:var(--tb);stroke-width:1.7;stroke-linecap:round}& main .faisca .ref-ponto{stroke:var(--tb);stroke-width:7;stroke-linecap:round;fill:none}& main .area>.faisca{height:52px}
   & main .linha polygon{fill:url(#ref-area)}& main .linha polyline{stroke:var(--tb);stroke-width:1.9}& main .linha circle{fill:var(--tb)}
   /* progresso: fino, em pedaços ou em meia-lua */
-  & main .prog-trilho{height:6px}& main .trilho{height:6px}
+  & main .prog-trilho{height:6px}& main .trilho{height:6px}&:not([data-tema=escuro]) main .trilho>i:not([style*="--c"]){background-color:color-mix(in srgb,var(--tb),#000 calc(var(--fa)*6%))}
   & .ref-blocos{display:flex;gap:5px;margin-top:8px}& .ref-blocos>span{flex:1;height:11px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--tx) 9%,transparent)}& .ref-blocos i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--p1) 100%,#000),color-mix(in srgb,var(--p1) 70%,#fff))}
   & .ref-lua{position:relative;width:min(188px,100%);margin:6px auto 2px}& .ref-lua svg{display:block;width:100%;overflow:visible}& .ref-lua path{fill:none;stroke-width:8;stroke-linecap:round}& .ref-lua-t{stroke:color-mix(in srgb,var(--tx) 10%,transparent)}& .ref-lua-v{stroke:var(--p1)}
   & .ref-lua p{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;align-items:center;gap:0;margin:0;justify-content:center}& .ref-lua b{font-size:26px;font-weight:550;letter-spacing:-.03em;line-height:1.05;color:var(--tx)}& .ref-lua small:not(.ref-uni){font-size:11.5px;color:var(--mu)}
@@ -70,14 +88,41 @@
   /* quadro da frente: a mesma cor, com a luz mais fina */
   & main .card.frente{border-color:color-mix(in srgb,var(--tx) 17%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 18px 26px -21px color-mix(in srgb,var(--c3) 70%,#000)}
 }
-/* ---------- 1 SUAVE: os painéis de hoje; os dois resumos com a cor mais calma ---------- */
-:root:root:root[data-refino="1"][data-cor][data-tema] main .palco>.card.lado{background:linear-gradient(170deg,color-mix(in srgb,var(--q) 92%,#fff),color-mix(in srgb,var(--q) 88%,var(--card2)) 40%,color-mix(in srgb,var(--q) 62%,var(--card2)));box-shadow:inset 0 1px 0 var(--luz1),var(--sombra1)}
-/* ---------- 2 VIDRO FUMÊ: o quadro vira vidro, com a luz entrando por cima ---------- */
-:root[data-refino="2"]{--vidro:linear-gradient(168deg,rgba(255,255,255,.125),rgba(255,255,255,.04) 36%,rgba(255,255,255,.012) 70%,rgba(0,0,0,.08)),color-mix(in srgb,var(--card2) 58%,transparent);--fio1:rgba(255,255,255,.075);--luz1:rgba(255,255,255,.2);--sombra1:0 14px 22px -20px rgba(0,0,0,.85);--ladrilho:linear-gradient(168deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
-:root[data-refino="2"]:not([data-tema=escuro]){--vidro:linear-gradient(168deg,rgba(255,255,255,.92),rgba(255,255,255,.58) 46%,rgba(255,255,255,.7)),color-mix(in srgb,var(--tb) 7%,transparent);--fio1:color-mix(in srgb,var(--tb2) 13%,rgba(255,255,255,.5));--luz1:#fff;--sombra1:0 16px 26px -21px color-mix(in srgb,var(--tb2) 62%,#222);--ladrilho:linear-gradient(168deg,rgba(255,255,255,.95),rgba(255,255,255,.5))}
-:root:root:root[data-refino="2"][data-cor][data-tema]{
-  & main :is(.card:not(.frente,.lado,.card .card,.segunda .card),.segunda){background:var(--vidro);border-radius:24px;-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%)}
-  & main .palco>.card.lado{background:radial-gradient(130% 90% at 50% -12%,color-mix(in srgb,var(--p1) 21%,transparent),transparent 76%),var(--vidro);border-color:color-mix(in srgb,var(--p1) 17%,transparent);border-radius:26px;box-shadow:inset 0 1px 0 var(--luz1),var(--sombra1);-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%)}
-  & main .card.frente{border-radius:28px;background:linear-gradient(168deg,rgba(255,255,255,.11),rgba(255,255,255,.02) 36%,transparent 60%),linear-gradient(158deg,var(--c1),var(--c2) 46%,var(--c3))}
-  & main .set input,& main .card :is(input,select):not([type=checkbox]){background-color:color-mix(in srgb,var(--campo) 70%,transparent)}
+@media(min-width:761px) and (max-width:1023px){:root:root:root:root[data-cor][data-tema] main .card.area{padding-inline:14px!important}}
+@media(max-width:760px){:root:root:root:root[data-cor][data-tema] main .card.arca-quatro{padding:16px 12px!important}}
+/* ---------- resumos dos lados no computador: rótulo no alto, número no meio, barra ou ação embaixo; os três quadros têm a mesma altura ---------- */
+@media(min-width:960px){:root:root:root:root[data-cor][data-tema] main .palco>.card.lado{justify-content:flex-start;padding:24px 22px;
+  &>.fin-num{display:flex;flex-direction:column;align-items:center;flex:1;justify-content:center}&>.fin-num.menor{border-color:var(--fio1)}
+  &,&>.saude-q,&>.fin-num:not(.fin-num~.fin-num,:has(~.fin-num)){&>.mu:first-child{font-size:14px;margin-top:0}&>h3:first-child{font-size:17px}
+    /* com número: ele fica no meio; sem número (um nome, uma frase), o miolo inteiro fica no meio */
+    &:not(:has(>.lua))>.lado-num{margin-block:auto}&:is(:has(>.lua),:not(:has(>.lado-num,>.fin-num)))>:first-child:not(.saude-q,.fin-num){margin-bottom:auto}
+    &:is(:has(>.lua),:not(:has(>.lado-num,>.fin-num)))>:is(.prog:not(.lua),.faz,button,.acoes,.solto,.agenda-linhas,.mercado-lugar):last-child:not(:first-child,.mercado-ponta){margin-top:auto}
+    &:is(:has(>.lua),:not(:has(>.lado-num,>.fin-num)))>:last-child:not(:first-child,.fin-num,.prog,.faz,button,.acoes,.solto,.agenda-linhas,.mercado-lugar),&:is(:has(>.lua),:not(:has(>.lado-num,>.fin-num)))>:has(+.mercado-ponta):not(:first-child){margin-bottom:auto}}
+  & .lado-num{font-size:min(38px,15cqi);line-height:1.1}& .lado-num .ref-uni{font-size:.5em}&>h3:not(:first-child){font-size:22px;line-height:1.25}&>.mu:not(:first-child){font-size:14px}
+  & .ref-lua{width:min(216px,100%);margin-top:16px}container-type:inline-size}}
+/* ---------- o vidro dos quadros, na medida do fumê ---------- */
+:root:root:root:root[data-cor][data-tema]{
+  & main :is(.card:not(.frente,.lado,.card .card,.segunda .card,.jan .card),.segunda,.fume-ver>.card){background:var(--folha),linear-gradient(var(--cheio),var(--cheio)),var(--base);border-radius:24px;-webkit-backdrop-filter:var(--borra);backdrop-filter:var(--borra)}
+  /* os dois resumos: a cor cheia no 0; subindo, só um clarão dela no alto */
+  & main .palco>.card.lado{--mu:color-mix(in srgb,var(--tkm),var(--tx) var(--puxa));& :is(.lado-num,.hj-kcal b,.agenda-falta):not(.bom,.perigo,.sobe,.cai){color:color-mix(in srgb,var(--tkn),var(--tx) var(--puxa))}--c0:color-mix(in srgb,var(--q) calc((1 - var(--fa))*92%),transparent);background:radial-gradient(130% 90% at 50% -12%,color-mix(in srgb,var(--p1) calc(var(--fa)*var(--tinta)),transparent),transparent 76%),var(--folha),linear-gradient(170deg,color-mix(in srgb,var(--c0) 94%,#fff0),var(--c0) 40%,color-mix(in srgb,var(--c0) 72%,transparent)),var(--base);
+    border-color:color-mix(in srgb,var(--p1) 18%,transparent);border-radius:26px;box-shadow:inset 0 1px 0 var(--luz1),var(--sombra1);-webkit-backdrop-filter:var(--borra);backdrop-filter:var(--borra)}
+  /* o central continua cheio na cor do tema: o fumê só põe uma luz fina no alto */
+  & main .card.frente{border-radius:28px}
+  &:not([data-metal=sim]) main .card.frente{background:linear-gradient(168deg,rgba(var(--brilho),calc(var(--fa)*.1)),rgba(var(--brilho),calc(var(--fa)*.02)) 36%,transparent 60%),radial-gradient(120% 78% at 50% 118%,rgba(var(--brilho),calc(.2 - var(--fa)*.2)),transparent 70%),linear-gradient(158deg,var(--c1),var(--c2) 46%,var(--c3))}
+  & main .set input,& main .card :is(input,select):not([type=checkbox],[type=radio],[type=range]){background-color:color-mix(in srgb,var(--campo) 70%,transparent)}
+  /* janela: o mesmo acabamento, sempre firme; o que está dentro é ladrilho */
+  & dialog .jan{border:1px solid var(--fio1);box-shadow:inset 0 1px 0 var(--luz1),0 30px 70px -30px rgba(0,0,0,.6)}& dialog .jan .card:not(.card .card){background:var(--ladrilho);border:1px solid var(--fio1);border-radius:18px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+/* ---------- o controle, em Ajustes > Preferências ---------- */
+.fume{margin-bottom:26px;padding-bottom:24px;border-bottom:1px solid var(--fio1)}.fume .row{margin:0}.fume-num{font-size:22px;font-weight:550;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}.fume-corpo{display:grid;gap:18px;margin-top:12px}
+.fume-mexe>.row.row{margin:-4px 0 18px;font-size:13px}.fume-mexe .escolha{margin:0}.fume-mexe .escolha button{flex:1}
+.fume input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:48px;margin:0;padding:0;background:none;border:0;cursor:pointer;touch-action:pan-y}
+.fume input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--tb) var(--v),color-mix(in srgb,var(--tx) 14%,transparent) var(--v))}
+.fume input[type=range]::-moz-range-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--tb) var(--v),color-mix(in srgb,var(--tx) 14%,transparent) var(--v))}
+.fume input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;border:3px solid var(--tb);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.fume input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:3px solid var(--tb);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+/* a amostra tem o fundo do app atrás, para se ver o que passa pelos quadros */
+.fume-ver{padding:14px;border-radius:20px;overflow:hidden;background:var(--estrelas) center bottom/cover no-repeat,var(--montes) center bottom/cover no-repeat,var(--ceu);border:1px solid var(--fio1)}:is([data-fundo=liso],[data-fundo=grade],[data-fundo=cidade]) .fume-ver{background:var(--ceu)}[data-vidro=sim][data-fundo=foto] .fume-ver{background:linear-gradient(var(--veu1,transparent),var(--veu2,transparent)),var(--foto,none) center/cover no-repeat,var(--ceu)}
+main .fume-ver .palco.palco{margin:0 0 12px;gap:12px;grid-template:"esq frente dir" auto/minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr)}main .fume-ver .card.card.card.card{padding:12px;margin:0}main .fume-ver>.card.card.card{padding:4px 12px;border:1px solid var(--fio1);border-radius:16px;box-shadow:inset 0 1px 0 var(--luz1),var(--sombra1)}main .fume-ver .frente>h2{font-size:14px}main .fume-ver .frente .anel.anel{width:min(96px,100%);margin:8px 0 0}main .fume-ver .anel .porcento span{font-size:22px}main .fume-ver .anel .porcento small{font-size:12px}main .fume-ver .palco .lado.lado .lado-num{font-size:24px!important}.fume-ver .palco>.card.lado .prog{padding-top:0}.fume-ver .prog p{font-size:11.5px}.fume-ver .prog p span{display:none}.fume-ver .prog p b{margin-inline:auto}.fume-ver .ref-blocos{gap:3px}.fume-ver .ref-blocos>span{height:7px}
+.cor-tit{margin-top:4px}
+@media(min-width:900px){.fume-corpo{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:center}}

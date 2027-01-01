@@ -1,4 +1,5 @@
 import { Rola } from '../../rola'
+import { Nome } from '../../refino'
 import { useState } from 'react'
 import { useDados } from '../../dados'
 import { reais } from '../../ui'
@@ -25,6 +26,6 @@ export function Painel({ per }: { per: ReturnType<typeof usePeriodo> }) {
       <Rosca titulo="De onde veio" itens={veio} formato={reais} centro={curto(t.entrou)} rotulo="entrou" vazio="Nenhuma entrada neste período." /></Grade>
     <Colunas titulo={sel ? `${sel.nome}, ${passo(per.p)}` : `Entrou e saiu, ${passo(per.p)}`} baldes={per.baldes} formato={curto} vazio="Nada lançado neste período."
       series={[{ nome: 'Saiu', valores: porBalde(per.baldes, saidas, x => x.dia, x => x.valor) }, ...(sel ? [] : [{ nome: 'Entrou', valores: porBalde(per.baldes, l.filter(x => x.tipo === 'entrada'), x => x.dia, x => x.valor) }])]} />
-    <Grade><section className="card"><h3>{sel ? `Maiores gastos em ${sel.nome}` : 'Maiores gastos'}</h3>{maiores.length ? <Rola nome="Maiores gastos">{maiores.map(x => <div className="item" key={x.id}><span>{x.descricao}<small>{x.dia.slice(8)}/{x.dia.slice(5, 7)}</small></span><b>{reais(x.valor)}</b></div>)}</Rola> : <p className="mu">Nenhuma saída neste período.</p>}</section>
-      <section className="card"><h3>O que mudou</h3>{mudou.length ? <><Rola nome="O que mudou">{mudou.map(x => <div className="item" key={x.id}><span>{x.nome}<small>antes {reais(x.antes)}</small></span><b>{reais(x.valor)} <small className={x.valor > x.antes ? 'perigo' : 'bom'}>{x.valor === x.antes ? 'igual' : `${x.valor > x.antes ? '↑' : '↓'} ${reais(Math.abs(x.valor - x.antes))}`}</small></b></div>)}</Rola><p className="mu">Cada categoria comparada com {per.nomeAntes}.</p></> : <p className="mu">Sem gastos para comparar.</p>}</section></Grade></>
+    <Grade><section className="card"><h3>{sel ? `Maiores gastos em ${sel.nome}` : 'Maiores gastos'}</h3>{maiores.length ? <Rola nome="Maiores gastos">{maiores.map(x => <div className="item" key={x.id}><Nome de={x.descricao}><small>{x.dia.slice(8)}/{x.dia.slice(5, 7)}</small></Nome><b>{reais(x.valor)}</b></div>)}</Rola> : <p className="mu">Nenhuma saída neste período.</p>}</section>
+      <section className="card"><h3>O que mudou</h3>{mudou.length ? <><Rola nome="O que mudou">{mudou.map(x => <div className="item" key={x.id}><Nome de={x.nome}><small>antes {reais(x.antes)}</small></Nome><b>{reais(x.valor)} <small className={x.valor > x.antes ? 'perigo' : 'bom'}>{x.valor === x.antes ? 'igual' : `${x.valor > x.antes ? '↑' : '↓'} ${reais(Math.abs(x.valor - x.antes))}`}</small></b></div>)}</Rola><p className="mu">Cada categoria comparada com {per.nomeAntes}.</p></> : <p className="mu">Sem gastos para comparar.</p>}</section></Grade></>
 }

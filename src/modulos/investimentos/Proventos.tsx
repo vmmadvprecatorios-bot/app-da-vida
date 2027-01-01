@@ -1,4 +1,5 @@
 import { Controles, Seletor } from '../../suspenso'
+import { Nome } from '../../refino'
 import { configDe } from './previdencia-dados'
 import { Recolhe } from '../../recolher'
 import { useMemo, useState } from 'react'
@@ -111,7 +112,7 @@ function Recebidos({ b, provs, abrir, din, oculto, hoje }: { b: Banco; provs: Pr
     <Quadrinhos anos={[...todosAnos].reverse()} porMes={porMes} provs={provs} nome={nome} abrir={abrir} din={din} oculto={oculto} hoje={hoje} />
     <Lista provs={provs} anos={anos} nome={nome} abrir={abrir} din={din} desde={desde} /></>
 }
-const Um = ({ p, titulo, din, abrir }: { p: Provento; titulo?: string; din: Din; abrir: P['abrir'] }) => <button type="button" className="item" onClick={() => abrir({ t: 'provento', x: p })}><span>{titulo || NOME_PROV[p.tipo]}<small>{titulo ? `${NOME_PROV[p.tipo]} · ` : ''}{dataBr(p.dia)}</small></span><b className="investimentos-num">{din(p.valor)}</b></button>
+const Um = ({ p, titulo, din, abrir }: { p: Provento; titulo?: string; din: Din; abrir: P['abrir'] }) => <button type="button" className="item" onClick={() => abrir({ t: 'provento', x: p })}><Nome de={titulo || NOME_PROV[p.tipo]}><small>{titulo ? `${NOME_PROV[p.tipo]} · ` : ''}{dataBr(p.dia)}</small></Nome><b className="investimentos-num">{din(p.valor)}</b></button>
 
 /** Um quadrinho por mês: quanto mais forte a cor, mais dinheiro. Tocar mostra o mês logo abaixo do ano. */
 function Quadrinhos({ anos, porMes, provs, nome, abrir, din, oculto, hoje }: { anos: string[]; porMes: Map<string, number>; provs: Provento[]; nome: (id: string) => string; abrir: P['abrir']; din: Din; oculto: boolean; hoje: string }) {

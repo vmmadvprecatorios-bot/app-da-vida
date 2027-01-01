@@ -15,16 +15,16 @@ function ler(t: string): Lido | null {
 }
 const escrever = (v: number, a: Lido) => { const mil = /^\s*mil\b/.test(a.depois) ? 1000 : /^\s*mi\b/.test(a.depois) ? 1e6 : 1; return a.antes + Math.abs(v / mil).toLocaleString('pt-BR', { minimumFractionDigits: a.casas, maximumFractionDigits: a.casas }) + a.depois }
 /** Texto com número: quando muda, conta do valor antigo ao novo, no mesmo lugar. */
-export function Vivo({ children }: { children: string | number | (string | number)[] }) {
+export function Vivo({ children, vezes = 1 }: { children: string | number | (string | number)[]; /** a unidade que está escrita fora daqui (1000 para mil; negativo se o sinal ficou fora): a conta anda no valor de verdade */ vezes?: number }) {
   const t = Array.isArray(children) ? children.join('') : String(children), r = useRef<HTMLDataElement>(null), agora = useRef<number | null>(null), texto = useRef(t), sobe = useContext(DoZero)
   useLayoutEffect(() => {
-    const a = ler(t), abre = sobe && agora.current === null, de = abre ? 0 : agora.current, mudou = abre || texto.current !== t; texto.current = t
+    const a = ler(t); if (a) a.v *= vezes; const abre = sobe && agora.current === null, de = abre ? 0 : agora.current, mudou = abre || texto.current !== t; texto.current = t
     const no = r.current?.firstChild
     if (!a || !no || de === null || !mudou || de === a.v || !temMovimento()) { agora.current = a ? a.v : null; return }
-    let q = 0; const ini = performance.now(), passo = (x: number) => { const k = Math.min(1, Math.max(0, (x - ini - (abre ? 140 : 0)) / (abre ? ENTRA : DURA))), v = de + (a.v - de) * (abre ? macio : freia)(k); agora.current = k === 1 ? a.v : v; no.nodeValue = k === 1 ? t : escrever(v, a); if (k < 1) q = requestAnimationFrame(passo) }
-    no.nodeValue = escrever(de, a); q = requestAnimationFrame(passo)
+    let q = 0; const ini = performance.now(), passo = (x: number) => { const k = Math.min(1, Math.max(0, (x - ini - (abre ? 140 : 0)) / (abre ? ENTRA : DURA))), v = de + (a.v - de) * (abre ? macio : freia)(k); agora.current = k === 1 ? a.v : v; no.nodeValue = k === 1 ? t : escrever(v / vezes, a); if (k < 1) q = requestAnimationFrame(passo) }
+    no.nodeValue = escrever(de / vezes, a); q = requestAnimationFrame(passo)
     return () => cancelAnimationFrame(q)
-  }, [t])
+  }, [t, vezes])
   return <data ref={r}>{t}</data> /* "data" e não "span": as telas dão estilo próprio aos spans */
 }
 /** Ajusta a quantidade de pontos: linha "estica" (mesmo desenho com mais ou menos pontos); colunas novas nascem do zero. */

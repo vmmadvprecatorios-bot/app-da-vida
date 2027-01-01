@@ -1,4 +1,5 @@
 import { Controles, Seletor } from '../../suspenso'
+import { Nome } from '../../refino'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Banco } from '../../dados'
 import { Colunas, faixa, Grade } from '../../painel'
@@ -60,7 +61,7 @@ function Resumo({ r, din, oculto, ir, faltas }: P & { ir: (p: Parte, id?: string
       esq={<Lado rotulo={`Em ${r.ano}`} titulo="Rendimentos" valor={din(r.totalRend)}><button type="button" onClick={() => ir('rend')}>Ver por tipo</button></Lado>}
       dir={<Lado rotulo={n(r.vendas.length, 'venda no ano', 'vendas no ano')} titulo="Vendas" valor={din(r.vendido)}><button type="button" onClick={() => ir('vendas')}>Ver por mês</button></Lado>} />
     <div className="investimentos-ir-nums">{quadros.map(([nome, v, dica, p]) => <button type="button" key={nome} onClick={() => ir(p)}><span>{nome}</span><b><Vivo>{v}</Vivo></b><small>{dica}</small></button>)}</div>
-    {faltas > 0 && <section className="card"><button type="button" className="item" onClick={() => ir('conferir')}><span>O que falta conferir<small>{r.conferir.map(c => c[1].toLowerCase()).join(', ')}</small></span><b>{faltas}</b></button></section>}
+    {faltas > 0 && <section className="card"><button type="button" className="item" onClick={() => ir('conferir')}><Nome de={'O que falta conferir'}><small>{r.conferir.map(c => c[1].toLowerCase()).join(', ')}</small></Nome><b>{faltas}</b></button></section>}
     <Grade><Rosca titulo="Bens por tipo" itens={topo(r.tipos.map((t, k) => ({ id: t.id, nome: t.nome, valor: t.agora, k })))} formato={x => din(x)} centro={curto(r.totalBens)} rotulo="pelo custo" vazio="Nenhum bem com custo neste ano." ativa={null} aoEscolher={id => ir('bens', id ? 'b:' + id : undefined)} />
       <Rosca titulo="Rendimentos por tipo" itens={r.rend.map((t, k) => ({ id: t.id, nome: t.nome, valor: t.valor, k }))} formato={x => din(x)} centro={curto(r.totalRend)} rotulo={'em ' + r.ano} vazio="Nenhum rendimento neste ano." ativa={null} aoEscolher={id => ir('rend', id ? 'r:' + id : undefined)} />
       <Colunas titulo="Vendas por mês, em reais" baldes={baldes} formato={eixo} vazio="Nenhuma venda neste ano." series={[{ nome: 'Vendido', valores: r.meses.map(m => m.vendido) }]} />
@@ -93,7 +94,7 @@ function Vendas({ r, retido, din, oculto, abertos, trocar, abrir }: P & { retido
         <p className="mu">Vendeu {din(g.vendido)} · lucro {din(g.lucro)} · prejuízo {din(g.prejuizo)}</p>
         {avisos(g, m.i, r.ano, x => din(x)).map(a => <p key={a.texto} className={a.forte ? 'warn' : 'mu'}>{a.texto}</p>)}
         {g.g !== 'cripto' && (g.antes > 0 || g.depois > 0) && <p>Prejuízo a compensar depois deste mês: <b>{din(g.depois)}</b></p>}
-        <details><summary>{g.vendas.length === 1 ? 'Ver a venda' : `Ver as ${g.vendas.length} vendas`}</summary>{g.vendas.map(v => <button type="button" className="item" key={v.op.id} onClick={() => abrir({ t: 'ativo', id: v.a.id })}><span>{nomeAtivo(v.a)}<small>{dataBr(v.op.dia)} · {oculto ? '••••' : qtdBr(v.op.quantidade || 0)} por {din(v.bruto)}{v.mesmoDia && ' · com compra no mesmo dia'}{v.ajuste && ' · aproximado'}</small></span><b className={v.resultado === null ? undefined : cor(v.resultado)}>{v.resultado === null ? v.motivo === 'sem compra' ? 'falta a compra' : 'falta o custo' : din(v.resultado, true)}</b></button>)}</details></div>)}</Bloco></li>
+        <details><summary>{g.vendas.length === 1 ? 'Ver a venda' : `Ver as ${g.vendas.length} vendas`}</summary>{g.vendas.map(v => <button type="button" className="item" key={v.op.id} onClick={() => abrir({ t: 'ativo', id: v.a.id })}><Nome de={nomeAtivo(v.a)}><small>{dataBr(v.op.dia)} · {oculto ? '••••' : qtdBr(v.op.quantidade || 0)} por {din(v.bruto)}{v.mesmoDia && ' · com compra no mesmo dia'}{v.ajuste && ' · aproximado'}</small></Nome><b className={v.resultado === null ? undefined : cor(v.resultado)}>{v.resultado === null ? v.motivo === 'sem compra' ? 'falta a compra' : 'falta o custo' : din(v.resultado, true)}</b></button>)}</details></div>)}</Bloco></li>
   }
   const pode = r.meses.filter(m => m.pode).length
   return <><Palco frente={<Frente titulo="Vendas" numero={<Valor>{din(r.vendido)}</Valor>} conta={r.vendas.length ? n(r.vendas.length, 'venda', 'vendas') + ` em ${r.ano}` : `nenhuma venda em ${r.ano}`} nota={pode ? `${n(pode, 'mês pode', 'meses podem')} ter imposto.` : undefined} />}
@@ -124,7 +125,7 @@ function CriptoMeses({ r, din }: Pick<P, 'r' | 'din'>) {
 }
 
 function Rendimentos({ r, din, abertos, trocar }: P) {
-  const linhas = (l: DoImposto['quem']) => l.map(q => <div className="item" key={q.nome + q.ids[0]}><span>{q.nome}<small>{n(q.n, 'pagamento', 'pagamentos')}</small></span><b>{din(q.valor)}</b></div>), texto = (nome: string, l: DoImposto['quem'], total: number) => [`${nome} em ${r.ano}`, ...l.map(q => `${q.nome}\t${q.valor.toFixed(2).replace('.', ',')}`), `Total\t${total.toFixed(2).replace('.', ',')}`].join('\n')
+  const linhas = (l: DoImposto['quem']) => l.map(q => <div className="item" key={q.nome + q.ids[0]}><Nome de={q.nome}><small>{n(q.n, 'pagamento', 'pagamentos')}</small></Nome><b>{din(q.valor)}</b></div>), texto = (nome: string, l: DoImposto['quem'], total: number) => [`${nome} em ${r.ano}`, ...l.map(q => `${q.nome}\t${q.valor.toFixed(2).replace('.', ',')}`), `Total\t${total.toFixed(2).replace('.', ',')}`].join('\n')
   if (!r.rend.length) return <Vazio>Nenhum rendimento neste ano.</Vazio>
   const REGRA: Record<string, string> = {
     dividendo: r.ano >= 2026 ? 'Desde 2026, quando a mesma empresa paga mais de 50 mil reais no mês à mesma pessoa, há desconto de 10% na fonte sobre tudo o que ela pagou no mês. Lucros até 2025, aprovados até 31/12/2025, seguem a regra antiga (Lei 15.270, de 2025). Quem tem renda anual muito alta pode ter outro imposto: confira com o contador.' : 'Os dividendos recebidos até 2025 são isentos.',
@@ -140,6 +141,6 @@ function Rendimentos({ r, din, abertos, trocar }: P) {
 
 function Conferir({ r, abertos, trocar, abrir }: P) {
   return <><Palco frente={<Frente titulo="Falta conferir" numero={r.conferir.length ? <Valor>{String(r.conferir.length)}</Valor> : undefined} conta={r.conferir.length ? `${r.conferir.length === 1 ? 'ponto' : 'pontos'} em ${r.ano}` : undefined} nota={r.conferir.length ? 'Abra cada um para ver os ativos.' : `Nada pendente no que foi lançado em ${r.ano}.`} />} />
-    {r.conferir.map(([id, nome, dica, l]) => <Bloco key={id} id={'c:' + id} abertos={abertos} trocar={trocar} titulo={nome} dica={dica} valor={l.length}>{l.map(a => <button type="button" className="item" key={a.id} onClick={() => abrir({ t: 'ativo', id: a.id })}><span>{nomeAtivo(a)}{a.ticker && a.ticker !== a.nome && <small>{a.nome}</small>}</span><span aria-hidden="true">›</span></button>)}</Bloco>)}
+    {r.conferir.map(([id, nome, dica, l]) => <Bloco key={id} id={'c:' + id} abertos={abertos} trocar={trocar} titulo={nome} dica={dica} valor={l.length}>{l.map(a => <button type="button" className="item" key={a.id} onClick={() => abrir({ t: 'ativo', id: a.id })}><Nome de={nomeAtivo(a)}>{a.ticker && a.ticker !== a.nome && <small>{a.nome}</small>}</Nome><span aria-hidden="true">›</span></button>)}</Bloco>)}
     <section className="card"><h3>Não entra aqui</h3><p className="mu">Futuros, opções, aluguel de ações e investimentos fora do Brasil. Se houver, separe à parte para o contador.</p></section></>
 }

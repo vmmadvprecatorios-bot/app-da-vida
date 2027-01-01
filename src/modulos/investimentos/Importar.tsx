@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Nome } from '../../refino'
 import { useDados } from '../../dados'
 import { decodificar, lerArquivo, MAX, motivoLeitura, type Linha } from '../../telas/subir/ler'
 import { Campo, Escolha, Titulo } from '../../ui'
@@ -89,7 +90,7 @@ export function Importar({ sair }: { sair: () => void }) {
   const grupo = (e: string) => r!.itens.filter(i => i.estado === e && !i.atencao), voltar = <button type="button" onClick={passo === 2 ? () => setPasso(1) : sair}>Voltar</button>
   if (passo === 2 && r) {
     const atencao = r.itens.filter(i => i.atencao), porMotivo = new Map<string, Item[]>(); for (const i of grupo('fora')) porMotivo.set(i.motivo, [...porMotivo.get(i.motivo) || [], i])
-    const linha = (i: Item, so?: boolean) => <div className="item" key={i.n}><span>{i.titulo}<small>{[!i.motivo.startsWith('Venda de') && i.texto, !so && i.motivo].filter(Boolean).join(' · ')}</small></span></div>
+    const linha = (i: Item, so?: boolean) => <div className="item" key={i.n}><Nome de={i.titulo}><small>{[!i.motivo.startsWith('Venda de') && i.texto, !so && i.motivo].filter(Boolean).join(' · ')}</small></Nome></div>
     return <div className="investimentos-imp"><Titulo acao={voltar}>Conferir</Titulo><p className="mu">Nada foi guardado ainda. Desmarque o que não quiser.</p>
     <div className="painel-nums investimentos-conta">{(() => { const c = contar(r); return ([['Novas', c.novas, 'entram agora'], ['Atualizadas', c.muda, 'preço, quantidade ou cadastro'], ['Já estavam aqui', c.iguais, 'não entram de novo']] as const).map(x => <section className="card" key={x[0]}><span className="mu">{x[0]}</span><b>{x[1].toLocaleString('pt-BR')}</b><small className="mu">{x[2]}</small></section>) })()}</div>
     {atencao.length > 0 && <section className="warn"><b>{atencao.length === 1 ? 'Uma linha ficou de fora e precisa ser lançada à mão' : `${atencao.length} linhas ficaram de fora e precisam ser lançadas à mão`}</b>{atencao.map(i => <p key={i.n}>{i.titulo}, {i.texto}{i.valor ? `, ${din(i.valor)}` : ''}. {i.motivo}.</p>)}</section>}

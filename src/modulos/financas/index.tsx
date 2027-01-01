@@ -1,4 +1,5 @@
 import { Rola } from '../../rola'
+import { Nome } from '../../refino'
 import { Vivo } from '../../vivo'
 import { useLembrado } from '../../volta'
 import { Fragment, useState, type ReactNode } from 'react'
@@ -49,7 +50,7 @@ function NoHoje({ ir }: { ir: (id: string) => void }) { const { banco: b } = use
 function Rotina({ ir }: { ir: (id: string) => void }) {
   const { banco: b } = useDados(), hoje = hojeIso(), mes = mesDe(hoje), t = totais(b.fin_lancamentos.filter(l => mesDe(l.dia) === mes)), v = emAberto(b, somaDia(hoje, 5))
   return <><h2>Finanças</h2><Rapido /><section className="card"><div className="row"><div><span className="mu">Saiu neste mês</span><b className="gde financas-bloco"><Vivo>{reais(t.saiu)}</Vivo></b></div><button type="button" onClick={() => ir('financas')}>Ver o mês</button></div>
-    {v.length > 0 && <Rola nome="Contas dos próximos dias">{v.slice(0, 6).map(x => <div className="item" key={x.chave}><span>{x.nome}<small className={x.vence < hoje ? 'financas-neg' : ''}>{x.vence < hoje ? 'Atrasada, venceu' : x.tipo === 'saida' ? 'Vence' : 'Entra'} em {dataBr(x.vence)}</small></span><b className="financas-v">{x.valor === null ? 'Sem valor' : reais(x.valor)}</b></div>)}</Rola>}{v.length > 6 && <p className="mu">E mais {v.length - 6}.</p>}{!v.length && <p className="mu">Nenhuma conta vence nos próximos 5 dias.</p>}</section></>
+    {v.length > 0 && <Rola nome="Contas dos próximos dias">{v.slice(0, 6).map(x => <div className="item" key={x.chave}><Nome de={x.nome}><small className={x.vence < hoje ? 'financas-neg' : ''}>{x.vence < hoje ? 'Atrasada, venceu' : x.tipo === 'saida' ? 'Vence' : 'Entra'} em {dataBr(x.vence)}</small></Nome><b className="financas-v">{x.valor === null ? 'Sem valor' : reais(x.valor)}</b></div>)}</Rola>}{v.length > 6 && <p className="mu">E mais {v.length - 6}.</p>}{!v.length && <p className="mu">Nenhuma conta vence nos próximos 5 dias.</p>}</section></>
 }
 export const modulo: Modulo = {
   aba: { id: 'financas', nome: 'Finanças', barra: true, ordem: 14, icone: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-3v3M16 13.5h.01', tela: Financas, resumo: 'Gastos, contas, cartões e o ano' },

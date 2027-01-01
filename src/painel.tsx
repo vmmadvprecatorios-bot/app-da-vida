@@ -1,5 +1,5 @@
 import { useDesliza, Vivo } from './vivo'
-import { TituloDe, useRefino } from './refino'
+import { ComUnidade, EmPilula, TituloDe } from './refino'
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLembrado } from './volta'
 import { Controles, DoLado, Suspenso, useEstreita, type Item } from './suspenso'
@@ -81,13 +81,11 @@ export function comparar(agora: number, antes: number, nomeAntes: string, maiorB
   if (!d) return { texto: `igual ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}` }
   return { texto: `${d > 0 ? '↑' : '↓'} ${Math.abs(pct)}%${formato ? ` (${formato(Math.abs(d))})` : ''} frente ${nomeAntes.startsWith('a ') ? 'à' : 'ao'} ${nomeAntes.slice(2)}`, bom: d > 0 === maiorBom }
 }
-export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b><Vivo>{i.valor}</Vivo></b><small className={i.dif?.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}>{i.dif?.texto || '\u00a0'}</small></section>)}</div>
+export const Numeros = ({ itens }: { itens: Num[] }) => <div className="painel-nums">{itens.map(i => <section className="card" key={i.rotulo}><span className="mu">{i.rotulo}</span><b><ComUnidade>{i.valor}</ComUnidade></b><small className={i.dif?.bom === undefined ? 'mu' : i.dif.bom ? 'bom' : 'perigo'}><EmPilula>{i.dif?.texto || '\u00a0'}</EmPilula></small></section>)}</div>
 
 export type Serie = { nome: string; valores: number[] }
 const H = 220, E = 58, D = 8, T = 14, B = 26
 const redondo = (m: number) => { if (m <= 0) return 1; const p = 10 ** Math.floor(Math.log10(m)), k = m / p; return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * p }
-/** Coluna com o topo arredondado e a base reta, presa na linha do zero. */
-const coluna = (x: number, y: number, w: number, h: number) => { const r = Math.min(4, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z` }
 /** Gráfico de colunas por balde (dias da semana, dias do mês, meses do ano). Até 2 séries, com legenda. */
 export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nada neste período.' }: { titulo: string; baldes: Balde[]; series: Serie[]; formato?: (n: number) => string; vazio?: string }) {
   const [sob, setSob] = useState<number | null>(null), [W, setW] = useState(640), caixa = useRef<HTMLDivElement>(null), n = baldes.length, max = redondo(Math.max(0, ...series.flatMap(s => s.valores)))
@@ -97,17 +95,17 @@ export function Colunas({ titulo, baldes, series, formato = String, vazio = 'Nad
   // o desenho acompanha a largura de verdade (letra e colunas não esticam nem achatam)
   useLayoutEffect(() => { const c = caixa.current; if (!c) return; const f = () => { const w = Math.round(c.clientWidth); if (w > 0) setW(w) }; f(); const o = new ResizeObserver(f); o.observe(c); return () => o.disconnect() }, [tem])
   const inteiro = series.every(s => s.valores.every(Number.isInteger)), marcas = inteiro && !Number.isInteger(max / 2) ? [0, 1] : [0, .5, 1]
-  const larg = (W - E - D) / n, bw = Math.max(3, Math.min(26, (larg * (larg < 14 ? .9 : .72) - (series.length - 1) * (larg < 14 ? 1 : 2)) / series.length)), y = (v: number) => T + (H - T - B) * (1 - Math.max(0, v) / max)
-  // prévia do refino: barras finas de ponta redonda num trilho apagado, e só uma na cor viva (a tocada; sem toque, a maior)
-  const fino = useRefino(), fw = Math.max(3, Math.min(series.length > 1 ? 11 : 15, larg * (larg < 16 ? .62 : .44) / series.length)), soma = baldes.map((_, i) => series[0].valores[i] || 0), forte = sob ?? soma.indexOf(Math.max(...soma)), vao = fw < 6 ? 1.5 : 4
+  const larg = (W - E - D) / n, y = (v: number) => T + (H - T - B) * (1 - Math.max(0, v) / max)
+  // barras finas de ponta redonda num trilho apagado, uma série só tem uma barra viva (a tocada; sem toque, a maior); com duas, cada uma guarda a cor dela
+  const fw = Math.max(3, Math.min(series.length > 1 ? 11 : 15, larg * (larg < 16 ? .62 : .44) / series.length)), soma = baldes.map((_, i) => series[0].valores[i] || 0), forte = sob ?? soma.indexOf(Math.max(...soma)), vao = fw < 6 ? 1.5 : 4
   const passo = Math.ceil(n / Math.max(4, Math.min(16, Math.floor((W - E) / 44)))), dica = sob === null ? null : baldes[sob]
   return <section className="card painel-graf"><div className="row"><TituloDe>{titulo}</TituloDe>{series.length > 1 && tem && <div className="painel-legenda">{series.map((s, i) => <span key={s.nome}><i className={'s' + i} />{s.nome}</span>)}</div>}</div>
     {!tem ? <p className={'mu' + (teve.current ? ' painel-lugar' : '')}>{vazio}</p> : <>
       <div className="painel-svg" ref={caixa} onPointerLeave={() => setSob(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${titulo}: ${series.map((s, i) => `${s.nome} ${formato(total[i])} no total`).join('; ')}`}>
           {marcas.map(k => <g key={k}><line className="grade-l" x1={E} x2={W - D} y1={y(max * k)} y2={y(max * k)} /><text className="eixo" x={E - 6} y={y(max * k) + 4} textAnchor="end">{formato(max * k)}</text></g>)}
-          {baldes.map((b, i) => { const x0 = E + i * larg + (larg - (bw * series.length + (series.length - 1) * 2)) / 2; return <g key={i} className={sob === i ? 'sob' : undefined}>
-            {fino ? series.map((s, j) => { const x = E + i * larg + (larg - fw * series.length - vao * (series.length - 1)) / 2 + j * (fw + vao), h = s.valores[i] > 0 ? Math.max(fw, alt[i * series.length + j] * (H - T - B)) : 0; return <g key={j}><rect className="ref-trilho" x={x} y={T} width={fw} height={H - T - B} rx={fw / 2} />{h > 0 && <rect className="ref-barra" x={x} y={H - B - h} width={fw} height={h} rx={fw / 2} style={{ fill: `url(#ref-${i === forte ? 'viva' : 'calma'}${j})` }} data-v={s.valores[i]} />}</g> }) : series.map((s, j) => { const v = s.valores[i]; return <path key={j} className={'s' + j} style={{ fill: `url(#metal-s${j})` }} d={coluna(x0 + j * (bw + 2), y(alt[i * series.length + j] * max), bw, H - B - y(alt[i * series.length + j] * max))} data-v={v} /> })}
+          {baldes.map((b, i) => { return <g key={i} className={sob === i ? 'sob' : undefined}>
+            {series.map((s, j) => { const x = E + i * larg + (larg - fw * series.length - vao * (series.length - 1)) / 2 + j * (fw + vao), h = s.valores[i] > 0 ? Math.max(fw, alt[i * series.length + j] * (H - T - B)) : 0; return <g key={j}>{larg >= 14 && <rect className="ref-trilho" x={x} y={T} width={fw} height={H - T - B} rx={fw / 2} />}{h > 0 && <rect className="ref-barra" x={x} y={H - B - h} width={fw} height={h} rx={fw / 2} style={{ fill: series.length > 1 || i === forte ? `url(#ref-viva${j})` : 'url(#ref-calma0)', opacity: series.length > 1 && sob !== null && i !== sob ? .6 : undefined }} data-v={s.valores[i]} />}</g> })}
             {i % passo === 0 && <text className="eixo" x={E + i * larg + larg / 2} y={H - 8} textAnchor="middle">{b.curto}</text>}
             <rect className="alvo" x={E + i * larg} y={0} width={larg} height={H} tabIndex={-1} onPointerEnter={() => setSob(i)} onClick={() => setSob(i)} /></g> })}
         </svg>

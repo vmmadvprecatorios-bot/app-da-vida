@@ -27,7 +27,7 @@ export type Tipo = { tipo: string; quando: string; kcal: number; proteina: numbe
 export type Refeicao = { id: string; nome: string; horario: string; base: string; carbo: Record<string, string>; ordem: number }
 export type Mob = { id: string; nome: string; volume: string; como: string; foco: string | null; ordem: number }
 export type Nota = { id: string; tela: string; texto: string; ordem: number }
-export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'pequena' | 'normal' | 'grande' | 'maior'; metal?: boolean; metal_cores?: string[] | null; /** Normal ou Vidro de cada cor; '*' é a das outras */ vidro_cores?: Record<string, boolean> | null; fundo?: 'montanhas' | 'cidade' | 'grade' | 'liso' | 'foto'; veu?: 'nenhum' | 'leve' | 'forte'; fundo_img?: string | null; nome_completo?: string | null; telefone?: string | null; fosco?: boolean; efeito?: string; forca?: number; ritmo?: number; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null; treino_blocos?: Blocos | null; peso_dia?: number; foto_inicio?: string | null }
+export type Preferencia = { id: number; cor: string; vidro: boolean; letra?: 'pequena' | 'normal' | 'grande' | 'maior'; metal?: boolean; metal_cores?: string[] | null; /** Normal ou Vidro de cada cor; '*' é a das outras */ vidro_cores?: Record<string, boolean> | null; /** fumê dos quadros, de 0 a 100 */ fume?: number | null; fundo?: 'montanhas' | 'cidade' | 'grade' | 'liso' | 'foto'; veu?: 'nenhum' | 'leve' | 'forte'; fundo_img?: string | null; nome_completo?: string | null; telefone?: string | null; fosco?: boolean; efeito?: string; forca?: number; ritmo?: number; nome?: string | null; itens_dia?: string[] | null; ciclo?: boolean; ciclo_padrao?: number | null; treino_blocos?: Blocos | null; peso_dia?: number; foto_inicio?: string | null }
 export type Desafio = { id: string; semana: string; texto: string; cumprido: boolean | null }
 export type Conquista = { id: string; icone: string; nome: string; treinos: number }
 export type NotaDia = { dia: string; texto: string }
@@ -45,6 +45,10 @@ const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown a
 /** nova: a tabela pode ainda não existir no banco (o app sobe antes da migração). Enquanto não existe ela é lida vazia, não vira erro na tela e a fila dela não segura a das outras: o que foi escrito espera neste aparelho. */
 export type DefTabela = { chave?: string[]; ordem: string[]; so?: string[]; nova?: boolean }
 const SO: Record<string, string[]> = {}, NOVAS = new Set<string>(), faltam = new Set<string>()
+/** Coluna que o banco ainda não tem (o app subiu antes da migração): a linha vai sem ela, e o valor fica neste aparelho. */
+const COLUNAS_NOVAS: Record<string, string[]> = { preferencias: ['fume'] }, semColuna = new Set<string>()
+const semAsNovas = (p: { t: string; linha: Record<string, unknown> }) => semColuna.size && COLUNAS_NOVAS[p.t] ? Object.fromEntries(Object.entries(p.linha).filter(([c]) => !semColuna.has(p.t + '.' + c))) : p.linha
+const faltaColuna = (t: string, e: { code?: string; message: string }) => { const c = /^(PGRST204|42703)$/.test(e.code || '') && COLUNAS_NOVAS[t]?.find(c => e.message.includes(`'${c}'`) || e.message.includes(`"${c}"`)); if (!c || semColuna.has(t + '.' + c)) return false; semColuna.add(t + '.' + c); return true }
 const naoExiste = (t: string, e: unknown) => NOVAS.has(t) && /^(42P01|PGRST205)$/.test((e as { code?: string })?.code || '')
 
 type Pendente = { t: Tabela; linha: Record<string, unknown>; apagar?: boolean }
@@ -143,8 +147,9 @@ async function enviar() {
       const quem = uid, dono = donoDa(p), chaves = CHAVE[p.t] || ['id'], esta = { user_id: dono, ...Object.fromEntries(chaves.map(c => [c, p.linha[c]])) }
       const { error } = p.apagar ? await sb.from(p.t).delete().match(esta)
         : SO[p.t] ? await sb.from(p.t).update(Object.fromEntries(SO[p.t].map(c => [c, p.linha[c]]))).match(esta)
-        : await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
+        : await sb.from(p.t).upsert({ ...semAsNovas(p), user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
       if (uid !== quem) return
+      if (error && faltaColuna(p.t, error)) continue
       if (error && naoExiste(p.t, error)) { faltam.add(p.t); presos.add(grupo(p.t)); mudar({}); continue }
       if (!error) faltam.delete(p.t)
       // 22 e 23 = o valor não é aceito: tentar de novo não resolve e travaria o resto da fila

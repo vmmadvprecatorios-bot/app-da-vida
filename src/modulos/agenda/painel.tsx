@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { EmPilula } from '../../refino'
 import { useDados } from '../../dados'
 import { Rosca, topo } from '../../rosca'
 import { Colunas, comparar, diasVividos, EscolhePeriodo, noPeriodo, porBalde, usePeriodo, passo, type Num } from '../../painel'
@@ -7,7 +8,7 @@ import { Vivo } from '../../vivo'
 import { blocosDoDia, itensDe, semanaDe } from './contas'
 import { useSaga } from './saga'
 /** A comparação com o período anterior; sem ela, uma linha curta no mesmo lugar, para nada sair do lugar ao trocar o período. */
-const Dif = ({ d, t }: { d: Num['dif']; t: string }) => <span className={'agenda-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}>{d?.texto || t}</span>
+const Dif = ({ d, t }: { d: Num['dif']; t: string }) => <span className={'agenda-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}><EmPilula>{d?.texto || t}</EmPilula></span>
 /** Painel da agenda: compromissos (do app e do SAGA), por tipo, rotina cumprida e lembretes feitos. */
 export function PainelAgenda() {
   const { banco: b } = useDados(), [tipo, setTipo] = useState<string | null>(null), per = usePeriodo('agenda'), saga = useSaga(per.de, per.ate), sagaA = useSaga(per.antes.de, per.antes.ate)

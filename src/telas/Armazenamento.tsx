@@ -1,4 +1,5 @@
 import { Rola } from '../rola'
+import { Nome } from '../refino'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../dados'
 import { Rosca } from '../rosca'
@@ -46,7 +47,7 @@ export function Armazenamento() {
       <section className="card segunda arm-limites"><Plano u={u} aoSalvar={() => void ler()} /></section>
       <div className="grade"><Pedacos titulo="Banco por área" usado={u.banco.bytes} limite={u.limites.banco_mb * 1024 ** 2} dica="O sistema do banco é o que o Supabase ocupa sozinho, mesmo sem nenhuma anotação." partes={u.banco.grupos.map((g, i) => ({ nome: g.grupo, v: g.bytes, cor: g.grupo === 'Sistema do banco' ? 'var(--g-sem)' : tom(i) }))} />
       <Pedacos titulo="Arquivos por tipo" usado={u.arquivos.bytes} limite={u.limites.arquivos_mb * 1024 ** 2} dica="Fotos, imagens de fundo, comprovantes e documentos guardados." partes={u.arquivos.tipos.map((t, i) => ({ nome: t.tipo, v: t.bytes, cor: tom(i), det: qtos(t.quantos) }))}>
-        {u.arquivos.lugares.length > 0 && <><p className="arm-sub">Uso por local</p><div className="arm-leg">{u.arquivos.lugares.map(l => <div className="item" key={l.lugar}><span>{l.lugar}<small className="mu">{qtos(l.quantos)}</small></span><b>{mb(l.bytes)}</b></div>)}</div></>}</Pedacos></div>
+        {u.arquivos.lugares.length > 0 && <><p className="arm-sub">Uso por local</p><div className="arm-leg">{u.arquivos.lugares.map(l => <div className="item" key={l.lugar}><Nome de={l.lugar}><small className="mu">{qtos(l.quantos)}</small></Nome><b>{mb(l.bytes)}</b></div>)}</div></>}</Pedacos></div>
       <div className="grade"><Rosca titulo="Quanto cada um usa" itens={ps.map(p => ({ id: String(p.ordem), nome: quem(p), valor: soma(p), k: p.ordem - 1 }))} formato={mb} rotulo="das pessoas" />
         <section className="card"><h3>Por pessoa</h3><Rola nome="Por pessoa"><table className="arm-tab"><thead><tr><th scope="col">Quem</th><th scope="col">Banco</th><th scope="col">Arquivos</th><th scope="col">Total</th></tr></thead><tbody>{ps.map(p => <tr key={p.ordem}><th scope="row">{quem(p)}</th><td>{mb(p.banco_bytes)}</td><td>{mb(p.arquivos_bytes)}</td><td><b>{mb(soma(p))}</b></td></tr>)}</tbody></table></Rola>
           <p className="mu">Cada um vê só o tamanho do outro, nunca o que ele anotou.</p></section></div></> : !falha && <p className="card mu">Perguntando ao banco…</p>}</>

@@ -1,4 +1,5 @@
 import { Rola } from '../../rola'
+import { Nome } from '../../refino'
 import { Colunas, faixa, Grade, porBalde } from '../../painel'
 import { Rosca, topo } from '../../rosca'
 import { useState, type FC } from 'react'
@@ -65,7 +66,7 @@ const Hoje: FC<{ ir: (id: string) => void }> = ({ ir }) => {
   if (!guias.length && !docs.length) return null
   const abrir = (ano: number, parte: Parte) => { onde = { ano, parte }; ir('imposto') }
   return <><h2>Imposto de renda</h2><div className="card">{guias.map(g => <button type="button" className="item" key={g.id} onClick={() => abrir(g.ano, 'guias')}><span>{g.nome} de {MESES[g.mes - 1].toLowerCase()}<small className="perigo">{prazo(g)}</small></span>{g.valor !== null && <b>{reais(g.valor)}</b>}</button>)}
-    {docs.length > 0 && <button type="button" className="item" onClick={() => abrir(ano, 'documentos')}><span>{docs.length === 1 ? 'Falta 1 documento' : `Faltam ${docs.length} documentos`}<small>para a declaração de {ano + 1}</small></span><span aria-hidden="true">›</span></button>}</div></>
+    {docs.length > 0 && <button type="button" className="item" onClick={() => abrir(ano, 'documentos')}><Nome de={docs.length === 1 ? 'Falta 1 documento' : `Faltam ${docs.length} documentos`}><small>para a declaração de {ano + 1}</small></Nome><span aria-hidden="true">›</span></button>}</div></>
 }
 export const modulo: Modulo = {
   aba: { id: 'imposto', nome: 'Imposto de renda', icone: 'M6 3h9l4 4v14H6zM15 11l-5 6M10 11.5h.01M15 16.5h.01', ordem: 70, tela: Tela, resumo: 'Documentos, lançamentos e guias do ano' },

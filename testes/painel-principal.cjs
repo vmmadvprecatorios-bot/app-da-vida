@@ -8,7 +8,7 @@ abrir({ tabelas, comeco: '', prints: process.env.PRINTS }, async ({ p, ok, ir, f
   const m = p.locator('main'), area = n => p.locator('.area').filter({ has: p.locator('h3', { hasText: n }) }), tx = async l => (await l.innerText()).replace(/\u00a0/g, ' ')
   ok('é a primeira tela e está no menu', await p.locator('nav [aria-current=page]').getAttribute('href') === '#painel' && await p.locator('.area').count() === 6)
   let t = await tx(area('Dinheiro')); ok('dinheiro do mês', t.includes('R$ 5 mil') && t.includes('R$ 2 mil'), t.replace(/\n/g, ' ')); ok('compara com o mesmo trecho (o gasto de 29/11 não conta)', t.includes('↑ 100%'), t.replace(/\n/g, ' '))
-  const sobra = await tx(p.locator('.palco .esq')); ok('sobrou no período, no quadro do lado', /Sobrou no período\s*R\$ 3 mil/.test(sobra) && /Já saiu\s*40%/.test(sobra), sobra.replace(/\n/g, ' '))
+  const sobra = await tx(p.locator('.palco .esq')); ok('sobrou no período, no quadro do lado', /Sobrou no período\s*R\$ 3 mil/.test(sobra) && /40%\s*Já saiu/.test(sobra), sobra.replace(/\n/g, ' '))
   t = await tx(area('Saúde')); ok('saúde: 7 treinos e 2 de cardio', /Treinos\s*7/.test(t) && /cardio\s*2/.test(t), t.replace(/\n/g, ' '))
   ok('conta vencida pede atenção', (await tx(m)).includes('venceu em 20/12/2026')); await foto('painel')
   const w = await p.evaluate(() => [...document.querySelectorAll('.area')].map(e => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)])); ok('cartões do mesmo tamanho em cada linha', w.every(x => Math.abs(x[0] - w[0][0]) <= 1 && w.filter(y => y[1] === x[1]).every(y => y[2] === x[2])), JSON.stringify(w))

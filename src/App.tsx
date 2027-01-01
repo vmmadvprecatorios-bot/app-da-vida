@@ -4,8 +4,8 @@ import type { Session } from '@supabase/supabase-js'
 import { ABAS } from './abas'
 import { Moldura } from './menu'
 import { flushSync } from 'react-dom'
-import { aparenciaSalva, escolherAparencia, guardarMetais, guardarVersoes, metaisSalvos, versoesSalvas } from './tema'
-import { buscarFundo } from './perfil'
+import { aparenciaSalva, escolherAparencia, fumePrevia, fumeSalvo, guardarFume, guardarMetais, guardarVersoes, metaisSalvos, versoesSalvas } from './tema'
+import { buscarFundo, conferirLuz } from './perfil'
 import { guardarRolagem, rolagemDe } from './volta'
 import { entrarComSenha } from './senha'
 import { chegar, mover, trocarCor } from './movimento'
@@ -19,10 +19,11 @@ const valida = !!guardada && (guardada.expires_at || 0) * 1000 > Date.now()
 if (guardada) abrirGuardado(guardada)
 export function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(), [aba, setAba] = useState(daUrl), d = useDados()
+  useEffect(conferirLuz, [])
   useEffect(() => { const { data } = sb.auth.onAuthStateChange((_, s) => setSessao(s)); return () => data.subscription.unsubscribe() }, [])
   const quem = sessao?.user.id, pref = d.banco.preferencias[0]
   // a cor guardada na conta (escolhida em outro aparelho) vale aqui também
-  useEffect(() => { if (!quem || !pref) return; const m = pref.metal_cores ?? (pref.metal ? [pref.cor] : []); if (m.join() !== metaisSalvos().join()) guardarMetais(m); if (JSON.stringify(pref.vidro_cores ?? {}) !== JSON.stringify(versoesSalvas())) guardarVersoes(pref.vidro_cores ?? {}); const a = aparenciaSalva(), c = { cor: pref.cor, vidro: pref.vidro, letra: pref.letra === 'maior' ? 'grande' : pref.letra || 'normal', metal: m.includes(pref.cor), fundo: pref.fundo || 'montanhas', veu: pref.veu || 'nenhum', fosco: !!pref.fosco, efeito: pref.efeito || 'nenhum', forca: pref.forca || 1, ritmo: pref.ritmo || 1 } as const
+  useEffect(() => { if (!quem || !pref) return; const m = pref.metal_cores ?? (pref.metal ? [pref.cor] : []); if (m.join() !== metaisSalvos().join()) guardarMetais(m); if (JSON.stringify(pref.vidro_cores ?? {}) !== JSON.stringify(versoesSalvas())) guardarVersoes(pref.vidro_cores ?? {}); if (typeof pref.fume === 'number' && pref.fume !== fumeSalvo() && fumePrevia() === null) guardarFume(pref.fume); const a = aparenciaSalva(), c = { cor: pref.cor, vidro: pref.vidro, letra: pref.letra === 'maior' ? 'grande' : pref.letra || 'normal', metal: m.includes(pref.cor), fundo: pref.fundo || 'montanhas', veu: pref.veu || 'nenhum', fosco: !!pref.fosco, efeito: pref.efeito || 'nenhum', forca: pref.forca || 1, ritmo: pref.ritmo || 1 } as const
     if ((Object.keys(c) as (keyof typeof c)[]).some(k => a[k] !== c[k])) { const poe = () => escolherAparencia(c); if (a.cor !== c.cor || a.vidro !== c.vidro) trocarCor(poe); else poe() } if (c.fundo === 'foto') void buscarFundo(pref.fundo_img) }, [quem, pref && JSON.stringify(pref)])
   useEffect(() => {
     if (!sessao) return

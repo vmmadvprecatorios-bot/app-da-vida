@@ -1,4 +1,5 @@
 import './radar.css'
+import { Nome } from '../../refino'
 import { memo, useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { apagar, gravar, useDados } from '../../dados'
 import { Grade as Quadros } from '../../painel'
@@ -171,6 +172,6 @@ function Acoes({ r, aoFechar }: { r: Dados | null; aoFechar: () => void }) {
   const estado = (c: string) => { const i = r?.itens.find(x => x.acao === c); return !i ? 'na fila' : i.tem === false ? 'sem opções na bolsa' : i.vencimentos.some(v => v.base_dia) ? '' : 'na fila' }
   return <Janela titulo="Ações do radar" aoFechar={aoFechar}><p>Entram sozinhas as ações da sua carteira, as da previdenciária e as que mais negociam opções na bolsa. Tire as que não interessam ou ponha outras.</p>
     <form className="opcoes-busca" onSubmit={e => { e.preventDefault(); por() }}><input aria-label="Código da ação" maxLength={7} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Ex.: PRIO3" value={novo} onChange={e => { setErro(''); setNovo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')) }} /><button>Pôr no radar</button></form>{erro && <p className="warn" role="alert">{erro}</p>}{usa.length > LIMITE && <p className="warn">São {usa.length} ações e o radar acompanha {LIMITE}. As últimas ficam de fora: tire algumas.</p>}
-    <div className="opcoes-radar-acoes">{usa.map(c => <div className="item" key={c}><span>{c}<small>{[de.get(c), estado(c)].filter(Boolean).join(', ')}</small></span><button type="button" aria-label={`Tirar ${c} do radar`} onClick={() => tirar(c)}>Tirar</button></div>)}</div>
-    {tiradas.length > 0 && <><h3>Tiradas</h3><div className="opcoes-radar-acoes">{tiradas.map(c => <div className="item" key={c}><span>{c}<small>{de.get(c)}</small></span><button type="button" aria-label={`Pôr ${c} de volta`} onClick={() => apagar('op_radar_acoes', linha(c)!)}>Pôr de volta</button></div>)}</div></>}</Janela>
+    <div className="opcoes-radar-acoes">{usa.map(c => <div className="item" key={c}><Nome de={c}><small>{[de.get(c), estado(c)].filter(Boolean).join(', ')}</small></Nome><button type="button" aria-label={`Tirar ${c} do radar`} onClick={() => tirar(c)}>Tirar</button></div>)}</div>
+    {tiradas.length > 0 && <><h3>Tiradas</h3><div className="opcoes-radar-acoes">{tiradas.map(c => <div className="item" key={c}><Nome de={c}><small>{de.get(c)}</small></Nome><button type="button" aria-label={`Pôr ${c} de volta`} onClick={() => apagar('op_radar_acoes', linha(c)!)}>Pôr de volta</button></div>)}</div></>}</Janela>
 }

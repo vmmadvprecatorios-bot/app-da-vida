@@ -1,4 +1,5 @@
 import { Rola } from '../rola'
+import { Nome } from '../refino'
 import { Frente, Palco, pct, Progresso } from '../progresso'
 import { Vivo } from '../vivo'
 import { Lado, Trilho } from './frente'
@@ -32,7 +33,7 @@ export function Desafios() {
       <div className="acoes">{!l.length && <button className="pri" onClick={comecar}>Começar com desafios prontos</button>}<button onClick={() => setEd({ id: novoId(), semana: proxima(), texto: '', cumprido: null })}>Novo desafio</button>{atual && <button onClick={() => setEd(atual)}>Mudar este</button>}</div></section>
     <div className="grade"><section className="card"><h3>Conquistas</h3>{cs.length > 0 && <Rola nome="Conquistas">{cs.map(c => { const ok = t >= c.treinos; return <button type="button" className={'item conquista' + (ok ? ' tem' : '')} key={c.id} onClick={() => setCq(c)}><i aria-hidden="true">{c.icone}</i><span>{c.nome}<small>{ok ? 'Conquistada' : `${t} de ${c.treinos} treinos`}</small><Trilho valor={t / c.treinos} /></span><b>{ok ? '✓' : c.treinos}</b></button> })}</Rola>}
       {!cs.length && <Vazio>Crie marcos pelo número de treinos.</Vazio>}<div className="acoes"><button onClick={() => setCq({ id: novoId(), icone: '⭐', nome: '', treinos: (cs.at(-1)?.treinos || 0) + 25 })}>Nova conquista</button></div></section>
-    {por.length > 0 && <section className="card"><h3>Todas as semanas</h3><Rola nome="Todas as semanas">{por.map(d => <button type="button" className="item" key={d.id} onClick={() => setEd(d)}><span>{d.texto}<small>{semana(d)}</small></span>{sit(d)}</button>)}</Rola></section>}</div>
+    {por.length > 0 && <section className="card"><h3>Todas as semanas</h3><Rola nome="Todas as semanas">{por.map(d => <button type="button" className="item" key={d.id} onClick={() => setEd(d)}><Nome de={d.texto}><small>{semana(d)}</small></Nome>{sit(d)}</button>)}</Rola></section>}</div>
     {ed && <FormDesafio inicial={ed} aoFechar={() => setEd(null)} />}{cq && <FormConquista inicial={cq} aoFechar={() => setCq(null)} />}</>
 }
 function FormDesafio({ inicial, aoFechar }: { inicial: Desafio; aoFechar: () => void }) {

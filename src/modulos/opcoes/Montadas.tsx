@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Nome } from '../../refino'
 import { useDados } from '../../dados'
 import { Frente, Palco, Progresso } from '../../progresso'
 import { Campo, dataBr, Escolha, Janela, reais } from '../../ui'
@@ -95,7 +96,7 @@ function NumaAcao({ acao, v, abrir, comparar }: { acao: string; v: Vista; abrir:
     {!l.length ? <p className="card vazio mu">Nenhuma montagem passa por esses filtros agora.{filtros && ' Tire um deles para ver mais.'}</p> : ver === 'tabela' ? <Tabela l={l.map(a => ({ nome: a.e.nome, a, s: v.s! }))} primeira="Montagem" col={o.col} maior={o.maior} mudar={o.tocar} abrir={a => abrir({ modelo: a.e.id, pernas: a.conta.l })} />
       : agrupa ? VISOES.map(g => { const x = l.filter(a => a.e.visao[0] === g), tudo = cheios.includes(g), mais = x.length - LOTE; return x.length > 0 && <Grupo key={g} nome={VISAO[g]} diz={VISAO_DIZ[g]} n={x.length} aberto={abertos.includes(g)} mudar={() => setAbertos(q => q.includes(g) ? q.filter(y => y !== g) : [...q, g])}>{cartoes(tudo ? x : x.slice(0, LOTE))}{!tudo && mais > 0 && <div className="acoes"><button type="button" onClick={() => setCheios([...cheios, g])}>{mais === 1 ? 'Mostrar mais 1' : `Mostrar mais ${mais}`}</button></div>}</Grupo> })
       : <>{cartoes(l.slice(0, n))}{l.length > n && <div className="acoes"><button type="button" onClick={() => setN(n + 2 * LOTE)}>Mostrar mais {Math.min(2 * LOTE, l.length - n)} de {l.length - n}</button></div>}</>}
-    {nao.length > 0 && <details className="card"><summary><b>{nao.length === 1 ? '1 montagem não coube' : `${nao.length} montagens não couberam`}</b></summary><div className="in">{nao.map(a => <div className="item" key={a.e.id}><span>{a.e.nome}<small>{a.porque}</small></span></div>)}</div></details>}
+    {nao.length > 0 && <details className="card"><summary><b>{nao.length === 1 ? '1 montagem não coube' : `${nao.length} montagens não couberam`}</b></summary><div className="in">{nao.map(a => <div className="item" key={a.e.id}><Nome de={a.e.nome}><small>{a.porque}</small></Nome></div>)}</div></details>}
     <Ressalva /></>
 }
 
@@ -125,6 +126,6 @@ function VariasAcoes({ acao, v, modelo, setModelo, abrir }: { acao: string; v: V
     <p className="mu" role="status">{o.criterio} Os valores em % são sobre 100 ações de cada empresa, para comparar preços diferentes.</p>
     {l.length > 1 && <Tabela l={l.map(z => ({ nome: z.c, a: z.a, s: z.x.s! }))} primeira="Ação" col={o.col} maior={o.maior} mudar={o.tocar} />}
     <div className="opcoes-monts">{l.map(z => { const vol = volNoDinheiro(z.x); return <Cartao key={z.c} a={z.a} v={z.x} acao={z.c} titulo={z.c} sub={`${reais(z.x.s!)}${vol ? ` · volatilidade ${pc(vol)}` : ''} · vence ${dataBr(z.x.grade!.vencimento!)}`} abrir={s => abrir(s, z.c, z.x.grade!.vencimento!)} /> })}</div>
-    {feitas.some(z => !z.a || z.a.porque !== null) && <section className="card"><h3>Sem conta agora</h3>{feitas.filter(z => !z.a || z.a.porque !== null).map(z => <div className="item" key={z.c}><span>{z.c}<small>{z.a?.porque || z.x.falha || z.x.grade?.erro || (z.x.grade?.tem === false ? 'Não tem opções na bolsa.' : z.x.grade && !falta(z.x) ? 'A fonte não mostra opções deste vencimento.' : 'A grade ainda não foi buscada.')}</small></span></div>)}</section>}
+    {feitas.some(z => !z.a || z.a.porque !== null) && <section className="card"><h3>Sem conta agora</h3>{feitas.filter(z => !z.a || z.a.porque !== null).map(z => <div className="item" key={z.c}><Nome de={z.c}><small>{z.a?.porque || z.x.falha || z.x.grade?.erro || (z.x.grade?.tem === false ? 'Não tem opções na bolsa.' : z.x.grade && !falta(z.x) ? 'A fonte não mostra opções deste vencimento.' : 'A grade ainda não foi buscada.')}</small></Nome></div>)}</section>}
     <Ressalva /></>
 }

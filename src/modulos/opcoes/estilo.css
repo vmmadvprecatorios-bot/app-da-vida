@@ -54,5 +54,5 @@ main .card:is(.opcoes-escolhas,.opcoes-radar-topo){max-width:720px;margin-inline
 @media(min-width:761px){.opcoes-entenda{grid-template-columns:repeat(2,minmax(0,1fr))}.opcoes-entenda .toda{grid-column:1/-1}}
 @media(min-width:1120px){.opcoes-mont-filtros{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* altura combinada do alto (medida com todas as estratégias e exóticas): trocar o menu nunca empurra o que está embaixo */
-.opcoes-sim .frente{min-height:360px;justify-content:center;align-content:center}.opcoes-varias .lado{min-height:192px}.opcoes-exo-palco .frente{min-height:230px;justify-content:center;align-content:center}.opcoes-exo-palco .lado{min-height:152px}
+.opcoes-sim .frente{min-height:360px;justify-content:center;align-content:center}.opcoes-varias .lado{min-height:192px}.opcoes-exo-palco .frente{min-height:230px;justify-content:center;align-content:center}.opcoes-exo-palco .lado{min-height:156px}
 @media(min-width:1120px){.opcoes-mont-filtros:not(:has(.checks)){grid-template-columns:repeat(2,minmax(0,1fr))}}

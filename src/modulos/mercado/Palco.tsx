@@ -1,4 +1,5 @@
 import './palco.css'
+import { ComUnidade } from '../../refino'
 import type { CSSProperties, ReactNode } from 'react'
 import { useEnche } from '../../progresso'
 import { Vivo } from '../../vivo'
@@ -22,7 +23,7 @@ export function NaFrente({ codigo, nome, sub, unidade, x, preco, variacao, V, qu
     {x && temLugar(x) && (preco === undefined || preco === x.preco) && <Lugar x={x} V={V} de={de} />}{children}</section>
 }
 /** Um quadro do lado: rótulo, nome, número grande e uma linha curta. */
-export const Resumo = ({ rotulo, nome, valor = '', diz, cor }: { rotulo: string; nome: string; valor?: string; diz?: string; cor?: string }) => <><p className="mu">{rotulo}</p><h3>{nome}</h3>{valor && <p className={'lado-num' + (cor ? ' ' + cor : '') + (valor.includes(' ') ? '' : ' mercado-cabe')} style={{ '--n': valor.length } as CSSProperties}><Vivo>{valor}</Vivo></p>}<p className="mu mercado-diz">{diz}</p></>
+export const Resumo = ({ rotulo, nome, valor = '', diz, cor }: { rotulo: string; nome: string; valor?: string; diz?: string; cor?: string }) => <><p className="mu">{rotulo}</p><h3>{nome}</h3>{valor && <p className={'lado-num' + (cor ? ' ' + cor : '') + (valor.includes(' ') ? '' : ' mercado-cabe')} style={{ '--n': valor.length } as CSSProperties}><ComUnidade>{valor}</ComUnidade></p>}<p className="mu mercado-diz">{diz}</p></>
 /** Número comprido desce um degrau de letra, para nunca quebrar no meio no celular. */
 export const Num = ({ children: t, cor }: { children: string; cor?: string }) => <span className={'mercado-num-p' + (t.length > 12 ? ' longo' : '') + (cor ? ' ' + cor : '')}><Vivo>{t}</Vivo></span>
 /** Quem conta no dia: na bolsa, só quem teve negócio no último pregão que apareceu. */

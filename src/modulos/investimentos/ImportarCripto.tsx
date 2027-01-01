@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { Nome } from '../../refino'
 import { useDados } from '../../dados'
 import { Janela } from '../../ui'
 import { decodificar, MAX } from '../../telas/subir/ler'
@@ -30,7 +31,7 @@ export function ImportarCripto({ voltar }: { voltar: () => void }) {
     <input ref={entrada} type="file" hidden aria-label="Escolher a planilha" accept=".csv,.txt,text/csv,text/plain" onChange={e => { void abrir(e.target.files?.[0]); e.target.value = '' }} />
     {arq && <><p>{arq.lido.modelo === 'binance' ? 'Negociações da Binance' : 'Modelo do app'}: <b className="cripto-arq">{arq.nome}</b></p><p className="mu">{[n(novos.length, 'linha nova', 'linhas novas'), iguais && `${n(iguais, 'já está', 'já estão')} no app e não ${iguais === 1 ? 'entra' : 'entram'} de novo`, ruins.length && `${n(ruins.length, 'fica', 'ficam')} de fora`].filter(Boolean).join(', ')}. Desmarque o que não quiser.</p>
       {novos.map(i => <label className="investimentos-ck" key={i.n}><input type="checkbox" disabled={!!indo} checked={!fora.has(i.n)} onChange={() => { const s = new Set(fora); if (!s.delete(i.n)) s.add(i.n); setFora(s) }} /><span>{i.titulo}<small>{i.texto}</small></span><b>{i.valor !== null && din(i.valor)}</b></label>)}
-      {ruins.length > 0 && <><h3>Ficam de fora ({ruins.length})</h3>{ruins.map(i => <div className="item" key={i.n}><span>{i.titulo}<small>{[i.texto, i.motivo].filter(Boolean).join(' · ')}</small></span></div>)}</>}</>}
+      {ruins.length > 0 && <><h3>Ficam de fora ({ruins.length})</h3>{ruins.map(i => <div className="item" key={i.n}><Nome de={i.titulo}><small>{[i.texto, i.motivo].filter(Boolean).join(' · ')}</small></Nome></div>)}</>}</>}
     <Erro>{erro}</Erro>
     <div className="acoes">{arq ? <><button type="button" className="pri salvar" disabled={!entram.length || !!indo} onClick={() => void guardar()}>{indo || `Guardar ${n(entram.length, 'linha', 'linhas')}`}</button><button type="button" disabled={!!indo} onClick={() => setArq(null)}>Outro arquivo</button></> : <><button type="button" className="pri" onClick={() => entrada.current!.click()}>Escolher a planilha</button><button type="button" onClick={() => baixar('modelo-cripto.csv', MODELO_CSV)}>Baixar o modelo</button></>}</div></div></Janela>
 }

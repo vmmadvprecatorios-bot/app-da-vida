@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Nome } from '../../refino'
 import { gravar, novoId, useDados } from '../../dados'
 import { Frente, Palco } from '../../progresso'
 import { Campo, dataBr } from '../../ui'
@@ -8,7 +9,7 @@ import { CampoDoc, dataBoa, Editar, erroDoc } from './partes'
 export function Dependentes({ ano }: { ano: number }) {
   const { banco: b } = useDados(), [ed, setEd] = useState<{ l: Dependente; nova: boolean } | null>(null), l = dependentesDoAno(b, ano), outros = b.ir_dependentes.filter(d => !l.includes(d))
   const usos = (id: string) => b.ir_lancamentos.filter(x => x.dependente_id === id).length
-  const lista = (de: Dependente[], agora = false) => <div className={'card' + (agora ? ' segunda' : '')}>{de.map(d => <button type="button" className="item" key={d.id} onClick={() => setEd({ l: d, nova: false })}><span>{d.nome}<small>{[d.relacao, d.nascimento && dataBr(d.nascimento), d.cpf ? mascara(d.cpf) : 'sem CPF'].filter(Boolean).join(' · ')}</small></span></button>)}</div>
+  const lista = (de: Dependente[], agora = false) => <div className={'card' + (agora ? ' segunda' : '')}>{de.map(d => <button type="button" className="item" key={d.id} onClick={() => setEd({ l: d, nova: false })}><Nome de={d.nome}><small>{[d.relacao, d.nascimento && dataBr(d.nascimento), d.cpf ? mascara(d.cpf) : 'sem CPF'].filter(Boolean).join(' · ')}</small></Nome></button>)}</div>
   return <>
     <Palco frente={<Frente titulo="Dependentes" numero={l.length || undefined} conta={l.length ? `${l.length === 1 ? 'pessoa' : 'pessoas'} em ${ano}` : undefined} nota={l.length ? undefined : `Nenhum dependente em ${ano}. Quem entra como dependente se confirma com o contador.`}><button type="button" className="pri" onClick={() => setEd({ nova: true, l: { id: novoId(), nome: '', nascimento: null, cpf: null, relacao: '', ano_de: ano, ano_ate: null, arquivos: [] } })}>+ Dependente</button></Frente>} />
     {l.length > 0 && lista(l, true)}

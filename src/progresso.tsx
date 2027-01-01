@@ -11,8 +11,9 @@ import './central.css'
 import './tons-cores.css'
 import './tons.css'
 import './aneis.css'
+import './refino.css'
 import { oQueFalta, perto, quantoDe, valorDe, type Parte } from './partes-anel'
-import { Blocos, etapas, MeiaLua, useRefino } from './refino'
+import { Blocos, etapas, MeiaLua } from './refino'
 export { oQueFalta, quantoDe, reaisCurto, type Parte } from './partes-anel'
 // PROGRESSO QUE ENCHE (30/12): ao abrir a tela, o anel, a barra e o número sobem do zero até o valor; quando algo é marcado, andam do valor de antes ao novo.
 // Entrada longa e macia (sem quique), a mesma em toda tela. Com "Efeitos de movimento" desligado, aparece pronto.
@@ -70,8 +71,8 @@ function Numero({ v, alvo }: { v: number; alvo: number }) { const t = Math.abs(v
 export function Porcento({ valor, atraso }: { valor: number; atraso?: number }) { const alvo = perto(valor); return <Numero v={useEnche(alvo, atraso)} alvo={alvo} /> }
 /** Barra fina que enche, com o nome e o número escritos: o progresso nunca fica só na cor. */
 export function Progresso({ nome, texto, valor, atraso = 0, cor }: { nome: string; texto: string; valor: number; atraso?: number; /** a mesma parte de um anel do quadro central: fica na cor dele */ cor?: 1 | 2 | 3 | 4 }) {
-  const alvo = perto(valor), v = useEnche(alvo, atraso), fino = useRefino(), n = fino ? etapas(texto) : 0
-  if (fino && /%$/.test(texto)) return <div className={'prog lua' + (cor ? ` a${cor}` : '')} role="progressbar" aria-label={nome} aria-valuenow={Math.round(alvo * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={texto}><MeiaLua v={v} nome={nome} texto={texto} /></div>
+  const alvo = perto(valor), v = useEnche(alvo, atraso), n = etapas(texto)
+  if (/%$/.test(texto)) return <div className={'prog lua' + (cor ? ` a${cor}` : '')} role="progressbar" aria-label={nome} aria-valuenow={Math.round(alvo * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={texto}><MeiaLua v={v} nome={nome} texto={texto} /></div>
   if (n) return <div className={'prog' + (cor ? ` a${cor}` : '')}><p><span>{nome}</span><b>{texto}</b></p><div role="progressbar" aria-label={nome} aria-valuenow={Math.round(alvo * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={texto}><Blocos v={v} total={n} /></div></div>
   return <div className={'prog' + (cor ? ` a${cor}` : '') + (alvo === 1 && v > .995 ? ' cheio' : '')}><p><span>{nome}</span><b>{texto}</b></p><div className="prog-trilho" role="progressbar" aria-label={nome} aria-valuenow={Math.round(alvo * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={texto}><i data-enche style={{ width: v * 100 + '%' }} /></div></div>
 }

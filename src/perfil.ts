@@ -8,7 +8,7 @@ const lugar = () => sb.storage.from('arquivos'), caminho = () => `${uid}/perfil/
 const texto = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('Não consegui ler a foto.')); r.readAsDataURL(b) })
 export const useFoto = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => foto)
 sb.auth.onAuthStateChange((ev, s) => {
-  if (ev === 'SIGNED_OUT') { minis.clear(); Object.keys(localStorage).filter(k => k.startsWith(K) || k === 'vida-fundo-img' || k === 'vida-marca-fundo').forEach(k => localStorage.removeItem(k)); document.documentElement.style.removeProperty('--foto'); uid = foto = ''; ouvintes.forEach(x => x()); return }
+  if (ev === 'SIGNED_OUT') { minis.clear(); Object.keys(localStorage).filter(k => k.startsWith(K) || k === 'vida-fundo-img' || k === 'vida-fundo-luz' || k === 'vida-marca-fundo').forEach(k => localStorage.removeItem(k)); document.documentElement.style.removeProperty('--foto'); uid = foto = ''; ouvintes.forEach(x => x()); return }
   if (!s || s.user.id === uid) return
   nomeConta = String(s.user.user_metadata?.full_name || s.user.user_metadata?.name || '').trim().split(/\s+/)[0] || ''
   uid = s.user.id; foto = localStorage.getItem(K + uid) || ''; ouvintes.forEach(x => x()); setTimeout(() => void buscarFoto(), 0)
@@ -42,7 +42,21 @@ export async function tirarFoto() { const { error } = await lugar().remove([cami
 export const MAX_FUNDOS = 20
 export type Fundo = { cam: string; url: string }
 const pastaF = () => `${uid}/perfil/fundos`, miniDe = (cam: string) => cam.replace('/fundos/', '/fundos-mini/'), marcar = (m: string) => { try { localStorage.setItem('vida-marca-fundo', m) } catch { /* baixa de novo na próxima */ } }
-const porFundo = (f: string) => { const h = document.documentElement; if (f) h.style.setProperty('--foto', `url("${f}")`); else h.style.removeProperty('--foto'); try { if (f) localStorage.setItem('vida-fundo-img', f); else localStorage.removeItem('vida-fundo-img') } catch { /* foto grande demais para guardar aqui: vale até fechar */ } ouvintes.forEach(x => x()) }
+/** A luz da imagem (o ponto mais escuro e o mais claro, de 0 a 1): o Fumê dos quadros usa para nunca passar do que dá para ler (refino.css). Sem medida, vale o pior caso. */
+async function medirLuz(f: string) {
+  const s = document.documentElement.style, limpa = () => { s.removeProperty('--luz-min'); s.removeProperty('--luz-max'); localStorage.removeItem('vida-fundo-luz') }; limpa(); if (!f) return
+  try {
+    const i = new Image(); i.src = f; await i.decode(); const N = 72, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true })!; x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, N, N)
+    const d = x.getImageData(0, 0, N, N).data, lin = (v: number) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; let a = 1, z = 0
+    for (let k = 0; k < d.length; k += 4) { const l = .2126 * lin(d[k]) + .7152 * lin(d[k + 1]) + .0722 * lin(d[k + 2]), g = l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055; a = Math.min(a, g); z = Math.max(z, g) }
+    if (s.getPropertyValue('--foto') !== `url("${f}")`) return
+    // folga: o detalhe miúdo some na redução
+    const mn = Math.max(0, a - .06).toFixed(3), mx = Math.min(1, z + .06).toFixed(3); s.setProperty('--luz-min', mn); s.setProperty('--luz-max', mx); localStorage.setItem('vida-fundo-luz', `${+mn},${+mx}`)
+  } catch (e) { console.warn('Não deu para medir a luz da imagem de fundo', e) }
+}
+const porFundo = (f: string) => { const h = document.documentElement; void medirLuz(f); if (f) h.style.setProperty('--foto', `url("${f}")`); else h.style.removeProperty('--foto'); try { if (f) localStorage.setItem('vida-fundo-img', f); else localStorage.removeItem('vida-fundo-img') } catch { /* foto grande demais para guardar aqui: vale até fechar */ } ouvintes.forEach(x => x()) }
+/** Imagem posta antes de o app saber medir a luz: mede uma vez. */
+export const conferirLuz = () => { const f = localStorage.getItem('vida-fundo-img'); if (f && !localStorage.getItem('vida-fundo-luz')) void medirLuz(f) }
 export const temFundo = () => !!document.documentElement.style.getPropertyValue('--foto')
 /** Traz a imagem em uso (escolhida em outro aparelho, por exemplo). */
 export async function buscarFundo(cam?: string | null) {

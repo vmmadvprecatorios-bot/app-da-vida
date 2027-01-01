@@ -1,4 +1,5 @@
 import { Rola } from '../../rola'
+import { ComUnidade, EmPilula } from '../../refino'
 import { useState, type CSSProperties } from 'react'
 import type { Banco } from '../../dados'
 import { Barras, reais } from '../../ui'
@@ -8,9 +9,9 @@ import { chave, totalLinha } from './regras'
 import { Frente, Palco } from '../../progresso'
 import { Vivo } from '../../vivo'
 /** Valor em dinheiro numa linha só: a letra diminui até caber no quadro. */
-export const Cabe = ({ children }: { children: string }) => <span className="compras-cabe" style={{ '--n': children.length } as CSSProperties}><Vivo>{children}</Vivo></span>
+export const Cabe = ({ children }: { children: string }) => <span className="compras-cabe" style={{ '--n': children.length } as CSSProperties}><ComUnidade>{children}</ComUnidade></span>
 /** A comparação com o período anterior; sem ela, uma linha curta no mesmo lugar. */
-const Dif = ({ d, t }: { d: Num['dif']; t: string }) => <span className={'compras-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}>{d?.texto || t}</span>
+const Dif = ({ d, t }: { d: Num['dif']; t: string }) => <span className={'compras-dif' + (d?.bom === undefined ? ' mu' : d.bom ? ' bom' : ' perigo')}><EmPilula>{d?.texto || t}</EmPilula></span>
 /** Quanto foi gasto em compras na semana, no mês ou no ano, por lista e nos produtos que mais pesaram. */
 export function PainelCompras({ b }: { b: Banco }) {
   const [lista, setLista] = useState<string | null>(null), per = usePeriodo('compras'), cs = b.cmp_compras.filter(c => noPeriodo(c.data, per)), ca = b.cmp_compras.filter(c => noPeriodo(c.data, per.antes))

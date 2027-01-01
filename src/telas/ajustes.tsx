@@ -1,4 +1,5 @@
 import { largarCampo } from '../digitar'
+import { Nome } from '../refino'
 import { useState } from 'react'
 import { apagar, bancoAgora, gravar, novoId, useDados, type Ajuste, type Exercicio } from '../dados'
 import { ajusteDe, br, cargaLeve, exerciciosDoDia, pontosDeCarga, type NoDia } from '../regras'
@@ -84,7 +85,7 @@ export function TrocarExercicio({ x, dia, ehHoje, antes, aoFechar }: { x: NoDia;
   const meus: { nome: string; com: string }[] = []
   if (musculo) for (const y of b.treino_exercicios) { const f = b.treino_fichas.find(z => z.id === y.ficha_id); if (!y.ativo || !f?.ativo || f.id === e.ficha_id || reconhecer(y.nome)?.musculo !== musculo || [...fora, ...meus.map(z => z.nome)].some(n => mesmoNome(n, y.nome))) continue; const kg = pontosDeCarga(b, y).at(-1)?.y; meus.push({ nome: y.nome, com: `Ficha ${f.codigo}${kg ? ` · última ${br(kg)} kg` : ''}` }) }
   const usar = (nome: string) => { antes(); const r = pôrNoLugar(x, dia, nome, quando === 'sempre'); if (r) setErro(r); else aoFechar() }
-  const grupo = (l: { nome: string; com: string }[]) => l.map(i => <button type="button" className="item" key={i.nome} onClick={() => usar(i.nome)}><span>{i.nome}<small>{i.com}</small></span></button>)
+  const grupo = (l: { nome: string; com: string }[]) => l.map(i => <button type="button" className="item" key={i.nome} onClick={() => usar(i.nome)}><Nome de={i.nome}><small>{i.com}</small></Nome></button>)
   const dobra = (nome: string, l: { nome: string; com: string }[]) => l.length > 0 && <details className="card" key={nome + musculo} open={!parecidos.length || undefined}><summary>{nome}<span className="tag">{l.length}</span></summary><div className="in">{grupo(l)}</div></details>
   return <Janela titulo="Trocar o exercício" aoFechar={aoFechar}><p className="mu">No lugar de <b>{e.nome}</b>.</p>
     <Escolha quieto rotulo="Por quanto tempo" opcoes={[['dia', ehHoje ? 'Só hoje' : 'Só neste dia'], ['sempre', 'Sempre nesta ficha']]} valor={quando} aoMudar={v => { setQuando(v); setErro('') }} />

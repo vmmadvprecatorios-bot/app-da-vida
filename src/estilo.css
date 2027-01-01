@@ -137,8 +137,8 @@ html{scrollbar-gutter:stable}html.janela-aberta{overflow:hidden}
 [data-vidro=sim][data-fundo=liso] body::before{background:var(--ceu)}
 [data-vidro=sim][data-fundo=grade] body::before{background:linear-gradient(color-mix(in srgb,var(--ac2) 16%,transparent) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,color-mix(in srgb,var(--ac2) 16%,transparent) 1px,transparent 1px) 0 0/34px 34px,var(--ceu)}
 [data-vidro=sim][data-fundo=foto] body::before{background:linear-gradient(var(--veu1,transparent),var(--veu2,transparent)),var(--foto,none) center/cover no-repeat,var(--ceu)}
-/* Com foto ou "mais fosco": painéis mais firmes, e o texto solto sobre o fundo ganha um fio fino em volta das letras */
-:root[data-cor][data-tema][data-vidro=sim]:is([data-fundo=foto],[data-fosco=sim]){--card:color-mix(in srgb,var(--card2) 90%,transparent)}:root[data-cor][data-tema][data-vidro=sim][data-fosco=sim][data-fundo=foto]{--card:var(--card2)}
+/* Com foto: painéis mais firmes, e o texto solto sobre o fundo ganha um fio fino em volta das letras */
+:root[data-cor][data-tema][data-vidro=sim][data-fundo=foto]{--card:color-mix(in srgb,var(--card2) 90%,transparent)}
 [data-vidro=sim][data-fundo=foto] main :is(h1,h2,p,small,b,label,.mu,span):not(.card *,.segunda *,dialog *,.hero *,.escolha *,.dia *,.agenda-mes button *){text-shadow:0 0 1px var(--bg),0 0 2px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg);-webkit-text-stroke:.2px currentColor}
 /* Metalizado: só camadas de luz por cima das cores do tema */
 .cores-vidro{margin:4px 0 6px}

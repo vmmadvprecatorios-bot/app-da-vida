@@ -33,6 +33,18 @@ const soVersoes = (o: unknown): Versoes => o && typeof o === 'object' && !Array.
 let versoes: Versoes = (() => { try { return soVersoes(JSON.parse(localStorage.getItem('vida-vidro-cores') || 'null')) } catch { return {} } })(), porSalvar: Versoes = {}
 const lembra = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* sem espaço: vale só agora */ } }
 const mostra = () => { const a = { ...salva, ...previa }, d = raiz.dataset, metal = sn(metais.includes(a.cor)), poe = () => { d.cor = a.cor; d.vidro = sn(a.vidro); d.metal = metal }; if (d.cor !== a.cor || d.vidro !== sn(a.vidro) || d.metal !== metal) deUmaVez(poe); d.letra = a.letra; d.fundo = a.fundo; d.veu = a.veu; d.fosco = sn(a.fosco); animar(); pintarTopo(); ouvintes.forEach(f => f()) }
+/** FUMÊ dos quadros, de 0 (cheios) a 100 (bem fumê): um número só, para o claro, o escuro e todas as cores. A conta toda é do refino.css, em cima de --fume. */
+export const FUME = 50
+const fumeOk = (x: unknown) => { const n = Math.round(Number(x)); return x !== null && x !== '' && n >= 0 && n <= 100 ? n : FUME }
+let fume = fumeOk(guardado('vida-fume')), fumeVe: number | null = null
+const pintarFume = () => raiz.style.setProperty('--fume', String((fumeVe ?? fume) / 100))
+export const fumeSalvo = () => fume
+/** Só mostra; vale mesmo depois de salvar. */
+export function verFume(n: number) { fumeVe = n === fume ? null : n; pintarFume(); ouvintes.forEach(f => f()) }
+export function guardarFume(n: unknown) { fume = fumeOk(n); fumeVe = null; lembra('vida-fume', String(fume)); pintarFume(); ouvintes.forEach(f => f()) }
+export const useFume = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => fumeVe ?? fume)
+/** O fumê que está só em prévia (null: nenhum). */
+export const fumePrevia = () => fumeVe
 /** O que está guardado (sem a prévia). */
 export const aparenciaSalva = () => salva
 export const metaisSalvos = () => metais
@@ -52,9 +64,9 @@ export const versaoDe = (cor: string) => porSalvar[cor] ?? (cor === salva.cor ? 
 export function verCor(cor: string, vidro: boolean) { if (vidro !== versaoDe(cor)) porSalvar = { ...porSalvar, [cor]: vidro }; previa = cor === salva.cor && vidro === salva.vidro ? null : { cor, vidro }; mostra() }
 /** A cor que está só em prévia (null: nenhuma). */
 export const previaAtual = () => previa
-export function largarPrevia() { if (previa || temPorSalvar()) { previa = null; porSalvar = {}; mostra() } }
+export function largarPrevia() { if (fumeVe !== null) { fumeVe = null; pintarFume(); ouvintes.forEach(f => f()) } if (previa || temPorSalvar()) { previa = null; porSalvar = {}; mostra() } }
 export function guardarMetais(l: string[]) { metais = [...new Set(l)]; lembra('vida-metal-cores', JSON.stringify(metais)); salva = { ...salva, metal: metais.includes(salva.cor) }; lembra('vida-metal', sn(salva.metal)); mostra() }
-export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify([doHtml(), previa, metais, versoes, porSalvar])); return { ...doHtml(), previa: !!previa, metais } }
+export const useAparencia = () => { useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => JSON.stringify([doHtml(), previa, metais, versoes, porSalvar, fumeVe !== null])); return { ...doHtml(), previa: !!previa, metais, fumeMudou: fumeVe !== null } }
 /** Quanto a letra aumenta: as contas de posição na tela (calendário, efeitos) dividem por isto. */
 export const zoom = () => parseFloat(getComputedStyle(raiz).zoom) || 1
 export const useCor = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => `${raiz.dataset.cor}|${raiz.dataset.vidro}`).split('|') as [string, string]
