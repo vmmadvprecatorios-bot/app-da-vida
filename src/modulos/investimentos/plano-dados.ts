@@ -20,5 +20,5 @@ export function usePlano(todo: Banco, sinais: Map<string, { sinal: SinalDoAtivo;
   const eq = useEquilibrio(todo, sinais), { taxas } = useTaxas(), hoje = hojeIso(), config = useMemo(() => configPlano(todo), [todo.inv_aporte_plano]), feitos = useMemo(() => feitosDe(todo), [todo.inv_aportes_feitos]), escolhas = useEscolhidas(todo)
   const fontes = useMemo(() => { const i = indicesDe(taxas), cx = partesDeCaixa(eq.plano); return eq.linhas.filter(l => l.posto.parte && cx.includes(l.posto.parte)).map(({ r }): Fonte => ({ id: r.a.id, nome: nomeAtivo(r.a), valor: r.atual, ano: porAno(r.a, i), vence: r.a.vencimento, livre: sacaLivre(r) })) }, [eq.linhas, eq.plano, taxas])
   const p = useMemo(() => config && montar({ ret: eq.ret, arca: eq.plano, grupos: eq.grupos, regras: eq.regras, config, feitos, fontes, novo, hoje, tetos: eq.tetos, escolhas }), [eq.ret, eq.plano, eq.grupos, eq.regras, eq.tetos, config, feitos, fontes, novo, hoje, escolhas])
-  return { p, config, feitos, fontes, ret: eq.ret, arca: eq.plano, regras: eq.regras, hoje, /** para quem precisa da fila sem o plano montado */ grupos: eq.grupos, tetos: eq.tetos, escolhas }
+  return { p, config, feitos, fontes, ret: eq.ret, arca: eq.plano, regras: eq.regras, hoje, /** para quem precisa da fila sem o plano montado */ grupos: eq.grupos, tetos: eq.tetos, escolhas, linhas: eq.linhas }
 }

@@ -32,7 +32,7 @@ export const TABELAS_OPORTUNIDADES = { inv_oport_fundos: { chave: ['codigo'], or
 
 type Eq = ReturnType<typeof useEquilibrio>
 /** Os papéis da aba Sinais com a meta, o preço e o lugar de cada um. Opção não entra: a sugestão dela é outra. */
-function casosDe(b: Banco, l: Pronto[], eq: Eq, precoDe: (c: string) => number | null): Caso[] {
+export function casosDe(b: Banco, l: Pronto[], eq: Pick<Eq, 'grupos' | 'tetos'>, precoDe: (c: string) => number | null): Caso[] {
   const pos = posicoes(eq.grupos), parteDe = new Map(eq.grupos.flatMap(g => g.areas.flatMap(a => a.folhas.map(f => [f.id, g.parte] as const)))), posto = new Map((b.inv_prev_ativos || []).map(x => [x.codigo, x.grupo as string]))
   return l.filter(x => x.grupo !== 'opcoes').map((x): Caso => { const p = somar(x.ids.flatMap(i => pos.get(i) || [])), area = x.grupo === 'acoes' ? posto.get(x.codigo || '') || x.natural : ''
     return { papel: x.papel, codigo: x.codigo, nome: x.nome, sub: x.sub, grupo: x.grupo, natural: x.natural, tenho: x.tenho, seg: x.seg, vals: x.vals, av: x.av, preco: p?.preco ?? (x.codigo && x.grupo !== 'cripto' && x.grupo !== 'rf' ? precoDe(x.codigo) : null), pos: p, lugar: x.tenho || !area ? null : lugarDe(eq.grupos, 'acoes', 'previdenciarias', area), regua: x.antes?.regua, teto: x.codigo ? tetoDoPapel(eq.tetos, eq.grupos, x.codigo, x.ids.map(i => parteDe.get(i)).find(Boolean) || (x.grupo === 'fii' ? 'imoveis' : 'acoes')) : null, jcp: x.jcp } })
