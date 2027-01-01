@@ -9,6 +9,7 @@ import { acaoLembrada, lembrarAcao, useOpcoes, useVista, type Opcao, type Posica
 import { Grade, VerOpcao } from './Grade'
 import { daGrade, FormEncerrar, FormPosicao, Minhas, type Rascunho } from './Minhas'
 import { Escolhas, Fonte, useAcoes, useSeguraAltura } from './partes'
+import { TABELAS_GRANDES } from './grandesDados'
 import { Montadas } from './Montadas'
 import { TABELAS_PELO_PLANO } from './PeloPlano'
 import { Radar } from './Radar'
@@ -25,7 +26,7 @@ function Tela() {
   return <><Titulo sub="Opções de compra e de venda de ações" acao={<Olho />}>Opções</Titulo>
     <Escolha rotulo="Parte das Opções" opcoes={[['grade', 'Grade'], ['radar', 'Radar'], ['sugestoes', 'Sugestões'], ['g:montar', 'Montar'], ['minhas', 'Minhas opções'], ['aprender', 'Aprender']]} menus={{ 'g:montar': [{ v: 'montadas', nome: 'Montadas', diz: 'Operações prontas, com ganho e perda' }, { v: 'simular', nome: 'Simular', diz: 'Montar a sua e ver o resultado' }] }} curto valor={parte} aoMudar={setParte} />
     {daTela ? <Mercado {...onde} parte={parte} sim={sim} setSim={setSim} jan={jan} setJan={setJan} abrirSim={(s, a, venc) => { if (a && a !== onde.acao) { lembrarAcao(a); setOnde({ acao: a, venc: venc || null }) } setSim(s); setParte('simular'); scrollTo(0, 0) }} mudar={(acao, venc) => { if (acao !== onde.acao) lembrarAcao(acao); setOnde({ acao, venc }); setSim(s => ({ modelo: s.modelo || 'alta', pernas: null })) }} simular={(o, lado) => { setSim(s => ({ modelo: '', pernas: [...(s.modelo ? [] : s.pernas || []), deOpcao(o, lado)].slice(-6) })); fechar(); setParte('simular'); scrollTo(0, 0) }} />
-      : parte === 'radar' ? <Radar simular={(o, lado, acao, venc) => { lembrarAcao(acao); setOnde({ acao, venc }); setSim({ modelo: '', pernas: [deOpcao(o, lado)] }); setParte('simular'); scrollTo(0, 0) }} registrar={(o, acao, venc) => setJan({ t: 'pos', r: daGrade(o, acao, venc) })} />
+      : parte === 'radar' ? <Radar montar={(acao, venc, pernas) => { lembrarAcao(acao); setOnde({ acao, venc }); setSim({ modelo: '', pernas }); setParte('simular'); scrollTo(0, 0) }} simular={(o, lado, acao, venc) => { lembrarAcao(acao); setOnde({ acao, venc }); setSim({ modelo: '', pernas: [deOpcao(o, lado)] }); setParte('simular'); scrollTo(0, 0) }} registrar={(o, acao, venc) => setJan({ t: 'pos', r: daGrade(o, acao, venc) })} />
       : parte === 'sugestoes' ? <Sugestoes montar={(acao, venc, pernas) => { lembrarAcao(acao); setOnde({ acao, venc }); setSim({ modelo: '', pernas }); setParte('simular'); scrollTo(0, 0) }} simular={(o, lado, acao, venc) => { lembrarAcao(acao); setOnde({ acao, venc }); setSim({ modelo: '', pernas: [...((o.tipo === 'call') === (lado === 'venda') ? [ACAO] : []), deOpcao(o, lado)] }); setParte('simular'); scrollTo(0, 0) }} registrar={(o, acao, venc) => setJan({ t: 'pos', r: daGrade(o, acao, venc) })} />
       : parte === 'minhas' ? <Minhas nova={() => setJan({ t: 'pos' })} editar={p => setJan({ t: 'pos', p })} encerrar={p => setJan({ t: 'fim', p })} /> : <Aprender />}
     {jan?.t === 'pos' && <FormPosicao p={jan.p} r={jan.r} aoFechar={fechar} />}{jan?.t === 'fim' && <FormEncerrar p={jan.p} aoFechar={fechar} />}</>
@@ -40,5 +41,5 @@ function Mercado({ acao, venc, parte, sim, setSim, jan, setJan, abrirSim, mudar,
 }
 export const modulo: Modulo = {
   aba: { id: 'opcoes', nome: 'Opções', icone: 'M4 20V4M4 20h16M7 16h5l7-9M12 16v-3', tela: Tela, ordem: 52, resumo: 'Grade, radar, sugestões para as suas ações, operações montadas, simulação e as suas opções de compra e de venda' },
-  tabelas: { op_posicoes: { ordem: ['criado_em', 'id'] }, op_radar_acoes: { chave: ['acao'], ordem: ['acao'] }, ...TABELAS_PELO_PLANO },
+  tabelas: { op_posicoes: { ordem: ['criado_em', 'id'] }, op_radar_acoes: { chave: ['acao'], ordem: ['acao'] }, ...TABELAS_PELO_PLANO, ...TABELAS_GRANDES },
 }

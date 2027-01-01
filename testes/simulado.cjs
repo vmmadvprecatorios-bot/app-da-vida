@@ -88,6 +88,8 @@ async function abrir({ /** erro do console que o caso provoca de propósito */ e
     Object.assign(rpc, { rel_ver: () => null, rel_atualizar: () => null, inv_indicadores: () => null })
     Object.assign(rpc, { op_grade: gradeOpcoes, op_cotar: cotarOpcoes })
     Object.assign(rpc, { op_radar: radarOpcoes, op_em_aberto: abertoOpcoes })
+    // grandes operações (0079)
+    { const g = require('./dados/grandes.cjs'); Object.assign(rpc, { op_grandes: q => g.grandes(q), op_grandes_depois: g.depois }) }
     Object.assign(rpc, { mer_serie: serie })
     // moedas, commodities, índices, ações de fora e juros (0045 e 0046)
     Object.assign(rpc, { mer_juros: () => jurosInventados, mer_atualizar: q => q.p_mercado === 'mundo' ? mundoInventado(q) : mercado(q), mer_serie: q => q.p_mercado === 'mundo' ? serieMundo(q) : serie(q) })

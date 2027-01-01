@@ -14,6 +14,7 @@ import { Num, Resumo } from '../mercado/Palco'
 import { quando } from '../mercado/partes'
 import { cobertura, gradeDe, montarVista, useNegocios, useOpcoes, useVista, type Opcao, type Vista } from './dados'
 import { VerOpcao } from './Grade'
+import { Grandes, type Montar } from './Grandes'
 import { relatorioDe } from './lerOpcao'
 import { casa, dataDe as dataBr, dm, pc, uteis, volume } from './partes'
 import { acoesDoRadar, coberta, comCaixa, cuidados, foraDaCurva, LIMITE, linhas, MINIMO, MOTIVOS, noHistorico, protecao, regua, useRadar, type Item, type Linha, type Motivo, type Radar as Dados } from './radarContas'
@@ -41,7 +42,12 @@ type Qual = 'negociadas' | 'coberta' | 'caixa' | 'curva' | 'protecao'
 const LISTAS: Record<Qual, string> = { negociadas: 'Mais negociadas', coberta: 'Venda coberta', caixa: 'Venda de put com caixa', curva: 'Prêmio fora da curva', protecao: 'Proteção (put)' }
 const FOLGAS = ['0', '2', '5', '10'] as const, NEGOCIOS = ['1', '5', '20', '100'] as const
 type Ver = { l: Linha } | null
-export function Radar({ simular, registrar }: { simular: (o: Opcao, lado: 'compra' | 'venda', acao: string, venc: string) => void; registrar: (o: Opcao, acao: string, venc: string) => void }) {
+/** Duas partes: as ações do radar e o que mais chamou atenção na bolsa toda. */
+export function Radar({ montar, ...p }: { montar: Montar } & Parameters<typeof DoRadar>[0]) {
+  const [parte, setParte] = useLembrado<'acoes' | 'grandes'>('opcoes:radar-parte', 'acoes', ['acoes', 'grandes'])
+  return <><div className="radar-parte"><Escolha rotulo="Parte do Radar" opcoes={[['acoes', 'Por ação'], ['grandes', 'Grandes operações']]} valor={parte} aoMudar={setParte} /></div>{parte === 'grandes' ? <Grandes montar={montar} /> : <DoRadar {...p} />}</>
+}
+function DoRadar({ simular, registrar }: { simular: (o: Opcao, lado: 'compra' | 'venda', acao: string, venc: string) => void; registrar: (o: Opcao, acao: string, venc: string) => void }) {
   const { r, falha, buscando, acoes } = useRadar(), [acao, setAcao] = useLembrado('opcoes:radar-acao', '', ['', ...acoes]), [venc, setVenc] = useLembrado<'' | '0' | '1'>('opcoes:radar-venc', '', ['', '0', '1']), [jan, setJan] = useState(false), [ver, setVer] = useState<Ver>(null)
   const dela = useMemo(() => r?.itens.filter(i => acoes.includes(i.acao)) || [], [r, acoes]), todas = useMemo(() => r ? linhas({ ...r, itens: dela }) : [], [r, dela]), vencs = useMemo(() => new Map(dela.map(i => [i.acao, i.vencimentos.map(v => v.dia)])), [dela])
   const qual = acoes.includes(acao) ? acao : '', l = useMemo(() => todas.filter(x => (!qual || x.acao === qual) && (!venc || vencs.get(x.acao)?.[+venc] === x.venc)), [todas, qual, venc, vencs]), datas = [0, 1].map(i => [...new Set((qual ? [vencs.get(qual)] : [...vencs.values()]).map(v => v?.[i]).filter((x): x is string => !!x))].sort()), semGrade = dela.filter(i => i.tem !== false && !i.cheio && !i.vencimentos.some(v => v.base_dia)), sem = dela.filter(i => i.tem === false), cheias = dela.filter(i => i.cheio)
