@@ -645,3 +645,5 @@ button.fundo-add{display:grid;place-content:center;justify-items:center;gap:2px;
 @media(max-width:760px),(pointer:coarse){.criar-bt button,.prontas-item,.prontas-item .ck{min-height:45px}}
 .custos-linha label input{padding-inline:4px;text-align:center}
 .jan>.row:first-child+h3{margin-top:14px}
+/* No computador, o botão principal tem o tamanho dele, no centro: nunca uma barra de ponta a ponta (pedido do dono, 01/01/2027; teste botoes-largos). No celular continua largo, fácil de tocar. */
+@media(min-width:761px){main .pri{max-width:330px}main :is(.tela,.card,.segunda,form,details,.frente)>.pri{display:block;margin-inline:auto}main .lab-dois>button{width:100%;max-width:330px;justify-self:center}}
