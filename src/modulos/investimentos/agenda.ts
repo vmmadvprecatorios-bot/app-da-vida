@@ -3,7 +3,7 @@ import { diasEntre, nomeAtivo, posicao, r2, type TipoProvento } from './contas'
 import { agrupar, codigoDe, taxaJcp, tinha, type Anunciado, type TipoAnuncio } from './previstos'
 // Contas da agenda de proventos e do histórico de cada ativo. Sem tela aqui.
 
-export type Aviso = { id: number; avisos: boolean }
+export type Aviso = { id: number; avisos: boolean; /** aviso do relatório do mês, no dia 1º (0075) */ relatorio_mes?: boolean }
 declare module '../../dados' { interface Banco { inv_prov_config: Aviso[] } }
 
 /** O seletor do alto. "Rendimentos" junta o que não é dividendo nem JCP. */

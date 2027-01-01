@@ -11,16 +11,17 @@ import { Enche, Lado, Valor, type Dif } from './lado'
 import { comparar, mensal, mesCurto, mesLongo, type Mes } from './linhas'
 import { guardarTotal, useCurto, useDin, useOculto } from './partes'
 import { Indices } from './PrecosAuto'
+import { RelatorioMes } from './RelatorioMes'
 import { QuantoRende } from './rende-tela'
 import { Risco } from './Risco'
 import { SimulaPassado } from './SimulaPassado'
 
-type Ver = 'investido' | 'rende' | 'resultado' | 'proventos' | 'comparar' | 'passado' | 'risco'
+type Ver = 'investido' | 'mes' | 'rende' | 'resultado' | 'proventos' | 'comparar' | 'passado' | 'risco'
 type Quando = '6m' | '12m' | 'ano' | 'tudo'
 const soma = (l: Mes[], f: (m: Mes) => number) => r2(l.reduce((s, m) => s + f(m), 0))
 /** A carteira no tempo: um gráfico grande que muda de assunto, os números do período e a linha do tempo por mês. */
 export function Evolucao(v: V) {
-  const { b, todo, ir, abrir } = v, din = useDin(), curto = useCurto(), [ver, setVer] = useLembrado<Ver>('investimentos:evo', 'investido', ['investido', 'rende', 'resultado', 'proventos', 'comparar', 'passado', 'risco']), [quando, setQuando] = useLembrado<Quando>('investimentos:evo-quando', '12m', ['6m', '12m', 'ano', 'tudo']), [soma_, setSoma] = useLembrado<'mes' | 'junto'>('investimentos:evo-soma', 'mes', ['mes', 'junto'])
+  const { b, todo, ir, abrir } = v, din = useDin(), curto = useCurto(), [ver, setVer] = useLembrado<Ver>('investimentos:evo', 'investido', ['investido', 'mes', 'rende', 'resultado', 'proventos', 'comparar', 'passado', 'risco']), [quando, setQuando] = useLembrado<Quando>('investimentos:evo-quando', '12m', ['6m', '12m', 'ano', 'tudo']), [soma_, setSoma] = useLembrado<'mes' | 'junto'>('investimentos:evo-soma', 'mes', ['mes', 'junto'])
   const todos = useMemo(() => mensal(b), [b]), c = carteira(b), hoje = hojeIso(), l = useMemo(() => quando === 'tudo' ? todos : quando === 'ano' ? todos.filter(m => m.mes.startsWith(hoje.slice(0, 4))) : todos.slice(-parseInt(quando)), [todos, quando]), inteira = b === todo
   const pontos = l.map(m => ({ curto: mesCurto(m.mes), longo: mesLongo(m.mes) })), noMes = (tipo: string) => (i: number) => ir({ v: 'extrato', ex: { tipo, quando: l[i].mes, ativo: 'todas' } }), junta = (f: (m: Mes) => number) => { let s = 0; return l.map(m => soma_ === 'junto' ? r2(s += f(m)) : f(m)) }
   if (!todos.length) return <><Palco frente={<Frente titulo="Evolução" nota="A evolução começa com a primeira compra, aporte ou provento, na Carteira." />} /><Guardados {...v} /><SimulaPassado /></>
@@ -28,7 +29,8 @@ export function Evolucao(v: V) {
   // o quadro da frente segue o assunto do gráfico; os outros números do período ficam dos lados
   const oculto = useOculto(), noPer = { '6m': 'Em 6 meses', '12m': 'Em 12 meses', ano: `Em ${hoje.slice(0, 4)}`, tudo: 'Desde o começo' }[quando], res = soma(l, m => m.resultado), prov = soma(l, m => m.proventos), investido = `investido hoje ${din(c.investido)}`, corRes: Partial<Dif> = res && !oculto ? { bom: res > 0 } : {}
   const vendas: Dif = { texto: `vendas ${din(res, true)}`, ...corRes }
-  const escolha = <Escolha quieto rotulo="O que ver" valor={ver} aoMudar={setVer} opcoes={[['investido', 'Investido e patrimônio'], ['rende', 'Quanto rende'], ['resultado', 'Resultado'], ['proventos', 'Proventos'], ['comparar', 'Comparar'], ['passado', 'Simular o passado'], ['risco', 'Risco']]} />
+  const escolha = <Escolha quieto rotulo="O que ver" valor={ver} aoMudar={setVer} opcoes={[['investido', 'Investido e patrimônio'], ['mes', 'Relatório do mês'], ['rende', 'Quanto rende'], ['resultado', 'Resultado'], ['proventos', 'Proventos'], ['comparar', 'Comparar'], ['passado', 'Simular o passado'], ['risco', 'Risco']]} />
+  if (ver === 'mes') return <RelatorioMes menu={escolha} filtrado={b !== todo} />
   if (ver === 'rende') return <><div className="ferramentas investimentos-evo">{escolha}</div><QuantoRende b={b} todo={todo} abrir={abrir} /></>
   if (ver === 'risco') return <Risco menu={escolha} filtrado={b !== todo} />
   if (ver === 'passado') return <><div className="ferramentas investimentos-evo">{escolha}</div><SimulaPassado /></>

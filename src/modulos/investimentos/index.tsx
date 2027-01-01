@@ -34,6 +34,7 @@ import { TABELAS_EQUILIBRIO } from './equilibrio-dados'
 import { TABELAS_PERFIL } from './perfil-dados'
 import { TABELAS_MAPA } from './meta-mapa-dados'
 import { TABELAS_RENDA } from './meta-renda'
+import { TABELAS_FOTOS } from './relatorio-dados'
 import { TABELAS as TABELAS_SINAIS, useSinais } from './sinais'
 import { SinaisCalcula } from './SinaisCalcula'
 import { Sinais } from './TelaSinais'
@@ -85,6 +86,6 @@ export const modulo: Modulo = {
   tabelas: { inv_prov_config: { chave: ['id'], ordem: ['id'] },
     inv_classes: { chave: ['codigo'], ordem: ['ordem', 'codigo'] }, inv_instituicoes: { ordem: ['nome', 'id'] }, inv_ativos: { ordem: ['nome', 'id'] }, inv_operacoes: { ordem: ['dia', 'id'] }, inv_movimentos: { ordem: ['dia', 'id'] }, inv_precos: { chave: ['ativo_id', 'dia'], ordem: ['dia', 'ativo_id'] }, inv_proventos: { ordem: ['dia', 'id'] }, inv_patrimonio: { chave: ['dia'], ordem: ['dia'] }, inv_importacoes: { ordem: ['em', 'id'] },
     inv_empresas: { chave: ['codigo'], ordem: ['codigo'] }, inv_anunciados: { chave: ['codigo', 'tipo', 'data_com', 'pagamento', 'valor_cota', 'aprovado_em'], ordem: ['codigo', 'data_com', 'tipo', 'pagamento', 'valor_cota', 'aprovado_em'] }, inv_anuncios_marcas: { chave: ['codigo', 'tipo', 'pagamento'], ordem: ['pagamento', 'codigo', 'tipo'] },
-    inv_prev_config: { ordem: ['id'] }, inv_prev_ativos: { chave: ['codigo'], ordem: ['codigo'] }, inv_prev_setores: { ordem: ['ordem', 'id'] }, inv_relatorios_pref: { ordem: ['id'] }, inv_criterios: { ordem: ['id'] }, ...TABELAS_ARCA, ...TABELAS_EQUILIBRIO, ...TABELAS_OPORTUNIDADES, ...TABELAS_SINAIS, ...TABELAS_PERFIL, ...TABELAS_RENDA, ...TABELAS_MAPA, ...TABELAS_PLANO },
+    inv_prev_config: { ordem: ['id'] }, inv_prev_ativos: { chave: ['codigo'], ordem: ['codigo'] }, inv_prev_setores: { ordem: ['ordem', 'id'] }, inv_relatorios_pref: { ordem: ['id'] }, inv_criterios: { ordem: ['id'] }, ...TABELAS_ARCA, ...TABELAS_EQUILIBRIO, ...TABELAS_OPORTUNIDADES, ...TABELAS_SINAIS, ...TABELAS_PERFIL, ...TABELAS_RENDA, ...TABELAS_MAPA, ...TABELAS_PLANO, ...TABELAS_FOTOS },
   hoje: Hoje,
 }
