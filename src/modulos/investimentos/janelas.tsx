@@ -8,6 +8,9 @@ import { JanelaChave } from './PrecosAuto'
 import { VerAtivo } from './Ativo'
 import { JanelaCripto } from './JanelaCripto'
 import { ImportarCripto } from './ImportarCripto'
+import { alvoDe } from './caderno'
+import { perguntar, seguir } from './caderno-dados'
+import { MotivoDaCompra, PorQueDaLinha } from './caderno-tela'
 import { ehBdr, opcoesDeSetor, setorDe, tipoRF, TIPOS_RF } from './setores'
 import { Casas, Dia, diaRuim, Erro, guardarPrecos, useDin, usePreco, usarClasse, usarLugar } from './partes'
 
@@ -90,16 +93,18 @@ function EditarOp({ j, voltar }: P<'op'>) {
     const d = diaRuim(f.dia); if (d) return setErro(d)
     if (!pronto) return setErro(muda ? 'O número precisa ser maior que 1. Ex.: 1 para 10, escreva 10.' : certa ? 'Escreva a quantidade certa. Se saiu da carteira, escreva 0.' : 'Preencha a quantidade e o preço.')
     const o = { ...nova(), id: x?.id || novoId() }, e = conferir([...outras, o]); if (e) return setErro(e)
-    gravar('inv_operacoes', { ...o, instituicao_id: muda ? null : usarLugar(b, f.lugar) }); voltar()
+    if (x) seguir(b, x, o.dia)
+    gravar('inv_operacoes', { ...o, instituicao_id: muda ? null : usarLugar(b, f.lugar) }); if (!x && (o.tipo === 'compra' || o.tipo === 'venda')) perguntar(alvoDe(j.a, o.tipo, o.dia, o.id)); voltar()
   }
   return <Janela titulo={`${x ? 'Editar' : 'Lançar'} · ${nomeAtivo(j.a)}`} aoFechar={voltar}>
-    <Escolha rotulo="Tipo" valor={f.tipo} aoMudar={tipo => { setErro(''); setF({ ...f, tipo }) }} opcoes={(Object.entries(NOME_OP) as [TipoOp, string][]).filter(o => o[0] !== 'transferencia')} />
+    <Escolha rotulo="Tipo" valor={f.tipo} aoMudar={tipo => { setErro(''); setF({ ...f, tipo }) }} opcoes={(Object.entries(NOME_OP) as [TipoOp, string][]).filter(o => o[0] !== 'transferencia')} />{f.tipo === 'venda' && <MotivoDaCompra a={j.a} />}
     <div className="campos"><Campo rotulo="Data"><Dia valor={f.dia} aoMudar={dia => setF({ ...f, dia })} /></Campo>
       {muda ? <Campo rotulo={f.tipo === 'desdobramento' ? 'Cada 1 vira' : 'Quantas viram 1'}><Casas valor={f.fator} aoMudar={fator => setF({ ...f, fator })} dica="Ex.: 10" /></Campo> : <><Campo rotulo={certa ? 'Quantidade certa' : 'Quantidade'} dica={certa ? 'O que foi pago não muda.' : undefined}><Casas valor={f.quantidade} aoMudar={quantidade => setF({ ...f, quantidade })} /></Campo>
         {!certa && <Campo rotulo={bonus ? 'Custo de cada uma' : 'Preço de cada uma'} dica={bonus ? 'O valor que a empresa informou.' : undefined}><Casas valor={f.preco} aoMudar={preco => setF({ ...f, preco })} dica="Ex.: 28,50" /></Campo>}{!bonus && !certa && <Campo rotulo="Custos (taxas)"><Dinheiro valor={f.custos} aoMudar={custos => setF({ ...f, custos })} /></Campo>}</>}</div>
     {!muda && <Lugar b={b} valor={f.lugar} aoMudar={lugar => setF({ ...f, lugar })} dica="Só se for diferente do cadastrado no ativo." />}
     <Campo rotulo="Observação"><input value={f.obs} maxLength={2000} onChange={e => setF({ ...f, obs: e.target.value })} /></Campo>
     {depois && !depois.falta && <p className="mu" role="status">{!muda && !certa && <>Total {din(r2((f.quantidade || 0) * (f.preco || 0)) + (f.tipo === 'venda' ? -1 : 1) * (bonus ? 0 : f.custos || 0))}. </>}{venda && <>Resultado da venda {din(venda.resultado, true)}. </>}Fica com {qtdBr(depois.qtd)}{depois.qtd && !depois.semCusto ? <>, preço médio {preco(depois.pm, j.a)}</> : null}.</p>}
+    {x && (x.tipo === 'compra' || x.tipo === 'venda') && f.tipo === x.tipo && <PorQueDaLinha a={j.a} id={x.id} tipo={x.tipo} dia={x.dia} />}
     <Erro>{erro}</Erro><Acoes aoGuardar={guardar}>{x && <Apagar aoConfirmar={() => { const e = conferir(outras); if (e) return setErro(`Sem este lançamento a conta não fecha. ${e} Acerte a venda antes.`); apagar('inv_operacoes', x); voltar() }} />}</Acoes></Janela>
 }
 function EditarMov({ j, voltar }: P<'mov'>) {
@@ -109,17 +114,19 @@ function EditarMov({ j, voltar }: P<'mov'>) {
     if (!f.valor) return setErro('Escreva o valor.')
     const m: Movimento = { id: x?.id || novoId(), ativo_id: j.a.id, dia: f.dia, tipo: f.tipo, valor: f.valor, obs: f.obs.trim() || null }, nb = { ...b, inv_movimentos: [...b.inv_movimentos.filter(o => o.id !== m.id), m] }
     if (f.tipo === 'resgate' && !x && f.saldo === null) { const antes = resumir(b, j.a, f.dia).atual; if (f.valor > antes) return setErro('O resgate é maior que o saldo que está no app. Escreva o saldo que ficou, para acertar.') }
-    gravar('inv_movimentos', m)
+    if (x) seguir(b, x, m.dia)
+    gravar('inv_movimentos', m); if (!x && j.a.classe !== 'caixa') perguntar(alvoDe(j.a, m.tipo === 'aporte' ? 'compra' : 'venda', m.dia, m.id))
     // saldo já informado no mesmo dia: o lançamento novo entra na conta dele
     const hojeP = b.inv_precos.find(p => p.ativo_id === j.a.id && p.dia === f.dia)
     if (f.saldo !== null) guardarPrecos(nb, [{ ativo_id: j.a.id, dia: f.dia, valor: f.saldo }])
     else if (!x && hojeP) guardarPrecos(nb, [{ ...hojeP, valor: Math.max(0, r2(hojeP.valor + (f.tipo === 'aporte' ? f.valor : -f.valor))) }])
     voltar()
   }
-  return <Janela titulo={`${x ? 'Editar' : 'Lançar'} · ${nomeAtivo(j.a)}`} aoFechar={voltar}><Escolha rotulo="Tipo" valor={f.tipo} aoMudar={tipo => setF({ ...f, tipo })} opcoes={[['aporte', 'Aporte'], ['resgate', 'Resgate']]} />
+  return <Janela titulo={`${x ? 'Editar' : 'Lançar'} · ${nomeAtivo(j.a)}`} aoFechar={voltar}><Escolha rotulo="Tipo" valor={f.tipo} aoMudar={tipo => setF({ ...f, tipo })} opcoes={[['aporte', 'Aporte'], ['resgate', 'Resgate']]} />{f.tipo === 'resgate' && <MotivoDaCompra a={j.a} />}
     <div className="campos"><Campo rotulo="Data"><Dia valor={f.dia} aoMudar={dia => setF({ ...f, dia })} /></Campo><Campo rotulo="Valor"><Dinheiro valor={f.valor} aoMudar={valor => setF({ ...f, valor })} /></Campo></div>
     <Campo rotulo="Saldo que ficou depois" dica="Se não souber, deixe em branco: o app soma ou desconta sozinho."><Dinheiro valor={f.saldo} aoMudar={saldo => setF({ ...f, saldo })} /></Campo>
     <Campo rotulo="Observação"><input value={f.obs} maxLength={2000} onChange={e => setF({ ...f, obs: e.target.value })} /></Campo>
+    {x && j.a.classe !== 'caixa' && f.tipo === x.tipo && <PorQueDaLinha a={j.a} id={x.id} tipo={x.tipo === 'aporte' ? 'compra' : 'venda'} dia={x.dia} />}
     <Erro>{erro}</Erro><Acoes aoGuardar={guardar}>{x && <Apagar aoConfirmar={() => { apagar('inv_movimentos', x); voltar() }} />}</Acoes></Janela>
 }
 function EditarPreco({ j, voltar }: P<'preco'>) {

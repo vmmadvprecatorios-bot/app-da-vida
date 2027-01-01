@@ -12,6 +12,8 @@ export function abrirDestino(d: string, chave = '') {
   // aviso de documento: a tela abre o próprio documento, não só a lista
   if (chave.startsWith('rel:')) lembrar('investimentos:rel-aviso', chave)
   if (chave.startsWith('inv:hora:')) lembrar('investimentos:sug-tela', 'oportunidades')
+  // caderno de decisões: o Extrato abre já no Caderno, no que há para rever
+  if (chave.startsWith('inv:caderno:')) { lembrar('investimentos:ext-tela', 'caderno'); lembrar('investimentos:cad-ver', 'rever') }
   // relatório do mês: a Evolução abre já nele, no mês do aviso
   if (/^inv:mes:\d{4}-\d{2}$/.test(chave)) { lembrar('investimentos:evo', 'mes'); lembrar('investimentos:rel-tipo', 'mes'); lembrar('investimentos:rel-mes', chave.slice(8)) }
   const [t, parte] = d.split(':'), tela = ABAS.some(a => a.id === t && a.tela) ? t : 'painel'
@@ -38,7 +40,7 @@ export function Sino() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', volta); navigator.serviceWorker?.removeEventListener('message', m) }
   }, [])
   useEffect(() => {
-    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (/^(rel|inv:mes):/.test(deLa.chave)) abrirDestino(deLa.destino, deLa.chave) }
+    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (/^(rel|inv:mes|inv:caderno):/.test(deLa.chave)) abrirDestino(deLa.destino, deLa.chave) }
     if (!lido_em) return
     // o que já estava lá ao abrir o app só conta no número; o que chega depois aparece na tela
     if (vistos.current) { const c = falta.filter(a => !vistos.current!.has(a.id) && a !== deLa); if (c.length && !aberto_.current) setNovo(c) }

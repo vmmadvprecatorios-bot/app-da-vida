@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useDados } from '../../dados'
+import { bancoAgora, useDados } from '../../dados'
 import { Recolhe } from '../../recolher'
 import { Apagar, Campo, dataBr, Escolha as Escolhe, Titulo } from '../../ui'
 import { buscarGrade } from '../opcoes/dados'
 import { lerCodigo } from '../opcoes/contas'
+import { alvoDe, type Alvo } from './caderno'
+import { semAnotar } from './caderno-dados'
+import { PorQueAgora } from './caderno-tela'
 import { classes, controlePadrao, hojeIso, nomeClasse, posDe, qtdBr, r2 } from './contas'
 import { executar } from './importacoes'
 import { Importacoes } from './ListaImportacoes'
@@ -77,9 +80,9 @@ function UmaNota({ p, resumo }: { p: Pronta; resumo: string }) {
 
 /** Ler a nota de corretagem em PDF, conferir e só então lançar. */
 export function Nota({ ir }: { ir: Ir }) {
-  const { banco: b } = useDados(), din = useDin(), oculto = useOculto(), g = useNotas(), entrada = useRef<HTMLInputElement>(null), [sobre, setSobre] = useState(false), [msg, setMsg] = useState(''), [efeitos, setEfeitos] = useState<string[]>([]), [indo, setIndo] = useState(''), [parte, setParte] = useState<'ler' | 'feitas'>('ler')
+  const { banco: b } = useDados(), din = useDin(), oculto = useOculto(), g = useNotas(), entrada = useRef<HTMLInputElement>(null), [sobre, setSobre] = useState(false), [msg, setMsg] = useState(''), [efeitos, setEfeitos] = useState<string[]>([]), [motivos, setMotivos] = useState<Alvo[]>([]), [indo, setIndo] = useState(''), [parte, setParte] = useState<'ler' | 'feitas'>('ler')
   const l = useMemo(() => preparar(b, g.arquivos.flatMap(a => a.folhas), g.mexe, hojeIso()), [b, g.arquivos, g.mexe]), prontas = l.filter(p => p.montada), resumo = (p: Pronta) => g.arquivos.find(a => a.resumo && a.folhas.some(f => f.numero === p.nota.numero))?.resumo || ''
-  const escolher = (f: File[]) => { setMsg(''); setEfeitos([]); void lerArquivos(f) }, soltar = useRef(escolher); soltar.current = escolher
+  const escolher = (f: File[]) => { setMsg(''); setEfeitos([]); setMotivos([]); void lerArquivos(f) }, soltar = useRef(escolher); soltar.current = escolher
   useEffect(() => {
     const tem = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files'), cima = (e: DragEvent) => { if (tem(e)) { e.preventDefault(); setSobre(true) } }, fim = (e: DragEvent) => { if (!e.relatedTarget) setSobre(false) }, cai = (e: DragEvent) => { if (tem(e)) { e.preventDefault(); setSobre(false); soltar.current([...e.dataTransfer!.files]) } }
     addEventListener('dragover', cima); addEventListener('dragleave', fim); addEventListener('drop', cai)
@@ -91,12 +94,15 @@ export function Nota({ ir }: { ir: Ir }) {
     setIndo('Lançando...'); const diz = resumoDoLancado(prontas, din), ef = codigos.flatMap(t => { const a = ativoDoCodigo(nb, t), alvo = Number(alvos[t]); return a && alvo > 0 ? [`${t}: ${oculto ? '••••' : qtdBr(posDe(nb, a.id).qtd)} de ${oculto ? '••••' : qtdBr(alvo)} no Mapa da meta.`] : [] }), sobra = l.some(p => !p.montada && !p.ja && !p.nota.futuros)
     // a anotação da nota vai primeiro: se o aparelho desligar no meio, dá para desfazer o que já entrou
     for (const p of prontas) await executar(p.montada!.passos, () => { /* são poucas */ })
-    setIndo(''); setMsg(diz); setEfeitos(ef); if (!sobra) esquecer(); scrollTo(0, 0)
+    // a anotação é do ativo, do dia e do lado: vale tanto para a linha que entrou agora quanto para a que já estava no app
+    const decididas = prontas.flatMap(p => p.linhas.filter(x => !x.fora && !x.mao && !x.opcao).flatMap(x => { const a = ativoDoCodigo(nb, x.ticker), o = a && (x.jeito === 'ja' ? x.achado.ops[0]?.[0] : nb.inv_operacoes.find(o => o.ativo_id === a.id && o.dia === p.dia && o.tipo === x.g.tipo)); return a && p.dia ? [alvoDe(a, x.g.tipo, o?.dia || p.dia, o?.id || null)] : [] }))
+    setMotivos(semAnotar(bancoAgora(), decididas)); setIndo(''); setMsg(diz); setEfeitos(ef); if (!sobra) esquecer(); scrollTo(0, 0)
   }
   const quantas = prontas.reduce((s, p) => s + p.linhas.filter(x => !x.fora && !x.mao).length, 0)
   return <div className="investimentos-imp nota-tela"><Titulo sub="O app lê o PDF da corretora, você confere e ele lança." acao={<span className="nota-acoes"><Olho /><button type="button" onClick={() => ir({ v: 'extrato' })}>Voltar</button></span>}>Ler nota de corretagem</Titulo>
     <div className="investimentos-abas"><Escolhe rotulo="Parte" valor={parte} aoMudar={setParte} opcoes={[['ler', 'Ler'], ['feitas', 'Já lançadas']]} /></div>
     {msg && <section className="card" role="status"><p className="bom"><b>{msg}</b></p>{efeitos.map(e => <p key={e}>{e}</p>)}<p className="mu">Para voltar atrás, abra Já lançadas e toque em Desfazer.</p><div className="acoes"><button type="button" onClick={() => ir({ v: 'extrato' })}>Ver no Extrato</button></div></section>}
+    {msg && motivos.length > 0 && <PorQueAgora key={JSON.stringify(motivos)} alvos={motivos} fechar={() => setMotivos([])} />}
     {parte === 'feitas' ? <section className="card"><Importacoes b={b} /></section> : <>
       <section className={'card investimentos-solte' + (sobre ? ' sobre' : '')}><p>Escolha o PDF da nota de negociação. Pode ser mais de um. No celular, salve o PDF em Arquivos e escolha aqui.</p>
         <div className="acoes"><button type="button" className="pri" disabled={!!g.lendo} onClick={() => entrada.current!.click()}>{g.lendo || (g.arquivos.length ? 'Escolher mais notas' : 'Escolher o PDF')}</button><span className="mu investimentos-pc">ou solte aqui</span></div><input ref={entrada} type="file" hidden multiple aria-label="Escolher as notas" accept=".pdf,application/pdf" onChange={e => { escolher([...e.target.files || []]); e.target.value = '' }} />

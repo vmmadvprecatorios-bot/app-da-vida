@@ -9,6 +9,9 @@ import { codigoMoeda, moedas } from './cotacoes'
 import { acharMoedas, daMoeda, ehDaCripto, LUGARES_CRIPTO, nomeMoeda, novaMoeda, precoDoTotal, totalDoPreco } from './cripto'
 import type { Jan } from './janelas'
 import { Casas, Dia, diaRuim, Erro, useDin, useOculto, usePreco, usarClasse, usarLugar } from './partes'
+import { alvoDe } from './caderno'
+import { perguntar, seguir } from './caderno-dados'
+import { MotivoDaCompra, PorQueDaLinha } from './caderno-tela'
 import './cripto.css'
 
 type Tipo = 'compra' | 'venda' | 'transferencia' | 'bonificacao'
@@ -62,12 +65,13 @@ export function JanelaCripto({ a: de, x: cru, moeda = '', voltar, abrir }: { a?:
     const lugar = (v: string) => v.startsWith('n:') ? usarLugar(b, v.slice(2)) : idDe(v), daqui = lugar(onde), la = f.tipo === 'transferencia' ? lugar(f.para) : null
     if (la && la === daqui) return setErro('O lugar de saída e o de chegada são o mesmo.')
     let ativo = a; if (!ativo) { usarClasse(b, 'cripto'); ativo = novaMoeda(cod, daqui); gravar('inv_ativos', ativo) }
-    gravar('inv_operacoes', { ...nova(x?.id || novoId(), ativo.id), instituicao_id: daqui, destino_id: la }); voltar()
+    const id = x?.id || novoId(); if (x) seguir(b, x, f.dia)
+    gravar('inv_operacoes', { ...nova(id, ativo.id), instituicao_id: daqui, destino_id: la }); if (!x && (f.tipo === 'compra' || f.tipo === 'venda')) perguntar(alvoDe(ativo, f.tipo, f.dia, id)); voltar()
   }
   const tirar = () => { const e = conferir(outras) || (a && porLugar({ ...b, inv_operacoes: [...b.inv_operacoes.filter(z => z.ativo_id !== a.id), ...outras] }, a).falta && !porLugar(b, a).falta ? 'Um lugar ficaria devendo moedas.' : ''); if (e) return setErro(`Sem este lançamento a conta não fecha. ${e} Acerte o que veio depois.`); apagar('inv_operacoes', x!); voltar() }
   return <Janela titulo={x ? `Editar · ${cod}` : a0 ? `Lançar · ${cod}` : 'Adicionar cripto'} aoFechar={voltar}><div className="cripto-jan">
     <Escolha rotulo="O que foi" valor={f.tipo} aoMudar={tipo => { setF({ ...f, tipo, onde: '', para: '' }); if (!a0 && (tipo === 'venda' || tipo === 'transferencia') && !minhas.includes(cod)) setCod('') }} opcoes={TIPOS} />
-    {DIZ[f.tipo] && <p className="mu">{DIZ[f.tipo]}</p>}
+    {DIZ[f.tipo] && <p className="mu">{DIZ[f.tipo]}</p>}{a && f.tipo === 'venda' && <MotivoDaCompra a={a} />}
     {!cod ? <Moeda minhas={minhas} so={sai} escolher={setCod} /> : <>
       <div className="cripto-escolhida"><span><b>{cod}</b> {nomeMoeda(cod) !== cod && nomeMoeda(cod)}<small className="mu">{agora?.preco ? <>agora {precoBr(agora.preco, true)}{agora.hora && `, ${agora.fonte}, ${quando(agora.hora)}`}</> : conhecida ? 'Buscando o preço…' : 'Sem preço em reais na fonte: use Digitar preços.'}</small></span>{!a0 && <button type="button" onClick={() => { setCod(''); setF({ ...f, onde: '', para: '' }) }}>Trocar</button>}</div>
       <div className="campos">{f.tipo === 'transferencia' ? <><Onde key="de" rotulo="De onde saiu" valor={onde} aoMudar={v => por({ onde: v })} opcoes={origens} /><Onde key="para" rotulo="Para onde foi" valor={f.para} aoMudar={para => por({ para })} opcoes={lugares.filter(l => l[0] !== onde)} /></> : <Onde key={sai ? 'de' : 'em'} rotulo={sai ? 'De onde saiu' : 'Onde está guardada'} valor={onde} aoMudar={v => por({ onde: v })} opcoes={sai ? origens : lugares} />}
@@ -77,6 +81,7 @@ export function JanelaCripto({ a: de, x: cru, moeda = '', voltar, abrir }: { a?:
         {f.tipo === 'transferencia' && <Campo rotulo={`Taxa da rede, em ${cod}`} dica="Se não souber, deixe em branco."><Casas valor={f.rede} aoMudar={rede => por({ rede })} dica="Ex.: 0,0001" /></Campo>}</div>
       <Campo rotulo="Observação"><input value={f.obs} maxLength={2000} onChange={e => por({ obs: e.target.value })} /></Campo></>}
     {depois && !depois.falta && <p className="mu" role="status">{negocio && <>{f.tipo === 'compra' ? 'Custou' : 'Entrou'} {din(r2(f.total! + (f.tipo === 'venda' ? -1 : 1) * (f.taxa || 0)))}{f.taxa ? ', com a taxa' : ''}. </>}{venda && <>{venda.semCusto ? 'Resultado desconhecido: falta o que foi pago. ' : <>Resultado da venda {din(venda.resultado, true)}. </>}</>}{f.tipo === 'transferencia' && <>Chegam {q(chegou)}. </>}Fica com {q(depois.qtd)} {cod}{depois.qtd && !depois.semCusto && depois.custo ? <>, preço médio {preco(depois.pm, { classe: 'cripto' })}</> : null}.</p>}
+    {x && a && (x.tipo === 'compra' || x.tipo === 'venda') && f.tipo === x.tipo && <PorQueDaLinha a={a} id={x.id} tipo={x.tipo} dia={x.dia} />}
     <Erro>{erro}</Erro>
     <div className="acoes"><button type="button" className="pri salvar" data-guarda onClick={guardar}>Guardar</button>{x && <Apagar aoConfirmar={tirar} />}{!x && a0 && <button type="button" onClick={() => abrir({ t: 'op', a: a0 })}>Ajuste ou desdobramento</button>}{!x && !a0 && <button type="button" onClick={() => abrir({ t: 'importar-cripto' })}>Importar planilha</button>}</div></div></Janela>
 }

@@ -1,6 +1,7 @@
 import type { Banco } from '../../dados'
 import { dataBr } from '../../ui'
 import { estadoDe } from './arca'
+import { motivosDoPeriodo } from './caderno'
 import { brutoDe, diasEntre, doAtivo, nomeAtivo, POSICAO_INICIAL, r2, resumir, type Ativo } from './contas'
 import { fatos, fimDoMes, mesCurto, mesesEntre, mesLongo, type Fato } from './linhas'
 import { previstos } from './previstos'
@@ -182,6 +183,7 @@ export function montar(e: Entrada, f: Formato): Doc {
     tab('compra', 'Comprei e apliquei'); tab('venda', 'Vendi e resgatei')
     const v = l.filter(n => n.lado === 'venda' && !n.saldo), res = r2(v.reduce((s, n) => s + (n.resultado || 0), 0)), sem = v.filter(n => n.resultado === null)
     if (v.length) blocos.push({ t: 'obs', texto: `${sem.length === v.length ? '' : `Resultado das vendas: ${res > 0 ? 'lucro' : res < 0 ? 'prejuízo' : 'zero a zero'}${res ? ` de ${d(res)}` : ''}, já sem os custos.`}${sem.length ? ` Sem resultado para ${junta(sem.map(n => n.nome))}: falta saber quanto foi pago.` : ''}`.trim() })
+    const por = motivosDoPeriodo(b, x.ini, x.fim, f.oculto); if (por.length) blocos.push({ t: 'lista', itens: por })
     const nt = noPeriodo(b, x.ini, x.fim), muda = nt.filter(y => y.tipo === 'transferencia'), bon = nt.filter(y => y.tipo === 'bonificacao'), ini = nt.filter(inicial)
     if (muda.length) blocos.push({ t: 'obs', texto: `Mudou de conta, sem ser compra nem venda: ${junta([...new Set(muda.map(y => nomeAtivo(y.a)))])}.` })
     if (bon.length) blocos.push({ t: 'obs', texto: `Recebeu sem pagar (bonificação ou rendimento em moedas): ${junta([...new Set(bon.map(y => nomeAtivo(y.a)))])}.` })

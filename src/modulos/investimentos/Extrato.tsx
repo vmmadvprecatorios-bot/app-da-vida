@@ -3,6 +3,11 @@ import { baixar } from '../financas/guardar'
 import { dataBr } from '../../ui'
 import { Frente, Palco } from '../../progresso'
 import { hojeIso, nomeAtivo, nomeLugar, qtdBr, TODAS } from './contas'
+import { useDados } from '../../dados'
+import { useLembrado } from '../../volta'
+import { Escolha } from '../../ui'
+import { ligar, porque } from './caderno'
+import { Caderno } from './caderno-tela'
 import type { V } from './Carteira'
 import type { Jan } from './janelas'
 import { corDif, junto, Lado, Valor, type Dif } from './lado'
@@ -23,8 +28,13 @@ export function intervalo(q: string): [string, string, string] {
 }
 export const janelaDe = (f: Fato): Jan => f.op && ehDaCripto(f.a, f.op) ? { t: 'cripto', a: f.a, x: f.op } : f.op ? { t: 'op', a: f.a, x: f.op } : f.mov ? { t: 'mov', a: f.a, x: f.mov } : { t: 'provento', a: f.a, x: f.prov }
 const DE_CADA_VEZ = 40
+/** O que aconteceu (Lançamentos) e por que foi decidido (Caderno). */
+export function Extrato(v: V) {
+  const [tela, setTela] = useLembrado<'lancamentos' | 'caderno'>('investimentos:ext-tela', 'lancamentos', ['lancamentos', 'caderno'])
+  return <><div className="cad-telas"><Escolha quieto rotulo="Extrato ou caderno" valor={tela} aoMudar={setTela} opcoes={[['lancamentos', 'Lançamentos'], ['caderno', 'Caderno']]} /></div>{tela === 'caderno' ? <Caderno b={v.todo} filtrado={v.b !== v.todo} abrirAtivo={a => v.abrir({ t: 'ativo', id: a.id })} /> : <Lancamentos {...v} />}</>
+}
 /** Tudo o que aconteceu, de todos os ativos: o que comprei, vendi, lucro, prejuízo e proventos. */
-export function Extrato({ b, onde, ir, trocar, abrir }: V) {
+function Lancamentos({ b, onde, ir, trocar, abrir }: V) {
   const lidas = useNotas().arquivos.length, lancar = <div className="acoes nota-entrada"><button type="button" className={lidas || !b.inv_operacoes.length ? 'pri' : undefined} onClick={() => ir({ v: 'nota' })}>{lidas ? 'Continuar a nota que você leu' : 'Ler nota de corretagem'}</button><button type="button" onClick={() => ir({ v: 'importar' })}>Importar da B3</button></div>
   const din = useDin(), oculto = useOculto(), ex = onde.ex, todos = useMemo(() => fatos(b), [b]), [quantos, setQuantos] = useState(DE_CADA_VEZ), por = (p: Partial<typeof ex>) => { setQuantos(DE_CADA_VEZ); trocar({ ex: { ...ex, ...p } }) }
   const [de, ate, nomeQ] = intervalo(ex.quando), l = useMemo(() => { const t = TIPOS.find(x => x[0] === ex.tipo)?.[2] || TIPOS[0][2]; return todos.filter(f => f.dia >= de && f.dia <= ate && (ex.ativo === TODAS || f.a.id === ex.ativo) && t(f)) }, [todos, ex.tipo, de, ate, ex.ativo]), s = useMemo(() => somaDe(l), [l])
@@ -48,8 +58,8 @@ export function Extrato({ b, onde, ir, trocar, abrir }: V) {
 }
 /** Uma linha do que aconteceu, com o lucro da venda e como o ativo ficou depois. */
 export function LinhaFato({ f, comAtivo, abrir }: { f: Fato; comAtivo?: boolean; abrir: () => void }) {
-  const din = useDin(), preco = usePreco(), oculto = useOculto(), q = (n: number) => oculto ? '••••' : qtdBr(n), p = f.passo, o = f.op
+  const din = useDin(), preco = usePreco(), oculto = useOculto(), q = (n: number) => oculto ? '••••' : qtdBr(n), p = f.passo, o = f.op, { banco } = useDados(), nota = ligar(banco).por.get(f.id)
   const conta = o ? o.fator ? o.tipo === 'desdobramento' ? `1 para ${qtdBr(o.fator)}` : `${qtdBr(o.fator)} para 1` : o.tipo === 'ajuste' ? '' : o.tipo === 'transferencia' ? `${q(o.quantidade!)} ${f.caminho}${o.chegou! < o.quantidade! ? `, taxa da rede de ${q(Number((o.quantidade! - o.chegou!).toFixed(8)))}` : ''}` : o.preco ? `${q(o.quantidade!)} × ${preco(o.preco, f.a)}` : q(o.quantidade!) : ''
-  return <button type="button" className={'item investimentos-fato ' + f.grupo} onClick={abrir}><span><i aria-hidden="true" />{comAtivo ? nomeAtivo(f.a) : f.nome}<small>{[comAtivo ? f.nome : '', dataBr(f.dia), conta, !comAtivo && (o || f.mov || f.prov)?.obs].filter(Boolean).join(' · ')}</small>{!comAtivo && p && <small>{p.qtd ? <>Ficou com {q(p.qtd)}{p.semCusto ? ', falta o que foi pago' : `, preço médio ${preco(p.custo / p.qtd, f.a)}`}</> : 'Saiu da carteira'}</small>}</span>
+  return <button type="button" className={'item investimentos-fato ' + f.grupo} onClick={abrir}><span><i aria-hidden="true" />{comAtivo ? nomeAtivo(f.a) : f.nome}<small>{[comAtivo ? f.nome : '', dataBr(f.dia), conta, !comAtivo && (o || f.mov || f.prov)?.obs].filter(Boolean).join(' · ')}</small>{!comAtivo && p && <small>{p.qtd ? <>Ficou com {q(p.qtd)}{p.semCusto ? ', falta o que foi pago' : `, preço médio ${preco(p.custo / p.qtd, f.a)}`}</> : 'Saiu da carteira'}</small>}{nota && <small className="cad-por">{porque(nota, oculto)}</small>}</span>
     <span className="investimentos-num"><b>{f.valor !== null ? din(f.valor) : o?.tipo === 'ajuste' ? o.quantidade ? `fica com ${q(o.quantidade)}` : 'saiu da carteira' : ''}</b>{f.resultado !== undefined && <small className={f.resultado ? f.resultado > 0 ? 'bom' : 'perigo' : undefined}>{f.resultado === null ? 'falta o que foi pago' : `${f.resultado < 0 ? 'prejuízo' : 'lucro'} ${din(Math.abs(f.resultado))}`}</small>}</span></button>
 }

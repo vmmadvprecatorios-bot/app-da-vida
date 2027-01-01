@@ -1,7 +1,7 @@
 import { Vivo } from '../../vivo'
 import { PainelInvest } from './painel'
 import { noComputador } from '../../painel'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Modulo } from '../../abas'
 import { useDados, type Banco } from '../../dados'
 import { Barras, dataBr, Dinheiro, Escolha, Titulo, Vazio } from '../../ui'
@@ -35,6 +35,8 @@ import { TABELAS_PERFIL } from './perfil-dados'
 import { TABELAS_MAPA } from './meta-mapa-dados'
 import { TABELAS_RENDA } from './meta-renda'
 import { TABELAS_FOTOS } from './relatorio-dados'
+import { calar, TABELAS_CADERNO } from './caderno-dados'
+import { FaixaDaPergunta } from './caderno-tela'
 import { TABELAS as TABELAS_SINAIS, useSinais } from './sinais'
 import { SinaisCalcula } from './SinaisCalcula'
 import { Sinais } from './TelaSinais'
@@ -58,9 +60,12 @@ function Tela() {
   // com o filtro, a linha pode ser só uma parte (ativo em dois lugares): a janela abre sempre a de verdade
   const inteira = (j: Jan): Jan => 'x' in j && j.x ? j.t === 'op' ? { ...j, x: todo.inv_operacoes.find(o => o.id === j.x!.id) || j.x } : j.t === 'provento' ? { ...j, x: todo.inv_proventos.find(o => o.id === j.x!.id) || j.x } : j : j
   const irPara = (v: Vista) => ir({ v }), abrir = (j: Jan) => setPilha(p => [...p, inteira(j)]), voltar = () => setPilha(p => p.slice(0, -1)), v = { b, todo, onde, ir, trocar, abrir }, p = { b, abrir, irPara }, j = pilha.at(-1), vista = onde.v
+  // a pergunta "Por que comprei?" vale enquanto a pessoa está onde lançou
+  useEffect(() => calar, [vista])
   return <>{vista === 'precos' ? <Precos b={todo} abrir={abrir} irPara={irPara} /> : vista === 'importar' ? <Importar sair={() => irPara('carteira')} /> : vista === 'nota' ? <Nota ir={ir} /> : <><Titulo sub="Sua carteira, os proventos e a evolução do patrimônio." acao={<Olho />}>Investimentos</Titulo>
     <div className="investimentos-abas"><Escolha rotulo="Parte" valor={vista} aoMudar={x => { trocar({ v: x }); scrollTo(0, 0) }} opcoes={ABAS} /></div>
     {todo.inv_ativos.length > 0 && vista !== 'aprender' && vista !== 'sinais' && vista !== 'arca' && vista !== 'sugestoes' && vista !== 'plano' && <Filtro b={todo} onde={onde} trocar={trocar} />}
+    {!j && <FaixaDaPergunta key={vista} />}
     {vista === 'painel' ? <PainelInvest {...v} /> : vista === 'arca' ? <ArcaComSinais {...v} /> : vista === 'sugestoes' ? <SugestoesComSinais {...v} /> : vista === 'plano' ? <PlanoComSinais {...v} /> : vista === 'carteira' ? <Carteira {...v} /> : vista === 'extrato' ? <Extrato {...v} /> : vista === 'proventos' ? <Proventos {...p} /> : vista === 'previdencia' ? <Previdencia {...v} /> : vista === 'evolucao' ? <Evolucao {...v} /> : vista === 'relatorios' ? <Relatorios b={b} /> : vista === 'indicadores' ? <Indicadores b={b} abrir={abrir} /> : vista === 'sinais' ? <Sinais abrir={abrir} /> : vista === 'aprender' ? <Aprender /> : <>{b !== todo && <p className="warn investimentos-so-parte">Com o filtro ligado, estes números são só de uma parte. Para declarar, vale a carteira inteira. <button type="button" onClick={() => trocar({ lugar: TODAS, classe: TODAS })}>Ver tudo</button></p>}<ImpostoAno b={b} abrir={abrir} /></>}</>}
     <SinaisCalcula /><GuardaOportunidades />
     {j && <Janelas key={pilha.length + j.t} j={j} abrir={abrir} voltar={voltar} fecharTudo={() => setPilha([])} />}</>
@@ -86,6 +91,6 @@ export const modulo: Modulo = {
   tabelas: { inv_prov_config: { chave: ['id'], ordem: ['id'] },
     inv_classes: { chave: ['codigo'], ordem: ['ordem', 'codigo'] }, inv_instituicoes: { ordem: ['nome', 'id'] }, inv_ativos: { ordem: ['nome', 'id'] }, inv_operacoes: { ordem: ['dia', 'id'] }, inv_movimentos: { ordem: ['dia', 'id'] }, inv_precos: { chave: ['ativo_id', 'dia'], ordem: ['dia', 'ativo_id'] }, inv_proventos: { ordem: ['dia', 'id'] }, inv_patrimonio: { chave: ['dia'], ordem: ['dia'] }, inv_importacoes: { ordem: ['em', 'id'] },
     inv_empresas: { chave: ['codigo'], ordem: ['codigo'] }, inv_anunciados: { chave: ['codigo', 'tipo', 'data_com', 'pagamento', 'valor_cota', 'aprovado_em'], ordem: ['codigo', 'data_com', 'tipo', 'pagamento', 'valor_cota', 'aprovado_em'] }, inv_anuncios_marcas: { chave: ['codigo', 'tipo', 'pagamento'], ordem: ['pagamento', 'codigo', 'tipo'] },
-    inv_prev_config: { ordem: ['id'] }, inv_prev_ativos: { chave: ['codigo'], ordem: ['codigo'] }, inv_prev_setores: { ordem: ['ordem', 'id'] }, inv_relatorios_pref: { ordem: ['id'] }, inv_criterios: { ordem: ['id'] }, ...TABELAS_ARCA, ...TABELAS_EQUILIBRIO, ...TABELAS_OPORTUNIDADES, ...TABELAS_SINAIS, ...TABELAS_PERFIL, ...TABELAS_RENDA, ...TABELAS_MAPA, ...TABELAS_PLANO, ...TABELAS_FOTOS },
+    inv_prev_config: { ordem: ['id'] }, inv_prev_ativos: { chave: ['codigo'], ordem: ['codigo'] }, inv_prev_setores: { ordem: ['ordem', 'id'] }, inv_relatorios_pref: { ordem: ['id'] }, inv_criterios: { ordem: ['id'] }, ...TABELAS_ARCA, ...TABELAS_EQUILIBRIO, ...TABELAS_OPORTUNIDADES, ...TABELAS_SINAIS, ...TABELAS_PERFIL, ...TABELAS_RENDA, ...TABELAS_MAPA, ...TABELAS_PLANO, ...TABELAS_FOTOS, ...TABELAS_CADERNO },
   hoje: Hoje,
 }

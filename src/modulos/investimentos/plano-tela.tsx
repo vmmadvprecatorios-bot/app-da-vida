@@ -8,6 +8,7 @@ import { lembrar } from '../../volta'
 import { useSeguraAltura } from '../opcoes/partes'
 import type { Sinais } from './arca-tela'
 import type { V } from './Carteira'
+import { NaoVouComprar } from './caderno-tela'
 import { diaRuim, Dia, Erro, useDin, useOculto } from './partes'
 import { diasEntre, hojeIso, qtdBr } from './contas'
 import { JanEscolha } from './escolha-tela'
@@ -78,6 +79,7 @@ export function PlanoAportes({ todo, ir, abrir, sinais }: Pick<V, 'todo' | 'ir' 
       <Escolhas l={x.escolher} soma={x.paraEscolher} minimo={c.compra_min} ir={ir} escolher={e => setJan({ t: 'escolher', e })} />
       <div className="sug-lista plano-compras"><h3>Comprar</h3>{x.compras.length ? <><Cinco l={x.compras} chave={k => k.f.id} linha={k => <><button type="button" className="plano-ativo sug-quem" onClick={() => k.escolha ? setJan({ t: 'escolher', e: k.escolha }) : abrir({ t: 'ativo', id: k.f.id })}><b>{k.f.nome}</b><small>{k.onde} · {k.escolha ? `você escolheu; ainda não tem${k.regular ? ' · compra regular' : k.f.sinal === 'compra' ? ' · hora de comprar' : k.f.sinal === 'neutro' ? ' · sem sinal de compra nem de venda' : ' · falta dado para o sinal'}` : k.regular ? 'compra regular' : 'hora de comprar'}</small></button><span className="sug-quanto"><b className="sug-valor">{v(k.valor)}</b><small>{k.qtd === null ? 'sem preço agora' : oculto ? '••••' : `${qtdBr(k.qtd)} a cerca de ${din(k.f.preco!)}`}</small></span></>} />
         {x.compras.length > 0 && <p className="mu sug-nota">Já comprou? <button type="button" className="plano-link" onClick={() => ir({ v: 'nota' })}>Ler a nota de corretagem</button></p>}
+        <NaoVouComprar codigos={x.compras.map(k => ({ codigo: k.f.nome, id: k.escolha ? null : k.f.id }))} />
         {x.compras.some(k => k.regular) && <p className="mu sug-nota">Compra regular: fundo de índice entra um pouco todo mês, sem esperar sinal, para fazer preço médio. Só espera se o sinal for de venda.</p>}
         {x.compras.some(k => k.qtd === null) && <p className="mu sug-nota">Sem preço agora: vale o valor em reais. Veja na corretora quantas unidades cabem.</p>}</>
         : <p className="sug-nota">{!x.total ? 'Nada a aplicar neste mês.' : fila.hora.length || fila.regular.length || fila.escolhidos.length ? x.paraEscolher ? 'A parcela deste mês ficou toda com o que falta escolher.' : 'A parcela é menor que uma unidade do que daria para comprar: junte com a do mês que vem.' : `Nada do que você já tem está na hora de comprar. ${x.espera >= .01 ? 'O dinheiro espera no caixa, rendendo.' : ''}`}</p>}

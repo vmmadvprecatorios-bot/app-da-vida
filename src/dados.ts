@@ -42,23 +42,27 @@ const ORDEM: Record<string, string[]> = { treino_fichas: ['ordem'], treino_exerc
 const tabelas = () => Object.keys(ORDEM) as Tabela[]
 const vazio = () => Object.fromEntries(tabelas().map(t => [t, []])) as unknown as Banco
 /** so: a linha nasce no banco e o app só muda estas colunas (ex.: avisos: lido e apagado). */
-export type DefTabela = { chave?: string[]; ordem: string[]; so?: string[] }
-const SO: Record<string, string[]> = {}
+/** nova: a tabela pode ainda não existir no banco (o app sobe antes da migração). Enquanto não existe ela é lida vazia, não vira erro na tela e a fila dela não segura a das outras: o que foi escrito espera neste aparelho. */
+export type DefTabela = { chave?: string[]; ordem: string[]; so?: string[]; nova?: boolean }
+const SO: Record<string, string[]> = {}, NOVAS = new Set<string>(), faltam = new Set<string>()
+const naoExiste = (t: string, e: unknown) => NOVAS.has(t) && /^(42P01|PGRST205)$/.test((e as { code?: string })?.code || '')
 
 type Pendente = { t: Tabela; linha: Record<string, unknown>; apagar?: boolean }
 type Estado = { banco: Banco; pronto: boolean; pendentes: number; erro: string; lido_em: number; enviado_em: number }
 let estado: Estado = { banco: vazio(), pronto: false, pendentes: 0, erro: '', lido_em: 0, enviado_em: 0 }
 let fila: Pendente[] = [], uid = '', enviando = false
 const ouvintes = new Set<() => void>()
-const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: fila.length }; ouvintes.forEach(f => f()) }
+const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p, pendentes: faltam.size ? fila.filter(x => !faltam.has(x.t)).length : fila.length }; ouvintes.forEach(f => f()) }
 /** Módulos: diz a chave (além do dono) e a ordem de cada tabela. Sem chave, vale o id. */
-export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave; if (d.so) SO[t] = d.so } mudar({ banco: { ...vazio(), ...estado.banco } }) }
+export function registrarTabelas(defs: Record<string, DefTabela>) { for (const [t, d] of Object.entries(defs)) { ORDEM[t] = d.ordem; if (d.chave) CHAVE[t] = d.chave; if (d.so) SO[t] = d.so; if (d.nova) NOVAS.add(t) } mudar({ banco: { ...vazio(), ...estado.banco } }) }
 export const meuId = () => uid
 export const bancoAgora = () => estado.banco
 export const estadoAgora = () => estado
 /** Tabelas que podem ser de outra pessoa que liberou (finanças mês a mês): a linha leva o dono dela. */
 const donoDa = (p: Pendente) => p.t.startsWith('orc_') && typeof p.linha.user_id === 'string' ? p.linha.user_id : uid
 export const novoId = () => crypto.randomUUID()
+/** A tabela ainda não existe no banco? (só as marcadas como nova) */
+export const faltaNoBanco = (t: string) => faltam.has(t)
 export const useDados = () => useSyncExternalStore(f => { ouvintes.add(f); return () => { ouvintes.delete(f) } }, () => estado)
 
 const ler = <T,>(k: string, padrao: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T } catch { return padrao } }
@@ -98,12 +102,12 @@ export async function carregar(s: Session, trocar?: Trocar): Promise<string> {
   // o que subir enquanto a leitura anda pode não estar nela: entra por cima, senão a marca sumiria da tela
   const subiu: Pendente[] = []; subindo.add(subiu)
   // pelo botão, falha rápido: uma nova tentativa só (a de fábrica insiste por 7 segundos calada)
-  const pegar = (t: Tabela) => trocar ? baixar(t, false).catch(() => espera(700).then(() => baixar(t, false))) : baixar(t)
+  const pegar = (t: Tabela) => (trocar ? baixar(t, false).catch(() => espera(700).then(() => baixar(t, false))) : baixar(t)).then(l => { faltam.delete(t); return l }, e => { if (!naoExiste(t, e)) throw e; faltam.add(t); return estado.banco[t] as unknown[] })
   const partes = await Promise.allSettled(tabelas().map(async t => [t, await pegar(t)] as const))
   if (uid !== s.user.id || eu < valeu) { subindo.delete(subiu); return '' }
   const ok = partes.flatMap(p => p.status === 'fulfilled' ? [p.value] : []), ruim = partes.find(p => p.status === 'rejected') as PromiseRejectedResult | undefined
   const poe = () => { subindo.delete(subiu); if (uid !== s.user.id) return; if (!ruim) valeu = eu
-    mudar({ banco: [...subiu, ...fila].reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.length ? estado.erro : '', ...(ruim ? {} : { lido_em: Date.now() }) }); guardar() }
+    mudar({ banco: [...subiu, ...fila].reduce(aplicar, { ...estado.banco, ...Object.fromEntries(ok) } as Banco), pronto: true, erro: ruim ? explicar(ruim.reason) : fila.some(x => !faltam.has(x.t)) ? estado.erro : '', ...(ruim ? {} : { lido_em: Date.now() }) }); guardar() }
   if (trocar && ok.length) await trocar(poe); else poe()
   dispatchEvent(new Event('vida-carregou'))
   return ruim ? explicar(ruim.reason) : ''
@@ -132,7 +136,7 @@ async function enviar() {
   if (enviando || !fila.length) return
   enviando = true
   let recusa = '', parou: { message: string; code?: string } | undefined
-  const presos = new Set<string>(), grupo = (t: string) => /^(?:(ag|fin|inv|cmp|ir|orc|mer|op)_|(avisos)$)/.exec(t)?.slice(1).find(Boolean) || 'base'
+  const presos = new Set<string>(), grupo = (t: string) => NOVAS.has(t) ? 'nova:' + t : /^(?:(ag|fin|inv|cmp|ir|orc|mer|op)_|(avisos)$)/.exec(t)?.slice(1).find(Boolean) || 'base'
   try {
     // o banco recusou uma anotação: só a aba dela espera (a ordem importa); as outras seguem
     for (let p; (p = fila.find(x => !presos.has(grupo(x.t)))); ) {
@@ -141,6 +145,8 @@ async function enviar() {
         : SO[p.t] ? await sb.from(p.t).update(Object.fromEntries(SO[p.t].map(c => [c, p.linha[c]]))).match(esta)
         : await sb.from(p.t).upsert({ ...p.linha, user_id: dono }, { onConflict: ['user_id', ...chaves].join(',') })
       if (uid !== quem) return
+      if (error && naoExiste(p.t, error)) { faltam.add(p.t); presos.add(grupo(p.t)); mudar({}); continue }
+      if (!error) faltam.delete(p.t)
       // 22 e 23 = o valor não é aceito: tentar de novo não resolve e travaria o resto da fila
       if (error && /^2[23]/.test(error.code || '')) recusa = `Uma anotação não foi aceita e não ficou guardada: ${error.message} (código ${error.code}). Confira e escreva de novo.`
       else if (error && error.code && !/^(PGRST30|57|53|08)/.test(error.code)) { parou = error; presos.add(grupo(p.t)); continue }
