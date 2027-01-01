@@ -30,7 +30,7 @@ type Jan = { t: 'mais'; m: Mercado } | { t: 'alarme'; a?: Alarme; r?: Rascunho }
 function Tela() {
   const [parte, setParte] = useLembrado<Parte>('mercado:parte', 'bolsa', ['bolsa', 'cripto', 'mundo', 'juros', 'noticias', 'alarmes', 'aprender']), [jan, setJan] = useState<Jan>(null), { banco: b } = useDados(), tem = useMemo(() => posses(b), [b]), fechar = () => setJan(null)
   return <><Titulo sub="Bolsa, criptomoedas, moedas, commodities e juros" acao={<Olho />}>Mercado</Titulo>
-    <Escolha rotulo="Parte do Mercado" opcoes={[['bolsa', 'Bolsa'], ['cripto', 'Cripto'], ['mundo', 'Mundo'], ['juros', 'Juros'], ['noticias', 'Notícias'], ['alarmes', 'Alarmes'], ['aprender', 'Aprender']]} valor={parte} aoMudar={setParte} />
+    <Escolha rotulo="Parte do Mercado" opcoes={[['bolsa', 'Bolsa'], ['cripto', 'Cripto'], ['mundo', 'Mundo'], ['juros', 'Juros'], ['noticias', 'Notícias'], ['g:mais', 'Mais']]} menus={{ 'g:mais': [{ v: 'alarmes', nome: 'Alarmes', diz: 'Aviso quando o preço chegar' }, { v: 'aprender', nome: 'Aprender', diz: 'Explicações curtas sobre a bolsa' }] }} curto valor={parte} aoMudar={setParte} />
     {parte === 'alarmes' ? <Alarmes novo={() => setJan({ t: 'alarme' })} editar={a => setJan({ t: 'alarme', a })} /> : parte === 'mundo' ? <Mundo alarme={(a, r) => setJan({ t: 'alarme', a, r })} /> : parte === 'juros' ? <><Juros alarme={r => setJan({ t: 'alarme', r })} /><JurosFuturos /></> : parte === 'noticias' ? <Noticias /> : parte === 'aprender' ? <Aprender /> : <Lista key={parte} m={parte} b={b} tem={tem[parte]} abrir={setJan} />}
     {jan?.t === 'mais' && <Incluir m={jan.m} b={b} tem={tem[jan.m]} aoFechar={fechar} />}
     {jan?.t === 'alarme' && <FormAlarme a={jan.a} r={jan.r} b={b} tem={tem} aoFechar={fechar} />}</>

@@ -1,5 +1,5 @@
 /* Evolução > Relatório do mês. Só cores do tema; a folha branca é do PDF, não da tela. */
-.relmes-topo.investimentos-evo{row-gap:12px}.relmes-topo>div:last-child{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;min-width:0;max-width:100%}.relmes-topo .escolha{margin:0;max-width:100%}.relmes-topo select{width:auto;max-width:100%;min-height:49px}
+
 .relmes-frase{margin:10px auto 0;max-width:62ch;font-size:17px;line-height:1.5;overflow-wrap:anywhere}.relmes-aviso{width:fit-content;max-width:min(62ch,100%);margin:10px auto 0;padding:6px 14px;border:1px solid color-mix(in srgb,currentColor 38%,transparent);border-radius:14px;font-size:14.5px;font-weight:600}
 .relmes-pdf{margin-top:14px}.relmes-pdf .acoes{justify-content:center}.relmes-pdf>p{margin:10px 0 0}.relmes-pergunta{max-width:52ch;margin:14px auto 0;padding:14px;border:1px solid var(--ln);border-radius:16px}.relmes-pergunta p{margin:0 0 10px}
 .relmes-solto{text-align:center;font-size:14.5px}
@@ -11,6 +11,6 @@
 .relmes-tab h4{margin:0 0 6px;font-size:16px}.relmes-tab [role=row]{display:grid;grid-template-columns:var(--cols);gap:4px 14px;padding:10px 0;border-top:1px solid var(--ln);font-variant-numeric:lining-nums tabular-nums}.relmes-tab [role=row]>*{min-width:0;overflow-wrap:anywhere}.relmes-tab .num{text-align:right}.relmes-tab .cab{border-top:0;padding:4px 0 8px;color:var(--mu);font-size:13.5px}.relmes-tab .fim{font-weight:600}.relmes-tab .total{border-top:2px solid var(--ac2);font-weight:600}.relmes-tab>button{width:100%;margin:8px 0}
 .relmes-avisar .row>span{min-width:0}.relmes-avisar small{display:block;font-size:14px}
 @media(min-width:1000px){.relmes-parte{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0 44px;align-items:start}.relmes-corpo{margin-top:0}}
-@media(max-width:620px){.relmes-topo>div:last-child{flex-wrap:nowrap;width:100%}.relmes-topo>div:last-child .escolha{flex:none}.relmes-topo select{flex:0 1 auto;min-width:0}.relmes-conta dd{max-width:52%}
+@media(max-width:620px){.relmes-conta dd{max-width:52%}
 .relmes-tab .cab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}.relmes-tab [role=row]:not(.cab){display:flex;flex-wrap:wrap;gap:2px 14px}.relmes-tab [role=row]>span:first-child{flex:1 1 55%;order:0}.relmes-tab .fim{order:1;flex:0 1 auto;max-width:48%;margin-left:auto}.relmes-tab .meio{order:2;flex:0 1 auto;color:var(--mu);font-size:14px;font-weight:400;text-align:left}.relmes-tab .meio:not(.nada)::before{content:attr(data-nome) ": "}.relmes-tab .nada{display:none}.relmes-tab .fim.diz::before{content:attr(data-nome) " ";color:var(--mu);font-size:14px;font-weight:400}
 .relmes-tab [role=row]:not(.cab)::after{content:"";order:1;flex-basis:100%;height:0}}

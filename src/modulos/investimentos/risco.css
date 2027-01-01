@@ -1,5 +1,5 @@
 /* Evolução > Risco. Poucos números grandes, o resto recolhido; só cores do tema. */
-.risco-barra{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}.risco-barra>*{max-width:100%;margin:0}
+
 .risco-solto{text-align:center;font-size:14.5px}.risco-falha p{margin:0 0 8px}.risco-falha button{width:auto}
 .risco-quedas .proventos-cab{flex-wrap:wrap;gap:8px 14px}.risco-quedas .escolha{margin:0}
 .risco-lista{display:grid;margin-top:8px}.risco-lista>div{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--ln)}.risco-lista>div>span:first-child{min-width:0;overflow-wrap:anywhere}

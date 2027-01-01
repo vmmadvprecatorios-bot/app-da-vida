@@ -7,6 +7,7 @@ import { meuId, useDados } from '../../dados'
 import { useAcesso } from './mes/acesso'
 import { minhaConfig } from './mes/contas'
 import { HojeOrc, MesAMes } from './mes'
+import { Controles, Seletor, Suspenso } from '../../suspenso'
 import { dataBr, Escolha, reais, Titulo } from '../../ui'
 import { Ajustes } from './menu'
 import { contas } from './categorias'
@@ -22,9 +23,8 @@ type Parte = 'painel' | 'mes' | 'pagar' | 'faturas' | 'ano'
 /** Quem usa o mês a mês vê o dela; quem recebeu acesso escolhe no alto de quem são as finanças. */
 function Financas() {
   const { banco: b } = useDados(), { com, de, erro, mudar } = useAcesso(), minha = minhaConfig(b), outras = b.orc_config.filter(c => c.user_id !== meuId()), [quem, setQuem] = useLembrado('financas:quem', 'eu', ['eu', ...outras.map(c => c.user_id)]), c = outras.find(x => x.user_id === quem) || minha, nome = (id: string) => de.find(p => p.id === id)?.nome || 'outra pessoa'
-  // o seletor fica sempre no mesmo lugar da árvore: trocar de pessoa desliza a escolha e só o conteúdo de baixo entra de novo
-  return <div className="financas-tela"><Titulo sub={c ? 'Entradas, contas, parcelas e o dia a dia, com o saldo de cada mês.' : 'O que entrou e saiu, as contas a pagar e as faturas dos cartões.'}>Finanças</Titulo>
-    {outras.length > 0 && <Escolha rotulo="De quem são as finanças" valor={c && c !== minha ? c.user_id : 'eu'} aoMudar={setQuem} opcoes={[['eu', 'Minhas finanças'], ...outras.map(x => [x.user_id, `Finanças de ${nome(x.user_id)}`] as const)]} />}
+  // de quem são as finanças fica escrito embaixo do título; tocar troca de pessoa, e só o conteúdo de baixo entra de novo
+  return <div className="financas-tela"><Titulo sub={outras.length > 0 ? <Suspenso rotulo="De quem são as finanças" className={'sus-quem' + (c && c !== minha ? ' outro' : '')} valor={c && c !== minha ? c.user_id : 'eu'} aoEscolher={setQuem} itens={[{ v: 'eu', nome: 'Minhas finanças' }, ...outras.map(x => ({ v: x.user_id, nome: `Finanças de ${nome(x.user_id)}` }))]}><span className="sus-nome">{c && c !== minha ? `Finanças de ${nome(c.user_id)}` : 'Minhas finanças'}</span></Suspenso> : c ? 'Entradas, contas, parcelas e o dia a dia, com o saldo de cada mês.' : 'O que entrou e saiu, as contas a pagar e as faturas dos cartões.'}>Finanças</Titulo>
     {c ? <MesAMes key={c.user_id} c={c} nome={c === minha ? undefined : nome(c.user_id)} {...{ com, erro, mudar }} /> : <Minhas />}</div>
 }
 function Minhas() {
@@ -36,7 +36,7 @@ function Minhas() {
     painel: { escolhe: <EscolhePeriodo per={per} />, frente: <FrentePainel per={per} />, lados: <LadosPainel per={per} />, resto: <Painel per={per} /> },
     mes: { escolhe: <Anda rotulo="Mês" nome={nomeMes(mes)} atual={mes === atual} voltar={() => setMes(atual)} aoMudar={k => setMes(somaMes(mes, k))} />, frente: <FrenteMes mes={mes} />, lados: <LadosMes mes={mes} />, resto: <Mes mes={mes} aoMudar={setMes} /> },
     pagar: { frente: <FrentePagar />, lados: <LadosPagar />, resto: <APagar /> },
-    faturas: { escolhe: v.c && <>{v.cs.length > 1 && <Escolha quieto rotulo="Cartão" valor={v.c.id} aoMudar={id => setQual({ id, f: '' })} opcoes={v.cs.map(k => [k.id, k.nome] as const)} />}<Anda rotulo="Mês" nome={nomeMes(v.mes)} atual={v.mes === v.atual} voltar={() => setQual({ ...qual, f: '' })} aoMudar={k => setQual({ ...qual, f: somaMes(v.mes, k) })} /></>, frente: <FrenteFatura v={v} pagar={pagar} cadastrar={() => setCartao(true)} />, lados: <LadosFatura v={v} />, resto: <Faturas v={v} abrir={abrir} /> },
+    faturas: { escolhe: v.c && <Controles>{v.cs.length > 1 && <Seletor rotulo="Cartão" valor={v.c.id} aoMudar={id => setQual({ id, f: '' })} opcoes={v.cs.map(k => [k.id, k.nome] as const)} />}<Anda rotulo="Mês" nome={nomeMes(v.mes)} atual={v.mes === v.atual} voltar={() => setQual({ ...qual, f: '' })} aoMudar={k => setQual({ ...qual, f: somaMes(v.mes, k) })} /></Controles>, frente: <FrenteFatura v={v} pagar={pagar} cadastrar={() => setCartao(true)} />, lados: <LadosFatura v={v} />, resto: <Faturas v={v} abrir={abrir} /> },
     ano: { escolhe: <Anda rotulo="Ano" nome={String(ano)} atual={ano === esteAno} voltar={() => setAno(esteAno)} aoMudar={k => setAno(ano + k)} />, frente: <FrenteAno ano={ano} />, lados: <LadosAno ano={ano} />, resto: <Ano ano={ano} aoAbrirMes={m => { setMes(m); setParte('mes'); scrollTo(0, 0) }} /> },
   }, o = P[parte]
   // o campo de lançar é o mesmo em toda parte (fica no mesmo lugar da árvore): trocar de parte não apaga o que foi escrito nem o aviso de guardado

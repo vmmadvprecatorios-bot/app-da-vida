@@ -1,5 +1,6 @@
 // Ligar corretora pelo Pluggy: guardar o acesso, ligar a conta, ler de novo, tirar. O banco é simulado; tudo INVENTADO.
 const { abrir, u } = require('./simulado.cjs')
+const { adiciona } = require('./partes.cjs')
 const ID = '11111111-1111-4111-8111-111111111111', CHAVE = 'chave-inventada-22222222', ITEM = '33333333-3333-4333-8333-333333333333'
 abrir({ tabelas: { inv_ativos: [{ id: u(8001), nome: 'INVT3', ticker: 'INVT3', classe: 'acoes', controle: 'cotas', instituicao_id: null, vencimento: null, taxa: null, obs: null, preco_auto: false }] }, prints: process.env.PRINTS }, async ({ p, ok, ir, parte, foto, rpc, largo }) => {
   const txt = async () => (await p.innerText('dialog')).replace(/\u00a0/g, ' '), quer = async (n, t) => { await p.waitForTimeout(350); const x = await txt(); ok(n, x.includes(t), x.includes(t) ? '' : x.slice(0, 500)) }
@@ -11,7 +12,7 @@ abrir({ tabelas: { inv_ativos: [{ id: u(8001), nome: 'INVT3', ticker: 'INVT3', c
   rpc.lig_tirar = () => { sit.contas = []; return null }
   const cabe = async n => ok(n + ': cabe e dá para tocar', await p.evaluate(l => document.documentElement.scrollWidth <= larguraTela() && [...document.querySelectorAll('dialog button,dialog input')].every(e => !e.offsetHeight || l || e.offsetHeight >= 44), largo))
   await p.evaluate(() => { window.larguraTela = () => innerWidth })
-  await ir('investimentos'); await parte('Carteira'); await p.click('text="Ligar corretora"'); await quer('começa pelo acesso', '1. Guardar o acesso'); await foto('ligar1'); await cabe('acesso')
+  await ir('investimentos'); await parte('Carteira'); await adiciona(p, 'Ligar corretora'); await quer('começa pelo acesso', '1. Guardar o acesso'); await foto('ligar1'); await cabe('acesso')
   await p.click('text="Guardar o acesso"'); await quer('campos vazios avisam', 'Cole os dois campos')
   await p.getByLabel('Client ID').fill(ID); await p.getByLabel('Client Secret').fill('errada-errada-errada'); ok('a chave fica escondida', await p.getByLabel('Client Secret').getAttribute('type') === 'password'); await p.click('text="Guardar o acesso"'); await quer('acesso recusado diz o motivo', 'erro 401')
   await p.getByLabel('Client Secret').fill(CHAVE); await p.click('text="Guardar o acesso"'); await quer('passa para a conta', '2. Ligar uma conta'); ok('a chave não aparece nem fica no aparelho', !(await p.content()).includes(CHAVE) && !(await p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes(CHAVE))

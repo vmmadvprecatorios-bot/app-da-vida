@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Frente, Palco, Progresso, pct as pctBr } from '../../progresso'
+import { Controles } from '../../suspenso'
 import { Recolhe } from '../../recolher'
 import { Escolha, Numero } from '../../ui'
 import { Vivo } from '../../vivo'
@@ -40,7 +41,7 @@ function useFicaNoLugar(chegou: boolean) {
 
 export function Risco({ menu, filtrado }: { menu: ReactNode; filtrado: boolean }) {
   useSeguraAltura(); const [modo, setModo] = useLembrado<Modo>('investimentos:risco-modo', 'hoje', ['hoje', 'plano']), [com, setCom] = useLembrado<Com>('investimentos:risco-com', 'sem', ['sem', 'com']), d = useRisco(modo), { m, lido, busca } = d; useFicaNoLugar(!!lido)
-  const barra = <div className="ferramentas investimentos-evo risco-barra">{menu}<Escolha rotulo="Carteira" valor={modo} aoMudar={setModo} opcoes={[['hoje', 'Hoje'], ['plano', 'Plano completo']]} /></div>
+  const barra = <Controles className="risco-barra">{menu}<Escolha rotulo="Carteira" valor={modo} aoMudar={setModo} opcoes={[['hoje', 'Hoje'], ['plano', 'Plano completo']]} /></Controles>
   if (!m) return <>{barra}<Palco frente={<Frente titulo="Raio X do risco" nota={d.eq.ret.vale ? 'Ainda não há carteira para levar às metas.' : 'As metas da ARCA ainda não somam 100%. Sem elas não dá para saber como seria a carteira completa.'} />} /></>
   // o que não depende dos preços do passado aparece logo; o resto entra quando eles chegam
   return <>{barra}{lido ? <Alto d={d} modo={modo} /> : <Palco frente={<Frente titulo="Raio X do risco" nota="Na primeira vez leva alguns minutos. Pode sair e voltar: continua de onde parou."><Progresso nome="Lendo os preços" texto={busca.de ? `${busca.feitos} de ${busca.de}` : 'começando'} valor={busca.de ? busca.feitos / busca.de : 0} /></Frente>} />}

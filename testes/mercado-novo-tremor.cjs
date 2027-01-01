@@ -2,7 +2,7 @@
 const { abrir, u } = require('./simulado.cjs')
 const tabelas = { inv_ativos: [{ id: u(9001), nome: 'INVT3', ticker: 'INVT3', classe: 'acoes', controle: 'cotas', instituicao_id: null, vencimento: null, taxa: null, obs: null, preco_auto: true }], inv_operacoes: [{ id: u(9101), ativo_id: u(9001), dia: '2026-01-05', tipo: 'compra', quantidade: 150, preco: 100, custos: 0, fator: null, instituicao_id: null, obs: null }] }
 abrir({ tabelas, movimento: 'sim', casos: ['celular-claro'] }, async ({ p, ok, ir, parte }) => {
-  const espera = ms => p.waitForTimeout(ms), g = n => p.locator('main .escolha').nth(1).locator('button', { hasText: n }), plano = p.locator('.mercado-plano')
+  const espera = ms => p.waitForTimeout(ms), g = n => p.locator('main .escolha:not([aria-label="Parte do Mercado"])').first().locator('button', { hasText: n }), plano = p.locator('.mercado-plano')
   await ir('mercado'); await parte('Cripto'); await espera(1200)
   await p.addStyleTag({ content: '*{overflow-anchor:none!important}' }); const cdp = await p.context().newCDPSession(p)
   const grava = async (nome, alvo, faz, onde = .4) => {

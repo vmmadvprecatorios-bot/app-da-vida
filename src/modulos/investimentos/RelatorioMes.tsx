@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { gravar, useDados } from '../../dados'
 import { Frente, Palco } from '../../progresso'
+import { Controles } from '../../suspenso'
 import { Recolhe } from '../../recolher'
 import { Escolha, reais } from '../../ui'
 import { useLembrado } from '../../volta'
@@ -20,9 +21,9 @@ export function RelatorioMes({ menu, filtrado }: { menu: ReactNode; filtrado: bo
   const e = useRelatorio(), oculto = useOculto(), meses = useMemo(() => mesesDoApp(e.b, e.hoje), [e.b, e.hoje]), anos = [...new Set(meses.map(m => m.slice(0, 4)))]
   const [tipo, setTipo] = useLembrado<'mes' | 'ano'>('investimentos:rel-tipo', 'mes', ['mes', 'ano']), [mes, setMes] = useLembrado('investimentos:rel-mes', mesPadrao(e.b, e.hoje), meses), [ano, setAno] = useLembrado('investimentos:rel-ano', anos[0] || '', anos)
   const p: Periodo = tipo === 'ano' ? { tipo, chave: ano } : { tipo, chave: mes }, aberto = useMemo(() => montar({ ...e, p }, ABERTO), [e.b, e.meta, e.divisao, e.fotos, p.tipo, p.chave]), d = useMemo(() => oculto ? montar({ ...e, p }, FECHADO) : aberto, [aberto, oculto])
-  return <><div className="ferramentas investimentos-evo relmes-topo">{menu}<div><Escolha quieto rotulo="Tempo do relatório" valor={tipo} aoMudar={setTipo} opcoes={[['mes', 'Mês'], ['ano', 'Ano']]} />
+  return <><Controles className="relmes-topo">{menu}<Escolha quieto rotulo="Tempo do relatório" valor={tipo} aoMudar={setTipo} opcoes={[['mes', 'Mês'], ['ano', 'Ano']]} />
     {tipo === 'mes' ? <select aria-label="Mês do relatório" value={mes} onChange={x => setMes(x.target.value)}>{meses.map(m => <option key={m} value={m}>{m === e.hoje.slice(0, 7) ? `${mesLongo(m).split(' ')[0]}, parcial` : mesLongo(m)}</option>)}</select>
-      : <select aria-label="Ano do relatório" value={ano} onChange={x => setAno(x.target.value)}>{anos.map(a => <option key={a} value={a}>{a}{a === e.hoje.slice(0, 4) ? ' (parcial)' : ''}</option>)}</select>}</div></div>
+      : <select aria-label="Ano do relatório" value={ano} onChange={x => setAno(x.target.value)}>{anos.map(a => <option key={a} value={a}>{a}{a === e.hoje.slice(0, 4) ? ' (parcial)' : ''}</option>)}</select>}</Controles>
     <div className="relmes">
       <Palco frente={<Frente titulo={d.titulo}>{d.aviso && <p className="relmes-aviso">{d.aviso}</p>}<p className="relmes-frase">{junto(d.frase)}</p><Arquivo d={aberto} oculto={oculto} espera={e.buscando} />{e.falha && <p className="warn" role="alert">A parte da meta pode estar incompleta: {e.falha}</p>}</Frente>} />
       {filtrado && <p className="mu relmes-solto">O relatório é sempre da carteira inteira, sem o filtro.</p>}

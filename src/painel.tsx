@@ -1,7 +1,7 @@
 import { useDesliza, Vivo } from './vivo'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLembrado } from './volta'
-import { Escolha } from './ui'
+import { Controles, DoLado, Suspenso, useEstreita, type Item } from './suspenso'
 import { iso, mais, segunda } from './regras'
 // Painéis de cada área: período (semana, mês ou ano) que anda para trás e para a frente, números do período
 // comparados com o anterior e gráfico de colunas. Cores só do tema; tabela para quem prefere ler os números.
@@ -61,9 +61,15 @@ export function diasVividos(f: { de: string; ate: string }, desde = '') {
   return l
 }
 
-export function EscolhePeriodo({ per }: { per: ReturnType<typeof usePeriodo> }) {
-  return <><div className="ferramentas painel-periodo"><Escolha quieto rotulo="Período" valor={per.p} aoMudar={per.setP} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['ano', 'Ano']]} />
-    <div className="dia"><button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button><label><b aria-live="polite">{per.nome}</b></label><button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button><button type="button" className="hj" disabled={per.n === 0} onClick={() => per.setN(0)}>Hoje</button></div></div><p className="mu painel-nota">Comparado com {per.n === 0 && 'o mesmo trecho d'}{per.nomeAntes}.</p></>
+const TIPOS: Item<Periodo>[] = [{ v: 'semana', nome: 'Semana' }, { v: 'mes', nome: 'Mês' }, { v: 'trimestre', nome: 'Trimestre' }, { v: 'semestre', nome: 'Semestre' }, { v: 'ano', nome: 'Ano' }]
+/** O período num controle só: as setas andam, e o nome do meio abre o menu com o tamanho do período, a volta para hoje e com o que os números são comparados. */
+export function EscolhePeriodo({ per, esq }: { per: ReturnType<typeof usePeriodo>; esq?: ReactNode }) {
+  // no celular, dividindo a linha com os Filtros, o nome vem curto: "Dez. 2026", "4º tri. 2026"
+  const divide = useEstreita() && !!(useContext(DoLado) || esq), [antes, cheio] = per.nome.includes(' · ') ? per.nome.split(' · ') : ['', per.nome], nome = divide ? cheio.replace(/(tri|se)mestre/, x => x.slice(0, 3) + '.').replace(/^([A-ZÇ][a-zç]{2})[a-zç]{2,}(?= de )/, '$1.').replace(' de ', ' ') : cheio
+  return <Controles className="painel-periodo" esq={esq} dir={per.n !== 0 && <button type="button" className="hj" onClick={() => per.setN(0)}>Hoje</button>}>
+    <div className="dia"><button type="button" aria-label="Período anterior" onClick={() => per.setN(per.n - 1)}>‹</button>
+      <Suspenso<Periodo | 'hoje'> rotulo="Período" className="per-nome" botao={{ 'aria-label': `Período: ${per.nome}` }} valor={per.p} aoEscolher={v => v === 'hoje' ? per.setN(0) : per.setP(v)} itens={[...TIPOS, { v: 'hoje', nome: 'Voltar para hoje', faz: true, parado: per.n === 0 }]} pe={<>Comparado com {per.n === 0 && 'o mesmo trecho d'}{per.nomeAntes}.</>}><b aria-live="polite">{antes && !divide && <span className="per-antes">{antes} · </span>}{nome}</b></Suspenso>
+      <button type="button" aria-label="Próximo período" onClick={() => per.setN(per.n + 1)}>›</button></div></Controles>
 }
 export type Num = { rotulo: string; valor: string; dif?: { texto: string; bom?: boolean } }
 /** Compara com o período anterior: "↑ 12% frente a o mês anterior". maiorBom = subir é bom (verde). */

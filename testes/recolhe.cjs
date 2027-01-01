@@ -1,5 +1,6 @@
 // Tudo o que abre e recolhe se mexe nos DOIS sentidos, em qualquer navegador: mede a altura quadro a quadro de cada bloco, em todas as abas. Dados inventados.
 const { abrir } = require('./simulado.cjs'), fs = require('fs'), path = require('path')
+const { irParte, todas } = require('./partes.cjs')
 const TELAS = process.env.TELAS?.split(',') || ['hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais']
 // o jeito antigo (só CSS) não anima no Safari do iPhone: não pode voltar
 const css = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? css(path.join(d, x.name)) : /\.css$/.test(x.name) ? [path.join(d, x.name)] : [])
@@ -16,10 +17,10 @@ abrir({ prints: process.env.PRINTS, tabelas: require('./dados/inventados.cjs').t
   })
   for (const t of TELAS) {
     await ir(t); await p.waitForTimeout(500)
-    const abas = p.locator('main .escolha').first().locator('button'), n = await abas.count()
+    const abas = await p.locator('main .escolha,main .escolha-curta').count() ? await todas(p) : [], n = abas.length
     for (let i = 0; i < Math.max(1, n); i++) {
-      if (n) { if (!await abas.nth(i).isVisible().catch(() => false)) continue; await abas.nth(i).click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(420) }
-      const onde = t + (n ? ' > ' + (await abas.nth(i).innerText()).trim() : '')
+      if (n) { await irParte(p, abas[i]).catch(() => {}); await p.waitForTimeout(420) }
+      const onde = t + (n ? ' > ' + abas[i] : '')
       for (const h of await p.locator('main summary, main [aria-expanded]:not([aria-haspopup]):not([role=combobox])').elementHandles()) {
         if (!await h.isVisible().catch(() => false)) continue
         const nome = await h.evaluate(e => (e.tagName + '.' + (e.closest('[class]')?.className || '') + '.' + e.innerText.replace(/[\d.,%R$]+/g, '').slice(0, 24)).replace(/\s+/g, ' ')), k = t + nome.split('.').slice(0, 2).join('.')

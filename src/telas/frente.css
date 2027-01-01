@@ -10,7 +10,7 @@ main .card.segunda{border-radius:26px;background:linear-gradient(var(--card),var
 .frente .frente-bts.acoes{flex-direction:column;align-items:center;gap:2px;margin:10px 0 0}
 @media(max-width:400px){.frente-bts button{padding-inline:12px}[data-letra=grande]{& .palco .lado-num{font-size:18px}& .frente-bts button{font-size:14px}& .palco .lado .prog p{font-size:12.5px;gap:4px;letter-spacing:-.01em}}}
 /* período e o que ele compara, no centro como o resto do cabeçalho */
-main .painel-periodo{justify-content:center}main .painel-periodo .dia{margin-inline:0}.painel-nota{text-align:center;text-wrap:balance}
+
 /* linha curta no centro nunca deixa uma palavra sozinha embaixo */
 .palco:is(.meio,.so) p{text-wrap:balance}
 /* no computador o conteúdo dos lados fica no meio da altura, sem vão entre o número e a barra */
