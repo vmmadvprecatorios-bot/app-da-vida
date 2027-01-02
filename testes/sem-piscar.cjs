@@ -3,6 +3,7 @@
 const { abrir } = require('./simulado.cjs'), rico = process.env.RICO ? require(process.env.RICO).tabelas : {}
 const { abreSe } = require('./partes.cjs')
 const PLANO = [ // tela, aba de dentro, botões que só mudam a informação
+  ['metas', 'Semana', ['Semana anterior', 'Semana anterior', 'Próxima semana']],
   ['hoje', '', ['Dia anterior', 'Dia anterior', 'Próximo dia', 'Hoje']], ['treino', '', ['Dia anterior', 'Dia anterior', 'Hoje']], ['dieta', '', ['Dia anterior', 'Dia anterior', 'Hoje']],
   ['evolucao', 'Painel', ['Trimestre', 'Período anterior', 'Hoje']], ['evolucao', 'Dias', ['Mês anterior', 'Mês anterior', 'Próximo mês', 'Hoje']],
   ['agenda', 'Painel', ['Mês', 'Período anterior', 'Ano']], ['agenda', 'Agenda', ['Mês', 'Mês anterior', 'Próximo mês', 'Semana', 'Semana anterior', 'Hoje', 'Dia', 'Dia anterior', 'Próximo dia', 'Mês']],

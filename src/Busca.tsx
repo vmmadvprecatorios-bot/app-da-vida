@@ -2,6 +2,7 @@ import { ehLivre } from './regras'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaReact } from 'react'
 import { ABAS } from './abas'
 import { useDados } from './dados'
+import { lembrar } from './volta'
 import { irAjustes, type ParteAjustes } from './telas/Mais'
 
 /** Busca do topo, como a do SAGA: uma caixa no meio da barra de cima (no celular, a lupa abre a caixa).
@@ -27,6 +28,9 @@ export function Busca() {
     const por = (grupo: string, itens: Achado[]) => r.push(...itens.slice(0, LIMITE).map(x => ({ ...x, grupo })))
     por('Telas', [...ABAS.filter(a => a.tela && (!a.mostrar || a.mostrar(banco)) && a.id !== 'acessos' && a.id !== 'saude' && bate(a.nome, a.resumo)).map(a => a.id === 'mais' ? { grupo: '', titulo: 'Ajustes', detalhe: a.resumo, ir: () => irAjustes('perfil') } : { grupo: '', titulo: a.nome, detalhe: a.resumo, ir: ir(a.id) }),
       ...AJUSTES.filter(([, n, d]) => bate(n, d, 'ajustes')).map(([p, n, d]) => ({ grupo: '', titulo: n, detalhe: 'Ajustes · ' + d, ir: () => irAjustes(p) }))])
+    const nasMetas = (parte: string, sonho = '') => () => { lembrar('metas:parte', parte); if (sonho) lembrar('metas:sonho', sonho); if (location.hash.slice(1) === 'metas') dispatchEvent(new CustomEvent('vida-limpar', { detail: 'metas' })); else location.hash = 'metas' }
+    por('Metas e sonhos', [...l('metas').filter(e => bate(e.titulo)).sort((x, y) => Number(y.ano) - Number(x.ano)).map(e => ({ grupo: '', titulo: String(e.titulo), detalhe: 'Meta de ' + e.ano, ir: nasMetas('lista') })),
+      ...l('metas_sonhos').filter(e => bate(e.titulo, e.porque)).map(e => ({ grupo: '', titulo: String(e.titulo), detalhe: e.realizado_em ? 'Sonho realizado' : 'Sonho', ir: nasMetas('sonhos', String(e.id)) }))])
     por('Agenda', [...l('ag_eventos').filter(e => bate(e.titulo, e.local, e.obs)).sort((x, y) => String(y.dia).localeCompare(String(x.dia))).map(e => ({ grupo: '', titulo: String(e.titulo), detalhe: [data(e.dia), e.inicio].filter(Boolean).join(' · '), ir: ir('agenda') })),
       ...l('ag_lembretes').filter(e => bate(e.texto)).map(e => ({ grupo: '', titulo: String(e.texto), detalhe: 'Lembrete' + (e.dia ? ' · ' + data(e.dia) : ''), ir: ir('agenda') }))])
     por('Finanças', [...l('fin_lancamentos').filter(e => bate(e.descricao, reais(e.valor))).sort((x, y) => String(y.dia).localeCompare(String(x.dia))).map(e => ({ grupo: '', titulo: String(e.descricao), detalhe: [data(e.dia), (e.tipo === 'entrada' ? '+ ' : '') + reais(e.valor)].join(' · '), ir: ir('financas') })),

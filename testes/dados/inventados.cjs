@@ -14,4 +14,6 @@ const tabelas = { fin_lancamentos: L, treino_dias: T, dia_marcas: M, treino_seri
   mer_lista: [['bolsa', 'INVT3'], ['bolsa', 'FIXA11'], ['bolsa', 'QUED4'], ['cripto', 'BTC'], ['cripto', 'SHIB'], ['cripto', 'ETH']].map(([mercado, codigo]) => ({ mercado, codigo, mostra: true, ordem: 0 })),
   mer_alarmes: [['bolsa', 'INVT3', 'cair', 18.5, 'comprar', 24, 17], ['cripto', 'BTC', 'variar', 5, 'avisar', null, null]].map(([mercado, codigo, condicao, alvo, acao, alvo_saida, limite_perda], i) => ({ id: u(960 + i), mercado, codigo, condicao, alvo, acao, quantidade: i ? null : 200, alvo_saida, limite_perda, obs: i ? null : 'Observação inventada', repetir: !!i, ligado: true, etapa: 'entrada', criado_em: '2026-12-20T12:00:00Z' })),
   mer_disparos: [{ id: u(970), alarme_id: u(960), em: '2026-12-22T15:00:00Z', mercado: 'bolsa', codigo: 'INVT3', motivo: 'alarme', condicao: 'cair', alvo: 19, acao: 'comprar', quantidade: 200, obs: null, preco: 18.97, variacao: -2.1, dia: '2026-12-22', fonte: 'B3' }] }
+// Metas e sonhos: só as tabelas dela, para a área aparecer cheia nos testes de todas as telas.
+for (const [t, l] of Object.entries(require('./metas.cjs').tabelas)) if (t.startsWith('metas')) tabelas[t] = l
 module.exports = { tabelas }

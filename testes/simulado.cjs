@@ -106,7 +106,7 @@ async function abrir({ /** erro do console que o caso provoca de propósito */ e
       if (url.pathname.includes('/auth/')) return r.fulfill({ status: 200, headers: h, json: ses.user })
       // a foto do perfil é guardada de verdade no simulado
       // galeria de imagens de fundo: guardada de verdade no simulado (caminho -> imagem)
-      { const G = db.galeria ||= {}, i = url.pathname.indexOf('/arquivos/'), cam = i < 0 ? '' : decodeURIComponent(url.pathname.slice(i + 10)), eh = /\/perfil\/fundo/, jpg = l => { const v = [...l]; return Buffer.from(v.slice(v.findIndex((x, k) => x === 255 && v[k + 1] === 216))) }
+      { const G = db.galeria ||= {}, i = url.pathname.indexOf('/arquivos/'), cam = i < 0 ? '' : decodeURIComponent(url.pathname.slice(i + 10)), eh = /\/perfil\/fundo|\/metas\//, jpg = l => { const v = [...l]; return Buffer.from(v.slice(v.findIndex((x, k) => x === 255 && v[k + 1] === 216))) }
         if (url.pathname.includes('/object/list/')) { const pre = q.postDataJSON().prefix; if (/fundos$/.test(pre)) return r.fulfill({ status: 200, headers: h, json: Object.keys(G).filter(c => c.startsWith(pre + '/')).map(c => ({ name: c.split('/').pop() })).reverse() }) }
         if (/object\/sign\/arquivos$/.test(url.pathname) && q.postDataJSON().paths) return r.fulfill({ status: 200, headers: h, json: q.postDataJSON().paths.map(c => ({ path: c, signedURL: '/object/sign/arquivos/' + c + '?token=x' })) })
         if (m === 'GET' && eh.test(cam) && G[cam]) return r.fulfill({ status: 200, headers: { ...h, 'content-type': 'image/jpeg' }, body: G[cam] })

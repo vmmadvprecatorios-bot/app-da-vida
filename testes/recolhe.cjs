@@ -1,7 +1,7 @@
 // Tudo o que abre e recolhe se mexe nos DOIS sentidos, em qualquer navegador: mede a altura quadro a quadro de cada bloco, em todas as abas. Dados inventados.
 const { abrir } = require('./simulado.cjs'), fs = require('fs'), path = require('path')
 const { irParte, todas } = require('./partes.cjs')
-const TELAS = process.env.TELAS?.split(',') || ['hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais']
+const TELAS = process.env.TELAS?.split(',') || ['metas', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais']
 // o jeito antigo (só CSS) não anima no Safari do iPhone: não pode voltar
 const css = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? css(path.join(d, x.name)) : /\.css$/.test(x.name) ? [path.join(d, x.name)] : [])
 const velho = css(path.join(__dirname, '../src')).filter(f => /::details-content|interpolate-size/.test(fs.readFileSync(f, 'utf8')))

@@ -20,6 +20,8 @@ export function abrirDestino(d: string, chave = '') {
   if (/^(comp|lemb):/.test(chave)) lembrar('agenda:aviso', chave)
   // relatório do mês: a Evolução abre já nele, no mês do aviso
   if (/^inv:mes:\d{4}-\d{2}$/.test(chave)) { lembrar('investimentos:evo', 'mes'); lembrar('investimentos:rel-tipo', 'mes'); lembrar('investimentos:rel-mes', chave.slice(8)) }
+  // resumo da semana: abre na semana de que o aviso fala, mesmo lido dias depois
+  if (chave.startsWith('semana:')) lembrar('metas:semana-ver', chave.slice(7))
   if (chave.startsWith('op:grandes:')) lembrar('opcoes:radar-parte', 'grandes')
   const [t, parte] = d.split(':'), tela = ABAS.some(a => a.id === t && a.tela) ? t : 'painel'
   if (d === 'mais:preferencias') return irAjustes('preferencias')
@@ -45,7 +47,7 @@ export function Sino() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', volta); navigator.serviceWorker?.removeEventListener('message', m) }
   }, [])
   useEffect(() => {
-    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (/^(rel|inv:mes|inv:caderno|conta|comp|lemb):/.test(deLa.chave)) abrirDestino(deLa.destino, deLa.chave) }
+    const deLa = ler.current && banco.avisos.find(a => a.id === ler.current); if (deLa) { ler.current = ''; lerAviso(deLa); if (/^(rel|inv:mes|inv:caderno|conta|comp|lemb|semana):/.test(deLa.chave)) abrirDestino(deLa.destino, deLa.chave) }
     if (!lido_em) return
     // o que já estava lá ao abrir o app só conta no número; o que chega depois aparece na tela
     if (vistos.current) { const c = falta.filter(a => !vistos.current!.has(a.id) && a !== deLa); if (c.length && !aberto_.current) setNovo(c) }

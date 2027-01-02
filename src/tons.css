@@ -12,7 +12,7 @@
 }
 /* 2. ícones em chapinha: o contorno é sombra, então o desenho não cresce */
 :root[data-cor^=esp-][data-tema] nav .itens a:not([aria-current=page]) svg{color:var(--ti);background:var(--tc);box-shadow:0 0 0 5px var(--tc);border-radius:3px}
-:root[data-cor][data-tema] nav .itens a:not([aria-current=page]) svg{color:var(--ti)}
+:root[data-cor][data-tema] nav .itens a:not([aria-current=page]) svg{color:var(--ti)}:root[data-metal=sim][data-cor][data-tema=escuro] nav .itens a:not([aria-current=page]) svg{color:color-mix(in srgb,var(--ti),var(--tx) 8%)}
 :root[data-cor][data-tema] nav .itens a[aria-current=page] svg{color:var(--to)}
 :root[data-cor][data-tema] main .area-topo>i{background:var(--tc);color:var(--ti)}
 /* 3. os dois resumos ao lado do quadro da frente. Tudo dentro lê as mesmas variáveis do app, trocadas só ali */

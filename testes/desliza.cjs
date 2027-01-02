@@ -1,7 +1,7 @@
 // Todo seletor (Escolha) DESLIZA o destaque ao trocar, em todas as telas: se a tela refaz o seletor, ele pula. A aba com menu desliza quando se escolhe uma parte do menu dela.
 const { abrir, UID } = require('./simulado.cjs'), rico = require('./dados/inventados.cjs').tabelas, O = '00000000-0000-4000-8000-0000000000aa'
 const orc = { orc_config: [{ user_id: O, id: '00000000-0000-4000-8000-0000000007f2', inicio: '2026-01-01', ate: '2026-12-01', saldo_inicial: 0, saidas: ['Mercado'], entradas: ['Salário'] }], orc_lancamentos: [] }
-const TELAS = ['painel', 'hoje', 'treino', 'dieta', 'evolucao', 'agenda', 'financas', 'compras', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais:preferencias']
+const TELAS = ['painel', 'metas', 'hoje', 'treino', 'dieta', 'evolucao', 'agenda', 'financas', 'compras', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais:preferencias']
 abrir({ casos: ['computador-claro', 'celular-claro'], movimento: 'sim', tabelas: { ...rico, ...orc } }, async ({ p, ok, ir, rpc }) => {
   rpc.vida_familia = () => null; rpc.vida_saude = () => null; rpc.orc_acesso = () => ({ com: [], de: [{ id: O, nome: 'Pessoa Inventada' }] })
   const pulos = new Set(), feitos = new Set()

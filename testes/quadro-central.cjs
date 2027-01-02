@@ -3,7 +3,7 @@
    PARTE=cores, telas ou troca roda só uma parte; CASOS=celular-claro,... escolhe os aparelhos. */
 const { abrir } = require('./simulado.cjs'), { tabelas } = require('./dados/inventados.cjs'), fs = require('fs'), path = require('path')
 const CORES = [...fs.readFileSync(path.join(__dirname, '../src/cores.ts'), 'utf8').matchAll(/\['([a-z-]+)', '[^']+', '#/g)].map(m => m[1])
-const TELAS = ['painel', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais'], PARTE = process.env.PARTE || ''
+const TELAS = ['painel', 'metas', 'hoje', 'agenda', 'compras', 'treino', 'dieta', 'evolucao', 'financas', 'investimentos', 'mercado', 'opcoes', 'imposto', 'mais'], PARTE = process.env.PARTE || ''
 const veste = (p, cor, vidro = 'sim', metal = 'nao') => p.evaluate(d => Object.assign(document.documentElement.dataset, d), { cor, vidro, metal })
 // o app redesenha a roda na troca de cor (um traço grosso nos esportes, três anéis nos de várias cores): quem avisa o app é a ida e volta do claro para o escuro. Cada ida tem de chegar
 // nele antes da outra (com a máquina ocupada, as duas viravam uma só, o app não via nada e a medida pegava a roda da cor anterior).

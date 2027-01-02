@@ -21,16 +21,18 @@ import { useDin, useOculto } from '../modulos/investimentos/partes'
 import { agoraMaceio, blocosDoDia, horario, itensDe, porHora, semanaDe } from '../modulos/agenda/contas'
 import { useSaga } from '../modulos/agenda/saga'
 import { listas, pendentes } from '../modulos/compras/acoes'
+import { useFormato } from '../modulos/metas/base'
+import { resumoDoPainel } from '../modulos/metas/painel'
 import { faltando, prazo, vencendo } from '../modulos/imposto/contas'
 // Painel principal: o resumo de cada área da vida num lugar só, no período escolhido e ao lado do anterior.
 type M = { rotulo: string; valor: string; dif?: Num['dif'] }
 const icone = (id: string) => ABAS.find(a => a.id === id)?.icone || ''
-function Area({ id, titulo, abrir, medidas, children, pe }: { id: string; titulo: string; abrir: () => void; medidas: M[]; children?: ReactNode; pe?: ReactNode }) {
-  return <section className="card area"><button type="button" className="area-topo" onClick={abrir} aria-label={`Abrir ${titulo}`}><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icone(id)} /></svg></i><h3>{titulo}</h3><span aria-hidden="true">›</span></button>
+function Area({ larga, id, titulo, abrir, medidas, children, pe }: { larga?: boolean; id: string; titulo: string; abrir: () => void; medidas: M[]; children?: ReactNode; pe?: ReactNode }) {
+  return <section className={'card area' + (larga ? ' larga' : '')}><button type="button" className="area-topo" onClick={abrir} aria-label={`Abrir ${titulo}`}><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icone(id)} /></svg></i><h3>{titulo}</h3><span aria-hidden="true">›</span></button>
     <div className="area-num">{medidas.map(m => <div key={m.rotulo}><span className="mu">{m.rotulo}</span><b><ComUnidade>{m.valor}</ComUnidade></b><small data-sem={m.dif ? undefined : ''} className={m.dif?.bom === undefined ? 'mu' : m.dif.bom ? 'bom' : 'perigo'}>{m.dif?.texto.replace(/ frente .*/, '').replace(/^igual .*/, 'igual').replace(/^sem nada.*/, 'novo') || '\u00a0'}</small></div>)}</div>{children}{pe && <p className="mu area-pe">{pe}</p>}</section>
 }
 export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
-  const { banco: b } = useDados(), per = usePeriodo('painel'), hoje = iso(new Date()), h = new Date().getHours(), oculto = useOculto(), din = useDin()
+  const { banco: b } = useDados(), per = usePeriodo('painel'), hoje = iso(new Date()), h = new Date().getHours(), oculto = useOculto(), din = useDin(), { f: fmt } = useFormato(), metas = resumoDoPainel(b, fmt)
   const vai = (id: string, parte = 'painel') => { lembrar(id + ':parte', parte); ir(id) }, quem = nomeDe(b.preferencias[0]?.nome)
   const curto = (n: number) => Math.abs(n) >= 999950 ? `R$ ${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi` : Math.abs(n) >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : reais(n).replace(',00', '')
   // saúde
@@ -71,6 +73,7 @@ export function PainelPrincipal({ ir }: { ir: (id: string) => void }) {
       dir={vem[0] ? <Lado rotulo="Próximo compromisso" texto={vem[0].titulo} nota={`${vem[0].dia === hoje ? 'Hoje' : dataBr(vem[0].dia).slice(0, 5)} · ${horario(vem[0])}`}><button type="button" onClick={() => vai('agenda')}>Abrir Agenda</button></Lado> : <Lado rotulo="Próximo compromisso" nota="Nada marcado para os próximos 7 dias."><button type="button" onClick={() => vai('agenda')}>Abrir Agenda</button></Lado>} />
     <section className="card segunda"><h3>Precisa da sua atenção</h3>{atencao.length ? <div className="pp-atencao">{atencao.map(([k, n, d, f, ruim]) => <button type="button" className="item" key={k} onClick={f}><Nome de={n}><small className={ruim ? 'perigo' : ''}>{d}</small></Nome><span aria-hidden="true">›</span></button>)}</div> : <p className="mu pp-calmo">Nada atrasado nem vencendo. Tudo em dia.</p>}</section>
     <div className="areas">
+      {metas && <Area larga id="metas" titulo="Metas e sonhos" abrir={() => vai('metas', 'geral')} medidas={[{ rotulo: 'Cumpridas', valor: metas.cumpridas }, { rotulo: 'No ritmo', valor: metas.ritmo }, { rotulo: 'Sonhos', valor: metas.sonhos }]} pe={metas.pe} />}
       <Area id="treino" titulo="Saúde" abrir={() => vai('evolucao')} medidas={[{ rotulo: 'Treinos', valor: String(tr), dif: comparar(tr, trA, per.nomeAntes) }, { rotulo: 'Dias de cardio', valor: String(ca), dif: comparar(ca, caA, per.nomeAntes) }, { rotulo: 'Dieta em dia', valor: vivi ? di + '%' : '–', dif: vivi && viviA ? comparar(di, diA, per.nomeAntes) : undefined }]}
         pe={up ? `Peso: ${br(up.kg, 1)} kg em ${dataBr(up.dia)}` : 'Nenhuma pesagem ainda.'}>{pesos.length > 1 && <Faisca cheia ys={pesos.slice(-20).map(x => x.kg)} rotulo="Peso ao longo do tempo" />}</Area>
       <Area id="financas" titulo="Dinheiro" abrir={() => vai('financas')} medidas={[{ rotulo: 'Entrou', valor: curto(t.entrou), dif: comparar(t.entrou, ta.entrou, per.nomeAntes) }, { rotulo: 'Saiu', valor: curto(t.saiu), dif: comparar(t.saiu, ta.saiu, per.nomeAntes, false) }]}
