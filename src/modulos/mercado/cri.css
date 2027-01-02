@@ -15,7 +15,7 @@
 .mercado-temas,.mercado-regra{margin-top:16px}.mercado-temas summary,.mercado-aulas summary{padding:10px 0;min-height:44px}.mercado-temas summary small,.mercado-aulas summary small{margin-left:auto;white-space:nowrap}
 .mercado-temas summary::after,.mercado-aulas summary::after{content:'›';color:var(--mu);transition:transform .22s var(--cv)}.mercado-temas [open]>summary::after,.mercado-aulas [open]>summary::after{transform:rotate(90deg)}
 /* texto que chega depois: o lugar dele já está guardado */
-.mercado-jf-le{min-height:70px}.mercado-inds-f{min-height:57px}@media(max-width:959px){.mercado-jf-le{min-height:144px}.mercado-inds-f{min-height:176px}}
+.mercado-jf-le{min-height:70px}.mercado-inds-f{min-height:57px}@media(max-width:959px){.mercado-jf-le{min-height:144px}.mercado-jf-t~.mercado-pe{min-height:82px}.mercado-inds-f{min-height:176px}}
 /* a lista de lições nunca fica menor que a tela: trocar de tema não faz a página encurtar e pular */
 .mercado-aulas>.card{margin:0}.mercado-aulas{display:grid;gap:16px;align-content:start;min-height:100vh}.mercado-aulas button{min-height:44px;margin-bottom:12px}.mercado-ex{padding-left:12px;border-left:2px solid var(--ac)}
 @media(min-width:960px){.mercado-jf-t{height:auto;min-height:330px}.mercado-efeito{grid-template-columns:repeat(2,minmax(0,1fr))}.mercado-aulas{grid-template-columns:repeat(2,minmax(0,1fr))}}
